@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PulsarPrime · Play</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/css/app.css">
+<script src="assets/js/theme.js"></script>
+<script src="assets/i18n/en.js"></script>
+<script src="assets/i18n/th.js"></script>
+<script src="assets/js/i18n.js"></script>
+</head>
+<body>
+  <div class="boot-loader" id="boot-loader"><span class="ldr big"></span></div>
+  <div class="space"></div>
+
+  <div class="app play-app">
+    <!-- fixed top bar -->
+    <header class="topbar">
+      <button class="brand" onclick="location.href='menu.html'" data-i18n-title="menu.back_home" title="Back to Main Menu">PulsarPrime.AI</button>
+      <div class="page-title" id="page-title" data-i18n="play.page_title">Play</div>
+      <div class="actions">
+        <!-- ── Story settings: one button, five lanes ──────────────────────────────────────────
+             เจ้านายเคาะ 2026-08-22. These five were five separate top-bar buttons, each with its
+             own hover panel. Every one of them is a per-CAMPAIGN switch that changes how the NEXT
+             turn is written — which is why they live on the play screen at all, and not in Settings
+             (the input bar is hidden until the story begins, and the tone of a story is set BEFORE
+             the first turn). But side by side they were five identical .act buttons sitting flush
+             against Create and Settings, which are links to other pages: the bar gave a per-story
+             switch and a page link exactly the same weight, and there were seven of them.
+
+             Collapsed into one. The cost is honest and was accepted: reaching any lane now takes a
+             click that used to be a hover. What that click must NOT land on is a wall of five
+             paragraphs — that would only move the clutter — so the lanes are an accordion, one open
+             at a time, and a closed lane still shows its own on/off state on its header row.
+
+             Two controls per lane, never one: the NAME opens the lane, the SWITCH beside it flips
+             the setting. Folding both into a single hit area would make "let me read what this
+             does" and "turn this on" the same gesture, which is a bad bet to hand the reader.
+             The element ids the painters write into are unchanged (mature-state, cal-seed, …), and
+             each switch keeps the id its click handler already binds (#pi-mature, #pi-cal, …). -->
+        <div class="pi-mature-wrap" id="story-wrap">
+          <button class="act" id="pi-story" data-i18n-title="play.story_title" title="Story settings" aria-expanded="false" aria-controls="pi-story-pop">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h10M18 18h2"/>
+              <circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>
+            <span data-i18n="play.sec_story">Story</span>
+          </button>
+          <div class="pi-mature-pop sset-pop" id="pi-story-pop" hidden>
+            <div class="pmp-head" data-i18n="play.sec_story">Story settings</div>
+            <div class="sset-scroll">
+
+              <!-- mature layer (per-campaign switch + force rung). Only the explicit-writing half is
+                   behind it; bonds and continuity always run. -->
+              <section class="sset">
+                <div class="sset-head">
+                  <button class="sset-name" id="sset-mature-name" aria-expanded="false" aria-controls="sset-mature-body">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 21s-7.5-4.7-7.5-10A4.5 4.5 0 0 1 12 8a4.5 4.5 0 0 1 7.5 3c0 5.3-7.5 10-7.5 10z"/></svg>
+                    <b data-i18n="play.sec_mature">Mature</b>
+                    <span class="pmp-state" id="mature-state"></span>
+                    <svg class="sset-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M6 9l6 6 6-6"/></svg>
+                  </button>
+                  <button class="sset-sw" id="pi-mature" data-i18n-title="play.mature_title" title="Mature content" aria-pressed="false"></button>
+                </div>
+                <div class="sset-body" id="sset-mature-body" hidden>
+                  <div class="mature-row" id="mature-about">
+                    <span><small data-i18n="play.mature_hint">Adds the arousal meter and tells the narrator not to cut away. Off by default. Bonds, consent and clothing continuity are tracked either way.</small></span>
+                  </div>
+                  <div class="mature-row mature-level" id="mature-level-row" hidden>
+                    <span>
+                      <b data-i18n="play.mature_force">How far the body may override the player</b>
+                      <small data-i18n="play.mature_force_hint">The player's choices are never written for them at any setting — this only sets how much their body stops cooperating.</small>
+                    </span>
+                    <select id="mature-level">
+                      <option value="hint" data-i18n="play.mature_lv_hint">Hints only</option>
+                      <option value="body" data-i18n="play.mature_lv_body">The body shows it</option>
+                      <option value="full" data-i18n="play.mature_lv_full">The body can take over</option>
+                    </select>
+                  </div>
+                </div>
+              </section>
+
+              <!-- web lookup ("search mode"). Default OFF. It exists because it used to be
+                   permanently on with no way to reach it: in a campaign of original characters no
+                   invented name has a page, so the search returned its nearest unrelated hit and
+                   the engine filed that as source canon (เรนะ วาร์คเนอร์ → Pokémon,
+                   ภรรยาของพอล → Paul McCartney). -->
+              <section class="sset">
+                <div class="sset-head">
+                  <button class="sset-name" id="sset-ref-name" aria-expanded="false" aria-controls="sset-ref-body">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="7"/><path d="M20 20l-4.4-4.4"/></svg>
+                    <b data-i18n="play.sec_ref">Lookup</b>
+                    <span class="pmp-state" id="ref-state"></span>
+                    <svg class="sset-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M6 9l6 6 6-6"/></svg>
+                  </button>
+                  <button class="sset-sw" id="pi-ref" data-i18n-title="play.ref_title" title="Web lookup" aria-pressed="false"></button>
+                </div>
+                <div class="sset-body" id="sset-ref-body" hidden>
+                  <div class="mature-row">
+                    <span><small data-i18n="play.ref_hint">For a story set inside an existing universe. Off by default — leave it off for original characters, or the engine grounds your invented names against unrelated real articles and treats them as canon.</small></span>
+                  </div>
+                  <div class="mature-row" id="ref-cached-row" hidden>
+                    <span>
+                      <b data-i18n="play.ref_cached">Already stored in this campaign</b>
+                      <small id="ref-cached"></small>
+                    </span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Real calendar. Default OFF: most worlds here are invented and "Day 12" is the
+                   honest reading for them. It matters more than a display preference — while it was
+                   off (and it had no control anywhere, so it always was) the engine threw away every
+                   date the Auditor sent, and handed a 1905 Siam story a tracker that said "Day 3". -->
+              <section class="sset">
+                <div class="sset-head">
+                  <button class="sset-name" id="sset-cal-name" aria-expanded="false" aria-controls="sset-cal-body">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>
+                    <b data-i18n="play.sec_cal">Calendar</b>
+                    <span class="pmp-state" id="cal-state"></span>
+                    <svg class="sset-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M6 9l6 6 6-6"/></svg>
+                  </button>
+                  <button class="sset-sw" id="pi-cal" data-i18n-title="play.cal_title" title="Story calendar" aria-pressed="false"></button>
+                </div>
+                <div class="sset-body" id="sset-cal-body" hidden>
+                  <div class="mature-row">
+                    <span><small data-i18n="play.cal_hint">For a story set in a real place and era. On, the story keeps a dated calendar the narrator must stay consistent with; off, it counts "Day 1, Day 2…" instead. Turning it off never erases the date already reached.</small></span>
+                  </div>
+                  <div class="mature-row" id="cal-now-row">
+                    <span>
+                      <b data-i18n="play.cal_now">Story is currently at</b>
+                      <small id="cal-now"></small>
+                    </span>
+                  </div>
+                  <!-- WHO dated this story. A calendar that switched itself on mid-play is a real
+                       change to how every later turn reads, so the panel says where the date came
+                       from rather than leaving the author to wonder whether they set it. -->
+                  <div class="mature-row" id="cal-src-row" hidden>
+                    <span><small id="cal-src"></small></span>
+                  </div>
+                  <!-- The world's own climate, and what it is doing today. The season is derived from
+                       the date and the weather is the engine's own for that day — both read-only here
+                       on purpose: this panel reports the world, it does not steer it. The picker
+                       exists because every campaign built before this field existed has no climate at
+                       all, and the Auditor only ever sets one on the turn a world is first
+                       established. -->
+                  <div class="mature-row" id="cal-clim-row">
+                    <span>
+                      <b data-i18n="play.clim_title">Seasons in this world</b>
+                      <small data-i18n="play.clim_hint">Pick how this world divides its year. Choose "no seasons" for a starship, a station, or anywhere the word has no meaning — the story will then never mention one.</small>
+                      <span class="cal-seed-line">
+                        <select id="cal-clim" class="inp">
+                          <option value="" data-i18n="play.clim_unset">Not set</option>
+                          <option value="none" data-i18n="play.clim_none">No seasons</option>
+                          <option value="temperate4" data-i18n="play.clim_t4">Four seasons</option>
+                          <option value="tropical3" data-i18n="play.clim_t3">Hot / rainy / cool</option>
+                          <option value="dry2" data-i18n="play.clim_d2">Wet and dry</option>
+                        </select>
+                      </span>
+                      <small id="cal-clim-now" class="cal-seed-err"></small>
+                    </span>
+                  </div>
+                  <!-- ⛔ The story's first day is NOT set here. That box lived in this lane until
+                       2026-08-23; the intake moved to the world-build tab (say it in words there),
+                       which is where เจ้านายเคาะ that a calendar belongs, and leaving both meant two
+                       doors onto one value — the shape the mature switch went wrong in. The origin
+                       slides the ruler under every dated beat, age and countdown in the save, so it
+                       is an author's act at build time, not a control beside the play screen. This
+                       lane keeps only what the switch means: whether dates are spoken. -->
+                  <!-- What is still counting down. This panel is where the player finds out that
+                       anything IS counting down at all: before this the front-end never rendered a
+                       countdown anywhere (days_left / active_events / turns_left appeared zero times
+                       in ui/), so "the player will skip time to it themselves" asked them to aim at
+                       something invisible. Read-only on purpose — it reports the distance and lets
+                       the player decide, it never moves the clock for them. -->
+                  <div class="mature-row" id="cal-up-row" hidden>
+                    <span>
+                      <b data-i18n="play.cal_upcoming">Still to come</b>
+                      <small id="cal-up"></small>
+                    </span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- The Showrunner: the hidden third core that plans the world's long game. It had no
+                   control anywhere until now: the only way in was campaign_type=="fanfic", and every
+                   campaign on this install is "oc", so it had never run once. -->
+              <section class="sset">
+                <div class="sset-head">
+                  <button class="sset-name" id="sset-sr-name" aria-expanded="false" aria-controls="sset-sr-body">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 5h16v11H4z"/><path d="M2 20h20M9 16v4M15 16v4"/><path d="M8 9l3 2-3 2"/></svg>
+                    <b data-i18n="play.sec_sr">Showrunner</b>
+                    <span class="pmp-state" id="sr-state"></span>
+                    <svg class="sset-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M6 9l6 6 6-6"/></svg>
+                  </button>
+                  <button class="sset-sw" id="pi-sr" data-i18n-title="play.sr_title" title="Showrunner" aria-pressed="false"></button>
+                </div>
+                <div class="sset-body" id="sset-sr-body" hidden>
+                  <div class="mature-row">
+                    <span><small data-i18n="play.sr_hint">A third planner behind the scenes. On, the world keeps a long game of its own: big events far ahead, smaller steps leading to them, and a schedule that shifts when you get in its way. It never writes the story and never decides for your character. It costs one extra model call every few turns.</small></span>
+                  </div>
+                  <!-- What it has actually done, not what it is supposed to do. A planner nobody can
+                       see working is a planner nobody can tell is broken. -->
+                  <div class="mature-row" id="sr-majors-row" hidden>
+                    <span>
+                      <b data-i18n="play.sr_majors">What the world is heading toward</b>
+                      <small id="sr-majors"></small>
+                    </span>
+                  </div>
+                  <div class="mature-row" id="sr-ledger-row" hidden>
+                    <span>
+                      <b data-i18n="play.sr_ledger">What you have changed</b>
+                      <small id="sr-ledger"></small>
+                    </span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- The consistency check. It shipped complete and unreachable: the one line that runs
+                   it reads a config key nothing on this screen could ever set, so error_code was ""
+                   on every turn of every campaign. This switch is the handle it never had. -->
+              <section class="sset">
+                <div class="sset-head">
+                  <button class="sset-name" id="sset-audit-name" aria-expanded="false" aria-controls="sset-audit-body">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 3l7 3v6c0 4.2-2.9 7.7-7 9-4.1-1.3-7-4.8-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+                    <b data-i18n="play.sec_audit">Check</b>
+                    <span class="pmp-state" id="audit-state"></span>
+                    <svg class="sset-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M6 9l6 6 6-6"/></svg>
+                  </button>
+                  <button class="sset-sw" id="pi-audit" data-i18n-title="play.audit_title" title="Consistency check" aria-pressed="false"></button>
+                </div>
+                <div class="sset-body" id="sset-audit-body" hidden>
+                  <div class="mature-row">
+                    <span><small data-i18n="play.audit_hint">After each turn, the logic core re-reads what was just written and compares it against the world's own record — an active law broken, a character knowing something they were never told. It never rewrites the story; it only reports. It costs one extra model call every turn.</small></span>
+                  </div>
+                  <!-- What this campaign actually gives it to work against. A check with nothing to
+                       check is a cost with no benefit, and the author should be able to see which
+                       one they have. -->
+                  <div class="mature-row" id="audit-what-row" hidden>
+                    <span>
+                      <b data-i18n="play.audit_what">What it can check here</b>
+                      <small id="audit-what"></small>
+                    </span>
+                  </div>
+                </div>
+              </section>
+
+            </div>
+          </div>
+        </div>
+        <button class="act" onclick="location.href='menu.html?create=1'" data-i18n-title="menu.create_campaign" title="Create campaign">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14"/></svg>
+          <span data-i18n="common.create">Create</span>
+        </button>
+        <button class="act" onclick="location.href='settings.html'" data-i18n-title="menu.settings" title="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="3.2"/>
+            <path d="M12 2.5v2.4M12 19.1v2.4M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/>
+          </svg>
+          <span data-i18n="menu.settings">Settings</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- scrollable chat area (play is now a single thread — world/cast building moved to Edit → Wingman) -->
+    <main class="scroll play-scroll" id="scroll">
+      <section class="chat-mode" id="mode-play" hidden>
+        <div class="chat-log" id="log-play"></div>
+        <!-- opening gate: shown in Play mode only while the story has never begun. The opening premise
+             is authored in Edit → Opening now, so this is just the ▶ button — pressing it starts the
+             story from the saved opening (blocked until world + character + opening all exist). -->
+        <div class="play-gate" id="play-gate" hidden>
+          <div class="pg-view" id="pg-start">
+            <button class="pg-play" id="pg-play-btn" data-i18n-aria="play.begin_aria" aria-label="Begin the story">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <p class="pg-title" data-i18n="play.begin_title">Begin the adventure</p>
+            <p class="pg-sub" data-i18n="play.begin_sub">Press to start your story</p>
+          </div>
+
+          <!-- Schedule confirm: the things the author's own setup notes already placed in time, read
+               back for approval BEFORE the story starts. Nothing here is on the clock yet — the day
+               boxes are editable and a row can be dropped, because the reader can misread "three
+               years ago" as a countdown and a wrong day is invisible once play begins. -->
+          <div class="pg-view sched-view" id="pg-sched" hidden>
+            <p class="pg-title" data-i18n="sched.title">Scheduled from your notes</p>
+            <p class="pg-sub" data-i18n="sched.sub">These are things your world and character notes place at a set time. Check the day for each, drop anything that is not a schedule, then start.</p>
+            <div class="sched-list" id="sched-list"></div>
+            <p class="pg-sub sched-empty" id="sched-empty" hidden data-i18n="sched.empty">Nothing in your notes names a time. The story will start with an empty calendar — you can still let events grow during play.</p>
+            <div class="pg-actions">
+              <button class="pg-btn ghost" id="sched-skip" data-i18n="sched.skip">Skip</button>
+              <button class="pg-btn primary" id="sched-go" data-i18n="sched.start">Save &amp; begin</button>
+            </div>
+          </div>
+
+          <!-- The long game, proposed once before the first turn. Read-only rows on purpose: the
+               author is confirming WHAT the world is heading toward, not when — the timing is the
+               engine's, because how a day trades against a turn differs by two orders of magnitude
+               between campaigns and is not something anyone can eyeball. Drop anything that is not
+               this story, or skip the whole thing. Only shown when the Showrunner is switched on. -->
+          <div class="pg-view sched-view" id="pg-premise" hidden>
+            <p class="pg-title" data-i18n="premise.title">Where this world is heading</p>
+            <p class="pg-sub" data-i18n="premise.sub">The Showrunner read your world and drafted its long game: one large event far ahead, and the steps that lead there. Nothing here is shown to you in the story — it is what the world does while you play. Drop anything that does not belong.</p>
+            <div class="sched-list" id="premise-list"></div>
+            <div class="pg-actions">
+              <button class="pg-btn ghost" id="premise-skip" data-i18n="premise.skip">Skip</button>
+              <button class="pg-btn primary" id="premise-go" data-i18n="premise.start">Save &amp; begin</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Cast drawer handle. Lives INSIDE .app on purpose: .app narrows when the drawer opens, so a
+         button pinned to its right edge follows the drawer without a second rule — and the gate
+         class on .play-app hides it while the story has not begun. -->
+    <!-- title/aria are state-dependent (open vs close), so npcpanel.js owns them — no data-i18n-*
+         here, or applyDOM would reset the label to "open" while the drawer is open. -->
+    <button class="npc-tab" id="npc-tab" title="Cast" aria-label="Cast"
+            aria-expanded="false" aria-controls="npc-drawer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 20v-1.6a3.4 3.4 0 0 0-3.4-3.4H6.4A3.4 3.4 0 0 0 3 18.4V20"/>
+        <circle cx="9.5" cy="8" r="3.2"/><path d="M21 20v-1.6a3.4 3.4 0 0 0-2.6-3.3M15.5 5a3.2 3.2 0 0 1 0 6.1"/></svg>
+    </button>
+
+    <!-- shared bottom input bar -->
+    <footer class="play-input">
+      <!-- in-play model switcher (Primary / Narrator): a small chip showing the current model;
+           click to pick another saved model without leaving the story. -->
+      <div class="pi-model-wrap">
+        <button class="pi-model" id="pi-model" data-i18n-title="play.switch_model_title" title="Switch narrator model" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 3v18M4 7.5l8 4.5 8-4.5"/></svg>
+          <span class="pi-model-name" id="pi-model-name">—</span>
+        </button>
+        <div class="pi-model-pop" id="pi-model-pop" hidden>
+          <div class="pmp-head" data-i18n="play.switch_model">Narrator model</div>
+          <div class="pmp-list" id="pmp-list"></div>
+        </div>
+      </div>
+      <button class="pi-btn pi-undo" id="pi-undo" data-i18n-title="play.undo_title" title="Undo last message" data-i18n-aria="common.undo" aria-label="Undo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 14 4 9 9 4"/><path d="M4 9h10a6 6 0 0 1 0 12H8"/></svg>
+      </button>
+      <textarea class="pi-field" id="pi-field" rows="1" data-i18n-ph="play.input_ph" placeholder="What do you do?"></textarea>
+      <button class="pi-btn pi-send" id="pi-send" data-i18n-title="common.send" title="Send" data-i18n-aria="common.send" aria-label="Send">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Cast drawer. A sibling of .app rather than a child: it is pinned to the screen edge while
+       .app narrows beside it, so the story reflows instead of being covered. -->
+  <aside class="npc-drawer" id="npc-drawer" hidden aria-labelledby="nd-title">
+    <header class="nd-head">
+      <span class="nd-title" id="nd-title" data-i18n="play.cast_title">Cast</span>
+      <!-- which turn this panel is describing. Makes "is it stale?" answerable by looking, instead
+           of by comparing remembered numbers against the story. -->
+      <span class="nd-turn" id="nd-turn"></span>
+      <button class="nd-icon" id="nd-reload" data-i18n-title="play.cast_reload" title="Refresh"
+              data-i18n-aria="play.cast_reload" aria-label="Refresh">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/></svg>
+      </button>
+      <button class="nd-icon" id="nd-eye" title="Player view" aria-label="Player view" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12s3.6-6.4 10-6.4S22 12 22 12s-3.6 6.4-10 6.4S2 12 2 12z"/><circle cx="12" cy="12" r="2.7"/></svg>
+      </button>
+      <button class="nd-icon" id="nd-close" data-i18n-title="common.close" title="Close"
+              data-i18n-aria="common.close" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <!-- เมื่อไหร่ — วันที่/เวลาของโลก, ปักไว้ใต้หัวลิ้นชักและอยู่นอก .nd-list โดยตั้งใจ: ลิสต์เลื่อน
+         แต่แถบนี้ไม่เลื่อน. เจ้านายขอไว้ว่า *"ถ้าวันในเกมเปลี่ยน บนหน้าจอต้องเปลี่ยนไปตามเหมือนกัน
+         อย่างแม่นยำ… ฉันจะได้จับได้"* — ของที่มีไว้ให้จับผิด ต้องมองเห็นตอนที่กำลังดูอย่างอื่นอยู่
+         ไม่ใช่ต้องเลื่อนกลับขึ้นไปหา. ซ่อนไว้จนกว่าจะมีข้อมูลจริง (ดู npcpanel paintWhen) เพราะ
+         แถบเวลาที่ว่างเปล่าคือแถบที่กำลังบอกเวลาผิด. -->
+    <div class="nd-when" id="nd-when" hidden></div>
+    <div class="nd-list" id="nd-list"></div>
+    <!-- One character, in full. Slides over the list rather than replacing it, so going back is a
+         position change and not a refetch — and the story beside it is never covered. -->
+    <section class="nd-sheet" id="nd-sheet" hidden aria-labelledby="nd-sheet-name">
+      <header class="nd-sheet-head">
+        <button class="nd-icon" id="nd-sheet-back" data-i18n-title="play.sheet_back" title="Back"
+                data-i18n-aria="play.sheet_back" aria-label="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <span class="nd-sheet-name" id="nd-sheet-name"></span>
+      </header>
+      <div class="nd-sheet-body scroll" id="nd-sheet-body"></div>
+    </section>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="assets/js/md.js"></script>
+  <script src="assets/js/chatkit.js"></script>
+  <script src="assets/js/campaignctx.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/npcpanel.js"></script>
+  <script src="assets/js/play.js"></script>
+  <script src="assets/js/chrome.js"></script>
+</body>
+</html>

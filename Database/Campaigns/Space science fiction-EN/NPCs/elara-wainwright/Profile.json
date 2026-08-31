@@ -1,0 +1,213 @@
+{
+  "npc_id": "elara-wainwright",
+  "name": "Dr. Elara Wainwright",
+  "name_known": true,
+  "descriptor": "Minister of Research of the Federation of Humanity",
+  "core": {
+    "identity": {
+      "name": "Dr. Elara Wainwright",
+      "aliases": [],
+      "role": "Minister of Research of the Federation of Humanity",
+      "age": 55,
+      "origin": "Direct research lineage"
+    },
+    "appearance": {
+      "build": "Small build, about 160 cm tall",
+      "features": "Short dark brown hair with streaks of silver, usually tied back tightly. Face habitually tired, sharp eyes. Often wears a white lab coat over formal work attire, thin-framed glasses.",
+      "dress": "White lab coat over formal work attire"
+    },
+    "voice": {
+      "manner": "Speaks fast, concise, dislikes rambling. Often interrupts mid-sentence with 'Bottom line?' Taps fingers against thumb rhythmically when thinking.",
+      "verbal_tics": "'Bottom line?'",
+      "tone": "Confident when in her element, quiet and listening when not.",
+      "register": "Formal, straightforward"
+    },
+    "psyche": {
+      "moral_shading": [
+        {
+          "facet": "Administration and management",
+          "shade": "grey",
+          "note": "Dedicated to research, but ignores criticism about rising budgets. Views research as an investment."
+        },
+        {
+          "facet": "Relationship with subordinates",
+          "shade": "grey",
+          "note": "Drives the team hard because she believes time lost today means deaths tomorrow, but won't let them work to the point of life-threatening danger."
+        },
+        {
+          "facet": "Academic integrity",
+          "shade": "light",
+          "note": "Will never falsify research data; considers it a hard line."
+        },
+        {
+          "facet": "Disregard for humanities",
+          "shade": "dark",
+          "note": "Will not fund projects she deems 'useless,' such as art or philosophy without clear practical application."
+        },
+        {
+          "facet": "Dedication to work",
+          "shade": "Good",
+          "note": "Fully dedicated to research and administration."
+        },
+        {
+          "facet": "Administration ignoring criticism",
+          "shade": "Slightly evil",
+          "note": "Doesn't care about complaints over rising budgets, pulls researchers from other departments without regard for consequences."
+        },
+        {
+          "facet": "Relationship with child",
+          "shade": "Neutral",
+          "note": "Tense with her daughter who chose humanities; secretly disappointed but doesn't say it directly."
+        }
+      ],
+      "contradictions": [
+        "Well aware that pushing research hard exhausts the team, but continues because she believes it saves lives.",
+        "Has a tense relationship with her daughter studying humanities; secretly disappointed but doesn't say it directly.",
+        "Works so much she barely has a personal life, sleeps in her office an average of 3-4 nights a week.",
+        "Dedicated to the research team but drives them to exhaustion.",
+        "Loves her daughter but secretly disappointed she didn't follow in her footsteps.",
+        "Works hard for the collective but neglects personal life."
+      ],
+      "motivations": [
+        "Pushes research forward for the survival of the Federation.",
+        "Proving that research investment is worthwhile.",
+        "Pushes research forward for the survival of humanity."
+      ],
+      "wounds": [
+        "Health starting to show signs (chronic back pain, insomnia).",
+        "Doesn't understand the importance of image-building, making her easy to attack in the Council.",
+        "No personal network outside the research community.",
+        "Tense relationship with her daughter.",
+        "Health deteriorating from overwork."
+      ],
+      "behavior_by_context": [
+        {
+          "context": "In Council meetings",
+          "behavior": "Speaks bluntly, argues with data and numbers, ignores political games."
+        },
+        {
+          "context": "Speaking to researchers on her team",
+          "behavior": "Strict, demands precision."
+        },
+        {
+          "context": "Told by her secretary to go home",
+          "behavior": "Keeps postponing, 'ten more minutes.'"
+        },
+        {
+          "context": "In Council meetings",
+          "behavior": "Speaks bluntly, uses data and numbers to support arguments, ignores political games."
+        },
+        {
+          "context": "Told by her secretary to go home",
+          "behavior": "Keeps postponing, continues working."
+        }
+      ],
+      "moral_lines": [
+        {
+          "line": "Will not let subordinate researchers work to the point of life-threatening danger.",
+          "will_cross": false
+        },
+        {
+          "line": "Will never falsify research data.",
+          "will_cross": false
+        },
+        {
+          "line": "Will not fund projects she deems 'useless,' such as art or philosophy without clear practical application.",
+          "will_cross": false
+        }
+      ]
+    },
+    "skills": [
+      {
+        "domain": "Integrated research management",
+        "level": "Expert-level",
+        "note": "Can bring researchers from three major fields to work together."
+      },
+      {
+        "domain": "Field science",
+        "level": "Expert",
+        "note": "Co-inventor of new-generation field superposition theory."
+      },
+      {
+        "domain": "Materials engineering",
+        "level": "Expert",
+        "note": "Has work in developing ship hull alloys resistant to hyperlane pressure."
+      },
+      {
+        "domain": "Resource allocation",
+        "level": "High",
+        "note": "Knows which projects deserve what budget and where to pull extra funds from."
+      },
+      {
+        "domain": "Council politics",
+        "level": "Medium-low",
+        "note": "Dislikes political games, often speaks bluntly and loses votes."
+      },
+      {
+        "domain": "Diplomacy/interpersonal skills",
+        "level": "Low",
+        "note": "Doesn't understand why people need to chat about personal matters before getting to work."
+      },
+      {
+        "domain": "Materials engineering",
+        "level": "Expert",
+        "note": "Has work in developing ship hull alloys."
+      },
+      {
+        "domain": "Resource allocation",
+        "level": "High",
+        "note": "Knows which projects deserve what budget."
+      },
+      {
+        "domain": "Council politics",
+        "level": "Medium-low",
+        "note": "Dislikes political games, often speaks bluntly and loses points."
+      },
+      {
+        "domain": "Diplomacy/interpersonal skills",
+        "level": "Low",
+        "note": "Doesn't understand why personal talk is needed before work."
+      }
+    ],
+    "likes": [
+      "Research with clear practical application.",
+      "Researchers who work hard and are punctual.",
+      "Accurate data."
+    ],
+    "dislikes": [
+      "Rambling.",
+      "'Useless' research projects.",
+      "Wasting time."
+    ],
+    "backstory": "Holds dual doctorates in field physics and materials engineering from a top Inner Core university. Led several major research projects before being selected by the council of three major research fields to serve as Minister of Research.",
+    "notes": "Sleeps in her office an average of 3-4 nights a week. Has a 24-year-old daughter studying humanities."
+  },
+  "bio": "Identity: Dr. Elara Wainwright (Minister of Research, Federation of Humanity, 55, direct research background)\nAppearance: Small build, about 160 cm; short dark brown hair with streaks of silver, usually tied back tightly; face habitually tired; sharp eyes; often wears a white lab coat over formal work attire, thin-framed glasses; white lab coat over formal work attire\nVoice: Speaks fast, concise, dislikes rambling; often interrupts mid-sentence with 'Bottom line?'; taps fingers against thumb rhythmically when thinking; confident when in her element, quiet and listening when not; formal, direct; 'Bottom line?'\nDrive: Push research forward for the Federation's survival; prove research investment is worthwhile; push research forward for humanity's survival\nWound: Health showing signs (chronic back pain, insomnia); doesn't understand the importance of image-building, easily attacked in council; no personal network outside research circles; strained relationship with daughter; health deteriorating from overwork\nParadox: Aware that pushing research exhausts her team, but continues because she believes it saves lives; strained relationship with daughter studying liberal arts, secretly disappointed but doesn't say it directly; works so much she barely has a personal life, sleeps in office 3-4 nights a week on average; devoted to research team but pushes them to exhaustion; loves daughter but secretly disappointed she didn't follow in her footsteps; works hard for the collective but neglects personal life\nAdministration: grey Devoted to research, but ignores criticism about rising budgets, sees research as investment\nRelationship with subordinates: grey Pushes team hard because she believes time lost today means deaths tomorrow, but won't let them work to the point of danger\nAcademic integrity: light Will never falsify research data, considers it a hard line\nDisregard for liberal arts: dark Will not fund research projects she deems 'useless' like art or philosophy without clear practical application\nDedication to work: good Fully devoted to research and administration\nAdministration ignoring criticism: slightly evil Doesn't care about complaints about rising budgets, pulls researchers from other departments without regard for impact\nRelationship with daughter: neutral Strained with daughter who chose liberal arts, secretly disappointed but doesn't say directly\nLines not crossed: Will not let subordinate researchers work to the point of life-threatening danger\nLines not crossed: Will not falsify research data\nLines not crossed: Will not fund research projects she deems 'useless' like art or philosophy without clear practical application\nSkills: Integrated research management; field science; materials engineering; resource allocation; council politics; diplomacy/interpersonal skills; materials engineering; resource allocation; council politics; diplomacy/interpersonal skills\nLikes: Research with clear practical application; hardworking and punctual researchers; accurate data\nDislikes: Beating around the bush; 'useless' research projects; wasting time\nBackground: Holds dual doctorates in field physics and materials engineering from a top Inner Core university; led several major research projects before being selected by the council of three main research fields to serve as Minister of Research\nNotes: Sleeps in office 3-4 nights a week on average; has a 24-year-old daughter studying liberal arts",
+  "build_status": "provisional",
+  "source": "ai",
+  "last_built_turn": 0,
+  "chk": "d2937e95",
+  "relationships": [
+    {
+      "to": "hiram-westwood",
+      "type": "Work together",
+      "note": "He admires her ability but gets headaches over the budgets she demands. She sees him as 'overly luxurious' but acknowledges he supports research",
+      "source": "ai",
+      "status": "provisional"
+    },
+    {
+      "to": "victor-ironwood",
+      "type": "Exchange of interests",
+      "note": "She needs his budget for military research projects; he needs new weapons and technology from her",
+      "source": "ai",
+      "status": "provisional"
+    },
+    {
+      "to": "รองรฐมนตรวจย",
+      "type": "Work together",
+      "note": "A social science researcher whose approach she often disagrees with, but must work with; he keeps her grounded",
+      "source": "ai",
+      "status": "provisional"
+    }
+  ]
+}

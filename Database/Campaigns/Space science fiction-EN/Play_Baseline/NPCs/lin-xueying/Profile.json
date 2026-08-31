@@ -1,0 +1,189 @@
+{
+  "npc_id": "lin-xueying",
+  "name": "Lin Xueying",
+  "name_known": true,
+  "descriptor": "Minister of Exoplanetary Affairs of the Federation of Humanity",
+  "core": {
+    "identity": {
+      "name": "Lin Xueying",
+      "aliases": [],
+      "role": "Minister of Exoplanetary Affairs of the Federation of Humanity",
+      "age": 110,
+      "origin": "Political career"
+    },
+    "appearance": {
+      "build": "Small and slender, about 155 cm tall",
+      "features": "Elderly woman with pale yellowish East Asian skin, long white hair in a low bun, face wrinkled, bright dark brown eyes, often wears modest Thai-inspired clothing with a Mandarin collar, silk, in navy or pearl gray; has a favorite cane made of wood from Earth",
+      "dress": "Modest Thai-inspired clothing, Mandarin collar, silk, navy or pearl gray"
+    },
+    "voice": {
+      "manner": "Speaks slowly, chooses words meticulously, often has a faint smile while speaking; often begins important sentences with 'In the opinion of an old woman who has seen much...'",
+      "verbal_tics": "Begins important sentences with 'In the opinion of an old woman who has seen much...'",
+      "tone": "Soft, low, slightly husky with age",
+      "register": "Polite, meticulous"
+    },
+    "psyche": {
+      "moral_shading": [
+        {
+          "facet": "Diplomacy",
+          "shade": "grey",
+          "note": "Uses omission or lets the other party misunderstand on their own, instead of direct lying"
+        },
+        {
+          "facet": "Secrecy",
+          "shade": "dark_grey",
+          "note": "Accumulates many politicians' secrets but doesn't use them except when necessary"
+        },
+        {
+          "facet": "Loyalty",
+          "shade": "light",
+          "note": "Will never betray the Federation under any circumstances"
+        },
+        {
+          "facet": "Diplomacy",
+          "shade": "grey",
+          "note": "Never lies directly, but uses omission or causes misunderstanding"
+        },
+        {
+          "facet": "Use of Information",
+          "shade": "grey",
+          "note": "Accumulates politicians' secrets but doesn't use them except when necessary"
+        }
+      ],
+      "contradictions": [
+        "Outwardly appears as a cute grandmother, but behind the scenes is a sharpness that makes negotiation counterparts lose sleep",
+        "Close to retirement but hasn't found a suitable successor",
+        "Loves traveling but her body is starting to fail",
+        "Loves traveling, but her body is starting to fail",
+        "Close to retirement but can't find a successor",
+        "Once chose stability over righteousness and still feels the pain"
+      ],
+      "motivations": [
+        "Maintain the stability of the Federation",
+        "Find a suitable successor",
+        "Find a suitable successor"
+      ],
+      "wounds": [
+        "Once had to choose between righteousness and stability, and chose stability — still carries that pain",
+        "Has had to choose between righteousness and stability many times"
+      ],
+      "behavior_by_context": [
+        {
+          "context": "In meetings",
+          "behavior": "Polite, gentle, but uses words and pauses with finesse, making the other party yield without realizing it"
+        },
+        {
+          "context": "Free time",
+          "behavior": "Disguises as an elderly tourist, travels to various planets to listen to the people's voices"
+        },
+        {
+          "context": "In meetings",
+          "behavior": "Polite, gentle, but sharp, uses words and pauses with finesse"
+        },
+        {
+          "context": "Free time",
+          "behavior": "Travels incognito, disguises as an elderly tourist"
+        }
+      ],
+      "moral_lines": [
+        {
+          "line": "Will not lie directly before negotiation counterparts",
+          "will_cross": false
+        },
+        {
+          "line": "Will not use information obtained from personal investigation to destroy the family life of opponents",
+          "will_cross": false
+        },
+        {
+          "line": "Will never betray the Federation under any circumstances",
+          "will_cross": false
+        },
+        {
+          "line": "Will not use personal information to destroy the family life of opponents",
+          "will_cross": false
+        },
+        {
+          "line": "Will never betray the Federation",
+          "will_cross": false
+        }
+      ]
+    },
+    "skills": [
+      {
+        "domain": "Negotiation",
+        "level": "Legendary expertise",
+        "note": "Can make the toughest negotiation counterparts yield without realizing it"
+      },
+      {
+        "domain": "Conflict resolution between colonies",
+        "level": "Legendary expertise",
+        "note": "Resolved crises that nearly led to civil war 4 times"
+      },
+      {
+        "domain": "Understanding power structures",
+        "level": "Expert",
+        "note": "Knows who truly holds power, who is a puppet"
+      },
+      {
+        "domain": "Reading people",
+        "level": "Expert",
+        "note": "Accurately reads facial expressions, tone, body language"
+      },
+      {
+        "domain": "Researching ancient ruins",
+        "level": "Moderate",
+        "note": "Has broad knowledge, asks the right questions for researchers"
+      },
+      {
+        "domain": "Technology/Science",
+        "level": "Low",
+        "note": "Weakness — admits not understanding machines"
+      },
+      {
+        "domain": "Conflict resolution between colonies",
+        "level": "Legendary expertise",
+        "note": "Resolved crises that nearly led to civil war 4 times"
+      },
+      {
+        "domain": "Technology/Science",
+        "level": "Low",
+        "note": "Admits not understanding machines"
+      }
+    ],
+    "likes": [
+      "Travel",
+      "Listening to the people's voice"
+    ],
+    "dislikes": [],
+    "backstory": "Started as an attaché to a Mid Rim colony, rose to chief negotiator, deputy minister, and has served as Minister of Exoplanetary Affairs for 38 consecutive years — the longest tenure in Federation history",
+    "notes": "Near retirement, working with the Ministry of Research to study ancient ruins and derelict alien ships"
+  },
+  "bio": "Identity: Lin Xueying (Minister of Exoplanetary Affairs of the Federation of Humanity, 110, political career)\nAppearance: Small and thin, about 155 cm tall; an elderly woman with pale yellow-white East Asian skin, long white hair in a low bun, wrinkled face, bright dark brown eyes; often wears modest Thai-style silk clothing with a Mandarin collar, in navy or pearl gray; has a favorite cane made of wood from Earth; modest Thai-style silk clothing, Mandarin collar, silk, navy or pearl gray\nVoice: Speaks slowly, chooses words carefully, often has a slight smile while speaking, often begins important sentences with 'In the opinion of an old woman who has seen much...'; soft, low, slightly husky with age; polite, meticulous; begins important sentences with 'In the opinion of an old woman who has seen much...'\nDrive: Maintain Federation stability; find a suitable successor; find a suitable successor\nWound: Once had to choose between rightness and stability and chose stability — still carries that pain; has had to choose between rightness and stability many times\nContradiction: Outwardly a sweet grandmother, but behind that is a sharpness that leaves negotiation counterparts sleepless; near retirement but still hasn't found a suitable successor; loves travel but her body is starting to fail; loves travel, but her body is starting to fail; near retirement but can't find a successor; once chose stability over rightness and still hurts\nDiplomacy: grey — uses omission or lets the other side misunderstand rather than direct lying\nSecrecy: dark_grey — hoards politicians' secrets but doesn't use them except when necessary\nLoyalty: light — will never betray the Federation under any circumstances\nDiplomacy: grey — never lies directly but uses omission or lets others misunderstand\nInformation use: grey — hoards politicians' secrets but doesn't use them except when necessary\nLine not crossed: Will not lie directly in front of negotiation counterparts\nLine not crossed: Will not use information from personal investigation to destroy an opponent's family life\nLine not crossed: Will not betray the Federation under any circumstances\nLine not crossed: Will not use personal information to destroy an opponent's family life\nLine not crossed: Will not betray the Federation\nSkills: Negotiation; conflict management between colonies; understanding power structures; reading people; researching ancient ruins; technology/science; conflict management between colonies; technology/science\nLikes: Travel; listening to the people's voice\nBackground: Started as an attaché to a Mid Rim colony, rose to chief negotiator, deputy minister, and has served as Minister of Exoplanetary Affairs for 38 consecutive years — the longest tenure in Federation history\nNotes: Near retirement, working with the Ministry of Research to study ancient ruins and derelict alien ships",
+  "build_status": "provisional",
+  "source": "ai",
+  "last_built_turn": 0,
+  "chk": "ae4001f4",
+  "relationships": [
+    {
+      "to": "hiram-westwood",
+      "type": "Work together",
+      "note": "He often seeks her advice on delicate matters; she sees him as a grandson still needing to learn",
+      "source": "ai",
+      "status": "provisional"
+    },
+    {
+      "to": "victor-ironwood",
+      "type": "Work together",
+      "note": "She is one of the few people he fears, because she knows enough of his secrets to ruin his future",
+      "source": "ai",
+      "status": "provisional"
+    },
+    {
+      "to": "elara-wainwright",
+      "type": "Work together",
+      "note": "They work together researching ancient ruins; the relationship is smooth, she admires Elara's dedication but worries about her health",
+      "source": "ai",
+      "status": "provisional"
+    }
+  ]
+}

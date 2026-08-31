@@ -1,0 +1,19 @@
+{
+  "hp": 100,
+  "stamina": 100,
+  "injuries": [],
+  "status_effects": [],
+  "posture": "standing",
+  "outfit": {
+    "head": "none",
+    "top": "worn",
+    "top_under": "worn",
+    "bottom": "worn",
+    "bottom_under": "worn",
+    "feet": "worn"
+  },
+  "outfit_desc": "",
+  "grooming": "",
+  "removed_at": "",
+  "position_with": []
+}

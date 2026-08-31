@@ -1,0 +1,1451 @@
+/* ===== PulsarPrime — shared app chrome (black · blue, azure accent) ===== */
+/* ===== THEME: Dark (default) — deep navy · blue lines · azure accent ===== */
+:root, [data-theme="dark"]{
+  --bg-0:#0a0d14;
+  --surface:#141a25;              /* panels: stats/box/cards/rows */
+  --input-bg:#0d1119;             /* inputs / textareas */
+  --panel:#161d2a;                /* popovers: ctx/toast/modal/dropdown */
+  --overlay:rgba(4,7,14,.7);      /* modal backdrop */
+  --topbar-scroll:rgba(12,16,24,.72);  /* frosted top bar while scrolling */
+  --text:#dfeaff;
+  --text-strong:#f2f7ff;
+  --muted:#9fc0ec;
+  --blue:#7fb4ff;
+  --accent:#4bc4ff;               /* azure */
+  --accent-hot:#86daff;
+  --accent-soft:rgba(75,196,255,.13);
+  --accent-strong:rgba(75,196,255,.24);
+  --accent-glow:rgba(75,196,255,.32);
+  --frame:rgba(150,195,255,.36);  /* blue */
+  --line:rgba(150,195,255,.18);
+  --card-bg:rgba(120,150,210,.06);
+  --card-line:rgba(150,195,255,.20);
+}
+/* ===== THEME: Light — white · blue lines · blue accent ===== */
+[data-theme="light"]{
+  --bg-0:#eef1f7;
+  --surface:#ffffff;
+  --input-bg:#ffffff;
+  --panel:#ffffff;
+  --overlay:rgba(20,30,50,.35);
+  --topbar-scroll:rgba(240,243,249,.75);
+  --text:#243244;
+  --text-strong:#0f1a2b;
+  --muted:#5a6b82;
+  --blue:#2f6bd8;
+  --accent:#1f6fe0;               /* blue */
+  --accent-hot:#12539f;
+  --accent-soft:rgba(31,111,224,.11);
+  --accent-strong:rgba(31,111,224,.20);
+  --accent-glow:rgba(31,111,224,.28);
+  --frame:rgba(47,107,216,.42);   /* blue */
+  --line:rgba(47,107,216,.18);
+  --card-bg:rgba(47,107,216,.05);
+  --card-line:rgba(47,107,216,.20);
+}
+/* ===== THEME: Cream — warm paper · slate lines · denim accent ===== */
+[data-theme="cream"]{
+  --bg-0:#f4ecd8;
+  --surface:#fbf5e6;
+  --input-bg:#fdf9ee;
+  --panel:#fbf5e6;
+  --overlay:rgba(70,60,43,.35);
+  --topbar-scroll:rgba(246,239,221,.75);
+  --text:#463c2c;
+  --text-strong:#2f2717;
+  --muted:#8a7c62;
+  --blue:#43679e;
+  --accent:#3f6ea6;               /* denim */
+  --accent-hot:#2a5182;
+  --accent-soft:rgba(63,110,166,.13);
+  --accent-strong:rgba(63,110,166,.22);
+  --accent-glow:rgba(63,110,166,.28);
+  --frame:rgba(96,120,152,.42);   /* muted slate */
+  --line:rgba(96,120,152,.20);
+  --card-bg:rgba(96,120,152,.05);
+  --card-line:rgba(96,120,152,.24);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+button,input,textarea,select{font-family:inherit}  /* form controls don't inherit the font by default */
+html,body{height:100%}
+body{
+  background:var(--bg-0);
+  color:var(--text);
+  /* concrete sans first: Firefox-on-Linux maps `system-ui` to its default *serif*,
+     so leading with it turns everything serif. Real installed sans (Roboto) leads. */
+  font-family:"Inter","Segoe UI",Roboto,Ubuntu,"Noto Sans",system-ui,-apple-system,"Noto Sans Thai",sans-serif;
+  /* Thai (Noto Sans Thai) renders optically smaller/lighter than Roboto at the
+     same px; normalize every fallback to Roboto's aspect so Thai matches Latin. */
+  font-size-adjust:0.52;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+  -webkit-user-select:none;user-select:none;
+}
+/* emoji live in their own font — don't let font-size-adjust shrink them */
+.mode-icon,.theme-cards .mode-icon{font-size-adjust:none}
+
+/* --- solid full-bleed background (flat, AI Dungeon style) --- */
+.space{position:fixed;inset:0;z-index:0;background:var(--bg-0)}
+
+/* --- app shell: full-bleed, no inset frame --- */
+.app{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column}
+
+/* ===== top bar: solid at rest, frosted once content scrolls under it ===== */
+.topbar{
+  /* 50, not 10: the bar owns a stacking context, so anything hanging out of it (the mature panel)
+     is capped at the bar's own level. At 10 the play gate (40) covered the panel. Everything the
+     bar must stay under — the API notice (60) — is still above it. */
+  position:absolute;top:0;left:0;right:0;z-index:50;
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+  gap:12px;padding:0 clamp(18px,3vw,40px);min-height:66px;
+  background:var(--bg-0);border-bottom:1px solid transparent;
+  transition:background .25s,border-color .25s,box-shadow .25s;
+}
+.topbar.scrolled{
+  background:var(--topbar-scroll);
+  -webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);
+  border-bottom-color:var(--line);box-shadow:0 6px 24px rgba(0,0,0,.20);
+}
+.brand{
+  justify-self:start;background:none;border:none;color:var(--text-strong);cursor:pointer;
+  font-size:clamp(16px,1.9vw,20px);font-weight:700;letter-spacing:.01em;
+  display:inline-flex;align-items:center;gap:9px;transition:color .18s;
+}
+.brand:hover{color:var(--accent)}
+.page-title{
+  justify-self:center;font-size:clamp(15px,1.7vw,19px);font-weight:600;
+  letter-spacing:.04em;color:var(--text);white-space:nowrap;opacity:.92;
+}
+.actions{justify-self:end;display:flex;align-items:center;gap:6px}
+.act{
+  background:none;border:none;cursor:pointer;color:var(--muted);
+  display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:10px;
+  font-size:13px;font-weight:500;letter-spacing:.01em;transition:color .18s,background .18s;
+}
+.act:hover{color:var(--text-strong);background:var(--accent-soft)}
+.act svg{width:19px;height:19px}
+
+/* ===== scrollable content (flows under the absolute top bar) ===== */
+.scroll{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;
+  padding:calc(66px + clamp(16px,2.4vw,30px)) clamp(18px,3vw,40px) 52px;
+  scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.scroll::-webkit-scrollbar{width:10px}
+.scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+.scroll::-webkit-scrollbar-thumb:hover{background:var(--frame);background-clip:padding-box}
+
+/* ===== campaigns section header ===== */
+.camp-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+  max-width:1440px;margin:0 auto 22px}
+.camp-title{font-size:clamp(21px,2.4vw,29px);font-weight:700;letter-spacing:-.01em;color:var(--text-strong)}
+.camp-count{font-size:13px;color:var(--muted);white-space:nowrap}
+.camp-count b{color:var(--text);font-weight:600}
+
+/* ===== card grid (image on top, title + meta + Play below — no borders) ===== */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:24px;
+  max-width:1440px;margin:0 auto}
+.card{
+  position:relative;border-radius:16px;background:var(--surface);overflow:hidden;cursor:pointer;
+  display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(0,0,0,.16);
+  transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .25s;
+  opacity:0;transform:translateY(12px);
+}
+.card.in{opacity:1;transform:none}
+.card:hover{transform:translateY(-5px);box-shadow:0 16px 34px rgba(0,0,0,.34)}
+
+/* image area with lazy thumbnail */
+.card-img{position:relative;aspect-ratio:16/10;overflow:hidden;background:var(--input-bg)}
+.card .thumb{position:absolute;inset:0;z-index:0;opacity:0;transition:opacity .5s;
+  background:
+    radial-gradient(150px 120px at 50% 44%,var(--accent-soft),transparent 68%),
+    linear-gradient(160deg,rgba(120,150,210,.14),rgba(0,0,0,.28));}
+.card.loaded .thumb{opacity:1}
+.card .shimmer{position:absolute;inset:0;z-index:0;
+  background:linear-gradient(100deg,transparent 30%,rgba(160,200,255,.09) 50%,transparent 70%);
+  background-size:220% 100%;animation:shimmer 1.4s linear infinite}
+.card.loaded .shimmer{display:none}
+@keyframes shimmer{to{background-position:-220% 0}}
+
+/* faint pulsar motif — brand art that fills the (imageless) banner so it reads
+   as intentional, not a missing picture. Sits under the badge/⋮ (z:2). */
+.card-motif{position:absolute;inset:0;z-index:1;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;color:var(--card-line);
+  opacity:0;transition:opacity .6s ease,transform .3s cubic-bezier(.2,.7,.2,1)}
+.card.loaded .card-motif{opacity:.9}
+.card:hover .card-motif{transform:scale(1.06)}
+.card-motif svg{width:38%;max-width:118px;height:auto;overflow:visible}
+.card-motif .cm-ring{stroke:currentColor;fill:none;stroke-linecap:round}
+.card-motif .cm-core{fill:var(--accent);animation:cmpulse 3.6s ease-in-out infinite}
+@keyframes cmpulse{0%,100%{opacity:.38;transform:scale(.9);transform-origin:60px 60px}
+  50%{opacity:.72;transform:scale(1.08);transform-origin:60px 60px}}
+/* real uploaded cover — fills the banner over the placeholder motif, under the badge/⋮ (z:2) */
+.card-cover{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;
+  background:var(--input-bg)}
+.card-date,.dots{position:absolute;z-index:2}
+.card-date{top:10px;left:10px;font-size:11px;color:#eef3fc;letter-spacing:.02em;
+  background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);padding:3px 9px;border-radius:20px}
+.dots{top:8px;right:8px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  border:none;color:#eef3fc;cursor:pointer;font-size:17px;line-height:1;border-radius:50%;transition:background .2s}
+.dots:hover{background:rgba(0,0,0,.64)}
+
+/* body under the image */
+.card-body{position:relative;z-index:1;padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.card-title{font-size:17px;font-weight:600;line-height:1.3;color:var(--text-strong);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card-meta{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.play{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;
+  padding:7px 15px;border-radius:9px;border:none;cursor:pointer;
+  background:var(--accent-soft);color:var(--accent);font-size:12.5px;font-weight:600;letter-spacing:.04em;
+  transition:background .2s,color .2s}
+.play:hover{background:var(--accent-strong);color:var(--accent-hot)}
+.play svg{width:12px;height:12px}
+
+@keyframes bounce{0%,100%{transform:translateY(0);opacity:.35}50%{transform:translateY(-5px);opacity:1}}
+.sentinel{height:1px}
+
+/* ===== context menu (⋮) ===== */
+.ctx{position:fixed;z-index:20;width:max-content;min-width:180px;max-width:260px;background:var(--panel);
+  border:1px solid var(--line);border-radius:12px;padding:6px;backdrop-filter:blur(10px);
+  box-shadow:0 12px 34px rgba(0,0,0,.42)}
+.ctx button{width:100%;text-align:left;background:none;border:none;color:var(--text);
+  padding:8px 12px;border-radius:6px;cursor:pointer;font-size:14px}
+.ctx button:hover{background:var(--accent-soft)}
+.ctx button.danger:hover{background:rgba(255,90,90,.18);color:#ffd9d9}
+
+/* ===== modal (create / name campaign) ===== */
+.overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+  background:var(--overlay);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .25s}
+.overlay.open{opacity:1;pointer-events:auto}
+.modal{width:min(460px,90vw);border:1px solid var(--line);border-radius:16px;padding:28px 26px;
+  background:var(--panel);
+  box-shadow:0 24px 60px rgba(0,0,0,.45);transform:translateY(12px) scale(.98);transition:transform .25s}
+.overlay.open .modal{transform:none}
+.modal h2{font-weight:700;font-size:21px;letter-spacing:-.01em;margin-bottom:6px;color:var(--text-strong)}
+.modal p{color:var(--muted);font-size:13px;margin-bottom:18px}
+.modal input{width:100%;padding:12px 14px;border-radius:8px;border:1px solid var(--card-line);
+  background:var(--input-bg);color:var(--text);font-size:16px;outline:none;transition:border-color .2s,box-shadow .2s}
+.modal input:focus{border-color:var(--accent);box-shadow:0 0 14px var(--accent-glow)}
+.modal-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:22px}
+.btn{padding:10px 20px;border-radius:8px;border:1px solid var(--card-line);background:none;
+  color:var(--text);cursor:pointer;font-size:14px;letter-spacing:.02em;transition:.2s}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-hot)}
+.btn.primary:hover{background:var(--accent-strong)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ===== create modal: OC | Fanfic mode picker + fanfic fields ===== */
+.mode-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.mode-card{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px 14px;
+  border-radius:10px;border:1px solid var(--card-line);background:none;color:var(--text);
+  cursor:pointer;transition:border-color .2s,background .2s}
+.mode-card:hover{border-color:var(--accent)}
+.mode-card.active{border-color:var(--accent);background:var(--accent-soft)}
+.mode-card .mode-t{font-size:14px;font-weight:700;color:var(--text-strong)}
+.mode-card .mode-d{font-size:11.5px;color:var(--muted);line-height:1.3}
+#fanfic-fields{margin-top:12px}
+#fanfic-fields input{margin-bottom:10px}
+.ff-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.ff-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.ff-lbl{font-size:11px;color:var(--muted);letter-spacing:.02em;padding-left:2px}
+.modal-select{width:100%;padding:11px 14px;border-radius:8px;border:1px solid var(--card-line);
+  background:var(--input-bg);color:var(--text);font-size:15px;outline:none;cursor:pointer}
+.modal-select:focus{border-color:var(--accent);box-shadow:0 0 14px var(--accent-glow)}
+.modal .hint{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.4}
+.modal .hint.warn{color:var(--accent-hot)}
+
+/* ===== fanfic codex build: streaming progress log ===== */
+#codex-phase{color:var(--text);font-size:14px;margin-bottom:12px;min-height:1.2em}
+.codex-log{max-height:280px;overflow-y:auto;border:1px solid var(--card-line);border-radius:10px;
+  padding:12px 14px;background:var(--input-bg);font-size:13px;line-height:1.6;
+  scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.codex-log:empty{display:none}
+.codex-line{color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#codex-stop[hidden]{display:none}   /* hide the Stop button once the run ends */
+
+/* ===== toast ===== */
+.toast{position:fixed;left:50%;bottom:42px;transform:translateX(-50%) translateY(20px);z-index:40;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 22px;
+  color:var(--text-strong);font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;
+  box-shadow:0 12px 34px rgba(0,0,0,.45)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.empty{color:var(--muted);text-align:center;padding:60px 20px;font-size:15px;opacity:.8}
+
+/* ===== campaign detail page ===== */
+.detail{max-width:1100px;margin:0 auto}
+.icon-btn{width:40px;height:40px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+  background:var(--accent-soft);border:none;border-radius:10px;color:var(--muted);
+  cursor:pointer;transition:.2s}
+.icon-btn:hover{color:var(--accent-hot);background:var(--accent-strong)}
+.icon-btn svg{width:20px;height:20px}
+
+/* cover image */
+.cover{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;
+  overflow:hidden;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 30px rgba(0,0,0,.28);
+  background:
+    radial-gradient(500px 320px at 50% 40%,var(--accent-soft),transparent 70%),
+    linear-gradient(160deg,rgba(120,150,210,.20),rgba(0,0,0,.34));}
+.cover-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.cover-title{position:relative;z-index:1;font-size:clamp(26px,4vw,44px);font-weight:600;letter-spacing:.01em;
+  color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.7);text-align:center;padding:0 16px}
+.cover-edit{position:absolute;top:14px;left:14px;z-index:2}
+.cover-play{position:absolute;top:14px;right:14px;z-index:2;
+  padding:9px 24px;border:none;border-radius:10px;background:var(--accent-soft);
+  color:var(--accent);font-size:15px;font-weight:600;letter-spacing:.04em;cursor:pointer;transition:.2s;
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.cover-play:hover{background:var(--accent-strong);color:var(--accent-hot);transform:translateY(-1px)}
+
+/* name row */
+.name-row{display:flex;align-items:center;gap:12px;margin-top:16px;
+  border-radius:12px;padding:12px 12px 12px 18px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.name-label{color:var(--muted);font-size:13px;letter-spacing:.1em;text-transform:uppercase;flex:0 0 auto}
+.name-value{flex:1;font-size:clamp(17px,2vw,22px);color:var(--text-strong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.name-input{flex:1;font:inherit;font-size:clamp(17px,2vw,22px);color:var(--text-strong);background:transparent;
+  border:none;border-bottom:1px solid var(--accent);outline:none;padding:2px 0}
+
+/* world / character sections */
+.detail-sec{margin-top:34px}
+.detail-sec h2{font-weight:700;font-size:clamp(19px,2.2vw,25px);letter-spacing:-.01em;margin-bottom:12px;color:var(--text-strong)}
+.box{position:relative;border-radius:14px;padding:58px 22px 22px;
+  min-height:230px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.box-tools{position:absolute;top:12px;right:12px;z-index:2;display:flex;align-items:center;gap:8px}
+.box-ai{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:9px;
+  border:1px solid var(--accent-strong);background:var(--accent-soft);color:var(--accent-hot);
+  font:inherit;font-size:12.5px;font-weight:600;letter-spacing:.01em;cursor:pointer;transition:.2s}
+.box-ai:hover{background:var(--accent-strong)}
+.box-ai:disabled{opacity:.55;cursor:default}
+.box-ai svg{width:15px;height:15px;flex:0 0 auto}
+.box-ai.loading svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── loading indicators (shared) ───────────────────────────────────────────────
+   .ldr = a ring spinner drawn from currentColor, so it inherits the tone of wherever
+   it sits (accent on a boot screen, button-text colour on a button). Any <button> with
+   .loading hides its own leading icon and shows this ring in its place (works for our
+   flex buttons: .ws-send / .pi-btn / .box-ai / .btn — the ring becomes the first child;
+   any label <span> stays put). See PPUI.btnBusy in ui.js. */
+.ldr{display:inline-block;width:16px;height:16px;flex:0 0 auto;border-radius:50%;
+  border:2px solid currentColor;border-top-color:transparent;animation:spin .7s linear infinite}
+.ldr.big{width:34px;height:34px;border-width:3px}
+button.loading{cursor:default}
+button.loading>svg{display:none}
+button.loading::before{content:"";display:inline-block;width:16px;height:16px;flex:0 0 auto;
+  border-radius:50%;border:2px solid currentColor;border-top-color:transparent;
+  animation:spin .7s linear infinite}
+
+/* boot loader — covers a page until its first data load settles, painted in the theme
+   background so there is no blank flash while the engine answers (removed once done). */
+.boot-loader{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;
+  background:var(--bg-0);color:var(--accent);transition:opacity .3s ease}
+.boot-loader.done{opacity:0;pointer-events:none}
+
+/* ── AI connection status — a pill in the topbar + a dismissible offline alert ─────────────
+   Injected on every app page by ui.js (PPUI.setAiStatus / checkAiHealth). The dot colour is
+   the at-a-glance signal; the alert only appears while offline (and until dismissed). */
+.ai-status{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;
+  border:1px solid var(--card-line);background:var(--surface);color:var(--text);
+  font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:.2s;white-space:nowrap}
+.ai-status:hover{border-color:var(--accent)}
+.ai-status .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;background:var(--muted)}
+.ai-status.online   .dot{background:#3fb950;box-shadow:0 0 0 3px rgba(63,185,80,.18)}
+.ai-status.offline  .dot{background:#ff5f57;box-shadow:0 0 0 3px rgba(255,95,87,.18)}
+.ai-status.checking .dot{background:#e0a53f;animation:aipulse 1s ease-in-out infinite}
+.ai-status.offline{border-color:rgba(255,95,87,.5);color:#ff9a9a}
+@keyframes aipulse{0%,100%{opacity:.35}50%{opacity:1}}
+
+/* offline alert — floats just under the (absolute) topbar, centred, dismissible */
+.ai-offline-bar{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:60;
+  display:flex;align-items:center;gap:12px;max-width:min(92vw,760px);
+  padding:11px 14px 11px 16px;border-radius:12px;color:var(--text);font-size:13.5px;line-height:1.4;
+  background:var(--panel);border:1px solid rgba(255,95,87,.45);box-shadow:0 10px 30px rgba(0,0,0,.35);
+  animation:aidrop .25s ease}
+@keyframes aidrop{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+.ai-offline-bar[hidden]{display:none}
+.ai-offline-bar .warn{flex:0 0 auto;color:#ff8a80;font-size:15px;line-height:1}
+.ai-offline-bar b{color:#ff9a9a}
+.ai-offline-bar a{color:var(--accent-hot);font-weight:600;text-decoration:none;white-space:nowrap}
+.ai-offline-bar a:hover{text-decoration:underline}
+.ai-offline-bar .x{flex:0 0 auto;margin-left:2px;width:22px;height:22px;border:none;background:none;
+  color:var(--muted);font-size:17px;line-height:1;cursor:pointer;border-radius:6px}
+.ai-offline-bar .x:hover{background:var(--overlay);color:var(--text)}
+.box-view{white-space:pre-wrap;line-height:1.7;font-size:16px;color:var(--text);min-height:150px}
+.box-view.hint{color:var(--muted);font-style:italic;opacity:.85}
+/* rendered Markdown (World / Main Character blurbs) */
+.box-view.md{white-space:normal}
+.box-view.md>:first-child{margin-top:0}
+.box-view.md>:last-child{margin-bottom:0}
+.box-view.md p{margin:0 0 .75em}
+.box-view.md h1,.box-view.md h2,.box-view.md h3,.box-view.md h4{color:var(--text-strong);font-weight:700;line-height:1.3;margin:1em 0 .45em}
+.box-view.md h1{font-size:1.35em}
+.box-view.md h2{font-size:1.2em}
+.box-view.md h3{font-size:1.08em}
+.box-view.md h4{font-size:1em}
+.box-view.md ul,.box-view.md ol{margin:.35em 0 .8em;padding-left:1.5em}
+.box-view.md li{margin:.2em 0}
+.box-view.md strong{color:var(--text-strong);font-weight:700}
+.box-view.md em{font-style:italic}
+.box-view.md code{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:.92em;
+  background:var(--accent-soft);padding:1px 5px;border-radius:5px}
+.box-view.md blockquote{margin:.5em 0;padding:.2em 0 .2em 1em;border-left:3px solid var(--accent-strong);color:var(--muted)}
+.box-view.md hr{border:none;border-top:1px solid var(--line);margin:1em 0}
+.box-input{display:none;width:100%;min-height:200px;resize:none;overflow:hidden;
+  font:inherit;font-size:16px;line-height:1.7;color:var(--text-strong);background:var(--input-bg);
+  border:1px solid var(--accent);border-radius:8px;padding:12px 14px;outline:none;box-shadow:0 0 16px var(--accent-glow) inset}
+.box.editing .box-view{display:none}
+.box.editing .box-input{display:block}
+.box.editing{border-color:var(--accent)}
+.edit-hint{font-size:12px;color:var(--muted);margin-top:8px;display:none}
+.box.editing .edit-hint{display:block}
+
+/* ===== share page (pick what travels in the .ppcamp bundle) ===== */
+.share-head{margin-bottom:30px}
+.share-lede{margin-top:8px;font-size:14px;line-height:1.6;color:var(--muted);max-width:56ch}
+.picks{display:flex;flex-direction:column;gap:10px}
+.pick{display:flex;align-items:flex-start;gap:13px;padding:14px 16px;border-radius:12px;cursor:pointer;
+  background:var(--surface);border:1.5px solid transparent;box-shadow:0 1px 2px rgba(0,0,0,.12);transition:.2s}
+.pick:hover{background:var(--accent-soft)}
+.pick.on{border-color:var(--accent)}          /* ticked — class set by share.js, not :has() */
+.pick input{flex:0 0 auto;width:17px;height:17px;margin-top:2px;accent-color:var(--accent);cursor:pointer}
+.pick-body{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.pick-name{font-size:14.5px;font-weight:600;color:var(--text-strong)}
+.pick-desc{font-size:12px;line-height:1.45;color:var(--muted)}
+.pick-size{flex:0 0 auto;font-size:12px;color:var(--muted);white-space:nowrap;padding-top:2px}
+.pick.empty{opacity:.5}                      /* this layer has nothing in it yet */
+.share-note{margin-top:12px;line-height:1.5}
+.share-foot{display:flex;align-items:center;justify-content:flex-end;gap:16px;margin-top:30px}
+.share-total{flex:1;font-size:13px;color:var(--muted)}
+
+/* ===== settings page (ported from Echo V8, model slots only) ===== */
+.settings-wrap{max-width:660px;margin:0 auto}
+.slot{margin-bottom:26px}
+.slot-title{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.mode-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.mode-cards.theme-cards{grid-template-columns:1fr 1fr 1fr}
+.mode-card{border:1.5px solid transparent;border-radius:12px;padding:12px 14px;cursor:pointer;
+  transition:.2s;display:flex;align-items:center;gap:12px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.mode-card:hover{background:var(--accent-soft)}
+.mode-card.active{border-color:var(--accent);background:var(--accent-soft)}
+.mode-icon{font-size:20px;line-height:1}
+.mode-info{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center}
+.mode-name{font-size:14px;font-weight:600;color:var(--text)}
+.mode-card.active .mode-name{color:var(--accent-hot)}
+.mode-desc{font-size:11px;color:var(--muted)}
+.fields{display:none;flex-direction:column;gap:12px}
+.fields.show{display:flex}
+.field{display:flex;flex-direction:column;gap:5px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field label{font-size:12px;color:var(--muted)}
+.hint{font-size:11px;opacity:.6}
+.settings-wrap input[type=text],.settings-wrap input[type=password],
+.settings-wrap input[type=number],.settings-wrap select{
+  background:var(--input-bg);border:1px solid var(--card-line);color:var(--text);border-radius:8px;
+  padding:10px 12px;font:inherit;font-size:14px;width:100%;box-sizing:border-box;transition:border-color .2s,box-shadow .2s}
+.settings-wrap input:focus,.settings-wrap select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 14px var(--accent-glow)}
+.settings-wrap input:disabled{opacity:.4;border-style:dashed;cursor:not-allowed}
+.settings-wrap select{cursor:pointer}
+.settings-wrap option{background:var(--panel);color:var(--text)}
+.url-row{position:relative}
+.url-row input{padding-right:56px}
+.auto-tag{position:absolute;right:10px;top:31px;font-size:10px;color:var(--muted);background:var(--panel);
+  padding:2px 6px;border-radius:4px;border:1px solid var(--card-line);pointer-events:none}
+.key-sel-row{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.key-sel-row select{flex:1;font-size:13px}
+.btn-icon-sm{background:var(--surface);border:1px solid var(--card-line);color:var(--muted);
+  border-radius:7px;padding:8px 11px;cursor:pointer;font-size:14px;transition:.2s}
+.btn-icon-sm:hover{border-color:var(--accent);color:var(--accent-hot)}
+.btn-icon-sm:disabled{opacity:.35;cursor:not-allowed}
+.settings-divider{border:none;border-top:1px solid var(--line);margin:26px 0}
+.settings-actions{display:flex;align-items:center;gap:12px;margin-top:28px}
+.settings-actions .status{flex:1;font-size:13px;color:var(--muted)}
+.status.ok{color:#7ee0a0}
+.status.err{color:#ff9a9a}
+
+/* ===== play screen (in-campaign chat: World / Character / Play) ===== */
+.play-app{}                                   /* reuses .app column flex */
+.play-scroll{padding-top:calc(66px + 40px);display:flex;flex-direction:column}  /* clear top bar + mode handle */
+
+/* --- hover-reveal mode menu (reveals on hover, stays open until pick / click-away) --- */
+.mode-dock{position:absolute;top:74px;left:50%;transform:translateX(-50%);z-index:41;
+  display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;}
+.mode-handle{pointer-events:auto;background:none;border:none;color:var(--muted);cursor:pointer;
+  padding:4px 34px;border-radius:8px;transition:color .2s,transform .2s;
+  filter:drop-shadow(0 0 6px rgba(150,200,255,.35));}
+.mode-handle svg{width:34px;height:18px;transition:transform .3s}
+.mode-dock.open .mode-handle{color:var(--accent-hot);transform:translateY(-1px)}
+.mode-dock.open .mode-handle svg{transform:rotate(180deg)}
+.mode-menu{pointer-events:none;display:flex;border:1px solid var(--frame);border-radius:10px;overflow:hidden;
+  background:var(--surface);backdrop-filter:blur(4px);box-shadow:0 10px 34px rgba(0,0,0,.45);
+  opacity:0;transform:translateY(-12px);transition:opacity .22s,transform .22s;}
+.mode-dock.open .mode-menu{opacity:1;transform:none;pointer-events:auto}
+.mode-tab{background:none;border:none;border-right:1px solid var(--line);color:var(--muted);cursor:pointer;
+  padding:12px 24px;font:inherit;font-size:15px;letter-spacing:.02em;min-width:100px;transition:.2s}
+.mode-tab:last-child{border-right:none}
+.mode-tab:hover{color:var(--text);background:var(--accent-soft)}
+.mode-tab.active{color:var(--accent-hot);background:var(--accent-strong)}
+
+/* Edit screen — always-visible top-center mode switch (Manual / Wingman) */
+.edit-seg{position:absolute;top:74px;left:50%;transform:translateX(-50%);z-index:41;
+  display:flex;border:1px solid var(--frame);border-radius:10px;overflow:hidden;
+  background:var(--surface);box-shadow:0 6px 22px rgba(0,0,0,.30)}
+.seg-tab{background:none;border:none;border-right:1px solid var(--line);color:var(--muted);cursor:pointer;
+  padding:11px 26px;font:inherit;font-size:15px;letter-spacing:.02em;min-width:110px;transition:.2s}
+.seg-tab:last-child{border-right:none}
+.seg-tab:hover{color:var(--text);background:var(--accent-soft)}
+.seg-tab.active{color:var(--accent-hot);background:var(--accent-strong)}
+.edit-scroll{padding-top:120px}
+.edit-pane{max-width:900px;margin:0 auto}
+/* World / Character sub-dock sits just below the Manual/Wingman segment */
+.mode-dock.sub{top:122px}
+.mode-dock.sub[hidden]{display:none}   /* display:flex would otherwise defeat [hidden] */
+#pane-manual{padding-top:44px}   /* clear the sub-dock chevron */
+
+/* ----- World sub-mode editor ----- */
+.ws-attach{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  width:100%;padding:26px 20px;margin-bottom:22px;cursor:pointer;text-align:center;
+  background:var(--surface);border:1.5px dashed var(--frame);border-radius:14px;color:var(--text);
+  transition:border-color .2s,background .2s,transform .15s}
+.ws-attach:hover{border-color:var(--accent);background:var(--accent-soft);transform:translateY(-1px)}
+.ws-attach svg{width:30px;height:30px;color:var(--accent);margin-bottom:2px}
+.ws-attach-title{font-size:16px;font-weight:600;color:var(--text-strong)}
+.ws-attach-sub{font-size:13px;color:var(--muted)}
+
+.ws-title{font-size:18px;font-weight:700;color:var(--text-strong);margin-bottom:12px}
+/* one single frame — click anywhere to type; the box itself renders Markdown when viewing */
+.ws-box{background:var(--input-bg);border:1px solid var(--line);border-radius:14px;padding:18px 20px;
+  cursor:text;transition:border-color .2s,box-shadow .2s}
+.ws-box.editing{border-color:var(--accent);box-shadow:0 0 16px var(--accent-glow)}
+.ws-view{min-height:150px}
+.ws-view:empty::before{content:attr(data-empty);
+  color:var(--muted);opacity:.7}
+.ws-input{display:none;width:100%;min-height:160px;resize:none;overflow:hidden;
+  background:transparent;color:var(--text);border:none;padding:0;
+  font:inherit;font-size:15.5px;line-height:1.7;outline:none}
+.ws-box.editing .ws-view{display:none}
+.ws-box.editing .ws-input{display:block}
+.ws-box-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.ws-savehint{font-size:12px;color:var(--muted)}
+.ws-send{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:9px;
+  background:var(--accent);border:1px solid var(--accent);color:#fff;cursor:pointer;
+  font:inherit;font-weight:600;font-size:14px;transition:background .2s,box-shadow .2s}
+.ws-send:hover{background:var(--accent-hot);box-shadow:0 6px 20px var(--accent-glow)}
+.ws-send svg{width:15px;height:15px}
+
+/* --- Opening sub-mode: hint line, right-aligned save+send group, AI-assist button + its modal --- */
+.ws-hint-line{font-size:13px;color:var(--muted);margin:-4px 0 14px;line-height:1.5}
+#op-view:empty::before{content:attr(data-empty)}
+.op-foot-right{display:flex;align-items:center;gap:12px}
+.ws-ai{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:9px;
+  background:transparent;border:1px solid var(--line);color:var(--text);cursor:pointer;
+  font:inherit;font-weight:600;font-size:14px;transition:border-color .2s,color .2s,background .2s}
+.ws-ai:hover{border-color:var(--accent);color:var(--accent-hot);background:var(--accent-soft)}
+.ws-ai svg{width:16px;height:16px;color:var(--accent)}
+.ws-ai:disabled{opacity:.55;cursor:default;box-shadow:none}
+.modal-area{width:100%;padding:12px 14px;border-radius:8px;border:1px solid var(--card-line);
+  background:var(--input-bg);color:var(--text);font:inherit;font-size:14.5px;line-height:1.6;
+  resize:vertical;min-height:76px;outline:none;transition:border-color .2s,box-shadow .2s}
+.modal-area:focus{border-color:var(--accent);box-shadow:0 0 14px var(--accent-glow)}
+.modal-area:disabled{opacity:.5}
+.op-auto{display:flex;align-items:center;gap:9px;margin-top:14px;font-size:14px;color:var(--text);cursor:pointer}
+.modal .op-auto input{width:auto;margin:0;padding:0;border:none;accent-color:var(--accent);cursor:pointer}
+
+/* --- chat threads (one per mode) — standard AI-chat layout --- */
+.chat-mode{width:100%;max-width:820px;margin:0 auto}   /* comfortable reading column, all 3 modes */
+.chat-mode[hidden]{display:none}
+
+/* Story-calendar notice, World lane only. Follows .lang-warn's shape (the other "this campaign is
+   missing something" strip) so the two read as one idea rather than two inventions. `.warn` is the
+   unset state and leans on the accent, not on red: nothing is broken — the story simply has not been
+   dated yet, and a world with no calendar of its own is a legitimate place to stop. */
+/* The top margin clears #sub-handle, the sub-mode dock's chevron, which floats over the top of
+   the pane (measured: handle y 122–152, pane content starting at y 120). Without it the handle
+   sits ON the strip and reads as a rendering fault — the strip's own text is left-aligned and
+   never actually collides, which is exactly why a DOM assertion would not have caught it. */
+.cal-note{max-width:820px;margin:38px auto 12px;padding:10px 12px;border-radius:10px;
+  font-size:12.5px;line-height:1.6;color:var(--text-dim);
+  background:var(--card-bg);border:1px solid var(--card-line)}
+.cal-note[hidden]{display:none}
+.cal-note.warn{background:var(--accent-soft);border-color:var(--accent-strong)}
+.cal-note b{display:block;margin-bottom:2px;color:var(--text);font-size:13px}
+.chat-log{display:flex;flex-direction:column;gap:20px}
+
+/* message rows */
+.msg{display:flex}
+.msg.ai{justify-content:flex-start}
+.msg.user{justify-content:flex-end}
+.bubble{line-height:1.72;font-size:15.5px;white-space:pre-wrap;word-break:break-word;
+  -webkit-user-select:text;user-select:text}
+/* AI reply → full-width bubble WITH surface background + frame (wide but boxed for readability) */
+.msg.ai .bubble{max-width:100%;width:100%;padding:14px 18px;border-radius:14px;border-top-left-radius:5px;
+  color:var(--text);background:var(--surface);border:1px solid var(--frame)}
+.msg.ai .bubble strong{color:var(--text-strong);font-weight:700}
+.msg.ai .bubble code{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:.92em;
+  background:var(--accent-soft);padding:1px 5px;border-radius:5px}
+/* rendered Markdown inside AI / note bubbles (World / Character / Play modes) */
+.bubble.md{white-space:normal}
+.bubble.md>:first-child{margin-top:0}
+.bubble.md>:last-child{margin-bottom:0}
+.bubble.md p{margin:0 0 .7em}
+.bubble.md em{font-style:italic}
+/* 'unspoken thought' (mature inner-voice layer) — italic + one step back from the narration's own
+   colour, so a thought reads as sitting behind the prose rather than beside it. --muted is defined
+   in all three themes, so this needs no per-theme override. */
+.bubble.md .thought,.box-view.md .thought{font-style:italic;color:var(--muted)}
+.bubble.md h1,.bubble.md h2,.bubble.md h3,.bubble.md h4{color:var(--text-strong);font-weight:700;line-height:1.3;margin:.85em 0 .4em}
+.bubble.md h1{font-size:1.3em}
+.bubble.md h2{font-size:1.16em}
+.bubble.md h3{font-size:1.06em}
+.bubble.md h4{font-size:1em}
+.bubble.md ul,.bubble.md ol{margin:.3em 0 .7em;padding-left:1.45em}
+.bubble.md li{margin:.15em 0}
+.bubble.md blockquote{margin:.45em 0;padding:.15em 0 .15em .9em;border-left:3px solid var(--accent-strong);color:var(--muted)}
+.bubble.md hr{border:none;border-top:1px solid var(--line);margin:.85em 0}
+/* user message → compact bubble on the right (fills its 82%-capped column; col carries the cap, so 100% here avoids a compounding 82%×82% that wrapped short lines early) */
+.msg.user .bubble{max-width:100%;padding:12px 16px;border-radius:14px;border-top-right-radius:5px;
+  background:var(--accent-soft);border:1px solid var(--accent-strong);color:var(--text-strong)}
+/* typing indicator (its own small pill so the dots read as “AI is typing”) */
+.msg.typing .bubble{display:inline-flex;width:auto;gap:5px;align-items:center;padding:13px 17px;
+  border-radius:12px;background:var(--surface);border:1px solid var(--frame)}
+.msg.typing .bubble i{width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.5;
+  animation:bounce 1.2s ease-in-out infinite}
+.msg.typing .bubble i:nth-child(2){animation-delay:.2s}
+.msg.typing .bubble i:nth-child(3){animation-delay:.4s}
+/* system note (harvest result / warning) — quiet, centered, not a chat bubble */
+.msg.note{justify-content:center}
+.msg.note .bubble{background:transparent;border:none;color:var(--muted);
+  font-size:12.5px;padding:4px 10px;max-width:92%;width:auto;text-align:center;border-radius:8px}
+
+/* per-message column (bubble + hover actions) */
+.msg-col{display:flex;flex-direction:column;gap:5px;min-width:0;max-width:100%}
+.msg.ai .msg-col{width:100%;align-items:stretch}
+.msg.user .msg-col{max-width:82%;align-items:flex-end}
+.msg.note .msg-col{align-items:center;max-width:100%}
+/* hover action row (copy / edit / regenerate) */
+.msg-actions{display:flex;gap:2px;opacity:0;transform:translateY(-2px);
+  transition:opacity .14s,transform .14s;pointer-events:none}
+.msg:hover .msg-actions,.msg-actions:focus-within{opacity:1;transform:none;pointer-events:auto}
+.msg.user .msg-actions{justify-content:flex-end}
+.act-btn{display:inline-flex;align-items:center;gap:5px;background:none;border:none;cursor:pointer;
+  color:var(--muted);padding:4px 8px;border-radius:7px;font:inherit;font-size:11.5px;letter-spacing:.01em;
+  transition:color .15s,background .15s}
+.act-btn:hover{color:var(--text-strong);background:var(--accent-soft)}
+.act-btn svg{width:14px;height:14px;flex:0 0 auto}
+/* inline edit box (text-only edit of a recorded message) */
+.edit-area{display:flex;flex-direction:column;gap:10px;width:100%}
+.edit-ta{width:100%;resize:none;overflow:hidden;min-height:60px;font:inherit;font-size:15.5px;line-height:1.7;
+  color:var(--text-strong);background:var(--input-bg);border:1px solid var(--accent);border-radius:12px;
+  padding:12px 15px;outline:none;box-shadow:0 0 14px var(--accent-glow)}
+.edit-bar{display:flex;gap:10px;justify-content:flex-end}
+.edit-bar .pg-btn{padding:8px 18px;font-size:14px}
+@media (max-width:560px){ .act-btn span{display:none} }   /* icons-only on narrow screens */
+
+/* --- shared bottom input bar --- */
+.play-input{flex:0 0 auto;display:flex;align-items:flex-end;gap:12px;
+  padding:14px clamp(18px,3vw,40px);border-top:1px solid var(--line);background:var(--bg-0)}
+.play-input[hidden]{display:none}   /* display:flex would otherwise defeat [hidden] (Wingman input) */
+.pi-btn{flex:0 0 auto;width:46px;height:46px;display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--frame);border-radius:10px;background:var(--input-bg);color:var(--text);
+  cursor:pointer;transition:.2s;backdrop-filter:blur(2px)}
+.pi-btn:hover{border-color:var(--accent);color:var(--accent-hot);box-shadow:0 0 14px var(--accent-glow)}
+.pi-btn svg{width:22px;height:22px}
+.pi-send{color:var(--accent-hot);border-color:var(--accent);background:var(--accent-soft)}
+.pi-send:hover{background:var(--accent-strong)}
+.pi-field{flex:1 1 auto;resize:none;overflow-y:auto;max-height:160px;font:inherit;font-size:15px;
+  line-height:1.55;color:var(--text-strong);background:var(--input-bg);border:1px solid var(--frame);
+  border-radius:10px;padding:12px 16px;outline:none;transition:border-color .2s,box-shadow .2s}
+.pi-field:focus{border-color:var(--accent);box-shadow:0 0 14px var(--accent-glow)}
+.pi-field::placeholder{color:var(--muted);opacity:.7}
+
+/* ── in-play model switcher (Primary/Narrator): compact chip + click-open popup ── */
+.pi-model-wrap{flex:0 0 auto;position:relative;display:flex;align-items:flex-end}
+.pi-model{display:flex;align-items:center;gap:6px;height:46px;max-width:160px;padding:0 12px;
+  border:1px solid var(--frame);border-radius:10px;background:var(--input-bg);color:var(--text);
+  cursor:pointer;transition:.2s;backdrop-filter:blur(2px);font:inherit}
+.pi-model:hover{border-color:var(--accent);color:var(--accent-hot);box-shadow:0 0 14px var(--accent-glow)}
+.pi-model svg{width:16px;height:16px;flex:0 0 auto;opacity:.85}
+.pi-model-name{font-size:12.5px;font-weight:600;letter-spacing:.01em;
+  max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pi-model-pop{position:absolute;left:0;bottom:calc(100% + 8px);z-index:60;width:min(280px,74vw);
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;
+  box-shadow:0 12px 30px rgba(0,0,0,.28);backdrop-filter:blur(10px)}
+.pi-model-pop[hidden]{display:none}
+.pmp-head{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);padding:6px 10px 4px}
+.pmp-list{display:flex;flex-direction:column;gap:2px;max-height:46vh;overflow-y:auto;
+  scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.pmp-item{display:flex;flex-direction:column;gap:1px;align-items:flex-start;text-align:left;width:100%;
+  padding:8px 10px;border:none;border-radius:8px;background:transparent;color:var(--text);
+  cursor:pointer;transition:.15s;font:inherit}
+.pmp-item:hover{background:var(--accent-soft)}
+.pmp-item.on{background:var(--accent-soft);color:var(--accent-hot)}
+.pmp-item.on .pmp-model{color:var(--accent-hot)}
+.pmp-name{font-size:13.5px;font-weight:600}
+.pmp-model{font-size:11.5px;color:var(--muted);max-width:230px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmp-empty{padding:10px;font-size:12.5px;color:var(--muted);text-align:center}
+
+/* ── mature switch: a top-bar .act with a panel hanging under it ──
+   In the TOP bar, not the input bar: the input bar is hidden until the story begins
+   (.play-app.gated), and the tone of a story is set before the first turn, not after it. */
+.pi-mature-wrap{position:relative;display:flex;align-items:center}
+/* Hangs DOWNWARD from the bar, unlike the model popup which opens upward from the input row. */
+/* 70, above .ai-offline-bar (60): that bar is a passive notice pinned at top:62px, which is exactly
+   where this panel hangs — a panel the player just opened has to win against it. */
+.pi-mature-pop{position:absolute;right:0;top:calc(100% + 10px);z-index:70;width:min(340px,86vw);
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:2px 14px 10px;
+  box-shadow:0 12px 30px rgba(0,0,0,.28);backdrop-filter:blur(10px);text-align:left;cursor:default}
+.pi-mature-pop[hidden]{display:none}
+/* HOVER BRIDGE — the panel hangs 10px below the button, and that 10px used to belong to nobody:
+   the pointer left the wrapper on its way down and the panel closed before it could be reached.
+   This invisible strip is a CHILD of the panel, so crossing it never leaves the wrapper and
+   mouseleave never fires. It is the fix for "it disappears before the mouse gets there" — the
+   close delay in play.js is the second layer, not the first. Only live while the panel is open
+   ([hidden] kills the pseudo-element with it), so it can never eat clicks on the bar. */
+.pi-mature-pop::before{content:"";position:absolute;left:0;right:0;top:-12px;height:12px}
+.pi-mature-pop .mature-row{padding:12px 0}
+.pi-mature-pop .mature-row + .mature-row{border-top:1px solid var(--card-line)}
+.pi-mature-pop .mature-row b{font-size:14px}
+.pi-mature-pop .mature-row small{font-size:12px}
+.pi-mature-pop .mature-level{flex-direction:column;align-items:stretch;gap:8px}
+.pi-mature-pop .mature-level select{max-width:none}
+/* Seed row for the story calendar (a date + its Set button on one line). Rendered inside the same
+   popup, so it inherits the panel's spacing and only has to say how the pair sits together. */
+.cal-seed-line{display:flex;align-items:center;gap:8px;margin-top:8px}
+.cal-seed-line input[type=date]{flex:1;min-width:0}
+.cal-seed-line .btn{flex:0 0 auto;padding:6px 14px;font-size:12.5px}
+/* Validation, not app failure — so it borrows the accent the campaign-name guard already uses for
+   the same job rather than inventing a red of its own. `display` is set by an author rule here, so
+   [hidden] needs its own line: an author display beats the UA sheet, and without this the
+   attribute JS toggles would have no effect at all. */
+.cal-seed-err{display:block;margin-top:6px;color:var(--accent-hot);font-size:12px}
+.cal-seed-err[hidden]{display:none}
+/* The button itself is now the switch (click toggles; the glow IS the state), so the panel only
+   carries what has to be CHOSEN. This line says which way the switch is currently thrown — without
+   it the panel would describe a setting while showing no sign of whether it is on. */
+.pmp-state{display:flex;align-items:center;gap:7px;padding:10px 0 2px;
+  font-size:12.5px;font-weight:600;color:var(--muted)}
+.pmp-state::before{content:"";width:8px;height:8px;border-radius:50%;flex:none;
+  background:var(--line);transition:.18s}
+.pmp-state.on{color:var(--accent-hot)}
+.pmp-state.on::before{background:var(--accent-hot);box-shadow:0 0 0 3px var(--accent-soft)}
+/* A switch mid-request must not look clickable — two fast clicks would race two POSTs. */
+.sset-sw[aria-busy="true"]{opacity:.55;pointer-events:none}
+
+/* ── Story settings: five lanes inside one panel (เจ้านายเคาะ 2026-08-22) ──
+   Replaces five identical .act buttons in the top bar. They read as one undifferentiated row next
+   to Create and Settings, which are links to other pages — seven buttons where three would do.
+   An ACCORDION rather than five stacked sections: each lane carries a paragraph of its own and
+   Showrunner's runs eight lines, so opening the panel on all five at once would have swapped a
+   cluttered bar for a cluttered panel. A closed lane still reports its own on/off state, so the
+   thing the old glow said is not lost by folding the buttons away. */
+.sset-pop{padding:2px 0 6px}
+/* The scroller is an INNER element on purpose: .pi-mature-pop carries the ::before hover bridge at
+   top:-12px, and overflow on that same box would clip the bridge away — which is the first of the
+   three causes behind "the panel vanishes before the pointer reaches it". */
+.sset-scroll{max-height:min(64vh,560px);overflow-y:auto;padding:0 14px;
+  scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.sset-pop .pmp-head{padding:8px 14px 2px}
+.sset + .sset{border-top:1px solid var(--card-line)}
+.sset-head{display:flex;align-items:center;gap:10px}
+/* The name opens the lane; the switch beside it flips the setting. Two hit areas, never one — a
+   single control would make "let me read what this does" and "turn this on" the same gesture. */
+.sset-name{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:11px 0;
+  border:none;background:transparent;color:var(--text);cursor:pointer;font:inherit;text-align:left}
+/* The name gives way, the state and the switch never do. A label long enough to reach the pill
+   truncates here instead of running under it — which is exactly what the old full-sentence state
+   text did on this row the first time it was rendered. Shortening the words fixed that instance;
+   this line is what stops the next one. */
+.sset-name b{font-weight:600;font-size:13.5px;color:var(--text-strong);white-space:nowrap;
+  flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sset-name svg{width:16px;height:16px;flex:0 0 auto;opacity:.7}
+.sset-name:hover b,.sset-name:hover svg{color:var(--accent-hot);opacity:1}
+/* The state sits hard against the chevron, so the five of them line up as a column the eye can
+   read down without opening anything. Its padding is the panel-header version's; here it is inline. */
+.sset-name .pmp-state{flex:0 0 auto;margin-left:auto;padding:0 0 0 8px;font-size:12px;white-space:nowrap}
+.sset-chev{transition:transform .18s}
+.sset-name.open .sset-chev{transform:rotate(180deg)}
+.sset-body[hidden]{display:none}
+/* Inside a lane the rows are already fenced by the lane's own top border, so the first one must not
+   draw a second line directly under the header it belongs to. */
+.sset-pop .sset-body .mature-row{border-top:none;padding:2px 0 12px}
+.sset-pop .sset-body .mature-row + .mature-row{border-top:1px solid var(--card-line);padding-top:12px}
+/* The switch. The glow that used to live on a top-bar icon has nowhere to sit now, so the control
+   states its own position instead of borrowing the button's colour. */
+.sset-sw{flex:0 0 auto;width:38px;height:22px;padding:0;position:relative;cursor:pointer;
+  border:1px solid var(--line);border-radius:999px;background:transparent;transition:.18s}
+.sset-sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+  background:var(--muted);transition:.18s}
+.sset-sw:hover{border-color:var(--accent)}
+.sset-sw.on{border-color:var(--accent);background:var(--accent-soft)}
+.sset-sw.on::after{transform:translateX(16px);background:var(--accent-hot)}
+/* Touch/pen has no hover: there the panel is opened by the focus the tap itself gives the button
+   (focusin in play.js), so nothing here needs a second gesture. */
+
+/* ── Play opening gate (centered Play button → opening-premise prompt) ── */
+.play-app.gated .play-input{display:none}          /* hide the chat input while the gate is up */
+.play-gate{position:fixed;left:0;right:0;top:66px;bottom:0;z-index:40;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:24px;background:var(--bg-0);text-align:center}
+.play-gate[hidden]{display:none}
+.pg-view{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:540px}
+.pg-view[hidden]{display:none}
+.pg-play{width:96px;height:96px;border-radius:50%;border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent-hot);
+  box-shadow:0 0 0 1px var(--accent-strong),0 8px 30px var(--accent-glow);transition:transform .15s,box-shadow .15s}
+.pg-play:hover{transform:scale(1.06);box-shadow:0 0 0 1px var(--accent),0 12px 40px var(--accent-glow)}
+.pg-play svg{width:44px;height:44px;margin-left:5px}
+.pg-title{font-size:22px;font-weight:700;color:var(--text-strong);margin:0}
+.pg-sub{font-size:14px;color:var(--text);opacity:.72;margin:0;line-height:1.5}
+.pg-field{width:100%;margin-top:6px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);
+  background:var(--input-bg);color:var(--text-strong);font:inherit;font-size:15px;line-height:1.55;
+  resize:vertical;min-height:92px;outline:none;transition:border-color .2s,box-shadow .2s}
+.pg-field:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.pg-field::placeholder{color:var(--muted);opacity:.7}
+.pg-actions{display:flex;gap:12px;margin-top:6px;justify-content:center}
+.pg-btn{padding:11px 26px;border-radius:12px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--text);transition:.18s}
+.pg-btn.ghost:hover{border-color:var(--accent);color:var(--accent-hot)}
+.pg-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.pg-btn.primary:hover{background:var(--accent-hot);box-shadow:0 6px 20px var(--accent-glow)}
+.pg-btn:disabled{opacity:.5;cursor:default;box-shadow:none}
+
+/* ── schedule confirm (pre-start): the author's own scheduled beats, editable before they go on the
+      clock. Wider than the start view and scrollable, because a long setup can name a dozen of them
+      and the list must never push the two buttons off the bottom of the gate. ── */
+.sched-view{max-width:640px}
+.sched-list{width:100%;max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;
+  margin-top:4px;text-align:left}
+.sched-row{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:12px;
+  border:1px solid var(--card-line);background:var(--surface)}
+.sched-row.off{opacity:.42}
+.sched-row .keep{margin-top:3px;flex:none;width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+.sched-main{flex:1;min-width:0}
+.sched-main b{display:block;font-size:14px;font-weight:600;color:var(--text-strong);line-height:1.4}
+.sched-main small{display:block;margin-top:2px;font-size:12px;color:var(--muted);line-height:1.45;
+  overflow-wrap:anywhere}
+.sched-when{flex:none;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.sched-when input{width:62px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);
+  background:var(--input-bg);color:var(--text-strong);font:inherit;font-size:13px;text-align:center;outline:none}
+.sched-when input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.sched-empty{margin-top:2px}
+.sched-empty[hidden]{display:none}
+
+@media (max-width:560px){
+  .act span{display:none}
+  .camp-head{flex-wrap:wrap}
+  .page-title{font-size:18px}
+  .field-row,.mode-cards{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ----- Edit → Character: cast roster (read-only view of each NPC's agenda stack) -----
+   Three tiers, deliberately different weights so the hierarchy reads at a glance:
+   goal = why they are here (stable) · plan = the arc, with the CURRENT step lit up ·
+   todo = what their hands are busy with (churns every turn). */
+.roster-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.roster-head .ws-title{margin-bottom:0}
+.roster-reload{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;
+  border-radius:9px;background:transparent;border:1px solid var(--line);color:var(--muted);
+  cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.roster-reload:hover{border-color:var(--accent);color:var(--accent-hot);background:var(--accent-soft)}
+.roster-reload svg{width:15px;height:15px}
+.roster-list{display:flex;flex-direction:column;gap:12px}
+.roster-empty{font-size:14px;color:var(--muted);padding:18px 2px}
+.npc-card{background:var(--card-bg);border:1px solid var(--card-line);border-radius:14px;padding:14px 16px}
+.npc-top{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:2px}
+.npc-name{font-size:15.5px;font-weight:700;color:var(--text-strong)}
+.npc-desc{font-size:13px;color:var(--muted);flex:1 1 auto;min-width:0}
+.npc-chip{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;
+  background:var(--accent-soft);border:1px solid var(--accent-strong);color:var(--accent-hot);white-space:nowrap}
+.npc-chip.dim{background:transparent;border-color:var(--line);color:var(--muted)}
+.npc-row{display:flex;gap:10px;margin-top:9px;font-size:13.5px;line-height:1.6}
+.npc-label{flex:0 0 72px;color:var(--muted);font-size:12.5px;padding-top:1px}
+.npc-val{flex:1 1 auto;min-width:0;color:var(--text);word-break:break-word}
+.npc-val.none{color:var(--muted);opacity:.7}
+.npc-steps{display:flex;flex-direction:column;gap:3px}
+.npc-step{display:flex;gap:8px;color:var(--muted)}
+.npc-step .n{flex:0 0 auto;opacity:.6}
+.npc-step.now{color:var(--text-strong);font-weight:600}
+.npc-step.done{text-decoration:line-through;opacity:.55}
+.npc-gate{display:block;font-size:12px;font-weight:400;color:var(--blue);margin-top:1px}
+
+/* ── campaign detail: mature layer switch (2026-07-29) ── */
+.mature-box{background:var(--surface);border-radius:12px;padding:6px 16px;box-shadow:var(--card-shadow)}
+.mature-row{display:flex;gap:14px;align-items:flex-start;padding:14px 0;cursor:pointer}
+/* `display:flex` above outranks the UA sheet's [hidden]{display:none}, so the force-rung row showed
+   even while the layer was off. Author-level rule, or the attribute the JS toggles does nothing. */
+.mature-row[hidden]{display:none}
+.mature-row + .mature-row{border-top:1px solid var(--card-line)}
+.mature-row span{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.mature-row b{font-weight:600;font-size:15px;color:var(--text-strong)}
+.mature-row small{font-size:12.5px;line-height:1.55;color:var(--text-dim)}
+.mature-row input[type=checkbox]{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--accent);cursor:pointer}
+.mature-level{cursor:default;align-items:center}
+.mature-level select{flex:none;max-width:210px;padding:9px 12px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--card-line);background:var(--input-bg);color:var(--text)}
+.mature-level select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 14px var(--accent-glow)}
+@media (max-width:560px){.mature-level{flex-direction:column;align-items:stretch}
+  .mature-level select{max-width:none}}
+
+/* ── campaign detail: language + canon translation (2026-08-01) ── */
+/* Reuses .mature-row for the rows themselves; these are only the two pieces it has no answer for.
+   Both carry their own [hidden]{display:none} for the same reason the row above does — an author
+   `display:*` beats the UA sheet, so the attribute the JS toggles would otherwise do nothing. */
+#lang-sec .mature-row{cursor:default;align-items:center}
+#lang-sec select{flex:none;max-width:210px;padding:9px 12px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--card-line);background:var(--input-bg);color:var(--text)}
+#lang-sec select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 14px var(--accent-glow)}
+/* .act alone renders as a bare topbar affordance, which on this page reads as plain text next to a
+   paragraph — this is a destructive-ish action and has to look like a button you are about to press */
+#lang-sec .act{flex:none;white-space:nowrap;padding:10px 16px;border-radius:10px;font-weight:600;
+  border:1.5px solid var(--accent);background:var(--accent-soft);color:var(--accent-hot)}
+#lang-sec .act:hover:not(:disabled){background:var(--accent);color:#fff}
+#lang-sec .act:disabled{opacity:.55;cursor:default;border-color:var(--card-line);
+  background:transparent;color:var(--text-dim)}
+.lang-warn{margin:0 0 4px;padding:10px 12px;border-radius:10px;font-size:12.5px;line-height:1.6;
+  color:var(--text-dim);background:var(--accent-soft);border:1px solid var(--card-line)}
+.lang-warn[hidden]{display:none}
+.lang-prog{height:4px;border-radius:2px;background:var(--card-line);overflow:hidden;margin-bottom:14px}
+.lang-prog[hidden]{display:none}
+.lang-prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s ease}
+@media (max-width:560px){#lang-sec .mature-row{flex-direction:column;align-items:stretch}
+  #lang-sec select,#lang-sec .act{max-width:none}}
+
+/* ══ Play → cast drawer (2026-07-29) ═══════════════════════════════════════════
+   The cast beside the story. .app is `position:fixed;inset:0`, so narrowing it is a matter of
+   moving its right edge — the topbar (absolute, left:0/right:0 inside it) and the input bar
+   follow for free, and the story reflows instead of being covered. Below 900px there is not
+   enough width left to read, so the drawer floats over the story instead of pushing it. */
+:root{--npc-w:clamp(268px,25vw,348px)}
+.app{transition:right .26s cubic-bezier(.4,0,.2,1)}
+body.npc-open .app{right:var(--npc-w)}
+
+/* the handle: pinned to .app's right edge, so it rides along as the drawer opens */
+.npc-tab{
+  position:absolute;top:50%;right:0;z-index:12;transform:translateY(-50%);
+  display:flex;align-items:center;justify-content:center;width:30px;height:72px;
+  border:1px solid var(--frame);border-right:none;border-radius:11px 0 0 11px;
+  background:var(--surface);color:var(--muted);cursor:pointer;transition:.2s;
+}
+.npc-tab:hover{color:var(--accent-hot);border-color:var(--accent);box-shadow:0 0 16px var(--accent-glow)}
+.npc-tab svg{width:17px;height:17px}
+/* 💥 display:flex ข้างบนกลบ [hidden] ของเบราว์เซอร์ทิ้ง — บทเรียนเดียวกับที่ .npc-drawer จดไว้แล้ว
+   สองบรรทัดใต้นี้ และเป็นบทเรียนที่ไฟล์นี้เพิ่งโดนซ้ำ (2026-08-24-statskill): แท็บของหน้าเล่นไม่เคย
+   ใช้ [hidden] เลย มันซ่อนด้วย .play-app.gated ⇒ รูนี้จึงเปิดค้างไว้จนมีคนที่สองมาใช้ [hidden] จริง
+   แล้วแท็บก็โผล่ในโหมดที่ไม่ใช่ของมัน. จับได้ด้วย stat_skill_ui_live A1/A2/E4 ไม่ใช่ด้วยการอ่านโค้ด. */
+.npc-tab[hidden]{display:none}
+.play-app.gated .npc-tab{display:none}   /* no cast to show before the story has begun */
+/* เลข "คนใหม่" บนหูลิ้นชัก — ปุ่มนี้อยู่บนจอตลอด จึงเป็นที่เดียวที่บอกข่าวได้โดยไม่ต้องเปิดอะไรก่อน.
+   วางบนสุดของหู (สูง 72px · ไอคอนอยู่กลาง) จึงไม่ทับกัน · สีพื้น accent + ตัวอักษรสี surface
+   ⇒ คอนทราสต์ใช้ได้เองทั้งสามธีมโดยไม่ต้องเขียนกฎแยกต่อธีม */
+.npc-tab-new{
+  position:absolute;top:5px;left:50%;transform:translateX(-50%);
+  min-width:15px;padding:0 3px;border-radius:999px;
+  background:var(--accent);color:var(--surface);
+  font-size:9.5px;font-weight:700;line-height:15px;text-align:center;
+}
+
+.npc-drawer{
+  position:fixed;top:0;right:0;bottom:0;z-index:11;width:var(--npc-w);
+  display:flex;flex-direction:column;
+  background:var(--surface);border-left:1px solid var(--line);
+}
+.npc-drawer[hidden]{display:none}        /* display:flex would otherwise defeat [hidden] */
+.nd-head{
+  flex:0 0 auto;display:flex;align-items:center;gap:6px;min-height:66px;
+  padding:0 10px 0 18px;border-bottom:1px solid var(--line);
+}
+.nd-title{flex:1 1 auto;font-size:14.5px;font-weight:700;letter-spacing:.03em;color:var(--text-strong)}
+.nd-icon{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:32px;height:32px;
+  border:none;border-radius:8px;background:none;color:var(--muted);cursor:pointer;transition:.16s;
+}
+.nd-icon:hover{color:var(--text-strong);background:var(--accent-soft)}
+.nd-icon.on{color:var(--accent-hot);background:var(--accent-soft)}  /* eye lit = author view */
+.nd-icon svg{width:17px;height:17px}
+/* ── เมื่อไหร่: วันที่/เวลาของโลก ปักใต้หัวลิ้นชัก (2026-08-23-whenbar) ──
+   flex:0 0 auto และอยู่นอก .nd-list ⇒ ลิสต์เลื่อนอยู่ข้างใต้ แต่แถบนี้ไม่ขยับ. เจ้านายขอไว้ให้
+   "จับได้" — เครื่องมือที่มีไว้จับผิดต้องอยู่ในสายตาตอนกำลังดูอย่างอื่น ไม่ใช่ต้องเลื่อนไปหา.
+   ตัวเลขใช้ font-variant-numeric:tabular-nums เพราะแถบนี้ถูกอ่านแบบ "เทียบกับที่เพิ่งเห็น": เลข
+   ความกว้างไม่เท่ากันทำให้ 09:00 → 19:00 ขยับทั้งบรรทัด แล้วตาจะจับการเปลี่ยนที่ไม่ได้เกิดขึ้น */
+.nd-when{
+  flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+  padding:8px 14px;border-bottom:1px solid var(--line);background:var(--accent-soft);
+}
+.nd-when-i{
+  display:inline-flex;align-items:baseline;gap:5px;font-size:12px;font-weight:700;
+  letter-spacing:.02em;color:var(--text-strong);white-space:nowrap;
+  font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;
+}
+.nd-when-i i{font-style:normal;font-size:12px;line-height:1;opacity:.85}
+/* เลขวันเป็นบริบท ไม่ใช่ของที่ต้องอ่านก่อน — จางลงหนึ่งขั้นเพื่อให้ วันที่/เวลา ชนะสายตา */
+.nd-when-i.dim{font-weight:600;color:var(--muted)}
+
+.nd-list{
+  flex:1 1 auto;overflow-y:auto;padding:12px 14px 22px;
+  display:flex;flex-direction:column;gap:10px;
+  scrollbar-width:thin;scrollbar-color:var(--line) transparent;
+}
+.nd-empty{padding:26px 6px;text-align:center;font-size:13px;line-height:1.65;color:var(--muted)}
+.nd-sect{
+  padding:8px 2px 1px;font-size:10.5px;font-weight:700;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--muted);opacity:.8;
+}
+.nd-sect:first-child{padding-top:0}
+
+/* ── in-scene / elsewhere switcher (เจ้านายเคาะ 2026-08-09) ──
+   Sticky because the drawer scrolls and the two panes are read at different moments: losing the
+   control you switch with, three cards down, is losing the feature. Colours come from text/line
+   tokens only — a surface-named token used as a foreground is the bug that erased the combo chip. */
+.nd-tabs{
+  position:sticky;top:0;z-index:2;display:flex;gap:6px;
+  /* --surface, matching .npc-drawer's own background: a sticky bar over a transparent ground lets
+     the cards scroll through it. Named after what it sits ON, which is what it has to match. */
+  margin:0 0 10px;padding:8px 0 9px;background:var(--surface);
+  border-bottom:1px solid var(--line);
+}
+.nd-tab{
+  flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:7px 8px;border:1px solid var(--card-line);border-radius:9px;
+  background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:600;
+  cursor:pointer;transition:color .12s,border-color .12s;
+}
+.nd-tab:hover{color:var(--text)}
+.nd-tab.on{color:var(--text-strong);border-color:var(--frame)}
+.nd-tab-n{
+  min-width:18px;padding:0 5px;border-radius:9px;
+  border:1px solid var(--card-line);font-size:11px;font-weight:700;line-height:16px;text-align:center;
+}
+.nd-tab.on .nd-tab-n{color:var(--accent);border-color:var(--frame)}
+
+/* ── one character ── */
+.nd-card{background:var(--card-bg);border:1px solid var(--card-line);border-radius:13px;padding:11px 13px 12px}
+.nd-card.here{border-color:var(--frame)}
+.nd-card.far{opacity:.6}                 /* out of the prompt's working window entirely */
+.nd-top{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px}
+.nd-name{font-size:14.5px;font-weight:700;color:var(--text-strong);min-width:0;word-break:break-word}
+.nd-chip{
+  font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:999px;
+  border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent-hot);
+}
+.nd-chip.dim{background:transparent;border-color:var(--line);color:var(--muted)}
+.nd-chip.live{border-color:var(--accent);background:var(--accent-strong)}
+/* 🆕 การ์ดที่เรื่องเพิ่งพาเข้ามา. อยู่ในตระกูล accent เดียวกับ .live (ไม่คิดสีใหม่ = ไม่ต้องไล่
+   ตรวจสามธีม) แต่แยกออกด้วย *จุด* กับน้ำหนักตัวอักษร ไม่ใช่ด้วยสีพื้นทึบ ซึ่งจะเสี่ยงคอนทราสต์
+   เพราะ --accent เป็นฟ้าอ่อนในธีมมืดและน้ำเงินเข้มในธีมสว่าง */
+.nd-chip.fresh{border-color:var(--accent);background:var(--accent-strong);font-weight:700}
+.nd-chip.fresh::before{
+  content:"";display:inline-block;width:5px;height:5px;margin-right:4px;
+  border-radius:50%;background:var(--accent-hot);vertical-align:middle;
+}
+.nd-desc{margin-top:3px;font-size:12px;line-height:1.5;color:var(--muted)}
+.nd-rel{margin-top:4px;font-size:12px;font-weight:600;color:var(--blue)}
+.nd-mood{margin-top:3px;font-size:12.5px;line-height:1.5;color:var(--text)}
+
+/* ── a 0-100 value as a bar (the number itself is author-view only) ── */
+.nd-meter{display:flex;align-items:center;gap:8px;margin-top:7px}
+.nd-mlabel{flex:0 0 62px;font-size:11.5px;line-height:1.35;color:var(--muted)}
+.nd-mnum{flex:0 0 auto;min-width:22px;text-align:right;font-size:11.5px;font-weight:600;color:var(--text)}
+.nd-bar{flex:1 1 auto;height:6px;border-radius:99px;background:var(--accent-soft);overflow:hidden}
+.nd-bar i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .3s}
+.nd-bar.warm i{background:var(--blue)}    /* second family of blue — themes carry no yellow */
+.nd-bar.cold i{background:var(--muted);opacity:.75}
+/* v6 · the XP bank riding just past the filled section: how far this axis has got toward its
+   NEXT whole point. Positioned rather than stacked so it starts exactly where the fill ends,
+   and deliberately faint — it is progress, not value, and must never read as more of the bar. */
+.nd-bar{position:relative}
+.nd-pool{position:absolute;top:0;height:100%;border-radius:99px;background:var(--accent);
+         opacity:.28;transition:width .3s,left .3s}
+
+/* ── labelled rows (stage / consent / goal / plan / threads …) ── */
+.nd-row{display:flex;gap:8px;margin-top:7px;font-size:12.5px;line-height:1.55}
+.nd-rlabel{flex:0 0 62px;color:var(--muted);font-size:11.5px;line-height:1.35;padding-top:1px}
+.nd-rval{flex:1 1 auto;min-width:0;color:var(--text);word-break:break-word}
+.nd-sub{color:var(--muted);font-size:12px}
+/* Footnote on an offscreen card saying its numbers are held, not live. --muted is a TEXT colour
+   here on purpose: a surface-named token (--card-bg is rgba .05) renders letters invisible, which
+   is exactly how the combo chip was lost on 2026-08-09 with every test still green. */
+.nd-frozen{margin-top:7px;font-size:11.5px;font-style:italic;opacity:.75}
+.nd-warn{color:var(--accent-hot);font-weight:700}
+.nd-steps{display:flex;flex-direction:column;gap:2px}
+.nd-step{color:var(--muted)}
+.nd-step.now{color:var(--text-strong);font-weight:600}
+.nd-step.done{text-decoration:line-through;opacity:.55}
+.nd-gate{display:block;font-size:11.5px;font-weight:400;color:var(--blue)}
+
+/* narrow: pushing would leave too little to read — float over the story instead */
+@media (max-width:900px){
+  :root{--npc-w:min(320px,86vw)}
+  body.npc-open .app{right:0}
+  .npc-drawer{box-shadow:-14px 0 40px rgba(0,0,0,.34)}
+}
+
+/* the player's own card sits first and reads as "you" — accent edge, not another face in the room */
+.nd-card.pc{border-color:var(--accent);background:var(--accent-soft)}
+/* ⑨ ค่าสถานะร่างกาย: คำ ไม่ใช่บาร์ (2026-08-23). ทั้งแถวหายไปทั้งแถวตอนค่าปกติ เพราะเซิร์ฟเวอร์
+   ไม่ส่งคีย์มาเลย — สิ่งที่โผล่มาจึงแปลว่ามีอะไรเกิดขึ้นจริงเสมอ และควรอ่านออกตั้งแต่ชายตามอง.
+   --accent-hot คือสีเดียวกับที่ .nd-warn ใช้บอก "ตัวเลขนี้ไม่ใช่ศูนย์แล้ว" — ป้ายพวกนี้ทำหน้าที่
+   เดียวกันเป๊ะ จึงพูดด้วยเสียงเดียวกันแทนที่จะคิดสีใหม่ขึ้นมาอีกสี */
+.nd-needs{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.nd-need{display:inline-flex;align-items:baseline;gap:4px;padding:2px 8px;border-radius:999px;
+  border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent-hot);
+  font-size:11px;font-weight:600;white-space:nowrap}
+.nd-need i{font-style:normal;font-size:11.5px;line-height:1}
+
+/* clothing slots: label + state, colour-coded by how far the garment has come off */
+.nd-slots{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.nd-slot{display:inline-flex;align-items:baseline;gap:4px;padding:2px 7px;border-radius:999px;
+  border:1px solid var(--line);font-size:10.5px;color:var(--muted);white-space:nowrap}
+.nd-slot i{font-style:normal;font-weight:600;color:var(--text)}
+.nd-slot.displaced{border-color:var(--frame)}
+.nd-slot.displaced i{color:var(--blue)}
+.nd-slot.removed{border-color:var(--accent);background:var(--accent-soft)}
+.nd-slot.removed i{color:var(--accent-hot)}
+/* which turn the panel is showing — small, dim, and the first thing to look at when it feels stale */
+.nd-turn{flex:0 0 auto;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--muted);
+  opacity:.75;transition:opacity .2s}
+.nd-turn.busy{opacity:.3}
+
+/* ── one character, opened up (nd-sheet) ─────────────────────────────────────────────────────
+   Clicking a card slides this over the list INSIDE the drawer — it is not a modal. A modal would
+   dim the story and make "read the scene, check her state, read on" a three-click loop; the whole
+   reason the drawer pushes the page instead of covering it is that the story stays readable, and
+   the sheet inherits that. The list is left mounted underneath, so Back is a transform, not a
+   refetch. */
+.nd-sheet{
+  position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;
+  background:var(--surface);
+  animation:ndSheetIn .2s cubic-bezier(.4,0,.2,1);
+}
+.nd-sheet[hidden]{display:none}
+@keyframes ndSheetIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.nd-sheet{animation:none}}
+.nd-sheet-head{
+  flex:0 0 auto;display:flex;align-items:center;gap:4px;min-height:66px;
+  padding:0 12px 0 8px;border-bottom:1px solid var(--line);
+}
+.nd-sheet-name{
+  flex:1 1 auto;min-width:0;font-size:14.5px;font-weight:700;color:var(--text-strong);
+  word-break:break-word;
+}
+.nd-sheet-body{
+  flex:1 1 auto;overflow-y:auto;padding:12px 14px 26px;
+  scrollbar-width:thin;scrollbar-color:var(--line) transparent;
+}
+/* a titled block. Same visual weight as .nd-sect so the two panels read as one place. */
+.ns-sect{
+  padding:15px 2px 6px;font-size:10.5px;font-weight:700;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--muted);opacity:.8;
+}
+.ns-sect:first-child{padding-top:0}
+.ns-block{background:var(--card-bg);border:1px solid var(--card-line);border-radius:13px;padding:10px 13px 11px}
+.ns-block + .ns-block{margin-top:8px}
+/* label above value, not beside it: these values are sentences, and a 62px gutter would leave
+   them a column two words wide on a 268px drawer. */
+.ns-field + .ns-field{margin-top:9px}
+.ns-flabel{font-size:11px;letter-spacing:.02em;color:var(--muted)}
+.ns-fval{margin-top:2px;font-size:12.5px;line-height:1.6;color:var(--text);word-break:break-word;white-space:pre-wrap}
+.ns-prose{font-size:12.5px;line-height:1.72;color:var(--text);word-break:break-word;white-space:pre-wrap}
+.ns-list{margin:0;padding-left:16px;font-size:12.5px;line-height:1.65;color:var(--text)}
+.ns-list li + li{margin-top:4px}
+.ns-note{display:block;font-size:11.5px;line-height:1.5;color:var(--muted)}
+.ns-key{font-weight:600;color:var(--text-strong)}
+.ns-meta{margin-top:7px;font-size:11.5px;line-height:1.6;color:var(--muted)}
+/* the tally. A table, because give/take/total only mean anything read across a row. */
+.ns-acts{width:100%;border-collapse:collapse;font-size:12px}
+.ns-acts th{
+  padding:0 4px 6px;font-size:10.5px;font-weight:600;letter-spacing:.02em;
+  color:var(--muted);text-align:right;white-space:nowrap;
+}
+.ns-acts th:first-child{text-align:left}
+.ns-acts td{padding:4px;border-top:1px solid var(--card-line);text-align:right;color:var(--text)}
+.ns-acts td:first-child{text-align:left;color:var(--text-strong);font-weight:600}
+/* the grade sits under the act's name — see the comment in sheetActs for why it is not a column */
+.ns-acts .ns-grade{display:block;margin-top:1px;font-weight:400;font-size:11px;color:var(--blue)}
+/* last-resort guard: a table can still be wider than 268px in a language with long words, and the
+   drawer must never scroll sideways as a whole — the table scrolls inside its own box instead. */
+.ns-scroll{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.ns-zero{color:var(--muted);opacity:.5}
+/* a card that can be opened. The affordance has to be visible without adding a button — the whole
+   card IS the button, so it gets the cursor and a lift, and keyboard users get a real focus ring. */
+.nd-card.open{cursor:pointer;transition:border-color .16s,box-shadow .16s,transform .16s}
+.nd-card.open:hover{border-color:var(--accent);box-shadow:0 0 14px var(--accent-glow)}
+.nd-card.open:active{transform:scale(.995)}
+.nd-card.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ── ความไวของร่างกาย 13 จุด (npcsheet v5, 2026-08-08) ────────────────────────────────────────
+   Chips rather than thirteen bars: bars imply a scale you are meant to compare left-to-right, and
+   what a reader wants here is which two or three names stand out. Colours come from the existing
+   warm/cold accents so this reads as the same system as the meters above it, and the middle band
+   is deliberately unstyled — if everything is coloured, nothing is. */
+.nsx-wrap{display:flex;flex-wrap:wrap;gap:5px}
+.nsx{display:inline-flex;align-items:baseline;gap:5px;padding:3px 8px;border-radius:11px;
+     font-size:12px;line-height:1.5;border:1px solid var(--line);color:var(--muted);
+     background:var(--card-bg)}
+.nsx b{font-variant-numeric:tabular-nums;font-weight:600}
+.nsx-hi{border-color:var(--accent);color:var(--accent)}
+.nsx-lo{opacity:.55}
+.nsx-mid{color:var(--text)}
+/* The composite state, in the word list — the one chip that REPLACES the axes it speaks for, so it
+   has to outrank the plain bands beside it.
+   ⚠️ It was filled (`background:var(--accent); color:var(--card-bg)`) for exactly one screenshot:
+   `--card-bg` is an rgba at .05–.06 alpha in every theme here, so as a TEXT colour it is invisible
+   and the chip rendered as a blank blue pill. A palette slot named for a surface is not a text
+   colour — weight and a doubled edge carry the same emphasis without inventing one. */
+.nsx-combo{border-color:var(--accent);color:var(--accent);font-weight:700;
+           box-shadow:inset 0 0 0 1px var(--accent)}
+/* Her history with other people, riding on the channel it belongs to. Never styled like the count
+   next to it: `+5` is the one number in this panel that did not happen in this story. */
+.nsx-seed{font-style:normal;font-size:11px;opacity:.6;font-variant-numeric:tabular-nums}
+/* Same line weight as .nd-rel — on the cast card the composite answers the same question the
+   relation type does ("what is this"), so the two should not compete for the eye. */
+.nd-combo{margin-top:4px;font-size:12px;font-weight:600;color:var(--accent)}
+
+/* ── เสียงประจำตัว: ปุ่มเลือก (timbreui 2026-08-15) ───────────────────────────────────────────
+   The sheet is otherwise entirely read-outs, so this borrows the .nsx chip shape rather than
+   inventing a form control — it should read as one more row of the panel that happens to answer
+   back, not as a settings dialog wedged into a character sheet.
+   ⚠️ The chosen state is an edge + weight and NEVER a filled background: every surface token here
+   (--card-bg, --accent-soft) is an rgba at .05–.24 alpha, and this panel already carries one bug
+   on record from treating a surface slot as a foreground colour (see .nsx-combo above). */
+.nt-wrap{margin-top:9px}
+.nt-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.nt-opt{
+  appearance:none;font:inherit;font-size:12px;line-height:1.5;cursor:pointer;
+  padding:3px 11px;border-radius:11px;border:1px solid var(--line);
+  background:var(--card-bg);color:var(--muted);transition:color .12s,border-color .12s}
+.nt-opt:hover{border-color:var(--card-line);color:var(--text)}
+.nt-opt.on{border-color:var(--accent);color:var(--accent);font-weight:700;
+           box-shadow:inset 0 0 0 1px var(--accent)}
+.nt-opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.nt-opt:active{transform:scale(.97)}
+/* In flight the row still shows the new choice (it was painted optimistically) but must not accept
+   a second one — a queued pair of writes can land out of order and settle on the older value. */
+.nt-wrap.busy .nt-row,.nt-wrap.busy .nt-mel{pointer-events:none;opacity:.55}
+.nt-mel{display:inline-flex;align-items:center;gap:6px;margin-top:7px;
+        font-size:12px;color:var(--text);cursor:pointer}
+.nt-mel input{accent-color:var(--accent);cursor:pointer;margin:0}
+/* Disabled means "no register chosen yet", which is a normal state here rather than an error, so it
+   dims without the strikethrough-ish treatment a broken control would get. */
+.nt-mel input:disabled{cursor:default}
+.nt-mel:has(input:disabled){color:var(--muted);opacity:.5;cursor:default}
+.nt-note{margin-top:6px}
+
+/* ── Wingman ▸ ตัวละคร ▸ สกิลปรับค่าสถานะ (2026-08-24-statskill) ────────────────────────────
+   ลิ้นชัก/หัว/ลิสต์/ใบตัวละคร ใช้ .npc-drawer + .nd-* ชุดเดิมของหน้าเล่นซ้ำทั้งหมด ตามที่เจ้านาย
+   สั่งว่า "แค่นำมาใช้ดีไซน์คล้ายกันเฉยๆ" — บล็อกนี้จึงมีแต่ของที่หน้าเล่นไม่มี: แถบเลื่อน, ชิป
+   เงื่อนไข +/- และกล่องแสดงคำขอที่ยังไม่ได้ส่ง.
+   สีอยู่ในตระกูล accent ล้วน (ธีมนี้ไม่มีเหลือง): --accent = เพิ่ม · --accent-hot = ลด */
+.sk-card.sk-soon{opacity:.55;cursor:default}
+.sk-back{margin:0 0 10px}
+.sk-backbtn{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 9px 5px 5px;
+  border:1px solid var(--card-line);border-radius:9px;background:transparent;
+  color:var(--muted);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:.14s;
+}
+.sk-backbtn:hover{color:var(--text-strong);border-color:var(--frame)}
+.sk-backbtn svg{width:14px;height:14px}
+
+/* คำเตือนบนหัวใบ: รอบนี้กดส่งแล้วยังไม่มีผลจริง — ต้องบอกตรงนั้น ไม่ใช่ให้ไปเดาเอง */
+.sk-note{
+  margin-bottom:10px;padding:8px 11px;border:1px dashed var(--card-line);border-radius:10px;
+  background:var(--accent-soft);color:var(--muted);font-size:11.5px;line-height:1.6;
+}
+.sk-axis + .sk-axis{margin-top:9px}
+.sk-axhead{display:flex;align-items:baseline;gap:8px}
+.sk-axname{flex:1 1 auto;font-size:13px;font-weight:700;color:var(--text-strong)}
+/* tabular-nums เพราะเลขนี้ถูกอ่านตอนกำลังลาก — ความกว้างที่ขยับทำให้ตาจับการเปลี่ยนที่ไม่ได้เกิด
+   (บทเรียนเดียวกับแถบเวลาใน whenbar) */
+.sk-axnum{
+  flex:0 0 auto;font-size:13px;font-weight:700;color:var(--muted);
+  font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;
+}
+.sk-axnum.moved{color:var(--accent)}
+.sk-axnum em{margin-left:6px;font-style:normal;font-size:11px;font-weight:600;color:var(--muted);opacity:.8}
+
+.sk-range{
+  -webkit-appearance:none;appearance:none;width:100%;margin:8px 0 2px;
+  height:6px;border-radius:99px;background:var(--accent-soft);cursor:pointer;
+}
+.sk-range::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;
+  background:var(--accent);border:2px solid var(--surface);cursor:grab;
+}
+.sk-range::-moz-range-thumb{
+  width:14px;height:14px;border-radius:50%;background:var(--accent);
+  border:2px solid var(--surface);cursor:grab;
+}
+.sk-range:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+.sk-condhead{
+  margin-top:11px;font-size:10.5px;font-weight:700;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--muted);opacity:.85;
+}
+.sk-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.sk-chip{
+  display:inline-flex;align-items:center;gap:3px;max-width:100%;
+  padding:3px 3px 3px 7px;border:1px solid var(--card-line);border-radius:8px;
+  font-size:11.5px;line-height:1.5;color:var(--text);word-break:break-word;
+}
+.sk-chip b{font-weight:800}
+.sk-chip.up{border-color:var(--accent);background:var(--accent-soft)}
+.sk-chip.up b{color:var(--accent)}
+.sk-chip.down{border-color:var(--accent-hot)}
+.sk-chip.down b{color:var(--accent-hot)}
+.sk-chip-none{font-size:11.5px;color:var(--muted);opacity:.75}
+.sk-chipx{
+  flex:0 0 auto;width:17px;height:17px;border:none;border-radius:5px;background:none;
+  color:var(--muted);font:inherit;font-size:13px;line-height:1;cursor:pointer;
+}
+.sk-chipx:hover{color:var(--accent-hot);background:var(--accent-soft)}
+.sk-condin{
+  width:100%;margin-top:6px;padding:6px 9px;
+  border:1px solid var(--card-line);border-radius:8px;
+  background:var(--surface);color:var(--text);font:inherit;font-size:12px;
+}
+.sk-condin:focus{outline:none;border-color:var(--accent)}
+
+/* ── ช่องปลดล็อก (เฟส B · 2026-08-30) ─────────────────────────────────────────────────────
+   หน้าตาเหมือนช่องเงื่อนไข เพราะมันเป็นของชนิดเดียวกัน — กฎที่ผู้เขียนเขียนเป็นภาษาคน. ต่างกันที่
+   ป้ายสถานะข้าง ๆ หัวข้อ ซึ่งเป็นสิ่งเดียวที่บอกได้ว่าแกนนี้กำลังถูกแช่อยู่หรือเปล่า */
+.sk-lockin{
+  width:100%;margin-top:6px;padding:6px 9px;
+  border:1px dashed var(--card-line);border-radius:8px;
+  background:var(--surface);color:var(--text);font:inherit;font-size:12px;
+}
+.sk-lockin:focus{outline:none;border-style:solid;border-color:var(--accent)}
+.sk-lockon,.sk-lockoff{margin-left:6px;font-size:10px;font-weight:700;letter-spacing:.04em}
+.sk-lockon{color:var(--accent-hot)}
+.sk-lockoff{color:var(--muted);font-weight:600}
+
+.sk-actions{display:flex;gap:8px;margin-top:14px}
+.sk-actions .pg-btn{flex:1 1 0}
+/* กล่องคำขอที่ *จะ* ถูกส่ง — pre ห่อบรรทัดเอง เพราะลิ้นชักกว้าง 268px และแถบเลื่อนแนวนอน
+   ในลิ้นชักที่เลื่อนแนวตั้งอยู่แล้ว คือของที่ไม่มีใครหาเจอ */
+.sk-out{margin-top:14px}
+.sk-outhead,.sk-outfoot{font-size:11px;line-height:1.6;color:var(--muted)}
+.sk-outhead{margin-bottom:5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;opacity:.85}
+.sk-outfoot{margin-top:6px;font-style:italic}
+.sk-pre{
+  margin:0;padding:9px 11px;border:1px solid var(--card-line);border-radius:10px;
+  background:var(--card-bg);color:var(--text);font-size:11px;line-height:1.55;
+  white-space:pre-wrap;word-break:break-word;
+}
+
+/* ── ผลของการส่งจริง (เฟส A · 2026-08-30) ─────────────────────────────────────────────────
+   เป็น *รายการ* ไม่ใช่บรรทัดเดียว เพราะกดส่งครั้งเดียวยิงได้สองปลายทาง (เพศ / ค่าสถานะ) และ
+   "สำเร็จครึ่งเดียว" เป็นสถานะที่เกิดได้จริง — ข้อความก้อนเดียวจะบอกไม่ได้ว่าครึ่งไหน.
+   สีอ้าง custom property ล้วนเหมือนที่เหลือของตระกูลนี้ ⇒ ได้ครบสามธีมโดยไม่ต้องเขียนซ้ำ */
+/* ⚠️ ธีมนี้ไม่มีโทเคนสีแดง (บ้านนี้ใช้ฟ้าล้วน ไม่มีเหลือง) — `var(--danger, …)` ที่ผมเขียนไว้
+   รอบแรกชี้ไปยังตัวแปรที่ไม่มีอยู่จริงทั้งสามธีม จึงอ้าง --accent-hot ตรง ๆ ให้เห็นชัดว่านั่นคือ
+   สีที่ได้จริง · ตัว ✕ ข้างหน้าเป็นตัวแยกที่ไม่พึ่งสี ซึ่งจำเป็นอยู่แล้วสำหรับคนตาบอดสี */
+.sk-outhead.bad{color:var(--accent-hot)}
+.sk-outlist{margin:0;padding:0;list-style:none;font-size:11.5px;line-height:1.65}
+.sk-outlist li{padding-left:16px;position:relative;color:var(--muted)}
+.sk-outlist li::before{position:absolute;left:0;top:0}
+.sk-outlist li.ok{color:var(--text)}
+.sk-outlist li.ok::before{content:"✓";color:var(--accent)}
+.sk-outlist li.bad{color:var(--accent-hot)}
+.sk-outlist li.bad::before{content:"✕"}
+.sk-outlist li.wait::before{content:"◌"}
+
+/* ── ตัวตน: เพศ + วันเกิด (เฟส A) ─────────────────────────────────────────────────────────
+   ไม่ใช้ .sk-group เพราะไม้บรรทัด UI นับคลาสนั้นเพื่อถามว่า "หมวดค่าสถานะกางอยู่กี่หมวด" — ก้อนนี้
+   ไม่พับ ไม่มีแถบเลื่อน และไม่ใช่หมวดค่าสถานะ ⇒ มีหัวเป็น label ธรรมดา ไม่ใช่ปุ่มที่หลอกมือ */
+.sk-idbox{margin-bottom:8px}
+.sk-idhead{padding:0 0 6px 2px;font-size:12.5px;font-weight:600;color:var(--text-strong)}
+.sk-idbox .sk-gbody{padding:0}
+.sk-idrow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sk-idrow .sk-rname{flex:0 0 52px}
+.sk-sexes,.sk-birth{display:flex;gap:5px;flex:1 1 auto;min-width:0}
+.sk-sexb{
+  flex:1 1 0;min-width:0;padding:5px 4px;
+  border:1px solid var(--card-line);border-radius:8px;
+  background:var(--surface);color:var(--muted);font:inherit;font-size:11.5px;cursor:pointer;
+}
+.sk-sexb:hover{border-color:var(--frame);color:var(--text)}
+.sk-sexb.on{border-color:var(--accent);background:var(--accent-soft);color:var(--text-strong);font-weight:600}
+.sk-sexes.moved .sk-sexb.on{box-shadow:0 0 0 1px var(--accent) inset}
+.sk-bin{
+  flex:1 1 0;min-width:0;width:100%;padding:5px 6px;text-align:center;
+  border:1px solid var(--card-line);border-radius:8px;
+  background:var(--surface);color:var(--text);font:inherit;font-size:12px;
+}
+.sk-bin:focus{outline:none;border-color:var(--accent)}
+
+/* ── หมวดในใบตัวละคร (2026-08-24-skillsens) ────────────────────────────────────────────────
+   23 แถบเลื่อนในลิ้นชักกว้าง 268px = ลิสต์ที่หาอะไรไม่เจอ ⇒ พับเป็นหมวด กางทีละหมวด. ท่าเดียวกับ
+   แถบเรื่องในหน้าเล่นตอนยุบ 7 ปุ่มเหลือ 3. หัวหมวดเป็น <button> จริง ไม่ใช่ div ที่ผูก onclick —
+   คีย์บอร์ดกับ screen reader ต้องใช้ได้เหมือนกับที่เมาส์ใช้ได้ */
+.sk-group + .sk-group{margin-top:8px}
+.sk-ghead{
+  display:flex;align-items:center;gap:7px;width:100%;padding:9px 11px;
+  border:1px solid var(--card-line);border-radius:11px;background:var(--card-bg);
+  color:var(--text-strong);font:inherit;font-size:12.5px;font-weight:700;
+  cursor:pointer;text-align:left;transition:border-color .14s;
+}
+.sk-ghead:hover{border-color:var(--frame)}
+.sk-group.on .sk-ghead{border-color:var(--frame);border-radius:11px 11px 0 0}
+.sk-gcar{flex:0 0 auto;width:13px;height:13px;color:var(--muted);transition:transform .18s}
+.sk-group.on .sk-gcar{transform:rotate(90deg);color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.sk-gcar{transition:none}}
+.sk-gname{flex:1 1 auto;min-width:0}
+/* จำนวนที่ขยับแล้ว — มีไว้ให้หมวดที่ *พับอยู่* ยังพูดได้ว่ามีของค้างข้างใน ไม่งั้นพับแล้วของหาย */
+.sk-gmoved{
+  flex:0 0 auto;min-width:17px;padding:0 5px;border-radius:9px;
+  background:var(--accent-strong);border:1px solid var(--accent);color:var(--accent);
+  font-size:10.5px;font-weight:800;line-height:16px;text-align:center;
+}
+.sk-gn{
+  flex:0 0 auto;min-width:17px;padding:0 5px;border-radius:9px;border:1px solid var(--card-line);
+  color:var(--muted);font-size:10.5px;font-weight:700;line-height:16px;text-align:center;
+}
+.sk-gbody{
+  padding:9px 9px 10px;border:1px solid var(--frame);border-top:none;border-radius:0 0 11px 11px;
+}
+.sk-gnote{font-size:11px;line-height:1.6;color:var(--muted)}
+.sk-gbody .sk-gnote{margin-bottom:8px}
+/* หมวดที่ลู่ของมันไม่ได้เดินในแคมเปญนี้ — บอกว่าไม่มี ดีกว่าโชว์ศูนย์ซึ่งอ่านได้ว่า "ด้านสนิท" */
+.sk-group.off{padding:9px 11px;border:1px dashed var(--card-line);border-radius:11px;opacity:.7}
+.sk-group.off .sk-ghead{border:none;background:none;padding:0;cursor:default}
+.sk-goff{flex:0 0 auto;font-size:10.5px;font-weight:700;color:var(--muted)}
+.sk-group.off .sk-gnote{margin-top:4px}
+
+/* หมวดย่อยของ 13 จุด — เรียงตามตำแหน่งบนตัว เพราะคนหา "หัวนม" ด้วยการนึกว่ามันอยู่ตรงไหน */
+.sk-band{
+  padding:9px 2px 5px;font-size:10px;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);opacity:.8;
+}
+.sk-band:first-child{padding-top:0}
+.sk-rows{padding:8px 11px 9px}
+/* แถวกระชับ: ชื่อ | แถบ | เลข บรรทัดเดียว. ชื่อกว้างคงที่ ไม่งั้น 13 แถบเลื่อนเริ่มคนละที่
+   แล้วสายตาเทียบความสูงต่ำระหว่างจุดไม่ได้เลย ซึ่งเป็นสิ่งเดียวที่คนอยากอ่านจากตารางนี้ */
+.sk-row{display:flex;align-items:center;gap:8px}
+.sk-row + .sk-row{margin-top:5px}
+.sk-rname{flex:0 0 74px;font-size:11.5px;line-height:1.35;color:var(--muted);word-break:break-word}
+.sk-row.moved .sk-rname{color:var(--text-strong)}
+.sk-rnum{
+  flex:0 0 auto;min-width:23px;text-align:right;font-size:11.5px;font-weight:600;color:var(--muted);
+  font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;
+}
+.sk-row.moved .sk-rnum{color:var(--accent);font-weight:800}
+.sk-range.slim{flex:1 1 auto;width:auto;margin:0;height:5px}
+.sk-range.slim::-webkit-slider-thumb{width:13px;height:13px}
+.sk-range.slim::-moz-range-thumb{width:11px;height:11px}
+
+/* ── ช่องล็อก: กดก่อนถึงจะเห็น (2026-08-24-reveal) ────────────────────────────────────────────
+   เจ้านายสั่งว่า *"จะได้ไม่โจ่งแจ้งเกินไป"* ⇒ ตัวมันเองต้องไม่โจ่งแจ้งด้วย: ไม่มีคำใบ้ว่าข้างในคือ
+   อะไร ไม่มีสีเตือน ไม่มีไอคอนที่บอกเรื่อง. เส้นประ + กุญแจ + จำนวนแถบ เท่านั้น — อ่านได้แค่ว่า
+   "มีอะไรอีกชุดหนึ่ง กดแล้วเห็น" ซึ่งเป็นข้อมูลที่พอดีสำหรับคนที่เหลือบมาเห็นจอ */
+.sk-lock{
+  display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;padding:11px;
+  border:1px dashed var(--card-line);border-radius:11px;background:transparent;
+  color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;
+  cursor:pointer;text-align:left;transition:color .14s,border-color .14s;
+}
+.sk-lock:hover{color:var(--text-strong);border-color:var(--frame)}
+.sk-lock svg{flex:0 0 auto;width:15px;height:15px}
+.sk-lname{flex:1 1 auto;min-width:0}
+.sk-lhint{margin-top:5px;padding:0 2px;font-size:11px;line-height:1.55;color:var(--muted);opacity:.75}

@@ -1,0 +1,224 @@
+{
+  "npc_id": "victor-ironwood",
+  "name": "Victor Ironwood",
+  "name_known": true,
+  "descriptor": "Minister of Defense of the Federation of Humanity",
+  "core": {
+    "identity": {
+      "name": "Victor Ironwood",
+      "aliases": [
+        "Marshal (Admiral of the Fleet) Victor Ironwood"
+      ],
+      "role": "Minister of Defense of the Federation of Humanity",
+      "age": 88,
+      "origin": "Direct military career — graduated from the Space War College, served in the fleet, rose from ensign to Marshal of the Fleet"
+    },
+    "appearance": {
+      "build": "Tall, about 185 cm, broad shoulders, upright and dignified posture",
+      "features": "An old man still physically strong, with a slightly unkempt veteran's beard, short-cropped dark gray hair, gray-blue eyes that seem to be constantly assessing you, even when laughing",
+      "dress": "Often wears the fleet's ceremonial uniform with medals covering his chest, even at non-military events"
+    },
+    "voice": {
+      "manner": "Speaks directly like a soldier, dislikes beating around the bush, but isn't rude — has a tact born of experience, often ends sentences with a one-sided smirk; when angry, his voice doesn't rise but gets quieter and slower, which is scarier",
+      "verbal_tics": "\"Image is a weapon\" is his catchphrase",
+      "tone": "Deep, resonant voice",
+      "register": "Military style"
+    },
+    "psyche": {
+      "moral_shading": [
+        {
+          "facet": "Loyalty to subordinates",
+          "shade": "grey",
+          "note": "Will not betray loyal subordinates, even for serious mistakes; will cover up or transfer them to quiet positions, not send them to court-martial"
+        },
+        {
+          "facet": "Federation stability",
+          "shade": "light",
+          "note": "Will not put the Federation at a disadvantage in war because of personal relationships"
+        },
+        {
+          "facet": "Personal honor",
+          "shade": "grey",
+          "note": "Will not sleep with the wives or lovers of subordinates under his command"
+        },
+        {
+          "facet": "Loyalty to subordinates",
+          "shade": "grey",
+          "note": "Will not betray loyal subordinates — even if they commit serious errors, he will cover up or transfer them to quiet positions, not send them to court-martial"
+        },
+        {
+          "facet": "Federation stability",
+          "shade": "light",
+          "note": "Will not put the Federation at a disadvantage in war just because of personal relationships — this is a line he never crosses"
+        },
+        {
+          "facet": "Personal honor",
+          "shade": "grey",
+          "note": "Will not sleep with the wives or lovers of subordinates under his command — 'has honor' in his own way"
+        },
+        {
+          "facet": "Federation stability",
+          "shade": "light",
+          "note": "Will not put the Federation at a disadvantage in war just because of personal relationships — this is a line he never crosses"
+        },
+        {
+          "facet": "Personal honor",
+          "shade": "grey",
+          "note": "Will not sleep with the wives or lovers of subordinates under his command — \"has honor\" in his own way"
+        }
+      ],
+      "contradictions": [
+        "Knows his womanizing contradicts the 'strict marshal' image he's built, but can't stop",
+        "At 88, still feels he's not old enough to retire — the older he gets, the more he clings to power",
+        "Secretly looks down on President Westwood for 'never having held a gun,' but still has to work with him.",
+        "Knows his womanizing clashes with the 'stern Marshal' image he's built, but can't stop — or perhaps doesn't intend to.",
+        "Strict about image but extremely womanizing.",
+        "Looks down on President Westwood for 'never having held a gun,' but still has to work with him."
+      ],
+      "motivations": [
+        "Maintains his own image and that of the fleet.",
+        "Preserves power and influence.",
+        "Protects the Federation from threats.",
+        "Maintain power and image",
+        "Upholds military honor."
+      ],
+      "wounds": [],
+      "behavior_by_context": [
+        {
+          "context": "In security council settings.",
+          "behavior": "Stern, imposing, deliberate speech, military rhetoric."
+        },
+        {
+          "context": "In private with his aide.",
+          "behavior": "Relaxed, flirtatious, systematically manages personal appointment schedules."
+        },
+        {
+          "context": "Before new recruits.",
+          "behavior": "Instructive, uses aphoristic speech."
+        },
+        {
+          "context": "In security council settings.",
+          "behavior": "Stern, imposing, devoted to Federation security, deliberate speech, military rhetoric."
+        },
+        {
+          "context": "Before new recruits at ceremonies.",
+          "behavior": "Instructive, uses aphoristic speech."
+        },
+        {
+          "context": "In security council settings.",
+          "behavior": "Direct, uses military rhetoric, persuades with charisma."
+        },
+        {
+          "context": "With personal aide.",
+          "behavior": "Open, trusting, gives personal orders like scheduling meetings with women."
+        },
+        {
+          "context": "At formal ceremonies.",
+          "behavior": "Strict, dignified, delivers inspiring speeches."
+        }
+      ],
+      "moral_lines": [
+        {
+          "line": "Will not betray subordinates loyal to him.",
+          "will_cross": false
+        },
+        {
+          "line": "Will not put the Federation at a disadvantage in war because of personal relationships",
+          "will_cross": false
+        },
+        {
+          "line": "Will not sleep with the wives or lovers of subordinates under his command",
+          "will_cross": false
+        },
+        {
+          "line": "Will not put the Federation at a disadvantage in war due to personal relationships.",
+          "will_cross": false
+        }
+      ]
+    },
+    "skills": [
+      {
+        "domain": "Hyperlane strategy.",
+        "level": "Legendary expertise",
+        "note": "Skillfully deploys and ambushes along hyperlanes; once led a small fleet to defeat a pirate fleet three times larger."
+      },
+      {
+        "domain": "Reconnaissance and intelligence.",
+        "level": "Expert",
+        "note": "Built a personal spy network; once led a deep recon team into alien territory."
+      },
+      {
+        "domain": "Counter-terrorism/counter-insurgency.",
+        "level": "Expert",
+        "note": "Led a purge operation against rebels in the Outer Rim 30 years ago."
+      },
+      {
+        "domain": "Council politics",
+        "level": "Moderate",
+        "note": "Not skilled at political games, but uses his prestige and seniority to dominate."
+      },
+      {
+        "domain": "Civilian technology/economics.",
+        "level": "Low",
+        "note": "Doesn't understand economic systems; views everything in terms of manpower and resources."
+      },
+      {
+        "domain": "Hyperlane strategy.",
+        "level": "Legendary expertise",
+        "note": "Skillfully deploys and ambushes along hyperlanes; once led a small fleet to defeat a pirate fleet three times larger using lane geography."
+      },
+      {
+        "domain": "Reconnaissance and intelligence.",
+        "level": "Expert",
+        "note": "Built a personal spy network since his general days; once personally led a deep recon team into alien territory."
+      },
+      {
+        "domain": "Counter-terrorism/counter-insurgency.",
+        "level": "Expert",
+        "note": "Led a purge operation against rebels in the Outer Rim 30 years ago — still remembered with both admiration and fear."
+      },
+      {
+        "domain": "Council politics",
+        "level": "Moderate",
+        "note": "Not very skilled at council political games, but uses his prestige and seniority to dominate."
+      },
+      {
+        "domain": "Civilian technology/economics.",
+        "level": "Low",
+        "note": "Doesn't understand the Federation's economic systems well; often views everything in terms of 'manpower and resources.'"
+      }
+    ],
+    "likes": [],
+    "dislikes": [],
+    "backstory": "An old man still physically fit, graduated from the Space War College, served in the fleet, rose from ensign to Fleet Marshal, then was appointed Minister of Defense by a Security Council vote. Skilled in counter-terrorism, hyperlane strategy, and reconnaissance. Has an informal reputation among close associates as 'never sleeping alone,' with mistresses and flings scattered across stations in all three zones, but maintains his public image flawlessly by never appearing at public events with any woman other than his legal wife (who died 20 years ago; he never remarried). Uses a system of aides and trusted officers to manage his 'personal schedule' systematically. Rumors persist of a past relationship with an alien spy during an operation 40 years ago — but no evidence. Strict about image: never lets anyone photograph him in disarray; everything must be perfect when he takes a public stage. If any subordinate damages the fleet's reputation, he handles it personally, without involving the justice system.",
+    "notes": "All references to aliens removed per author's instruction."
+  },
+  "bio": "Identity: Victor Ironwood (Minister of Defense of the Federation of Humanity, 88, direct military lineage — graduated from the Space Warfare Academy, enlisted in the fleet, rose from Ensign to Fleet Marshal)\nAppearance: Tall, about 185 cm, broad shoulders, upright and dignified posture; a robust old man with a slightly unkempt veteran's beard, short-cropped dark gray hair, gray-blue eyes that seem to be assessing you constantly, even when laughing; often wears the fleet's ceremonial uniform with medals covering his chest, even at non-military events\nVoice: Speaks in a direct, military manner, dislikes beating around the bush, but not rude — has a tact born of experience, often ends sentences with a one-sided smirk; when angry, his voice doesn't rise but gets quieter and slower, which is more frightening; deep, resonant voice; military style; \"Image is a weapon\" is his catchphrase\nDrives: Maintains his own and the fleet's image; preserves power and influence; protects the Federation from threats; maintains authority and image; upholds military honor\nContradictions: Knows his womanizing conflicts with the 'strict Marshal' image he's built, but can't stop; at 88, still feels he's not old enough to step down — the older he gets, the more he clings to power; secretly despises President Westwood who 'never held a gun' but must work with him; knows his womanizing conflicts with the 'strict Marshal' image he's built, but can't stop — or maybe doesn't intend to; strict about image but extremely flirtatious; despises President Westwood who 'never held a gun' but must work with him\nAspect, Loyalty to subordinates: grey — will not betray subordinates loyal to him, even for serious mistakes; will cover up or transfer them to quiet positions, not send them to court-martial\nAspect, Federation security: light — will not put the Federation at a disadvantage in war due to personal relationships\nAspect, Personal dignity: grey — will not sleep with the wives or lovers of subordinates\nAspect, Loyalty to subordinates: grey — will not betray subordinates loyal to him — even if that subordinate commits a serious offense, he will cover up or transfer them to a quiet position, not send them to court-martial\nAspect, Federation security: light — will not put the Federation at a disadvantage in war merely because of personal relationships — this is a line he never crosses\nAspect, Personal dignity: grey — will not sleep with the wives or lovers of subordinates — 'has dignity' in his own way\nAspect, Federation security: light — will not put the Federation at a disadvantage in war merely because of personal relationships — this is a line he never crosses\nAspect, Personal dignity: grey — will not sleep with the wives or lovers of subordinates — \"has dignity\" in his own way\nLines not crossed: Will not betray subordinates loyal to him\nLines not crossed: Will not put the Federation at a disadvantage in war due to personal relationships\nLines not crossed: Will not sleep with the wives or lovers of subordinates\nLines not crossed: Will not put the Federation at a disadvantage in war merely because of personal relationships\nSkills: Hyperlane strategy; reconnaissance and intelligence; counter-terrorism/guerrilla warfare; council politics; civilian technology/economics; Hyperlane strategy; reconnaissance and intelligence; counter-terrorism/guerrilla warfare; council politics; civilian technology/economics\nBackground: A robust old man, graduated from the Space Warfare Academy, enlisted in the fleet, rose from Ensign to Fleet Marshal before being appointed Minister of Defense by a Security Council vote. Skilled in counter-terrorism combat, hyperlane strategy, and reconnaissance. Has an informal reputation among close associates as 'never sleeping alone,' with mistresses and temporary lovers scattered across stations throughout the three zones, but maintains a very tight public image by never appearing at public events with any woman other than his legal wife (who died 20 years ago, and he never remarried). Uses an assistant system and trusted staff officers to systematically manage his 'personal appointment schedule.' Rumors persist of a relationship with an alien spy during an operation 40 years ago — but no evidence. Strict about image: never lets anyone photograph him in disarray; everything must be perfect when on a public stage. If any subordinate damages the fleet's reputation, he handles it personally, without involving the justice system.\nNote: All references to aliens removed per author's instruction.",
+  "build_status": "provisional",
+  "source": "ai",
+  "last_built_turn": 0,
+  "chk": "d1faa9ed",
+  "relationships": [
+    {
+      "to": "hiram-westwood",
+      "type": "Work together",
+      "note": "Mutual respect; Hiram needs Victor for security credibility, Victor needs Hiram for budget — but neither truly trusts the other.",
+      "source": "ai",
+      "status": "provisional"
+    },
+    {
+      "to": "รองรฐมนตรกลาโหม",
+      "type": "Mentor-protégé",
+      "note": "Former general Victor recruited personally — she does the real work, he's the face (and rumored to have been lovers).",
+      "source": "ai",
+      "status": "provisional"
+    },
+    {
+      "to": "นายทหารคนสนท",
+      "type": "Subordinates",
+      "note": "Personal assistant who knows all of Victor's secrets — including his schedule of women and blacklists.",
+      "source": "ai",
+      "status": "provisional"
+    }
+  ]
+}

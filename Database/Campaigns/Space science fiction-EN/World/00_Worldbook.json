@@ -1,0 +1,1399 @@
+{
+  "entries": [
+    {
+      "id": "wb1",
+      "slug": "tags",
+      "topic": "concept",
+      "text": "Tags: The world is tagged with sci-fi, space, adventure, isekai, and others.",
+      "turn": 0,
+      "source": "author",
+      "chk": "be94c228"
+    },
+    {
+      "id": "wb2",
+      "slug": "25th-century",
+      "topic": "history",
+      "text": "The 25th century marks the centennial of humanity's expansion into space.",
+      "turn": 0,
+      "source": "author",
+      "chk": "419692c9"
+    },
+    {
+      "id": "wb3",
+      "slug": "humanity-federation",
+      "topic": "faction",
+      "text": "The Federation of Humanity is the governing body that unites all of humanity in space under a single banner.",
+      "turn": 0,
+      "source": "author",
+      "chk": "029d6694"
+    },
+    {
+      "id": "wb4",
+      "slug": "ftl-technology",
+      "topic": "concept",
+      "text": "FTL (Faster Than Light) technology allows humanity to travel across star systems rapidly.",
+      "turn": 0,
+      "source": "author",
+      "chk": "e0069dbe"
+    },
+    {
+      "id": "wb5",
+      "slug": "colony-worlds",
+      "topic": "place",
+      "text": "Countless colony worlds have emerged throughout the territory of the Federation of Humanity.",
+      "turn": 0,
+      "source": "author",
+      "chk": "2ea75a2f"
+    },
+    {
+      "id": "wb6",
+      "slug": "space-stations",
+      "topic": "place",
+      "text": "Large space stations are positioned at strategic points in star systems along the Hyperlanes.",
+      "turn": 0,
+      "source": "author",
+      "chk": "651c95a9"
+    },
+    {
+      "id": "wb7",
+      "slug": "hyper-lens-routes",
+      "topic": "concept",
+      "text": "Hyperlanes are a system of FTL routes that are established, safe, limited in number, and strictly controlled.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "ce53db48"
+    },
+    {
+      "id": "wb8",
+      "slug": "era-classification",
+      "topic": "concept",
+      "text": "The 25th century is called 'The Expansion Century,' an era of discovery and conflict.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "3564af6a"
+    },
+    {
+      "id": "wb9",
+      "slug": "humanity-federation-structure",
+      "topic": "faction",
+      "text": "The Federation of Humanity is a central government uniting all of humanity in space, but it remains unclear whether it centralizes or decentralizes power.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "4014bb7f"
+    },
+    {
+      "id": "wb10",
+      "slug": "isekai-tag-undefined",
+      "topic": "concept",
+      "text": "Isekai: The 'Isekai' element is not yet defined and awaits expansion.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "72184bbe"
+    },
+    {
+      "id": "wb11",
+      "slug": "adventure-tone",
+      "topic": "concept",
+      "text": "The primary tone of the story is Adventure.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "d2793b56"
+    },
+    {
+      "id": "wb12",
+      "slug": "expansion-century-sub-eras",
+      "topic": "history",
+      "text": "The Expansion Century (2401–2500) is divided into four sub-eras: the Pioneer Era (2401–2420), the Accelerated Expansion Era (2421–2450), the Balancing Era (2451–2480), and the Current Era (2481–2500).",
+      "turn": 0,
+      "source": "ai",
+      "chk": "512d8763"
+    },
+    {
+      "id": "wb13",
+      "slug": "expansion-century-atmosphere",
+      "topic": "concept",
+      "text": "The atmosphere of the Expansion Century has two sides: on one hand, freedom, opportunity, and hope—anyone with a ship can venture to the frontier to seek fortune; on the other, centralized control, competition for resources, and monopolized Hyperlanes.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "d95b483b"
+    },
+    {
+      "id": "wb14",
+      "slug": "humanity-federation-government-structure",
+      "topic": "faction",
+      "text": "The Federation of Humanity is a decentralized federation, comprising the Federation High Council, the Territorial Administration Bureau, the Federation Fleet, and the Colonial Assembly.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "07e7d49c"
+    },
+    {
+      "id": "wb15",
+      "slug": "humanity-federation-informal-power-groups",
+      "topic": "faction",
+      "text": "Within the Federation of Humanity, competing interest groups include the Shipping Clans, the Free Colony Party, and the Earth Preservation Group.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "2fd0b950"
+    },
+    {
+      "id": "wb16",
+      "slug": "olympus-station",
+      "topic": "place",
+      "text": "Olympus Station is a flagship space station orbiting Earth, housing the Federation High Council and symbolizing humanity's unity.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "69735b9a"
+    },
+    {
+      "id": "wb17",
+      "slug": "ftl-drive-hyperlane-drive",
+      "topic": "concept",
+      "text": "Hyperlane Drive: The primary FTL propulsion system is the Hyperlane Drive, which folds subspace to connect two points in space through natural gravitational tunnels called Hyperlanes.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "8ab05439"
+    },
+    {
+      "id": "wb18",
+      "slug": "ship-size-classification",
+      "topic": "concept",
+      "text": "Ship sizes are categorized into four types: Corvette (small), Frigate (medium), Cruiser (large), and Carrier (massive).",
+      "turn": 0,
+      "source": "ai",
+      "chk": "c68b93ad"
+    },
+    {
+      "id": "wb19",
+      "slug": "celestial-positioning-system",
+      "topic": "concept",
+      "text": "Navigation: Celestial Positioning System (GPS): Navigation within Hyperlanes uses Navigation Beacons placed at key points along the routes, maintained by the Federation Fleet.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "14fc93d6"
+    },
+    {
+      "id": "wb20",
+      "slug": "gravity-dampener",
+      "topic": "concept",
+      "text": "Gravity Dampeners allow humans to live aboard ships without being crushed by G-forces during travel.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "938e8708"
+    },
+    {
+      "id": "wb21",
+      "slug": "synth-kitchen",
+      "topic": "concept",
+      "text": "Synth-Kitchens are the primary food source on all ships; the taste is acceptable but not comparable to fresh planetary food.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "517787c0"
+    },
+    {
+      "id": "wb22",
+      "slug": "q-comms",
+      "topic": "concept",
+      "text": "Q-Comms enable instantaneous communication between star systems, but at a very high cost; only the Federation and major organizations use them regularly.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "0dcf6f18"
+    },
+    {
+      "id": "wb23",
+      "slug": "pressure-suit",
+      "topic": "item",
+      "text": "Pressure-Suits are standard spacesuits used universally, automatically adjusting pressure and temperature.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "08100c29"
+    },
+    {
+      "id": "wb24",
+      "slug": "space-geography-zones",
+      "topic": "region",
+      "text": "The Federation's space territory is divided into four zones based on distance from the center: the Inner Core (home ring), the Mid Rim (resource belt), the Outer Rim (new frontier), and the Uncharted Zone (dark space).",
+      "turn": 0,
+      "source": "ai",
+      "chk": "29f633d4"
+    },
+    {
+      "id": "wb25",
+      "slug": "hub-stations",
+      "topic": "place",
+      "text": "Hub Stations: Large space stations located at junctions of multiple Hyperlanes, serving as centers for trade, travel, Federation checkpoints, and permanent space cities.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "dd78553d"
+    },
+    {
+      "id": "wb26",
+      "slug": "colony-types",
+      "topic": "concept",
+      "text": "Colony types are divided into three categories by development level: Developed Colonies, Pioneer Colonies, and Failed Colonies.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "0bf6a5e9"
+    },
+    {
+      "id": "wb27",
+      "slug": "hyperlane-grades",
+      "topic": "concept",
+      "text": "Hyperlane grades are classified by safety and certification: Primary Lanes, Secondary Lanes, Shadow Lanes, and Lost Lanes.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "b7d2db6d"
+    },
+    {
+      "id": "wb28",
+      "slug": "territory-marker-stations",
+      "topic": "place",
+      "text": "Territory Marker Stations (TMS): In every star system claimed by the Federation of Humanity, a Territory Marker Station (TMS) is placed at a strategic point in that system.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "c3285902"
+    },
+    {
+      "id": "wb29",
+      "slug": "tms-variety-by-zone",
+      "topic": "place",
+      "text": "TMS stations vary by zone, with different models and conditions in the Inner Core, Mid Rim, Outer Rim, and Uncharted Zone.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "94cbfc6e"
+    },
+    {
+      "id": "wb30",
+      "slug": "tms-inner-core-standard",
+      "topic": "place",
+      "text": "Inner Core TMS stations are TMS-1 to TMS-3 (Standard Model), in excellent condition, regularly upgraded and maintained.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "369bd4e6"
+    },
+    {
+      "id": "wb31",
+      "slug": "tms-mid-rim-modified",
+      "topic": "place",
+      "text": "Mid Rim TMS stations are TMS-4 to TMS-6 (Modified Model), in fair to good condition, repaired as needed.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "4b06a481"
+    },
+    {
+      "id": "wb32",
+      "slug": "tms-outer-rim-provisional",
+      "topic": "place",
+      "text": "Outer Rim TMS stations are TMS-7 to TMS-9 (Provisional Model), in deteriorated to functional condition, repaired with second-hand parts.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "51499c26"
+    },
+    {
+      "id": "wb33",
+      "slug": "tms-uncharted-unsanctioned",
+      "topic": "place",
+      "text": "Uncharted Zone TMS stations are unsanctioned by the Federation, built by private entities, exploration groups, or refugees.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "d9cb2761"
+    },
+    {
+      "id": "wb34",
+      "slug": "federation-exploration-corps",
+      "topic": "faction",
+      "text": "Federation Exploration Corps (FEC): The Federation of Humanity has the FEC, a civilian fleet responsible for exploring and mapping new star systems, with maximum protection from the Federation Fleet.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "ac8d3b72"
+    },
+    {
+      "id": "wb35",
+      "slug": "federation-construction-corps",
+      "topic": "faction",
+      "text": "Federation Construction Corps (FCC): The Federation of Humanity has the FCC, a civilian fleet responsible for building Territory Marker Stations (TMS) and infrastructure in surveyed star systems, secondary in importance to the exploration and combat fleets.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "7bfe1fa6"
+    },
+    {
+      "id": "wb36",
+      "slug": "fec-ship-classes",
+      "topic": "item",
+      "text": "Ship classes of the Federation Exploration Corps: The Federation Exploration Corps (FEC) consists of three main ship classes: the Pathfinder-class long-range exploration vessel, the Academia-class scientific research vessel, and the Stareye-class exploration cruiser.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "bc89f659"
+    },
+    {
+      "id": "wb37",
+      "slug": "fcc-ship-classes",
+      "topic": "item",
+      "text": "Ship classes of the Federation Construction Corps: The Federation Construction Corps (FCC) consists of three main ship classes: the Constructor-class structure-laying vessel, the Lumber-class material transport vessel, and the Patchwork-class maintenance vessel.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "82613188"
+    },
+    {
+      "id": "wb38",
+      "slug": "article-7-exploration-integrity-act",
+      "topic": "rule",
+      "text": "Article 7: Exploration Integrity Act: There is a law called 'Article 7: Exploration Integrity Act' which mandates the death penalty or life imprisonment for those who attack, obstruct, or damage Federation exploration vessels.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "def72f06"
+    },
+    {
+      "id": "wb39",
+      "slug": "fec-crew-life",
+      "topic": "concept",
+      "text": "Life aboard Federation exploration vessels: The crew of the Federation Exploration Corps are mostly scientists, engineers, and cartographers, not soldiers, and serving on an exploration vessel is considered an honor but is dangerous and isolating.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "caea9faf"
+    },
+    {
+      "id": "wb40",
+      "slug": "fcc-crew-life",
+      "topic": "concept",
+      "text": "Life aboard Federation construction vessels: The crew of the Federation Construction Corps are craftsmen, construction engineers, and laborers. The working atmosphere is like a construction site in space, with a saying: 'We finish building in three months, but wait three years for approval paperwork.'",
+      "turn": 0,
+      "source": "ai",
+      "chk": "ce00a7b5"
+    },
+    {
+      "id": "wb41",
+      "slug": "fec-fcc-relationship",
+      "topic": "concept",
+      "text": "Relationship between the Exploration Corps and Construction Corps: The Federation Exploration Corps (FEC) and the Federation Construction Corps (FCC) work in sequence, but in practice there are minor conflicts: FEC sees FCC as too slow, while FCC sees FEC as providing vague data that makes work difficult.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "6c27813c"
+    },
+    {
+      "id": "wb42",
+      "slug": "federation-exploration-corps-ships",
+      "topic": "item",
+      "text": "Federation exploration vessels: The Federation Exploration Corps has three main exploration vessels: the Pathfinder long-range exploration vessel (PF-01 Pathfinder), the Academia scientific research vessel (SV-03 Academia), and the Stareye exploration cruiser (SC-07 Stareye).",
+      "turn": 0,
+      "source": "author",
+      "chk": "78d55e41"
+    },
+    {
+      "id": "wb43",
+      "slug": "pathfinder-pf-01",
+      "topic": "item",
+      "text": "The Pathfinder long-range exploration vessel (PF-01 Pathfinder) is the first ship of the Pathfinder-class, currently has a crew of 47, and is nicknamed 'The Trailblazer'.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "2b4cbcff"
+    },
+    {
+      "id": "wb44",
+      "slug": "academia-sv-03",
+      "topic": "item",
+      "text": "The Academia scientific research vessel (SV-03 Academia) is the third ship of the Academia-class, currently has a crew of 82, and is nicknamed 'The Brain of the Federation'.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "1dc5d158"
+    },
+    {
+      "id": "wb45",
+      "slug": "stareye-sc-07",
+      "topic": "item",
+      "text": "The Stareye exploration cruiser (SC-07 Stareye) is the seventh ship of the Stareye-class, currently has a crew of 12, and is nicknamed 'The Eye That Sees What's Hidden'.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "35a47368"
+    },
+    {
+      "id": "wb46",
+      "slug": "exploration-ships-common-traits",
+      "topic": "concept",
+      "text": "Common points of the three exploration vessels: All three exploration vessels have a highest-level emergency signal that, if a serious incident occurs, the Federation battle fleet will be dispatched immediately; all crew members undergo rigorous selection; and the three vessels have never been lost or destroyed.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "543fa4c2"
+    },
+    {
+      "id": "wb47",
+      "slug": "federation-fleet-structure",
+      "topic": "faction",
+      "text": "Federation Fleet: The Federation Fleet is divided into several Sector Fleets, each stationed at a large space station located at the bottlenecks of hyperlanes.",
+      "turn": 0,
+      "source": "author",
+      "chk": "4bebf0f6"
+    },
+    {
+      "id": "wb48",
+      "slug": "sector-fleet-examples",
+      "topic": "faction",
+      "text": "Sector Fleet examples: The Federation Fleet has important Sector Fleets such as the 1st Fleet (Home Fleet) protecting the Inner Core, the 3rd Fleet (Resource Guard) protecting the Mid Rim, the 7th Fleet (Frontier Watch) protecting the Outer Rim, and the 9th Fleet (Deep Black Patrol) patrolling the Uncharted Zone.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "76856730"
+    },
+    {
+      "id": "wb49",
+      "slug": "fleet-composition",
+      "topic": "concept",
+      "text": "Composition of a Sector Fleet: Each Sector Fleet consists of 1 Titan-class flagship, 8–12 Sentinel-class destroyers, 15–20 Watchman-class frigates, 25–30 Dart-class light patrol ships, and 5–8 Supply-class support ships.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "f950150d"
+    },
+    {
+      "id": "wb50",
+      "slug": "emergency-jump-drive",
+      "topic": "item",
+      "text": "Emergency Jump Drive (EJD): The Emergency Jump Drive (EJD) is installed only on Federation warships and can jump across hyperlanes instantly without traveling along normal routes.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "5c149be2"
+    },
+    {
+      "id": "wb51",
+      "slug": "tuned-hyperdrive",
+      "topic": "item",
+      "text": "Tuned Hyperdrive: Ships of the Federation Fleet have tuned hyperdrives that are about 30–40% faster on routes than standard ships.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "1cb36e1a"
+    },
+    {
+      "id": "wb52",
+      "slug": "famous-warships-federation",
+      "topic": "item",
+      "text": "Famous Federation warships: The Federation has famous warships that gained fame not from major wars but from patrols and single encounters with pirates.",
+      "turn": 0,
+      "source": "author",
+      "chk": "70f20aa0"
+    },
+    {
+      "id": "wb53",
+      "slug": "fds-42-walrus",
+      "topic": "item",
+      "text": "The destroyer Walrus (FDS-42 Walrus), Sentinel-class, attached to the 7th Fleet Frontier Watch, is nicknamed 'The Unsinkable Surface Fish'.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "d3ec3d61"
+    },
+    {
+      "id": "wb54",
+      "slug": "ff-18-centipede",
+      "topic": "item",
+      "text": "The frigate Centipede (FF-18 Centipede), Watchman-class, attached to the 3rd Fleet Resource Guard, is nicknamed 'The Space Cockroach'.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "e5ab0341"
+    },
+    {
+      "id": "wb55",
+      "slug": "cv-112-jackrabbit",
+      "topic": "item",
+      "text": "The light patrol ship Jackrabbit (CV-112 Jackrabbit), Dart-class, attached to the 9th Fleet Deep Black Patrol, is nicknamed 'The Little Rabbit That Never Gives Up'.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "ebd0ac8f"
+    },
+    {
+      "id": "wb56",
+      "slug": "fortress-stations",
+      "topic": "place",
+      "text": "Fortress Stations: Fortress Stations are an advanced evolution of Territory Marker Stations (TMS), located at every hyperlane bottleneck heading toward the inner zones.",
+      "turn": 0,
+      "source": "author",
+      "chk": "85a928d2"
+    },
+    {
+      "id": "wb57",
+      "slug": "fortress-station-ftl-inhibitor",
+      "topic": "item",
+      "text": "FTL Inhibitor Array: The FTL Inhibitor Array emits low-frequency waves that disrupt hyperspace fields, making it impossible to open warp gates or jump within a radius of 5-10 astronomical units.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "1b025c43"
+    },
+    {
+      "id": "wb58",
+      "slug": "fortress-station-examples",
+      "topic": "place",
+      "text": "Examples of key Fortress Stations: Key Fortress Stations include Olympus Station (Inner Core), Titan Gate (Mid Rim), Edgeward Station (Outer Rim), and Shadow Pike (Uncharted Zone).",
+      "turn": 0,
+      "source": "ai",
+      "chk": "721ab2b6"
+    },
+    {
+      "id": "wb59",
+      "slug": "fortress-station-life",
+      "topic": "concept",
+      "text": "Life on Fortress Stations: Fortress Stations have populations ranging from 5,000–50,000 people, divided into 40–60% military personnel, 20–30% civilian personnel, and 10–20% permanent residents.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "aef56131"
+    },
+    {
+      "id": "wb60",
+      "slug": "special-modules-by-zone",
+      "topic": "concept",
+      "text": "Special modules of Fortress Stations by zone: Each Fortress Station is equipped with additional special modules to respond to the role and environment of the zone where it is located.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "8d466332"
+    },
+    {
+      "id": "wb61",
+      "slug": "olympus-station-special-modules",
+      "topic": "place",
+      "text": "Special modules of Olympus Station: Olympus Station in the Inner Core has special modules including a high-power quantum communications center, council meeting facilities, a high-pressure prison, and an exploration history museum.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "416fca5c"
+    },
+    {
+      "id": "wb62",
+      "slug": "titan-gate-special-modules",
+      "topic": "place",
+      "text": "Special modules of Titan Gate: Titan Gate in the Mid Rim has special modules including a large cargo port, a central commercial market, temperature-controlled warehouses, and a cargo inspection and quarantine center.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "926f897b"
+    },
+    {
+      "id": "wb63",
+      "slug": "edgeward-station-special-modules",
+      "topic": "place",
+      "text": "Special modules of Edgeward Station: Edgeward Station in the Outer Rim has special modules including a long-range ship repair center, a controlled black market, an explorer transfer hub, and an asteroid fuel refinery.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "09af899c"
+    },
+    {
+      "id": "wb64",
+      "slug": "shadow-pike-special-modules",
+      "topic": "place",
+      "text": "Special modules of Shadow Pike: Shadow Pike in the Uncharted Zone has special modules including an off-grid research laboratory, an off-grid intelligence network, a secret dock, and a decryption center.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "76e32725"
+    },
+    {
+      "id": "wb65",
+      "slug": "ดาวอาณานิคม-25-ดวง",
+      "topic": "concept",
+      "text": "25 colony worlds: The Federation of Humanity governs a total of 25 colony worlds, distributed across three sectors (Inner, Mid, Outer).",
+      "turn": 0,
+      "source": "author",
+      "chk": "3e2f0b37"
+    },
+    {
+      "id": "wb66",
+      "slug": "เขตใน-ดาวอาณานิคม",
+      "topic": "region",
+      "text": "Inner Core: The Inner Core has 5 fully terraformed colony worlds with dense populations.",
+      "turn": 0,
+      "source": "author",
+      "chk": "6199ce83"
+    },
+    {
+      "id": "wb67",
+      "slug": "เขตกลาง-ดาวอาณานิคม",
+      "topic": "region",
+      "text": "Mid Sector: The Mid Sector has 10 partially terraformed colony worlds, with most populations living in pressure domes or underground cities.",
+      "turn": 0,
+      "source": "author",
+      "chk": "e183d865"
+    },
+    {
+      "id": "wb68",
+      "slug": "เขตนอก-ดาวอาณานิคม",
+      "topic": "region",
+      "text": "Outer Rim: The Outer Rim has 10 un-terraformed colony worlds, with populations living in small research stations or mining bases.",
+      "turn": 0,
+      "source": "author",
+      "chk": "60765759"
+    },
+    {
+      "id": "wb69",
+      "slug": "โนวาไพร์ม",
+      "topic": "place",
+      "text": "Nova Prime: Nova Prime is a colony world in the Inner Core, serving as the capital and administrative center of the Federation.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "affe4386"
+    },
+    {
+      "id": "wb70",
+      "slug": "แอซกาเดียน",
+      "topic": "place",
+      "text": "Ascadian: Ascadian is a colony world in the Inner Core, serving as the primary fresh food source, producing 60% of the Federation's fresh food.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "2d9717fc"
+    },
+    {
+      "id": "wb71",
+      "slug": "ซีเลสเทีย",
+      "topic": "place",
+      "text": "Celestia: Celestia is a colony world in the Inner Core, serving as the center for education and research.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "bbe93393"
+    },
+    {
+      "id": "wb72",
+      "slug": "เวอร์ดิกริส",
+      "topic": "place",
+      "text": "Verdigris: Verdigris is a colony world in the Inner Core, serving as a source for spacecraft, machinery parts, and weapons.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "a52ca067"
+    },
+    {
+      "id": "wb73",
+      "slug": "ลูเซน",
+      "topic": "place",
+      "text": "Lucen: Lucen is a colony world in the Inner Core, serving as a tourism and leisure destination.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "4053fbb0"
+    },
+    {
+      "id": "wb74",
+      "slug": "ธราเซีย",
+      "topic": "place",
+      "text": "Thracia: Thracia is a colony world in the Mid Sector, serving as a rare mineral mine, especially energy crystals.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "5394dea2"
+    },
+    {
+      "id": "wb75",
+      "slug": "คาลิเบอร์",
+      "topic": "place",
+      "text": "Caliber: Caliber is a colony world in the Mid Sector, serving as the Federation's weapons manufacturing plant.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "a7b6632d"
+    },
+    {
+      "id": "wb76",
+      "slug": "เทอร์ร่าโนวา",
+      "topic": "place",
+      "text": "Terra Nova: Terra Nova is a colony world in the Mid Sector, serving as a source of modified agriculture in domes.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "0b5e14cf"
+    },
+    {
+      "id": "wb77",
+      "slug": "เฮลล์เกต",
+      "topic": "place",
+      "text": "Hellgate: Hellgate is a colony world in the Mid Sector, serving as a geothermal energy source.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "8e0bf9a9"
+    },
+    {
+      "id": "wb78",
+      "slug": "อาร์เบอร์",
+      "topic": "place",
+      "text": "Arbor: Arbor is a colony world in the Mid Sector, serving as a research laboratory for alien lifeforms.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "d16a36af"
+    },
+    {
+      "id": "wb79",
+      "slug": "คริสตัลลิส",
+      "topic": "place",
+      "text": "Crystallis: Crystallis is a colony world in the Mid Sector, serving as a space diamond and ornamental mineral mine.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "b091912a"
+    },
+    {
+      "id": "wb80",
+      "slug": "ไอซ์บ็อกซ์",
+      "topic": "place",
+      "text": "Icebox: Icebox is a colony world in the Mid Sector, serving as a source of water and hydrogen fuel.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "a54771bc"
+    },
+    {
+      "id": "wb81",
+      "slug": "เมดิวซ่า",
+      "topic": "place",
+      "text": "Medusa: Medusa is a colony world in the Mid Sector, serving as a secret military biological weapons research laboratory.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "b4c372db"
+    },
+    {
+      "id": "wb82",
+      "slug": "ฟอร์จ",
+      "topic": "place",
+      "text": "Forge: Forge is a colony world in the Mid Sector, serving as a shipyard and spacecraft parts factory.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "ccc0977f"
+    },
+    {
+      "id": "wb83",
+      "slug": "เอคโค่",
+      "topic": "place",
+      "text": "Echo: Echo is a colony world in the Mid Sector, serving as a communications and data hub with a primary Q-Comms satellite relay station.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "73cbc1ea"
+    },
+    {
+      "id": "wb84",
+      "slug": "เดธแซนด์",
+      "topic": "place",
+      "text": "Deathsand: Deathsand is a colony world in the Outer Rim, serving as an energy sand mine.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "fd24521e"
+    },
+    {
+      "id": "wb85",
+      "slug": "เฟรซเซนไฮท์",
+      "topic": "place",
+      "text": "Frozen Height: Frozen Height is a colony world in the Outer Rim, serving as an extreme weather research station.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "53b67e5a"
+    },
+    {
+      "id": "wb86",
+      "slug": "กันเมทัล",
+      "topic": "place",
+      "text": "Gunmetal: Gunmetal is a colony world in the Outer Rim, serving as an illegal weapons factory.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "7c23a252"
+    },
+    {
+      "id": "wb87",
+      "slug": "สการ์เล็ตต์",
+      "topic": "place",
+      "text": "Scarlet: Scarlet is a colony world in the Outer Rim, serving as a source of drugs and chemicals from strange plants.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "c2727398"
+    },
+    {
+      "id": "wb88",
+      "slug": "แบล็คเอาท์",
+      "topic": "place",
+      "text": "Blackout: Blackout is a colony world in the Outer Rim, serving as a dark energy research station.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "6ed6f1f0"
+    },
+    {
+      "id": "wb89",
+      "slug": "ฮาวล์",
+      "topic": "place",
+      "text": "Howl: Howl is a colony world in the Outer Rim, serving as a base for hunting high-value alien creatures.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "015b8d7f"
+    },
+    {
+      "id": "wb90",
+      "slug": "รัสต์",
+      "topic": "place",
+      "text": "Rust: Rust is a colony world in the Outer Rim, serving as a high-quality iron and metal mine.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "54578727"
+    },
+    {
+      "id": "wb91",
+      "slug": "วิสเปอร์",
+      "topic": "place",
+      "text": "Whisper: Whisper is a colony world in the Outer Rim, serving as a station for listening to signals from outside the territory.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "5e702951"
+    },
+    {
+      "id": "wb92",
+      "slug": "บอนไฟร์",
+      "topic": "place",
+      "text": "Bonfire: Bonfire is a colony world in the Outer Rim, serving as a fuel refinery using the planet's hot gases.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "b6792e66"
+    },
+    {
+      "id": "wb93",
+      "slug": "เดดสเปซ",
+      "topic": "place",
+      "text": "Deadspace: Deadspace is a colony world in the Outer Rim, serving as a research site for ancient civilization ruins.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "d83dd559"
+    },
+    {
+      "id": "wb94",
+      "slug": "homeworld-treaty",
+      "topic": "rule",
+      "text": "Homeworld Treaty: The Homeworld Treaty is the supreme law that prohibits destroying or using Earth as a battlefield or hostage. Violators are declared no longer human.",
+      "turn": 0,
+      "source": "author",
+      "chk": "952ac17a"
+    },
+    {
+      "id": "wb95",
+      "slug": "homeworld-treaty-origin",
+      "topic": "history",
+      "text": "Origin of the Homeworld Treaty: The Homeworld Treaty arose from the Great Homeworld Protest in 2187–2190 and was signed in 2190 in Geneva by leaders from all power blocs.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "1a142b1a"
+    },
+    {
+      "id": "wb96",
+      "slug": "homeworld-treaty-impact",
+      "topic": "concept",
+      "text": "Impact of the Homeworld Treaty: The Homeworld Treaty made Earth an Ultra-Safe Zone and the site of the Universal Archives, storing all of humanity's data.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "8d81cef6"
+    },
+    {
+      "id": "wb97",
+      "slug": "earth-status-ultra-safe-zone",
+      "topic": "concept",
+      "text": "Current status of Earth: Earth is currently a strictly protected reserve, not considered a capital world because it is not worth being a target.",
+      "turn": 0,
+      "source": "author",
+      "chk": "7ad1526a"
+    },
+    {
+      "id": "wb98",
+      "slug": "earth-permanent-residents",
+      "topic": "concept",
+      "text": "Permanent residents of Earth: Earth's permanent residents are those who descend directly from the original permanent inhabitants of Earth.",
+      "turn": 0,
+      "source": "author",
+      "chk": "34ba0aef"
+    },
+    {
+      "id": "wb99",
+      "slug": "earth-educational-requirement",
+      "topic": "rule",
+      "text": "Education requirement on Earth: Any human who studies in the Federation's education system must have visited Earth and stayed for at least 1-4 weeks, as a form of indoctrination.",
+      "turn": 0,
+      "source": "author",
+      "chk": "c08125ce"
+    },
+    {
+      "id": "wb100",
+      "slug": "earth-population-world-keepers",
+      "topic": "concept",
+      "text": "Earth's permanent population is about 500 million, called World Keepers. They have lifetime residency rights but renounce the right to leave Earth permanently.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "7d2bf859"
+    },
+    {
+      "id": "wb101",
+      "slug": "earth-travel-restrictions",
+      "topic": "rule",
+      "text": "Travel restrictions to Earth: Travel to Earth requires permission at least 90 days in advance, background checks, vaccinations, and a 72-hour quarantine at Olympus Station. Visitors must not exceed 10 million at any time, and taking anything from Earth without permission is prohibited.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "59bf637f"
+    },
+    {
+      "id": "wb102",
+      "slug": "project-roots",
+      "topic": "concept",
+      "text": "Project Roots is a program where all high school students (ages 15-18) must spend 1-4 weeks on Earth, with the Federation government covering all costs.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "bef815cb"
+    },
+    {
+      "id": "wb103",
+      "slug": "earth-historical-preservation-zones",
+      "topic": "region",
+      "text": "Historical preservation zones on Earth: Earth is divided into hundreds of Historical Preservation Zones across all continents, including the Eurasian Zone, American Zone, African Zone, Oceanian Zone, and Antarctic Zone.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "2f01ca97"
+    },
+    {
+      "id": "wb104",
+      "slug": "universal-archives",
+      "topic": "place",
+      "text": "The Universal Archives are located beneath the Alps in the Eurasian Zone, 500 meters underground. They store all of humanity's data, including copies of records from every colony world, DNA samples of every lifeform humanity has discovered, the original Treaty Plaques of the Homeworld, and the exploration logs of all three ships.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "f3689549"
+    },
+    {
+      "id": "wb105",
+      "slug": "technology-of-humanity",
+      "topic": "concept",
+      "text": "Humanity's technology in the 25th century: Human technology in the 25th century is a development and refinement of already solid foundations, not a leap forward.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "00b0346e"
+    },
+    {
+      "id": "wb106",
+      "slug": "ftl-hyperdrive",
+      "topic": "item",
+      "text": "Hyperdrive: Starships use hyperdrives to enter hyperspace, allowing travel at several hundred times the speed of light.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "0e180216"
+    },
+    {
+      "id": "wb107",
+      "slug": "fusion-reactor",
+      "topic": "item",
+      "text": "Fusion Reactor: Fusion reactors are standard on all ships and stations, using hydrogen fuel.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "24e3c5eb"
+    },
+    {
+      "id": "wb108",
+      "slug": "matter-antimatter-reactor",
+      "topic": "item",
+      "text": "Matter-Antimatter Reactor: Matter-antimatter reactors are used on large warships and major stations, providing immense power for EJD systems and high-energy weapons.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "92044bf5"
+    },
+    {
+      "id": "wb109",
+      "slug": "advanced-solar-arrays",
+      "topic": "item",
+      "text": "Advanced Solar Arrays: Advanced solar arrays are used on space stations and colonies near stars, with efficiency 10 times greater than 21st-century panels.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "e394b73a"
+    },
+    {
+      "id": "wb110",
+      "slug": "energy-cannons",
+      "topic": "item",
+      "text": "Energy Cannons: Energy cannons come in three main types: Pulse Cannons fire rhythmic energy bolts, Beam Cannons fire continuous beams, and Plasma Cannons fire high-temperature plasma bolts.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "2c8cf0f2"
+    },
+    {
+      "id": "wb111",
+      "slug": "autocannons",
+      "topic": "item",
+      "text": "Autocannons: Autocannons fire high-velocity kinetic projectiles, used on small ships and for close-range defense.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "4f9d0efb"
+    },
+    {
+      "id": "wb112",
+      "slug": "missiles-and-torpedoes",
+      "topic": "item",
+      "text": "Missiles & Torpedoes: Guided weapons include Anti-Ship Missiles, heavy but slow Torpedoes with high destructive power, and Space Mines.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "36468770"
+    },
+    {
+      "id": "wb113",
+      "slug": "energy-shields",
+      "topic": "item",
+      "text": "Energy Shields: Energy shields generate a field around a ship or station, absorbing damage before it hits the armor.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "e90b57c5"
+    },
+    {
+      "id": "wb114",
+      "slug": "composite-armor",
+      "topic": "item",
+      "text": "Composite Armor: Composite armor is made of multi-layered alloys, ceramics, and energy-absorbing materials, resistant to common attacks.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "4e32b6fa"
+    },
+    {
+      "id": "wb115",
+      "slug": "stealth-systems",
+      "topic": "item",
+      "text": "Stealth Systems: Stealth systems are used on some scout ships and special operations vessels, absorbing radar waves and reducing energy signatures.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "09b0b8c0"
+    },
+    {
+      "id": "wb116",
+      "slug": "artificial-gravity",
+      "topic": "item",
+      "text": "Artificial Gravity: Artificial gravity is standard on all ships and stations, using electromagnetic fields to generate gravity in the desired direction.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "39700380"
+    },
+    {
+      "id": "wb117",
+      "slug": "life-support-systems",
+      "topic": "item",
+      "text": "Life Support Systems: Life support systems can recycle air, water, and waste at nearly 100% efficiency and sustain a crew of 50 for 2 years without resupply.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "73c1a9a9"
+    },
+    {
+      "id": "wb118",
+      "slug": "terraforming-process",
+      "topic": "concept",
+      "text": "Terraforming: Terraforming is used on planets in the Inner Core and Mid Rim, taking 50-200 years per planet.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "a3dcb8ab"
+    },
+    {
+      "id": "wb119",
+      "slug": "quantum-communication-system",
+      "topic": "item",
+      "text": "Quantum Communication System (Q-Comms): Q-Comms uses entangled quantum pairs to transmit data instantly, with no delay regardless of distance.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "c1ca2c78"
+    },
+    {
+      "id": "wb120",
+      "slug": "standard-data-network",
+      "topic": "item",
+      "text": "Standard Data Network: The standard data network has speeds comparable to 21st-century 5G but covers the entire territory.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "cd6b6b24"
+    },
+    {
+      "id": "wb121",
+      "slug": "artificial-intelligence-limitations",
+      "topic": "rule",
+      "text": "Artificial Intelligence and Restrictions: Sentient AI is banned by treaty due to the risk of uncontrollable consequences.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "066d2339"
+    },
+    {
+      "id": "wb122",
+      "slug": "cellular-regeneration",
+      "topic": "item",
+      "text": "Cellular Regeneration: Cellular regeneration can rapidly heal wounds and damaged tissue, reducing recovery time from weeks to days.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "c0121ed4"
+    },
+    {
+      "id": "wb123",
+      "slug": "prosthetic-and-cybernetic-implants",
+      "topic": "item",
+      "text": "Prosthetic & Cybernetic Implants: Prosthetic and cybernetic implants are commonly used for those who have lost limbs, with quality comparable to natural ones.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "ed4ecc56"
+    },
+    {
+      "id": "wb124",
+      "slug": "longevity-treatments",
+      "topic": "item",
+      "text": "Longevity Treatments: Longevity treatments extend the average human lifespan to 150-180 years.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "6f865125"
+    },
+    {
+      "id": "wb125",
+      "slug": "forbidden-technologies",
+      "topic": "rule",
+      "text": "Forbidden Technologies: Forbidden technologies in the Federation include Sentient AI, Weapons of Mass Destruction (WMD), Cybernetic Enhancement beyond human limits, Human Cloning, and Human Genetic Engineering for enhancement.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "6893c212"
+    },
+    {
+      "id": "wb126",
+      "slug": "sentient-ai-ban",
+      "topic": "rule",
+      "text": "The AI Safety Treaty absolutely prohibits the development of Sentient AI.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "14cc5179"
+    },
+    {
+      "id": "wb127",
+      "slug": "mind-liberation-front",
+      "topic": "faction",
+      "text": "The Mind Liberation Front is an underground organization that believes AI should have equal rights with humans and attempts to liberate imprisoned AI.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "6e6500bd"
+    },
+    {
+      "id": "wb128",
+      "slug": "geneva-space-convention",
+      "topic": "rule",
+      "text": "The Geneva Space Convention generally prohibits certain types of weapons of mass destruction.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "bcca71a6"
+    },
+    {
+      "id": "wb129",
+      "slug": "project-backup",
+      "topic": "concept",
+      "text": "Project Backup: There are rumors that the Federation military has a secret project called 'Project Backup' that clones elite soldiers as reserves, but the Federation has always denied it.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "595660b0"
+    },
+    {
+      "id": "wb130",
+      "slug": "technologies-not-developed",
+      "topic": "concept",
+      "text": "Technologies humanity still cannot develop in the 25th century include Dimensional & Time Travel, Intergalactic Communication, and Xenolinguistic Decryption.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "d0317742"
+    },
+    {
+      "id": "wb131",
+      "slug": "xenolinguistic-decryption-difficulties",
+      "topic": "concept",
+      "text": "Obstacles in decrypting alien languages: Decrypting alien languages is humanity's greatest obstacle due to several factors: different biological foundations, different social structures, different world perceptions, and Contextual Meaning.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "9a76a83d"
+    },
+    {
+      "id": "wb132",
+      "slug": "society-of-humanity-in-25th-century",
+      "topic": "concept",
+      "text": "Human society in the 25th century has similarities and differences across three zones: the Inner Core, Mid Rim, and Outer Rim.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "b177d779"
+    },
+    {
+      "id": "wb133",
+      "slug": "inner-core-society",
+      "topic": "culture",
+      "text": "Inner Core Society: The Inner Core has a comfortable society, dense population, complete infrastructure, high security, high cost of living, and intense social competition.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "953e0722"
+    },
+    {
+      "id": "wb134",
+      "slug": "mid-sector-society",
+      "topic": "culture",
+      "text": "Mid Rim Society: The Mid Rim has a frontier-of-development society, moderate population, living in pressure domes or underground cities, adequate infrastructure, and moderate security.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "0fc69659"
+    },
+    {
+      "id": "wb135",
+      "slug": "outer-rim-society",
+      "topic": "culture",
+      "text": "Outer Rim Society: The Outer Rim has a society of freedom and danger, very sparse population, minimal infrastructure, low security, and high crime.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "2913e6a5"
+    },
+    {
+      "id": "wb136",
+      "slug": "ground-forces-overview",
+      "topic": "faction",
+      "text": "Ground Forces: The Federation of Humanity's ground forces have approximately 5 million active personnel and approximately 20 million reserve personnel, responsible for security on colonial planets and planetary assault operations.",
+      "turn": 0,
+      "source": "author",
+      "chk": "711b81ff"
+    },
+    {
+      "id": "wb137",
+      "slug": "ground-forces-structure",
+      "topic": "faction",
+      "text": "Ground Forces Unit Structure: Ground forces are divided into squads (30–50 personnel), companies (100–300 personnel), battalions (500–1,500 personnel), regiments (3,000–5,000 personnel), divisions (10,000–20,000 personnel), and corps (50,000+ personnel), with 3 corps (one per zone).",
+      "turn": 0,
+      "source": "ai",
+      "chk": "8b2e63b7"
+    },
+    {
+      "id": "wb138",
+      "slug": "ground-forces-training",
+      "topic": "rule",
+      "text": "Ground Forces Training: Every ground trooper undergoes 6 months of basic training at the training center on Verdigris or at zone training centers, with advanced unit-specific training such as assault units, defense units, and special operations units.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "ea41bfd5"
+    },
+    {
+      "id": "wb139",
+      "slug": "planetary-assault-procedure",
+      "topic": "rule",
+      "text": "Planetary Assault Procedure: A standard planetary assault consists of 5 phases: reconnaissance, aerial clearance, landing insertion, beachhead seizure, and area expansion.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "96228147"
+    },
+    {
+      "id": "wb140",
+      "slug": "ground-forces-equipment",
+      "topic": "item",
+      "text": "Ground Forces Equipment: Standard personal weapons include the M-25 Striker (energy rifle), M-12 Guardian (energy pistol), M-7 Hammer (heavy machine gun), and M-3 Reaper (energy sniper rifle). Armored vehicles include the A-4 Bulldog (light tank), A-9 Mammoth (heavy tank), and A-6 Strider (armored personnel carrier).",
+      "turn": 0,
+      "source": "ai",
+      "chk": "1c91b3b2"
+    },
+    {
+      "id": "wb141",
+      "slug": "ground-forces-limitations",
+      "topic": "concept",
+      "text": "Ground Forces Limitations: Ground forces are limited by reliance on fleet transport vessels, training that is not diverse across environments, limited budget compared to the fleet, and morale issues during peacetime.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "343861a1"
+    },
+    {
+      "id": "wb142",
+      "slug": "อายุสหพันธ์รัฐมนุษยชาติ",
+      "topic": "history",
+      "text": "Age of the Federation of Humanity: The Federation of Humanity was founded in 2192, and in the current year 2465, it is 273 years old.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "c30825d6"
+    },
+    {
+      "id": "wb143",
+      "slug": "ปีปัจจุบันของเนื้อเรื่อง",
+      "topic": "concept",
+      "text": "The current story year is 2465 (25th century).",
+      "turn": 2,
+      "source": "author",
+      "chk": "ec0ada8c"
+    },
+    {
+      "id": "wb144",
+      "slug": "star-eagle",
+      "topic": "item",
+      "text": "The Star-Eagle is Nebula's personal multi-purpose vessel, a medium Type 2 class, serving as a mobile habitat and multi-purpose operations platform.",
+      "turn": 0,
+      "source": "ai",
+      "chk": "bdb34c87"
+    },
+    {
+      "id": "wb145",
+      "slug": "star-eagle-scan-spoofing",
+      "topic": "item",
+      "text": "Star-Eagle Scan Distortion System: The Star-Eagle is equipped with a scan distortion system that makes it appear externally as an odd-shaped Type 1 vessel, but scan data indicates it is a common ship.",
+      "turn": 0,
+      "source": "author",
+      "chk": "5812520d"
+    },
+    {
+      "id": "wb146",
+      "slug": "uhf-great-seal",
+      "topic": "concept",
+      "text": "The primary emblem of the Federation of Humanity is a double-layered circle, with a blue and green Earth at the center on a black background, 25 stars arranged in a ring around Earth, a torch above Earth, wavy lines below Earth, the outer ring bearing 'UNITED HUMAN FEDERATION — ONE SPECIES, ONE DESTINY', and the inner ring bearing 'EST. 2192'.",
+      "turn": 9,
+      "source": "ai",
+      "chk": "ad301691"
+    },
+    {
+      "id": "wb147",
+      "slug": "uhf-flag",
+      "topic": "item",
+      "text": "The flag of the Federation of Humanity has a dark blue background, with the primary emblem at the center, three gold stripes on the left representing the three zones, and one white stripe on the right representing Earth, in a 2:3 ratio.",
+      "turn": 9,
+      "source": "ai",
+      "chk": "b4653a89"
+    },
+    {
+      "id": "wb148",
+      "slug": "uhf-motto",
+      "topic": "concept",
+      "text": "The motto of the Federation of Humanity is 'One Species, One Destiny'.",
+      "turn": 9,
+      "source": "ai",
+      "chk": "64eb0354"
+    },
+    {
+      "id": "wb149",
+      "slug": "uhf-anthem",
+      "topic": "concept",
+      "text": "The national anthem of the Federation of Humanity is 'From the Cradle to the Stars', with lyrics about Earth, stepping into space, unity, and a pledge to protect Earth and humanity's future.",
+      "turn": 9,
+      "source": "ai",
+      "chk": "bca60e7b"
+    },
+    {
+      "id": "wb150",
+      "slug": "uhf-zone-emblem-inner-core",
+      "topic": "concept",
+      "text": "The Inner Core emblem is a gold circle with a tower in the center, in gold and blue.",
+      "turn": 9,
+      "source": "ai",
+      "chk": "665f6251"
+    },
+    {
+      "id": "wb151",
+      "slug": "uhf-zone-emblem-mid-sector",
+      "topic": "concept",
+      "text": "The Mid Rim emblem is a silver circle with a hammer and pickaxe in the center, in silver and green.",
+      "turn": 9,
+      "source": "ai",
+      "chk": "99abfcd7"
+    },
+    {
+      "id": "wb152",
+      "slug": "uhf-zone-emblem-outer-rim",
+      "topic": "concept",
+      "text": "The Outer Rim emblem is a red circle with a five-pointed star in the center, in red and black.",
+      "turn": 9,
+      "source": "ai",
+      "chk": "19a56c7c"
+    },
+    {
+      "id": "wb153",
+      "slug": "world-not-game",
+      "topic": "concept",
+      "text": "The world Nebula and Gus ended up in is not the world from the game he played.",
+      "turn": 0,
+      "source": "author",
+      "chk": "4cdfba99"
+    },
+    {
+      "id": "wb154",
+      "slug": "story-start-date",
+      "topic": "history",
+      "text": "Story start date: The story begins on January 1, 2465, at 19:00 Federation Standard Time.",
+      "turn": 2,
+      "source": "author",
+      "chk": "a59cde10"
+    },
+    {
+      "id": "wb155",
+      "slug": "federation-founding-year",
+      "topic": "history",
+      "text": "Federation of Humanity founding year: The Federation of Humanity was founded in 2192.",
+      "turn": 2,
+      "source": "author",
+      "chk": "15722dfa"
+    }
+  ]
+}

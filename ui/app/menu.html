@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PulsarPrime · Main Menu</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/css/app.css">
+<script src="assets/js/theme.js"></script>
+<script src="assets/i18n/en.js"></script>
+<script src="assets/i18n/th.js"></script>
+<script src="assets/js/i18n.js"></script>
+</head>
+<body>
+  <div class="boot-loader" id="boot-loader"><span class="ldr big"></span></div>
+  <div class="space"></div>
+
+  <div class="app">
+    <!-- fixed top bar -->
+    <header class="topbar">
+      <button class="brand" id="brand" data-i18n-title="menu.back_home" title="Back to Main Menu">PulsarPrime.AI</button>
+      <div class="page-title" id="page-title" data-i18n="menu.page_title">Main Menu</div>
+      <div class="actions">
+        <button class="act" id="create-btn" data-i18n-title="menu.create_campaign" title="Create campaign">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14"/></svg>
+          <span data-i18n="common.create">Create</span>
+        </button>
+        <button class="act" id="import-btn" data-i18n-title="menu.import_campaign" title="Import a shared campaign">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+          <span data-i18n="menu.import">Import</span>
+        </button>
+        <input type="file" id="import-input" accept=".ppcamp,.zip,application/zip" hidden>
+        <button class="act" id="settings-btn" data-i18n-title="menu.settings" title="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="3.2"/>
+            <path d="M12 2.5v2.4M12 19.1v2.4M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/>
+          </svg>
+          <span data-i18n="menu.settings">Settings</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- scrollable content -->
+    <main class="scroll" id="scroll">
+      <div class="camp-head">
+        <h1 class="camp-title" data-i18n="menu.campaigns">Campaigns</h1>
+        <span class="camp-count" id="stats"></span>
+      </div>
+      <div class="grid" id="grid">
+        <div class="sentinel" id="sentinel"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- create-campaign modal -->
+  <div class="overlay" id="overlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h2 id="modal-title" data-i18n="menu.new_campaign">New Campaign</h2>
+      <p data-i18n="menu.new_campaign_desc">Give your campaign a name to begin.</p>
+      <div class="mode-pick" id="mode-pick">
+        <button type="button" class="mode-card active" data-mode="oc">
+          <span class="mode-t" data-i18n="menu.mode_oc">Original world</span>
+          <span class="mode-d" data-i18n="menu.mode_oc_desc">Build your own setting from scratch.</span>
+        </button>
+        <button type="button" class="mode-card" data-mode="fanfic">
+          <span class="mode-t" data-i18n="menu.mode_fanfic">Fanfic world</span>
+          <span class="mode-d" data-i18n="menu.mode_fanfic_desc">Play in a world that already exists — we research it for you.</span>
+        </button>
+      </div>
+      <input id="camp-name" type="text" maxlength="60" data-i18n-ph="menu.campaign_name_ph" placeholder="Campaign name…" autocomplete="off">
+      <p class="hint warn" id="camp-name-err" hidden></p>
+      <div id="fanfic-fields" hidden>
+        <input id="fanfic-source" type="text" maxlength="80" data-i18n-ph="menu.fanfic_source_ph" placeholder="Anime, game, or novel…" autocomplete="off">
+        <p class="hint" id="fanfic-count" hidden></p>
+        <div class="ff-row">
+          <label class="ff-field">
+            <span class="ff-lbl" data-i18n="menu.density_label">How many characters</span>
+            <select id="fanfic-density" class="modal-select">
+              <option value="core" data-i18n="menu.density_core">Core cast · ~8</option>
+              <option value="main" selected data-i18n="menu.density_main">Main cast · ~18</option>
+              <option value="extended" data-i18n="menu.density_extended">Extended · ~32</option>
+              <option value="all" data-i18n="menu.density_all">Everyone in the source</option>
+            </select>
+          </label>
+          <label class="ff-field">
+            <span class="ff-lbl" data-i18n="menu.depth_label">Detail per character</span>
+            <select id="fanfic-depth" class="modal-select">
+              <option value="brief" data-i18n="menu.depth_brief">Brief</option>
+              <option value="standard" selected data-i18n="menu.depth_standard">Standard</option>
+              <option value="deep" data-i18n="menu.depth_deep">Deep</option>
+            </select>
+          </label>
+        </div>
+        <input id="fanfic-must" type="text" maxlength="160" data-i18n-ph="menu.fanfic_must_ph" placeholder="Characters to include — a hero, a rival…" autocomplete="off">
+        <input id="fanfic-entry" type="text" maxlength="120" data-i18n-ph="menu.fanfic_entry_ph" placeholder="Where the story starts — before the big tournament…" autocomplete="off">
+        <p class="hint warn" id="fanfic-warn" data-i18n="menu.fanfic_token_warn">Building this world runs many AI and web lookups. It uses more tokens and takes about a minute.</p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="create-cancel" data-i18n="common.cancel">Cancel</button>
+        <button class="btn primary" id="create-confirm" data-i18n="common.create">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- fanfic codex build progress overlay -->
+  <div class="overlay" id="codex-overlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="codex-title">
+      <h2 id="codex-title" data-i18n="menu.codex_building">Researching your world…</h2>
+      <p id="codex-phase" data-i18n="menu.codex_starting">Starting…</p>
+      <div class="codex-log" id="codex-log"></div>
+      <div class="modal-actions">
+        <button class="btn" id="codex-stop" data-i18n="common.stop">Stop</button>
+        <button class="btn primary" id="codex-close" disabled data-i18n="common.done">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/menu.js"></script>
+  <script src="assets/js/chrome.js"></script>
+</body>
+</html>

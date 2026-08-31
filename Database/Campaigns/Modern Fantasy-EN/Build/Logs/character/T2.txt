@@ -1,0 +1,39 @@
+[CHARACTER BUILD — T2]
+[AUTHOR]
+อันนี้จุดเริ่มต้น ตั้งวันเกณฑ์ให้ด้วย
+
+The thirty-square-meter condo unit on the twenty-second floor sat dimly lit. Motes of dust drifted through the evening light spilling in through the sliding glass door. Thawitsakul Charoensakul sat cross-legged on the bare concrete floor of the balcony, his back resting against the cold steel railing, eyes fixed on Bangkok's skyline — a long stretch of towering buildings lined up one after another, though the lights glowing from each window felt distant, as if belonging to another world entirely.
+
+One of his hands rested on a slightly crumpled brown envelope. Printed on its front was the seal of the World Government Army along with the words: "Military Conscription Summons — August 2080 Cycle." His other hand held an empty glass, the water inside having nearly evaporated away. Below, on the street, electric vehicles drove back and forth along freshly repaved roads. Five years after the Dungeon Big Bang, traces of the reconstruction were still visible — patched-up walls on buildings and scaffolding that had yet to be taken down.
+
+A warm breeze brushed across his face. He blinked slowly, gazing toward what used to be the old business district, now reduced to nothing but abandoned structural remains and deep-red warning signs marking dimensional rift danger zones, hung along barbed-wire fences. "Hunter..." he murmured quietly to himself, then looked down at his empty palms. No special powers. No talent. Nothing but a vocational diploma in electrical and electronics engineering — a field he'd chosen simply because he hadn't known what else to do.
+
+His old phone buzzed on the small table beside the bed. He didn't get up to check it. He already knew it was messages from former classmates who'd gotten into top universities, each updating each other on their lives — some landing jobs at private companies, others preparing for entrance exams into Hunter training academies.
+
+Thawitsakul turned his attention back to the letter in his hand, rereading the last line printed clearly upon it: "Conscripts must report to the Bangkok Military Training Camp by August 1st, strictly by 08:00 AM."
+
+The sun had already dipped below the horizon, leaving only a faint orange streak stretched across a sky beginning to scatter with stars. Streetlights below flickered on one by one, casting his reflection in the darkened glass behind him. Thawitsakul set the letter down beside him, then turned his gaze back up toward the sky.
+
+[NARRATOR]
+เข้าใจแล้ว — นี่คือฉากเปิดของ Mai ที่เพิ่งได้รับหมายเกณฑ์ทหาร ถึงกำหนดรายงานตัววันที่ 1 สิงหาคม 2080 เวลา 08:00 น. ที่ค่ายฝึกทหารกรุงเทพฯ
+
+จากฉากนี้ เราสร้างจุดเริ่มต้นสำหรับแคสต์ NPC รอบตัว Mai ได้ดังนี้:
+
+---
+
+**ตัวละครที่ควรมีในฉากเปิดนี้:**
+
+1. **เพื่อนร่วมชั้น/คนรู้จัก** — เพื่อนร่วมรุ่นที่ได้งานบริษัทเอกชน หรือสอบติดสถาบันฝึกฮันเตอร์ อาจมีคนที่ Mai สนิทด้วยพอสมควร (หรือไม่สนิทเลยก็ได้ ตามบุคลิกของ Mai) — คนพวกนี้จะสร้างแรงกดดันทางสังคมเล็กๆ ให้ Mai
+
+2. **เจ้าหน้าที่เกณฑ์ทหาร** — คนที่ Mai จะเจอตอนไปรายงานตัวที่ค่าย เป็นคนแรกที่พา Mai เข้าสู่โลกทหาร
+
+3. **เพื่อนร่วมค่าย/รุ่นเดียวกัน** — คนที่ Mai จะฝึกด้วย อยู่ห้องเดียวกัน อาจมีทั้งคนที่เข้ากับ Mai ได้และคนที่สร้างความขัดแย้ง
+
+---
+
+**คำถามเพื่อเริ่มปั้น:**
+
+อยากให้เริ่มจากตัวละครไหนก่อนครับ? และอยากได้เพื่อนร่วมค่ายที่ Mai จะได้ปฏิสัมพันธ์ด้วยในตอนแรกกี่คน? หรืออยากให้เริ่มจากเจ้าหน้าที่ที่ Mai เจอตอนแรกรายงานตัวก่อน?
+
+[TRACKER]
+char|touched:-|created:-|updated:-|removed:-|zones:-|rel:-|ent:-|src:author=0,ai=0|sum:The exchange is the author's opening scene for the player-character Mai (Thritsa|T2[Chk:b1aba942]

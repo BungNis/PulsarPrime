@@ -1,0 +1,48 @@
+{
+  "primary": {
+    "url": "https://api.deepseek.com/v1/chat/completions",
+    "api_key": "",
+    "model": "deepseek-v4-flash"
+  },
+  "secondary": {
+    "url": "https://api.deepseek.com/v1/chat/completions",
+    "api_key": "",
+    "model": "deepseek-v4-flash"
+  },
+  "db_path": "",
+  "history_turns": 5,
+  "auto_save": {
+    "enabled": false,
+    "every_turns": 5,
+    "keep_files": 5
+  },
+  "ingame_date": true,
+  "reference_sources": [
+    "fandom",
+    "anilist",
+    "wikipedia"
+  ],
+  "reference_budget_chars": 1500,
+  "ctx_usage_target_tokens": 128000,
+  "history_live_fill": 0.5,
+  "cache_prefix_order": true,
+  "time_base_action_min": 8,
+  "time_scale_task_min": 30,
+  "time_scale_long_min": 90,
+  "time_action_floor_min": 3,
+  "time_action_cap_min": 120,
+  "time_skip_gap_hours": 3,
+  "npc_todo_min": 120,
+  "npc_offscreen_todo": true,
+  "canon_refresh_turns": 10,
+  "history_evict_chunk": 10,
+  "recall_auditor_chars": 0,
+  "narrator_audit": true,
+  "recall": true,
+  "audit_notify": true,
+  "web_lookup": true,
+  "anti_repeat": true,
+  "chrysalis": true,
+  "chrysalis_semantic": true,
+  "narration_lang": ""
+}

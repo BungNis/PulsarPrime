@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "author": "ได้ข้อมูลโลกแล้วนะ",
+      "narrator": "ได้เลยครับ ข้อมูลโลกชัดเจนมาก — โลกหลังสงครามโลกครั้งที่ 3 ที่มนุษย์ต้องมารวมตัวกันเพราะภัยหลุมมิติและมอนสเตอร์ มันเป็นฉากหลังที่ยอดเยี่ยมสำหรับการสร้างตัวละคร\n\nงั้นเรามาเริ่มกันเลยดีไหม? ตอนนี้ยังไม่มีตัวละครในแคสต์เลยสักคน\n\nตรงนี้คือแท็บสำหรับปั้น NPC ที่ผู้เล่นจะได้พบเจอในโลกใบนี้ — ไม่ว่าจะเป็นฮันเตอร์รุ่นเก๋า, เจ้าหน้าที่รัฐที่ต้องบริหารจัดการภัยพิบัติ, นักวิทยาศาสตร์ที่ศึกษาเรื่องหลุมมิติ, หรือแม้แต่คนธรรมดาที่เอาตัวรอดจากเหตุการณ์ Dungeon Big Bang มาได้\n\nอยากเริ่มจากตัวละครแบบไหนก่อนล่ะครับ? หรือมีแนวคิดอะไรในหัวแล้ว บอกมาได้เลย — เราจะช่วยกันปั้นให้เป็นคนที่มีเลือดเนื้อ มีปม มีเสียงพูดเป็นของตัวเอง",
+      "summary": "Author confirmed world info; no character details provided yet. Narrator invited author to propose an NPC concept. No character updates made.",
+      "turn": 0,
+      "build_turn": 1,
+      "tracker": "char|touched:-|created:-|updated:-|removed:-|zones:-|rel:-|ent:-|src:author=0,ai=0|sum:Author confirmed world info; no character details provided yet. Narrator invited|T1[Chk:ba2e0cb1]"
+    }
+  ]
+}

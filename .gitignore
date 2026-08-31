@@ -1,0 +1,28 @@
+# Python/runtime
+__pycache__/
+*.py[cod]
+.Python
+.venv/
+venv/
+env/
+
+# Local secrets
+Config/Signature.json
+Config/Keys/
+*.env
+
+# Runtime output and local backups
+Backups/
+Snapshots/
+*.log
+*.bak
+*.bak-*
+.server*.log
+run_*.log
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+

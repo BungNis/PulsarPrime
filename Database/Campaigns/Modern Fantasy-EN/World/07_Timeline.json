@@ -1,0 +1,148 @@
+{
+  "source": "",
+  "sources": [],
+  "entry_point": {
+    "label": "",
+    "game_day": 0
+  },
+  "story_mode": "follow_canon",
+  "origin": "author",
+  "events": [
+    {
+      "id": "p2",
+      "title": "Giant whale beached on the Pacific coast",
+      "summary": "A colossal sea monster carcass, larger than any ever recorded, washed ashore in Oceania/South American coast. Carcass collection agencies/researchers scramble for the remains, but what no one notices is the trace of an underwater dungeon beginning to form on the carcass — the first evidence that humanity doesn't know how to read.",
+      "when_text": "Early",
+      "impact": "small",
+      "weight": "small",
+      "tier": "beat",
+      "cast": [],
+      "feeds": [
+        "p1"
+      ],
+      "status": "scheduled",
+      "phase": "early",
+      "due_day": 14,
+      "when": "day:14"
+    },
+    {
+      "id": "p7",
+      "title": "Fishing boats disappear entirely",
+      "summary": "Dozens of fishing boats in the South Pacific vanish without a trace. No distress signals, no wreckage, no bodies. Families of the missing begin to rally and protest demanding answers. Anti-World Government groups (especially ALF and CNR) seize the opportunity to attack the World Government for covering up the truth, fueling social distrust.",
+      "when_text": "Early-Mid",
+      "impact": "medium",
+      "weight": "medium",
+      "tier": "beat",
+      "cast": [],
+      "feeds": [
+        "p1"
+      ],
+      "status": "scheduled",
+      "phase": "early",
+      "due_day": 15,
+      "when": "day:15"
+    },
+    {
+      "id": "p3",
+      "title": "Coastal sonar systems fail simultaneously",
+      "summary": "Several Pacific port cities (Sydney, Peru, Mexico) report that sonar/underwater communication systems went dark simultaneously over a wide area. The navy sends survey ships, but ships approaching the area begin losing contact — none return. WIA starts listening closely, but the information is classified.",
+      "when_text": "Early-Mid",
+      "impact": "medium",
+      "weight": "medium",
+      "tier": "beat",
+      "cast": [],
+      "feeds": [
+        "p1"
+      ],
+      "status": "scheduled",
+      "phase": "early",
+      "due_day": 27,
+      "when": "day:27"
+    },
+    {
+      "id": "p6",
+      "title": "Sounds from the deep sea",
+      "summary": "Fishermen/coastal towns begin hearing low-frequency sounds from the deep sea periodically. No one knows what it is. Some believe it's monsters, others believe it's foreign submarine noises. Rumors and fear spread among fishermen, but the World Government sees it as no direct threat and takes no action.",
+      "when_text": "Early",
+      "impact": "small",
+      "weight": "small",
+      "tier": "beat",
+      "cast": [],
+      "feeds": [
+        "p1"
+      ],
+      "status": "scheduled",
+      "phase": "early",
+      "due_day": 28,
+      "when": "day:28"
+    },
+    {
+      "id": "p5",
+      "title": "Unexplained giant waves",
+      "summary": "Giant waves (tsunamis) of unprecedented size slam into several Pacific coastal cities without preceding earthquakes. Hundreds of thousands are left homeless. The World Government must divert forces to help — while WIA secretly knows part of the truth: this is not a natural wave, but the breath of something about to awaken beneath the sea.",
+      "when_text": "Mid-Late",
+      "impact": "large",
+      "weight": "large",
+      "tier": "beat",
+      "cast": [],
+      "feeds": [
+        "p1"
+      ],
+      "status": "scheduled",
+      "phase": "mid",
+      "due_day": 42,
+      "when": "day:42"
+    },
+    {
+      "id": "p8",
+      "title": "WIA secret meeting",
+      "summary": "The World Intelligence Agency (WIA) calls a high-level secret meeting, where The Raven presents all gathered data: the giant whale carcass, sonar failures, deep-sea sounds, missing ships. Everything points to something forming beneath the Ring of Fire, but the World Security Council votes to keep it all under wraps and prepare a secret response plan without informing the public to avoid panic.",
+      "when_text": "Mid",
+      "impact": "large",
+      "weight": "large",
+      "tier": "beat",
+      "cast": [],
+      "feeds": [
+        "p1"
+      ],
+      "status": "scheduled",
+      "phase": "mid",
+      "due_day": 43,
+      "when": "day:43"
+    },
+    {
+      "id": "p1",
+      "title": "Dungeon Big Bang II",
+      "summary": "Dungeon Big Bang II occurs 5 years after the current story timeline (10 years after the first), underwater in the Ring of Fire, causing massive dimensional mass influx.",
+      "when_text": "5 years after the current story timeline",
+      "impact": "large",
+      "weight": "large",
+      "tier": "major",
+      "cast": [],
+      "feeds": [],
+      "status": "scheduled",
+      "phase": "late",
+      "due_day": 51,
+      "when": "day:51"
+    },
+    {
+      "id": "p4",
+      "title": "Scientists discover Ring vibrations",
+      "summary": "Prof. Dr. Zhao Tianming (Minister of Education) and the D-Energy research team detect a pattern of underwater vibrations around the Ring of Fire that doesn't match natural earthquakes. It's rhythmic — like a countdown. He proposes it to the World Government council, but the Security Council dismisses it for lack of sufficient evidence to cause panic.",
+      "when_text": "Mid",
+      "impact": "large",
+      "weight": "large",
+      "tier": "beat",
+      "cast": [],
+      "feeds": [
+        "p1"
+      ],
+      "status": "scheduled",
+      "phase": "mid",
+      "due_day": 71,
+      "when": "day:71"
+    }
+  ],
+  "next_beat_no": 8,
+  "pace": "steady"
+}

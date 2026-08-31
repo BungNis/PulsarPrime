@@ -1,0 +1,137 @@
+{
+  "npc_id": "hiram-westwood",
+  "name": "Hiram Westwood",
+  "name_known": true,
+  "descriptor": "21st President of the Federation of Humanity",
+  "core": {
+    "identity": {
+      "name": "Hiram Westwood",
+      "aliases": [],
+      "role": "21st President of the Federation of Humanity",
+      "age": 61,
+      "origin": "Direct governance line"
+    },
+    "appearance": {
+      "build": "Elderly man",
+      "features": "Slicked-back silver hair, a face slightly tired beneath a practiced smile",
+      "dress": "Formal Federation suit, more luxurious than standard requirements — fabric imported from Earth, not synthetic, wears a family signet ring on his left ring finger"
+    },
+    "voice": {
+      "manner": "Speaks fluently, uses high-level rhetoric — knows when to pause, where to leave gaps to make listeners agree, often ends sentences with a faint smile that doesn't reach his eyes but isn't so fake as to be annoying",
+      "verbal_tics": "Has a slight catchphrase, 'Well then...' before starting important sentences",
+      "tone": "Dignified, generous, visionary",
+      "register": "Formal"
+    },
+    "psyche": {
+      "moral_shading": [
+        {
+          "facet": "Outward image",
+          "shade": "Good",
+          "note": "Seems like a leader the public can trust"
+        },
+        {
+          "facet": "Dirty secrets",
+          "shade": "Evil",
+          "note": "Luxury-addicted, holds private parties at the embassy station, uses budget funds for workplace decoration claiming 'maintaining the Federation's image', has a private mansion on a private vacation planet in the Inner Core that no one knows about"
+        },
+        {
+          "facet": "Outward image",
+          "shade": "light",
+          "note": "Seems like a leader the public can trust"
+        },
+        {
+          "facet": "Dirty secrets",
+          "shade": "dark",
+          "note": "Luxury-addicted — holds private parties at the embassy station, uses budget funds for workplace decoration claiming 'maintaining the Federation's image', has a private mansion on a private vacation planet in the Inner Core that no one knows about"
+        }
+      ],
+      "contradictions": [
+        "Well aware that his extravagant spending contradicts the 'sacrifice for the common good' ideology he preaches in the Council, but always finds excuses for himself: 'If the leader doesn't look prosperous, who will trust the Federation?'"
+      ],
+      "motivations": [
+        "Maintain power and image",
+        "Create stability for the Federation"
+      ],
+      "wounds": [],
+      "behavior_by_context": [
+        {
+          "context": "In the Council",
+          "behavior": "Uses rhetoric, persuades, seems visionary"
+        },
+        {
+          "context": "Private with the Secretary",
+          "behavior": "Relaxed, showing concern about expenses"
+        }
+      ],
+      "moral_lines": [
+        {
+          "line": "Will not use funds allocated for national defense or military welfare for personal pleasure",
+          "will_cross": false
+        },
+        {
+          "line": "Will not lie directly before the Council (but will use circumlocution or omission instead)",
+          "will_cross": false
+        }
+      ]
+    },
+    "skills": [
+      {
+        "domain": "Planetary Administration",
+        "level": "Expert",
+        "note": "Knows every step of colonial management; has resolved a food crisis on a Mid Rim planet"
+      },
+      {
+        "domain": "Rhetoric and Diplomacy",
+        "level": "Expert",
+        "note": "Can persuade a divided Council to pass a resolution"
+      },
+      {
+        "domain": "Understanding of Bureaucracy",
+        "level": "High",
+        "note": "Knows the loopholes, knows who to flatter and who to suppress"
+      },
+      {
+        "domain": "Military/Strategy",
+        "level": "Low",
+        "note": "His weakness — never served in the military; makes personnel decisions relying entirely on advisors"
+      }
+    ],
+    "likes": [
+      "Luxury",
+      "Being at the center of power"
+    ],
+    "dislikes": [
+      "Traveling far from the center of power"
+    ],
+    "backstory": "Rose from planetary governor in the Inner Core to the cabinet, then to the highest office after a Council vote",
+    "notes": "Weaknesses: addicted to comfort — dislikes traveling far from the center of power; often underestimates situations in the Outer Rim because he has never been there himself; has courtiers who flatter him and shield him from reality"
+  },
+  "bio": "Identity: Hiram Westwood (21st President of the Federation of Humanity, 61, direct governance line)\nAppearance: Elderly man; silver hair slicked back, face slightly weary beneath a practiced smile; formal Federation suit more luxurious than standard requirements — fabric imported from Earth, not synthetic; wears a family signet ring on his left ring finger\nVoice: Speaks fluently, uses high rhetoric — knows when to pause and where to place breaks to sway listeners; often ends sentences with a faint smile that doesn't reach his eyes but isn't annoyingly insincere; dignified, generous, visionary; formal; has a slight catchphrase 'Well...' before starting important sentences\nDrive: Maintain power and image; create stability for the Federation\nContradiction: Knows well that his extravagant spending contradicts the 'sacrifice for the common good' ideology he preaches in the Council, but always finds excuses for himself: 'If the leader doesn't look prosperous, who will trust the Federation?'\nPublic Image: Good, appears as a trustworthy leader to the people\nHidden Shadow: Dark, addicted to luxury — hosts private parties at the embassy station, uses budget funds for office decoration claiming 'to maintain the Federation's image'; has a private mansion on a private vacation planet in the Inner Core that no one knows about\nPublic Image: light, appears as a trustworthy leader to the people\nHidden Shadow: dark, addicted to luxury — hosts private parties at the embassy station, uses budget funds for office decoration claiming 'to maintain the Federation's image'; has a private mansion on a private vacation planet in the Inner Core that no one knows about\nLines Not Crossed: Will not use funds allocated for national defense or military welfare for personal pleasure\nLines Not Crossed: Will not lie directly before the Council (but will use circumlocution or omission instead)\nSkills: Planetary Administration; Rhetoric and Diplomacy; Understanding of Bureaucracy; Military/Strategy\nLikes: Luxury; Being at the center of power\nDislikes: Traveling far from the center of power\nBackground: Rose from planetary governor in the Inner Core to the cabinet, then to the highest office after a Council vote\nNotes: Weaknesses: addicted to comfort — dislikes traveling far from the center of power; often underestimates situations in the Outer Rim because he has never been there himself; has courtiers who flatter him and shield him from reality",
+  "build_status": "provisional",
+  "source": "ai",
+  "last_built_turn": 0,
+  "chk": "bc2edcd9",
+  "relationships": [
+    {
+      "to": "รองประธานาธบดจากสายทหาร",
+      "type": "Rivals",
+      "note": "Waiting for the right moment to impeach",
+      "source": "ai",
+      "status": "provisional"
+    },
+    {
+      "to": "เลขาสวนตว",
+      "type": "Subordinates",
+      "note": "Middle-aged woman, loyal, knows almost all secrets; can be both a friend and a keeper of etiquette",
+      "source": "ai",
+      "status": "provisional"
+    },
+    {
+      "to": "ลกสาวคนโต",
+      "type": "Family",
+      "note": "Works as a mid-level diplomat, dislikes his father's ways but doesn't dare to oppose",
+      "source": "ai",
+      "status": "provisional"
+    }
+  ]
+}

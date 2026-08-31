@@ -1,0 +1,1 @@
+[INPUT]directors_briefing,player_original_input,recent_history,flags_json,turn_number[TASK]1.Check flags.2.Apply RULE by flags+turn.3.Keep the tracker's day/time in mind per[GAME_DATE] — do NOT prepend any date/time header.4.Format.5.Stream output from player_original_input+context.[OUTPUT]Story text only.No tracker.No JSON.No code blocks.

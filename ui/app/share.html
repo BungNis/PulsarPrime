@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PulsarPrime · Share</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/css/app.css">
+<script src="assets/js/theme.js"></script>
+<script src="assets/i18n/en.js"></script>
+<script src="assets/i18n/th.js"></script>
+<script src="assets/js/i18n.js"></script>
+</head>
+<body>
+  <div class="boot-loader" id="boot-loader"><span class="ldr big"></span></div>
+  <div class="space"></div>
+
+  <div class="app">
+    <header class="topbar">
+      <button class="brand" onclick="location.href='menu.html'" data-i18n-title="menu.back_home" title="Back to Main Menu">PulsarPrime.AI</button>
+      <div class="page-title" data-i18n="share.page_title">Share</div>
+      <div class="actions">
+        <button class="act" onclick="history.length > 1 ? history.back() : location.href='menu.html'" data-i18n-title="common.back" title="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6"/></svg>
+          <span data-i18n="common.back">Back</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="scroll">
+      <div class="settings-wrap">
+
+        <div class="share-head">
+          <h1 class="camp-title" id="camp-name">…</h1>
+          <p class="share-lede" data-i18n="share.lede">Pack this campaign into one file your friend can import and play. Tick what travels with it.</p>
+        </div>
+
+        <!-- what to include -->
+        <div class="slot">
+          <div class="slot-title" data-i18n="share.include_title">What to include</div>
+          <div class="picks" id="picks">
+            <label class="pick" data-part="world">
+              <input type="checkbox" checked>
+              <span class="pick-body">
+                <span class="pick-name" data-i18n="share.part_world">World</span>
+                <span class="pick-desc" data-i18n="share.part_world_desc">Worldbook, places, factions, history and rules — plus the story spine of a fanfic world.</span>
+              </span>
+              <span class="pick-size"></span>
+            </label>
+            <label class="pick" data-part="npcs">
+              <input type="checkbox" checked>
+              <span class="pick-body">
+                <span class="pick-name" data-i18n="share.part_npcs">Characters</span>
+                <span class="pick-desc" data-i18n="share.part_npcs_desc">Everyone in the cast, with their profiles and relationships.</span>
+              </span>
+              <span class="pick-size"></span>
+            </label>
+            <label class="pick" data-part="pc">
+              <input type="checkbox" checked>
+              <span class="pick-body">
+                <span class="pick-name" data-i18n="share.part_pc">Main character</span>
+                <span class="pick-desc" data-i18n="share.part_pc_desc">The character you play as. Leave it out and your friend makes their own.</span>
+              </span>
+              <span class="pick-size"></span>
+            </label>
+            <label class="pick" data-part="page">
+              <input type="checkbox" checked>
+              <span class="pick-body">
+                <span class="pick-name" data-i18n="share.part_page">Cover, opening scene and blurbs</span>
+                <span class="pick-desc" data-i18n="share.part_page_desc">The campaign card as you set it up — cover image, opening scene and the text you wrote.</span>
+              </span>
+              <span class="pick-size"></span>
+            </label>
+            <label class="pick" data-part="play">
+              <input type="checkbox">
+              <span class="pick-body">
+                <span class="pick-name" data-i18n="share.part_play">Play history</span>
+                <span class="pick-desc" data-i18n="share.part_play_desc">Your story so far. Left off, your friend starts this world from turn one.</span>
+              </span>
+              <span class="pick-size"></span>
+            </label>
+          </div>
+          <p class="hint share-note" data-i18n="share.excluded_note">Research source pages and build history stay behind — they are large, and your friend can fetch them again.</p>
+        </div>
+
+        <div class="share-foot">
+          <span class="share-total" id="share-total"></span>
+          <button class="btn primary" id="share-make" data-i18n="share.make">Create share file</button>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/share.js"></script>
+  <script src="assets/js/chrome.js"></script>
+</body>
+</html>

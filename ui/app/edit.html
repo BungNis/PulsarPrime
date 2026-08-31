@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PulsarPrime · Edit</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/css/app.css">
+<script src="assets/js/theme.js"></script>
+<script src="assets/i18n/en.js"></script>
+<script src="assets/i18n/th.js"></script>
+<script src="assets/js/i18n.js"></script>
+</head>
+<body>
+  <div class="boot-loader" id="boot-loader"><span class="ldr big"></span></div>
+  <div class="space"></div>
+
+  <div class="app edit-app">
+    <header class="topbar">
+      <button class="brand" onclick="location.href='menu.html'" data-i18n-title="menu.back_home" title="Back to Main Menu">PulsarPrime.AI</button>
+      <div class="page-title" data-i18n="edit.page_title">Edit</div>
+      <div class="actions">
+        <button class="act" onclick="history.length > 1 ? history.back() : location.href='menu.html'" data-i18n-title="common.back" title="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6"/></svg>
+          <span data-i18n="common.back">Back</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- top-center mode switch: Manual / Wingman -->
+    <div class="edit-seg" role="tablist" data-i18n-aria="edit.mode_switch_aria" aria-label="Edit mode">
+      <button class="seg-tab" id="seg-manual" data-mode="manual" role="tab" data-i18n="edit.mode_manual">Manual</button>
+      <button class="seg-tab" id="seg-wingman" data-mode="wingman" role="tab" data-i18n="edit.mode_wingman">Wingman</button>
+    </div>
+
+    <!-- Manual sub-mode switch: World / Character (hover-reveal dock, same as Play) -->
+    <div class="mode-dock sub" id="sub-dock" hidden>
+      <button class="mode-handle" id="sub-handle" data-i18n-title="edit.submodes" title="Sub-modes" data-i18n-aria="edit.submodes" aria-label="Show sub-modes">
+        <svg viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 11l9-8 9 8"/></svg>
+      </button>
+      <div class="mode-menu" role="tablist">
+        <button class="mode-tab" data-sub="world"         role="tab" data-i18n="edit.sub_world">World</button>
+        <button class="mode-tab" data-sub="maincharacter" role="tab" data-i18n="edit.sub_maincharacter">Main Character</button>
+        <button class="mode-tab" data-sub="character"     role="tab" data-i18n="edit.sub_character">Character</button>
+        <button class="mode-tab" data-sub="plot"          role="tab" data-i18n="edit.sub_plot">Plot</button>
+        <button class="mode-tab" data-sub="opening"       role="tab" data-i18n="edit.sub_opening">Opening</button>
+      </div>
+    </div>
+
+    <main class="scroll edit-scroll">
+      <section class="edit-pane" id="pane-manual" hidden>
+        <div class="sub-pane" id="sub-world" hidden>
+          <!-- row 1: attach an existing world card -->
+          <button class="ws-attach" id="ws-attach-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v13"/></svg>
+            <span class="ws-attach-title" data-i18n="edit.attach_world_title">Attach a world card file</span>
+            <span class="ws-attach-sub" data-i18n="edit.attach_world_sub">Already have a world? Upload your world card here</span>
+          </button>
+          <input type="file" id="ws-file" accept=".json,.md,.markdown,.txt,.text,.yaml,.yml" hidden>
+
+          <!-- row 2: manual world setting — the box itself renders Markdown -->
+          <section class="ws-section">
+            <h2 class="ws-title" data-i18n="edit.world_setting">World Setting</h2>
+            <div class="ws-box" id="ws-box">
+              <div class="box-view md ws-view" id="ws-view" data-i18n-empty="edit.world_ph"></div>
+              <textarea class="ws-input" id="ws-input" data-i18n-ph="edit.world_ph" placeholder="Set up your world by hand… (Markdown supported)"></textarea>
+              <div class="ws-box-foot">
+                <span class="ws-savehint" data-i18n="edit.autosave" id="ws-savehint">Auto-saved in campaign</span>
+                <button class="ws-send" id="ws-send" type="button">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>
+                  <span data-i18n="edit.send_to_auditor">Send to Auditor</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="sub-pane" id="sub-maincharacter" hidden>
+          <!-- row 1: attach an existing player-character card -->
+          <button class="ws-attach" id="ms-attach-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v13"/></svg>
+            <span class="ws-attach-title" data-i18n="edit.attach_maincharacter_title">Attach a main-character card file</span>
+            <span class="ws-attach-sub" data-i18n="edit.attach_maincharacter_sub">Already have your character? Upload their card here</span>
+          </button>
+          <input type="file" id="ms-file" accept=".json,.md,.markdown,.txt,.text,.yaml,.yml" hidden>
+
+          <!-- row 2: manual player-character setting — updates the PC card only -->
+          <section class="ws-section">
+            <h2 class="ws-title" data-i18n="edit.sub_maincharacter">Main Character</h2>
+            <div class="ws-box" id="ms-box">
+              <div class="box-view md ws-view" id="ms-view" data-i18n-empty="edit.maincharacter_ph"></div>
+              <textarea class="ws-input" id="ms-input" data-i18n-ph="edit.maincharacter_ph" placeholder="Set up the character you play by hand… (Markdown supported)"></textarea>
+              <div class="ws-box-foot">
+                <span class="ws-savehint" data-i18n="edit.autosave" id="ms-savehint">Auto-saved in campaign</span>
+                <button class="ws-send" id="ms-send" type="button">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>
+                  <span data-i18n="edit.send_to_auditor">Send to Auditor</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="sub-pane" id="sub-character" hidden>
+          <!-- row 1: attach an existing character card -->
+          <button class="ws-attach" id="cs-attach-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v13"/></svg>
+            <span class="ws-attach-title" data-i18n="edit.attach_char_title">Attach a character card file</span>
+            <span class="ws-attach-sub" data-i18n="edit.attach_char_sub">Already have a character? Upload your character card here</span>
+          </button>
+          <input type="file" id="cs-file" accept=".json,.md,.markdown,.txt,.text,.yaml,.yml" hidden>
+
+          <!-- row 2: manual character setting (NPCs — the people the player meets) -->
+          <section class="ws-section">
+            <h2 class="ws-title" data-i18n="edit.characters_npcs">Characters (NPCs)</h2>
+            <div class="ws-box" id="cs-box">
+              <div class="box-view md ws-view" id="cs-view" data-i18n-empty="edit.char_ph"></div>
+              <textarea class="ws-input" id="cs-input" data-i18n-ph="edit.char_ph" placeholder="Set up your character by hand… (Markdown supported)"></textarea>
+              <div class="ws-box-foot">
+                <span class="ws-savehint" data-i18n="edit.autosave" id="cs-savehint">Auto-saved in campaign</span>
+                <button class="ws-send" id="cs-send" type="button">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>
+                  <span data-i18n="edit.send_to_auditor">Send to Auditor</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- row 3: the cast's live engine state — goal / plan / todo, read-only.
+               Authored content lives in the box above; this is a window on what the engine
+               has actually built from it, so an NPC's own agenda is visible instead of
+               living only inside prompts. -->
+          <section class="ws-section" id="roster-section">
+            <div class="roster-head">
+              <h2 class="ws-title" data-i18n="edit.roster_title">Cast &amp; their agendas</h2>
+              <button class="roster-reload" id="roster-reload" type="button"
+                      data-i18n-title="edit.roster_reload" title="Refresh">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A8 8 0 1 0 19.73 14h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg>
+              </button>
+            </div>
+            <p class="ws-hint-line" data-i18n="edit.roster_hint">Read-only — the engine writes this as you play.</p>
+            <div id="roster-list" class="roster-list"></div>
+          </section>
+        </div>
+        <div class="sub-pane" id="sub-opening" hidden>
+          <!-- the story's opening scene/premise — authored here, used by Play to begin the story -->
+          <section class="ws-section">
+            <h2 class="ws-title" data-i18n="edit.opening_setting">Opening Setting</h2>
+            <p class="ws-hint-line" data-i18n="edit.opening_hint">The story’s starting point — the Play screen uses this text to open the scene when you press ▶</p>
+            <div class="ws-box" id="op-box">
+              <div class="box-view md ws-view" id="op-view" data-i18n-empty="edit.opening_ph"></div>
+              <textarea class="ws-input" id="op-input" data-i18n-ph="edit.opening_ph" placeholder="Write the opening / starting situation of the story… (Markdown supported)"></textarea>
+              <div class="ws-box-foot">
+                <button class="ws-ai" id="op-ai" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3l1.9 4.6L18.5 9.5 13.9 11.4 12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M18 15l.7 1.8L20.5 17.5 18.7 18.2 18 20l-.7-1.8L15.5 17.5l1.8-.7z"/></svg>
+                  <span data-i18n="edit.ai_help_create">AI-assisted create</span>
+                </button>
+                <div class="op-foot-right">
+                  <span class="ws-savehint" data-i18n="edit.autosave" id="op-savehint">Auto-saved in campaign</span>
+                  <button class="ws-send" id="op-send" type="button">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>
+                    <span data-i18n="common.send">Send</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+      <section class="edit-pane" id="pane-wingman" hidden>
+        <!-- Wingman = the AI co-builder chat, moved here from the Play screen. One thread per sub-mode. -->
+        <section class="chat-mode" id="wmode-world"         hidden>
+          <!-- The one setting this tab owns that nothing else can supply. Ages, countdowns, seasons
+               and dated plot beats are all measured from it, and a world built without it runs on a
+               synthetic ruler borrowed from the day the campaign folder was made. Shown here, in the
+               tab where the world is actually being written, because the control that used to be the
+               only way in lived on the Play screen — a different screen, reached mid-build, whose
+               absence gave no clue it was needed. -->
+          <div class="cal-note" id="wcal-note" hidden>
+            <b id="wcal-head"></b>
+            <small id="wcal-body"></small>
+          </div>
+          <div class="chat-log" id="wlog-world"></div>
+        </section>
+        <section class="chat-mode" id="wmode-maincharacter" hidden><div class="chat-log" id="wlog-maincharacter"></div></section>
+        <section class="chat-mode" id="wmode-character"     hidden><div class="chat-log" id="wlog-character"></div></section>
+        <section class="chat-mode" id="wmode-plot"          hidden><div class="chat-log" id="wlog-plot"></div></section>
+      </section>
+    </main>
+
+    <!-- Wingman co-builder input bar (shown in Wingman only; Manual edits inline in its own boxes) -->
+    <footer class="play-input" id="wingman-input" hidden>
+      <button class="pi-btn pi-undo" id="w-undo" data-i18n-title="play.undo_title" title="Undo last message" data-i18n-aria="common.undo" aria-label="Undo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 14 4 9 9 4"/><path d="M4 9h10a6 6 0 0 1 0 12H8"/></svg>
+      </button>
+      <textarea class="pi-field" id="w-field" rows="1" data-i18n-ph="edit.wingman_ph_world" placeholder="Describe your world…"></textarea>
+      <button class="pi-btn pi-send" id="w-send" data-i18n-title="common.send" title="Send" data-i18n-aria="common.send" aria-label="Send">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>
+      </button>
+    </footer>
+
+    <!-- ── Wingman ▸ ตัวละคร ▸ สกิล — แท็บริมขวา (2026-08-24-statskill) ──────────────────────
+         ยืมดีไซน์ของลิ้นชักวงตัวละครในหน้าเล่นมาตามที่เจ้านายสั่ง จึงใช้คลาส .npc-tab/.npc-drawer
+         /.nd-* ชุดเดิมซ้ำ ไม่ก็อป CSS มาอีกชุด. id ขึ้นต้น sk- ทั้งหมดเพื่อไม่ให้ชนกับของหน้าเล่น
+         ที่ใช้ nd- — สองหน้าแยกไฟล์ JS กันคนละตัว และต้องแยกกันต่อไป.
+         แท็บนี้ hidden จนกว่า edit.js จะเรียก PPStatSkill.setEnabled(true) ในโหมดที่ถูกต้อง -->
+    <button class="npc-tab" id="sk-tab" type="button" hidden
+            aria-expanded="false" aria-controls="sk-drawer"
+            data-i18n-title="edit.sk_open" title="Character stat skills"
+            data-i18n-aria="edit.sk_open" aria-label="Character stat skills">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+           stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/>
+        <path d="M1.5 14h5M9.5 8h5M17.5 16h5"/></svg>
+    </button>
+  </div>
+
+  <aside class="npc-drawer" id="sk-drawer" hidden aria-labelledby="sk-title">
+    <header class="nd-head">
+      <span class="nd-title" id="sk-title" data-i18n="edit.sk_title">Skills</span>
+      <button class="nd-icon" id="sk-close" data-i18n-title="common.close" title="Close"
+              data-i18n-aria="common.close" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </header>
+    <div class="nd-list" id="sk-list"></div>
+
+    <!-- ใบตัวละคร: เลื่อนทับลิสต์ *ข้างใน* ลิ้นชัก ไม่ใช่ modal — เหตุผลเดียวกับ .nd-sheet ในหน้าเล่น -->
+    <section class="nd-sheet" id="sk-sheet" hidden aria-labelledby="sk-sheet-name">
+      <header class="nd-sheet-head">
+        <button class="nd-icon" id="sk-sheet-back" data-i18n-title="edit.sk_back" title="Back"
+                data-i18n-aria="edit.sk_back" aria-label="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <span class="nd-sheet-name" id="sk-sheet-name"></span>
+      </header>
+      <div class="nd-sheet-body scroll" id="sk-sheet-body"></div>
+    </section>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- AI-assist for the Opening: describe the opening you want, or tick auto to let the model draft it
+       from the world + main character canon -->
+  <div class="overlay" id="op-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="op-modal-title">
+      <h2 id="op-modal-title" data-i18n="edit.opening_modal_title">Have AI help create an opening</h2>
+      <p data-i18n="edit.opening_modal_desc">Type the kind of opening you want, or tick Auto to let AI build one from the world and main character.</p>
+      <textarea class="modal-area" id="op-hint" rows="3"
+        data-i18n-ph="edit.opening_modal_ph" placeholder="e.g. open mid-sandstorm, the hero just survived an ambush…"></textarea>
+      <label class="op-auto"><input type="checkbox" id="op-auto">
+        <span data-i18n="edit.opening_auto">Auto — let AI build from the world + main character</span></label>
+      <div class="modal-actions">
+        <button class="pg-btn ghost" id="op-modal-cancel" type="button" data-i18n="common.cancel">Cancel</button>
+        <button class="pg-btn primary" id="op-modal-gen" type="button" data-i18n="common.create">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/js/md.js"></script>
+  <script src="assets/js/chatkit.js"></script>
+  <script src="assets/js/campaignctx.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/statskill.js"></script>
+  <script src="assets/js/edit.js"></script>
+  <script src="assets/js/chrome.js"></script>
+</body>
+</html>
