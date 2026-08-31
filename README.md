@@ -114,7 +114,12 @@ The server binds to `127.0.0.1:8091`. If port `8091` is already in use, close th
 - **First launch is slow**: campaign data may be migrating/preparing for the current version.
 - **Browser did not open automatically**: open `http://127.0.0.1:8091/pp/` manually.
 
+## License
+
+PulsarPrime is licensed under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0).
+
+You may use, copy, modify, and share this project for noncommercial purposes only. Commercial use, paid hosting, resale, paid redistribution, or use in a monetized product or service requires prior written permission from the copyright holder.
+
 ## Version
 
 Current packaged version: **1.0.1**.
-
