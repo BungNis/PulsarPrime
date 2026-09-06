@@ -1,0 +1,148 @@
+# Changelog
+
+All notable changes to PulsarPrime. Written for players, not for the compiler.
+
+---
+
+## 1.0.2 — 2026-09-06
+
+The first release since 1.0.1 (2026-08-31). Everything below is about the world holding
+together for longer, and about each turn costing less to play.
+
+### Time actually means something now
+
+- **Deadlines below one day.** "Meet me in four hours" used to round to nothing, because
+  every countdown in the engine was measured in whole days. Deadlines are now tracked in
+  minutes underneath while still reading as days where days are what matter — so both
+  "tomorrow" and "in four hours" come due at the right moment.
+- **Skipping months no longer freezes the clock.** A narration that covered seven months
+  used to advance the clock by thirty minutes. Time skips are now judged against what the
+  scene says happened, not against the turn counter.
+- **Countdown accuracy pass.** Nine separate causes of drift between what a character
+  promised and what the engine was counting were found and closed.
+- **Off-screen plans follow the clock.** NPCs who are elsewhere now advance their plans as
+  in-world time passes, instead of waiting for you to walk back into the room.
+
+### Characters behave like people who exist
+
+- **Life and death.** Characters who have died no longer get schedules written for them,
+  no longer get pulled into scenes, and no longer show up on the roster as standing in a
+  room. They can still be remembered, mourned, and talked about — which was the point.
+- **A secrets registry.** What a character knows, and what they know that you don't, is now
+  recorded on the character rather than re-derived by re-reading the whole history.
+- **The player character can no longer leak into the NPC roster,** and characters who are
+  born mid-story get a proper card of their own with a "new" badge on screen.
+- **Author-set stats now survive "reset play".** Values you set by hand used to snap back
+  to 50 when a campaign was reset, because relationships were never part of the saved
+  baseline. They are now.
+
+### On screen
+
+- **Rebuilt right-hand drawer** — the character card went from 16 rows to 12, and a new
+  clock tab collects the in-game time, the calendar, and every running countdown in one
+  place.
+- **The story panel's seven toolbar buttons collapsed into three,** opening one lane at a
+  time instead of competing for the same strip of screen.
+
+### Mature mode
+
+- Moans and vocal reactions are now tied to the character's actual state rather than fired
+  at random, roughly tripling how often they land where they belong. (Mature content
+  remains off by default — see SECURITY.md.)
+
+### Cost
+
+- **About 23% less per turn in steady state, without dropping a single fact.**
+  The worldbook was being re-ordered by scene relevance every turn. Measured across all
+  campaigns, that ranking had never once actually dropped an entry — it only shuffled the
+  lines, which destroyed the provider's prompt cache and made you pay full price for
+  identical content. It now uses a stable order while everything fits, and only ranks by
+  scene when there is genuinely not enough room.
+- The Auditor's prompt was also putting its most-changing content first; the stable part is
+  now first and large enough to actually be cached.
+- Nine fields the model was filling in that no code ever read were removed from its
+  response schema.
+
+### Packaging
+
+- `requirements.txt` now pins exact versions, matched to the bundled `vendor/` copies.
+- Repository documentation rewritten from scratch: new README (English and Thai), this
+  changelog, and a security and content notice.
+
+---
+
+## 1.0.1 — 2026-08-31
+
+- First full Windows package: runs by double-click, with no executable file anywhere in the
+  archive (Windows Smart App Control judges `.bat` the same way it judges `.exe`).
+- The same package turned out to run unmodified on Linux, so the rules written for Windows
+  bought cross-platform packaging for free.
+- Fixed a crash on startup when the port was already taken.
+
+---
+
+<div dir="ltr">
+
+# บันทึกการเปลี่ยนแปลง (ไทย)
+
+## 1.0.2 — 6 กันยายน 2026
+
+รุ่นแรกนับจาก 1.0.1 (31 สิงหาคม 2026) · ทั้งหมดข้างล่างนี้ว่าด้วยสองเรื่อง —
+โลกในเกมอยู่ตัวได้นานขึ้น และแต่ละเทิร์นถูกลง
+
+### เวลามีความหมายจริง ๆ แล้ว
+
+- **เคาน์ดาวน์ที่เล็กกว่าหนึ่งวัน** — "อีกสี่ชั่วโมงเจอกัน" เคยปัดทิ้งทั้งหมด
+  เพราะทั้งเครื่องนับเป็นวันเต็มอย่างเดียว ตอนนี้นับเป็นนาทีอยู่ข้างใต้
+  แต่ยังอ่านเป็นวันในที่ที่วันคือหน่วยที่สำคัญ ⇒ ทั้ง "พรุ่งนี้" และ "อีกสี่ชั่วโมง" ถึงกำหนดตรงเวลา
+- **ข้ามเวลาเป็นเดือนแล้วนาฬิกาไม่ค้างอีก** — บทที่เล่าข้ามไปเจ็ดเดือนเคยทำให้นาฬิกาเดินแค่ 30 นาที
+- **ไล่ความแม่นของเคาน์ดาวน์ทั้งระบบ** — เจอและปิดต้นเหตุ 9 จุดที่ทำให้สิ่งที่ตัวละครสัญญาไว้
+  ไม่ตรงกับสิ่งที่เครื่องนับ
+- **แผนของคนนอกฉากเดินตามเวลาแล้ว** — NPC ที่อยู่ที่อื่นเดินแผนของตัวเองตามเวลาในโลก
+  ไม่ใช่รอจนคุณเดินกลับเข้าห้อง
+
+### ตัวละครทำตัวเหมือนคนที่มีตัวตนจริง
+
+- **ความเป็นและความตาย** — คนที่ตายแล้วจะไม่ถูกเขียนตารางชีวิตให้ ไม่ถูกพาเข้าฉาก
+  และไม่ขึ้นในรายชื่อว่ากำลังยืนอยู่ในห้องไหน · แต่ยัง**ถูกจดจำ ไว้อาลัย และพูดถึงได้** ซึ่งคือประเด็นทั้งหมด
+- **ทะเบียนความลับ** — ใครรู้อะไร และรู้อะไรที่คุณไม่รู้ ถูกบันทึกไว้ที่ตัวคน
+  แทนที่จะย้อนอ่านประวัติทั้งเรื่องใหม่ทุกครั้ง
+- **ตัวละครของผู้เล่นหลุดไปอยู่ในกอง NPC ไม่ได้อีกแล้ว** และตัวละครที่เกิดกลางเรื่อง
+  ได้การ์ดของตัวเองพร้อมป้าย "ใหม่" บนหน้าจอ
+- **ค่าที่ผู้เขียนตั้งเอง รอด "รีเซ็ตการเล่น" แล้ว** — เดิมค่าจะเด้งกลับไป 50
+  เพราะค่าความสัมพันธ์ไม่เคยถูกเก็บเป็นค่าตั้งต้น ตอนนี้เก็บแล้ว
+
+### บนหน้าจอ
+
+- **จัดแถบขวาใหม่** — การ์ดตัวละครจาก 16 แถวเหลือ 12
+  และมีแท็บนาฬิกาใหม่ที่รวมเวลาในเกม ปฏิทิน และเคาน์ดาวน์ทุกตัวไว้ที่เดียว
+- **ปุ่มเจ็ดปุ่มบนแถบเรื่องยุบเหลือสาม** กางทีละลู่ แทนที่จะแย่งพื้นที่เดียวกัน
+
+### โหมดผู้ใหญ่
+
+- เสียงและปฏิกิริยาผูกกับสถานะจริงของตัวละคร แทนที่จะสุ่มยิง ทำให้ลงถูกที่ราวสามเท่าของเดิม
+  (เนื้อหาผู้ใหญ่ยังปิดไว้เป็นค่าเริ่มต้น — อ่าน SECURITY.md)
+
+### ค่าใช้จ่าย
+
+- **ถูกลงราว 23% ต่อเทิร์นในช่วงคงตัว โดยไม่ตัดข้อมูลสักตัว**
+  เดิมสมุดโลกถูกจัดลำดับใหม่ตามความเกี่ยวข้องกับฉากทุกเทิร์น · วัดทั้งเครื่องแล้วพบว่า
+  การจัดลำดับนั้น**ไม่เคยตัดรายการไหนออกเลยสักครั้ง** มันแค่สลับลำดับบรรทัด
+  ซึ่งทำให้แคชของผู้ให้บริการตายทั้งก้อน = จ่ายเต็มราคาให้เนื้อหาชุดเดิมเป๊ะ
+  ตอนนี้ใช้ลำดับคงที่ตราบที่ยังใส่ได้หมด และจัดตามฉากเฉพาะตอนที่ที่ไม่พอจริง ๆ
+- พรอมต์ของผู้ตรวจก็เคยเอาของที่เปลี่ยนบ่อยไว้หน้าสุด ตอนนี้ของที่นิ่งอยู่หน้าและใหญ่พอจะถูกแคชจริง
+- ถอด 9 ช่องที่โมเดลกรอกให้ทุกเทิร์นแต่ไม่มีโค้ดไหนอ่านออกจากสคีมา
+
+### การแพ็ก
+
+- `requirements.txt` ปักเวอร์ชั่นตรงกับ `vendor/` ที่แถมมา
+- เขียนเอกสารของ repo ใหม่ทั้งชุด: README (อังกฤษ+ไทย) บันทึกนี้ และหน้าความปลอดภัย/คำเตือนเนื้อหา
+
+## 1.0.1 — 31 สิงหาคม 2026
+
+- แพ็ก Windows ตัวเต็มรุ่นแรก ดับเบิลคลิกเล่นได้ โดย**ไม่มีไฟล์รันได้อยู่ในแพ็กเลยสักไฟล์**
+  (Smart App Control ของ Windows ตัดสิน `.bat` แบบเดียวกับ `.exe`)
+- กฎที่เขียนเพื่อ Windows ทำให้แพ็กเดียวกันรันบน Linux ได้ด้วยโดยไม่ต้องแก้อะไร
+- แก้บั๊กหน้าต่างปิดหนีตอนพอร์ตถูกใช้อยู่
+
+</div>

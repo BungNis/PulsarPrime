@@ -91,6 +91,7 @@
       // The cast changes as the story runs, so re-read it each time the tab is opened rather
       // than trusting whatever was fetched at boot.
       if (s === 'character') roster.load();
+      if (s === 'world')     secrets.load();
     } else {
       WINGMAN_SUBS.forEach(x => { $('#wmode-' + x).hidden = (x !== s); });
       wingman.show(s);                          // load + render this Wingman thread, aim the input at it
@@ -296,6 +297,16 @@
         toast(I18N.t('edit.applied', { label: I18N.t(o.appliedKey), n: harvest.applied, summary: harvest.summary ? ' · ' + harvest.summary : '' }));
       } else {
         toast(I18N.t('edit.no_new'));
+      }
+      // The engine just picked this campaign's narration language out of the last three things the
+      // author typed here, because they never opened the setting. Said out loud for the same reason
+      // the Play tab says it: it changes every later turn, and "if you don't like it, go set it
+      // yourself" only works on someone who was told. Queued behind whichever toast fired above —
+      // #toast is a single element, so a second call inside its life replaces the first silently
+      // instead of following it.
+      if (harvest && harvest.lang_pinned) {
+        setTimeout(() => toast(I18N.t('edit.lang_pinned',
+          { lang: I18N.t('campaign.lang_' + harvest.lang_pinned) })), 2400);
       }
     }
     send.addEventListener('click', (e) => { e.stopPropagation(); doSend(); });
@@ -560,6 +571,14 @@
             notes.push(I18N.t(harvest.applied === 1 ? 'edit.wingman_saved_one' : 'edit.wingman_saved_many',
               { n: harvest.applied, summary: harvest.summary ? ' · ' + harvest.summary : '' }));
           }
+          // Settling the narration language is not a fact about this exchange, it is a setting that
+          // now governs every later turn — so it rides in the thread as its own note rather than
+          // being folded into the "saved N entries" line. A warning at the tail of a longer sentence
+          // is a warning nobody reads; `Spider Man But-` proved that five turns running.
+          if (harvest.lang_pinned) {
+            notes.push(I18N.t('edit.lang_pinned',
+              { lang: I18N.t('campaign.lang_' + harvest.lang_pinned) }));
+          }
         }
       } catch (e) {
         if (!live.started()) live.set('⚠️ ' + (e.message || I18N.t('play.request_failed')));
@@ -647,19 +666,56 @@
              '<div class="npc-val' + (empty ? ' none' : '') + '">' + html + '</div></div>';
     }
 
+    // P2 · the step's own countdown. `min` is what the plan's author sized this step at; `spent`
+    // is how much in-game time has actually gone into it. Only the step being WORKED shows the
+    // running pair — a step not started yet has spent nothing, and one already done has nothing
+    // left to count. A step with no `min` shows no clock at all rather than a zero: no budget
+    // means the model was never asked, which is not the same as "takes no time".
+    function stepClock(meta, isNow) {
+      const total = Number(meta.min) || 0;
+      if (!total) return '';
+      return ' <span class="npc-chip dim">' + esc(isNow
+        ? I18N.t('edit.step_clock', { spent: Math.max(0, Number(planSpent) || 0), total: total })
+        : I18N.t('edit.step_clock_only', { total: total })) + '</span>';
+    }
+
+    let planSpent = 0;      // set per card, read by stepClock for the current step only
+
     function steps(n) {
       // The current step is lit, earlier ones struck through, later ones dimmed — the arc's
       // position is the whole point of showing it. A step's gate (waits_for) hangs under it.
+      planSpent = Number(n.plan_spent) || 0;
       return '<div class="npc-steps">' + n.plan.map((s, i) => {
         const meta = (n.plan_meta || [])[i] || {};
-        const cls  = i === n.plan_step ? 'now' : (i < n.plan_step ? 'done' : '');
-        const gate = (i === n.plan_step && meta.waits_for)
+        const isNow = i === n.plan_step;
+        const cls  = isNow ? 'now' : (i < n.plan_step ? 'done' : '');
+        const gate = (isNow && meta.waits_for)
           ? '<span class="npc-gate">⏳ ' + esc(meta.waits_for) + '</span>' : '';
         const size = (meta.scale && meta.scale !== 'beat')
           ? ' <span class="npc-chip dim">' + esc(meta.scale) + '</span>' : '';
         return '<div class="npc-step ' + cls + '"><span class="n">' + (i + 1) + '.</span>' +
-               '<span>' + esc(s) + size + gate + '</span></div>';
+               '<span>' + esc(s) + size + stepClock(meta, isNow) + gate + '</span></div>';
       }).join('') + '</div>';
+    }
+
+    // R1 · an arc that ran to its end used to vanish without a trace, which reads on screen as a
+    // reset or a stall. The engine now keeps the last few (plan_done) and this is where they land.
+    function planDone(n) {
+      const rows = (n.plan_done || []).slice().reverse();
+      if (!rows.length) return '';
+      return '<div class="npc-plandone"><span class="npc-pdhead">' +
+        esc(I18N.t('edit.plan_done_head')) + '</span>' + rows.map(d => {
+          const day  = Math.floor((Number(d.clock) || 0) / 1440) + 1;
+          const mins = (Number(d.clock) || 0) % 1440;
+          const when = I18N.t('edit.plan_done_when', {
+            d: day,
+            t: String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0') });
+          const mark = d.why === 'finished' ? '✔' : '✖';
+          const word = I18N.t(d.why === 'finished' ? 'edit.plan_done_finished' : 'edit.plan_done_gave_up');
+          return '<div class="npc-pdrow"><span class="npc-pdmark">' + mark + '</span>' +
+                 '<span>' + esc((d.steps || []).join(' › ')) + '</span>' +
+                 '<span class="npc-pdwhen">' + esc(word) + ' · ' + esc(when) + '</span></div>';
+        }).join('') + '</div>';
     }
 
     function card(n) {
@@ -674,7 +730,8 @@
         chips.join('') + '</div>' +
         row('edit.roster_goal', esc(n.goal) || esc(I18N.t('edit.roster_none')), !n.goal) +
         row('edit.roster_plan',
-            n.plan.length ? steps(n) : esc(I18N.t('edit.roster_no_plan')), !n.plan.length) +
+            (n.plan.length ? steps(n) : esc(I18N.t('edit.roster_no_plan'))) + planDone(n),
+            !n.plan.length && !(n.plan_done || []).length) +
         row('edit.roster_todo',
             n.todo.length ? esc(n.todo.join(' · ')) : esc(I18N.t('edit.roster_none')), !n.todo.length) +
         '</article>';
@@ -696,6 +753,105 @@
     }
 
     if (btn) btn.addEventListener('click', load);
+    return { load };
+  })();
+
+
+  // ============================================================================
+  //  🔐 SECRETS — the registry (Manual → World).  2026-09-05
+  // ============================================================================
+  // The wall this feeds: a character may act on a classified fact ONLY when its code stands on
+  // their own sheet. So the registry answers "what facts exist"; the Play drawer's sheet answers
+  // "who holds which" — two questions, two places, on purpose.
+  //
+  // ⚠️ Deliberately NO "who knows this" editor here. Handing out a code needs the cast list, the
+  // sheet and the view gate, all of which already exist in the drawer; a second editor would be a
+  // second way to be wrong about the same field. What this panel shows instead is the READ-ONLY
+  // holder list the server already computes (`known_by`), so the author can see the spread without
+  // opening every card.
+  const secrets = (function () {
+    const list = $('#secrets-list');
+    const btn  = $('#secrets-reload');
+    const inp  = $('#secret-input');
+    const add  = $('#secret-add');
+    if (!list) return { load: async () => {} };
+    let loading = false;
+
+    const esc = (s) => String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    function card(e) {
+      const who = Array.isArray(e.known_by) ? e.known_by : [];
+      // 🔑 PC ก่อนเสมอ แล้วค่อยคนอื่น — ผู้เขียนถามว่า "รั่วไปถึงใครแล้ว" ซึ่งวัดจากผู้เล่นออกไป
+      const names = (e.pc_knows ? [esc(I18N.t('edit.secret_pc'))] : [])
+        .concat(who.map((h) => esc(h.name || h.npc_id) + (h.dead ? ' †' : '')));
+      const known = names.length
+        ? names.join(' · ')
+        : '<span class="sk-nobody">' + esc(I18N.t('edit.secret_nobody')) + '</span>';
+      return '<article class="npc-card sk-card" data-secret="' + esc(e.id) + '">' +
+        '<div class="npc-top"><span class="npc-name">' + esc(e.text) + '</span>' +
+        (e.born_turn != null ? '<span class="npc-chip dim">T' + esc(String(e.born_turn)) + '</span>' : '') +
+        '<button type="button" class="sk-del" data-secret-del="' + esc(e.id) + '" ' +
+          'title="' + esc(I18N.t('edit.secret_del')) + '">×</button></div>' +
+        '<div class="npc-row"><div class="npc-label">' + esc(I18N.t('edit.secret_known_by')) + '</div>' +
+        '<div class="npc-val' + (names.length ? '' : ' none') + '">' + known + '</div></div>' +
+        '</article>';
+    }
+
+    async function load() {
+      if (loading) return;
+      loading = true;
+      try {
+        const d = await getJSON('/api/secrets');
+        const ents = d.entries || [];
+        list.innerHTML = ents.length
+          ? ents.map(card).join('')
+          : '<div class="roster-empty">' + esc(I18N.t('edit.secret_empty')) + '</div>';
+      } catch (e) {
+        list.innerHTML = '<div class="roster-empty">' + esc(I18N.t('edit.secret_failed')) + '</div>';
+        console.warn('[edit] secrets load failed', e);
+      } finally { loading = false; }
+    }
+
+    async function post(body) {
+      const r = await fetch('/api/secrets', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body), cache: 'no-store' });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) throw new Error(d.error || ('HTTP ' + r.status));
+      return d;
+    }
+
+    async function doAdd() {
+      const text = (inp.value || '').trim();
+      if (!text) return;
+      PPUI.btnBusy(add, true); inp.disabled = true;
+      try {
+        const d = await post({ op: 'add', text: text });
+        inp.value = '';
+        // บอกให้เห็นว่าเครื่องแจกให้ใครไปแล้วบ้าง — ไม่งั้นการแจกอัตโนมัติเป็นของที่มองไม่เห็น
+        const n = (d.seeded || []).length;
+        toast(n ? I18N.t('edit.secret_seeded', { n: n }) : I18N.t('edit.secret_added'));
+        await load();
+      } catch (e) { toast(String(e && e.message || e)); console.warn(e); }
+      PPUI.btnBusy(add, false); inp.disabled = false; inp.focus();
+    }
+
+    if (btn) btn.addEventListener('click', load);
+    if (add) add.addEventListener('click', doAdd);
+    if (inp) inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); doAdd(); }
+    });
+    // ลบ: ยืนยันด้วยมือ เพราะมันถอนรหัสออกจากการ์ดทุกใบพร้อมกัน — กู้คืนไม่ได้ด้วยการกดปุ่มเดียว
+    list.addEventListener('click', async (e) => {
+      const b = e.target.closest('.sk-del');
+      if (!b || b.disabled) return;
+      const sid = b.dataset.secretDel || '';
+      if (!sid || !window.confirm(I18N.t('edit.secret_del_ask'))) return;
+      b.disabled = true;
+      try { await post({ op: 'del', id: sid }); await load(); }
+      catch (err) { b.disabled = false; toast(String(err && err.message || err)); }
+    });
     return { load };
   })();
 

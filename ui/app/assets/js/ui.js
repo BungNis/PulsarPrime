@@ -155,6 +155,30 @@
     return NAME_CODES.includes(code) ? I18N.t('name.err_' + code.replace(/-/g, '_')) : '';
   }
 
+  // ⏱️ "อีกนานแค่ไหน" — **ตัวเรนเดอร์ใบเดียว** ของทั้งแอป (2026-09-05-deadline).
+  // เดิมกฎข้อนี้ถูกก๊อปไว้สองที่ (`play.js:upWhen` กับ `npcpanel.js:clocksWorld`) ซึ่งเป็นรูป
+  // เดียวกับที่ `tests/when_bar_test.py` บังคับไว้แล้วว่า **หนึ่งความจริง หนึ่งตัวเรนเดอร์** —
+  // สองใบที่ตกลงกันเองไม่ได้คือวิธีที่จอเคยโชว์ "4 ก.พ." คู่กับ "อีก 2 วัน" ที่ห่างกันเป็นเดือน.
+  //
+  // เกณฑ์เลือกหน่วย (เจ้านายเคาะ "เลือกหน่วยอัตโนมัติ"): 0 → "ถึงกำหนดแล้ว" · <60 นาที → นาที ·
+  // <1 วัน → ชั่วโมง · ที่เหลือ → วัน
+  // 🩸 `left_min` มาก่อน `days_left` เสมอ — เซิร์ฟเวอร์ส่งทั้งคู่เพื่อความเข้ากันได้ และถ้าอ่าน
+  //    ตัวหยาบก่อน เคาน์ดาวน์ 4 ชั่วโมงจะอ่านออกมาเป็น "ถึงกำหนดแล้ว" = อาการเดิมเป๊ะบนจอ
+  function dueText(e) {
+    if (!e) return '';
+    const m = (typeof e.left_min === 'number') ? e.left_min
+            : (typeof e.days_left === 'number') ? e.days_left * 1440 : null;
+    if (m === null) return '';
+    // 🩸 เกณฑ์ต้องตัดที่ค่า **หลังปัด** ไม่ใช่ก่อนปัด: 1,432 นาที < 1,440 จึงเข้าสาขาชั่วโมง
+    //    แล้วปัดออกมาเป็น "อีก 24 ชั่วโมง" ซึ่งไม่มีใครพูด — เจอบนจอจริงตอน P6 ไม่ใช่ในเทส
+    //    (เทสป้อนเลขกลม ๆ 240/5760 จึงไม่มีทางเจอ) ⇒ ปัดก่อน แล้วค่อยเลื่อนขั้นถ้าเต็มหน่วย
+    if (m <= 0) return I18N.t('play.up_now');
+    if (m < 60) return I18N.t('play.up_mins').replace('{n}', String(Math.round(m)));
+    const hrs = Math.round(m / 60);
+    if (hrs < 24) return I18N.t('play.up_hours').replace('{n}', String(hrs));
+    return I18N.t('play.up_days').replace('{n}', String(Math.round(m / 1440)));
+  }
+
   window.PPUI = { btnBusy, hideBoot, setAiStatus, checkAiHealth, aiOnline, aiTrouble,
-                  nameReason, nameReasonText };
+                  nameReason, nameReasonText, dueText };
 })();

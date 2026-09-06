@@ -770,15 +770,11 @@
   const calUp      = $('#cal-up');
   let   calOn    = false;                        // last state the server confirmed
 
-  // One pending beat → "in 30 days". Days are the only unit a beat is owed in, so this prints one
-  // number and never two: a second "in 4 turns" beside it rode here until 2026-08-23-daysgrace,
-  // back when a beat could run on a turn clock. Nothing does now — the server stopped sending
-  // turns_left in the same change. "0" is its own word: a beat due now is not "in 0 days".
-  function upWhen(e) {
-    if (typeof e.days_left !== 'number') return '';
-    return e.days_left === 0 ? I18N.t('play.up_now')
-      : I18N.t('play.up_days').replace('{n}', String(e.days_left));
-  }
+  // One pending beat → "in 30 days" / "in 4 hours". เดิมกฎอยู่ตรงนี้ทั้งก้อนและถูกก๊อปไปไว้ที่
+  // `npcpanel.js` อีกใบ ⇒ ย้ายไป `PPUI.dueText` ใบเดียว 2026-09-05-deadline. หน่วยไม่ใช่ "วัน"
+  // อย่างเดียวอีกแล้ว (เคาน์ดาวน์ 4 ชั่วโมงเคยอ่านออกมาเป็น "ถึงกำหนดแล้ว" เพราะปัดเป็น 0 วัน).
+  // "0" ยังเป็นคำของตัวเอง: บีตที่ถึงกำหนดแล้วไม่ใช่ "อีก 0 วัน".
+  const upWhen = (e) => PPUI.dueText(e);
 
   // ⚠️ `undefined` is NOT "nothing pending". paintCal is repainted from THREE shapes: the GET
   // (which carries `upcoming`) and the two POST answers — the switch and the seed — which do not.
@@ -797,6 +793,10 @@
   function paintCal(d) {
     lastCal = { ...(lastCal || {}), ...d };      // answers arrive in three shapes; keep the union
     d = lastCal;
+    // ⏱️ แท็บนาฬิกาในลิ้นชักขวาอ่าน **คำตอบใบเดียวกันนี้** ไม่ยิงเอง (2026-09-04-drawer).
+    // ส่งต่อที่นี่ ไม่ใช่ให้ npcpanel ยิง `/api/campaigns/calendar` เอง — ถ้าต่างคนต่างยิง จะมี
+    // จังหวะที่แผงเรื่องราวรีเฟรชแล้วแต่แทบขวายังไม่ ⇒ สองที่บอกคนละเลขโดยไม่มีใครเขียนผิดสักบรรทัด
+    try { PPNpcPanel.feedCal(lastCal); } catch (e) {}
     calOn = !!d.ingame_date;
     calBtn.classList.toggle('on', calOn);        // the glow IS the switch position
     calBtn.setAttribute('aria-pressed', String(calOn));
@@ -900,6 +900,7 @@
   let   srOn    = false;                         // last state the server confirmed
 
   function paintSr(d) {
+    try { PPNpcPanel.feedSr(d); } catch (e) {}   // ดูเหตุผลที่ paintCal — คำตอบใบเดียว สองผู้อ่าน
     srOn = !!d.showrunner;
     srBtn.classList.toggle('on', srOn);          // the glow IS the switch position
     srBtn.setAttribute('aria-pressed', String(srOn));

@@ -76,6 +76,32 @@
               </div>
             </div>
           </section>
+
+          <!-- row 3: 🔐 the secret registry (2026-09-05).
+               Here rather than under Character because a secret is a fact about the WORLD that
+               several people may or may not hold — it is stored in World/Secrets.json for the same
+               reason. Who knows which one is set on each character's own sheet in the Play drawer,
+               which is the only place that question has an answer per person.
+               Read the wall it feeds: web/app.py KNOWLEDGE_WALL_DIRECTIVE. -->
+          <section class="ws-section" id="secrets-section">
+            <div class="roster-head">
+              <h2 class="ws-title" data-i18n="edit.secrets_title">Secrets</h2>
+              <button class="roster-reload" id="secrets-reload" type="button"
+                      data-i18n-title="edit.secrets_reload" title="Refresh">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A8 8 0 1 0 19.73 14h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg>
+              </button>
+            </div>
+            <p class="ws-hint-line" data-i18n="edit.secrets_hint">A character knows a secret only when it is written on their sheet. No entry = they do not know it.</p>
+            <div class="sk-add">
+              <input type="text" class="sk-input" id="secret-input" maxlength="200"
+                     data-i18n-ph="edit.secret_ph" placeholder="One classified fact, in one sentence…">
+              <button class="ws-send sk-addbtn" id="secret-add" type="button">
+                <span data-i18n="edit.secret_add">Add</span>
+              </button>
+            </div>
+            <p class="ws-hint-line sk-seedhint" data-i18n="edit.secret_seed_hint">Whoever was in the room on the last played turn is given it automatically.</p>
+            <div id="secrets-list" class="roster-list"></div>
+          </section>
         </div>
         <div class="sub-pane" id="sub-maincharacter" hidden>
           <!-- row 1: attach an existing player-character card -->

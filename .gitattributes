@@ -1,0 +1,33 @@
+# ค่าเริ่มต้น: git ตัดสินเองว่าอะไรเป็นข้อความ และเก็บเป็น LF ในคลังเสมอ
+* text=auto eol=lf
+
+# ⚠️ ห้ามตั้ง `*.txt eol=crlf` ที่นี่ — ฟังดูเป็นมิตรกับคนวินโดวส์ แต่ Prompts/ ทั้งโฟลเดอร์
+# เป็น .txt ที่ engine อ่านทุกเทิร์น การเติม \r เข้าไปคือการแก้พรอมต์โดยไม่ได้ตั้งใจ
+# (แพ็กนี้ไม่มี readme .txt แล้ว — คู่มืออยู่ในไฟล์ .md ซึ่ง GitHub เรนเดอร์ให้อยู่แล้ว)
+*.txt text eol=lf
+
+# ไบนารี — ห้าม git แตะบรรทัด
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.zip binary
+*.pem binary
+
+# พรอมต์และแคมเปญเป็น UTF-8 ที่มีไทย/จีน — บังคับเป็นข้อความ LF
+*.md   text eol=lf
+*.json text eol=lf
+*.py   text eol=lf
+*.html text eol=lf
+*.css  text eol=lf
+*.js   text eol=lf
+
+# vendor/ คือสำเนาของ upstream ที่ต้องไม่ถูกแก้ — `-text` สั่งไม่ให้ git แตะบรรทัด
+# (บางแพ็กเกจปล่อยมาเป็น CRLF จริง ๆ การ "จัดให้เรียบร้อย" คือการแก้ของคนอื่น)
+vendor/** -text
+
+# ไม่ต้องเอาของพวกนี้ไปคิดสถิติภาษาของ repo
+vendor/** linguist-vendored
+Database/** linguist-generated

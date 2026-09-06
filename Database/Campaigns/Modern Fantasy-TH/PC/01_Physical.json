@@ -15,5 +15,10 @@
   "outfit_desc": "",
   "grooming": "",
   "removed_at": "",
-  "position_with": []
+  "position_with": [],
+  "satiety": 100,
+  "hydration": 100,
+  "bladder": 0,
+  "bowel": 0,
+  "need_clock": null
 }

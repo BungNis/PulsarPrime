@@ -1,125 +1,227 @@
+<div align="center">
+
+![PulsarPrime](docs/images/01-splash.png)
+
 # PulsarPrime
 
-PulsarPrime is a local-first AI roleplay game built around a three-mode writing loop:
+**A local-first AI roleplaying game with a world that keeps running when you look away.**
 
-- **Play**: play the story as a free-form AI roleplaying game.
-- **World**: co-build world lore with AI, then commit it into the campaign worldbook.
-- **Character**: co-build characters with AI, then commit them into NPC profiles used by Play mode.
+Runs entirely on your own machine · Bring your own AI provider · No account, no hosted backend
 
-The app runs on your own machine through a small Flask server and opens in your browser at `http://127.0.0.1:8091/pp/`. It does not include a built-in AI model. You provide your own API key for DeepSeek, OpenAI, OpenRouter, Groq, Ollama, or another OpenAI-compatible provider.
+[ไทย](README.th.md) · [Changelog](CHANGELOG.md) · [Security & content notice](SECURITY.md)
 
-## Highlights
+</div>
 
-- Local web app: no account system and no hosted backend.
-- Four starter campaigns included:
-  - `Modern Fantasy-TH`
-  - `Modern Fantasy-EN`
-  - `Space science fiction-TH`
-  - `Space science fiction-EN`
-- Dual AI pipeline for narration and auditing/world-state capture.
-- Long-memory campaign structure with worldbook, NPC profiles, turn logs, recall, and summaries.
-- Build modes that write directly into the same campaign data used by Play mode.
-- Per-campaign setup, settings, and save data under the project folder.
-- Bundled `vendor/` dependencies for the packaged double-click release.
+---
+
+## What this is
+
+PulsarPrime is a text roleplaying game you run on your own computer. You write what your
+character does; an AI writes the story back. That part is not new.
+
+What PulsarPrime tries to do differently is **keep the world honest**. Most AI roleplay
+setups hold the entire world inside the conversation, so the world only exists as long as
+the model remembers it — and the model forgets. Here, the world lives in files on your
+disk: a clock, a calendar, a worldbook, a card for every character, their needs, their
+routines, their secrets, and what they were doing while you were somewhere else. A second
+AI reads every turn and writes those files. The storyteller AI is then handed the result
+as facts it does not get to invent.
+
+So when a character says they will meet you in four hours, something is actually counting.
+
+## The three modes
+
+|  |  |
+|---|---|
+| **Play** | Play the story. Free-form text, no menus to fight. |
+| **World** | Build the setting together with the AI, then commit it into the campaign's worldbook. |
+| **Character** | Build characters with the AI, then commit them into the NPC profiles Play mode uses. |
+
+World and Character are not a separate authoring app — they write into the *same* campaign
+data Play mode reads. Anything you build shows up in the next turn you play.
+
+![Building a world with the Wingman](docs/images/07-wingman.png)
+
+Each mode has two sides: **Manual**, where you write the setting by hand in Markdown, and
+**Wingman**, where you describe what you want and the AI drafts it with you. Both end at
+the same place — the campaign's structured canon.
+
+![Manual editing](docs/images/06-edit-manual.png)
+
+## Two AI cores, not one
+
+PulsarPrime runs two model calls with different jobs, and you configure them separately.
+
+- **Narrator (primary)** — the creative one. Writes the prose you read. Tuned for voice.
+- **Auditor (secondary)** — the bookkeeper. Reads the same turn and answers structured
+  questions: who moved where, what time passed, which promise came due, whose mood changed,
+  what the world should now remember.
+
+The Auditor's answers are written to disk and fed back to the Narrator on later turns as
+established fact. This split is why a campaign can run for thousands of turns without the
+story quietly contradicting itself: the part that remembers is not the part that improvises.
+
+![Configuring both cores](docs/images/09-settings-dualcore.png)
+
+You can point both at the same provider and key, or split them — a strong creative model
+for the Narrator, a cheap fast one for the Auditor.
+
+## What the world actually tracks
+
+This is the part that took the most work, so it is worth being specific.
+
+- **An in-game clock and calendar.** Time advances by what happened in the scene, not by
+  turn count. The engine owns the rate; the model only reports what kind of action it was.
+- **Deadlines that count down in real units.** "Meet me tomorrow" and "meet me in four
+  hours" are both counted, in days and in minutes respectively, and both come due.
+- **Character cards.** Appearance, age (computed live from the clock), body state, mood,
+  where they are standing, and what they can do in the room they are in.
+- **Needs.** Hunger, thirst, and the rest move on their own and get resolved on their own —
+  characters eat when you skip a day.
+- **Routines and off-screen plans.** NPCs have schedules tied to the clock and keep acting
+  while you are elsewhere. When you walk back in, they have been somewhere.
+- **A secrets registry.** What each character knows, and what they know that you don't.
+- **Life and death.** A character who dies stops walking around — but can still be
+  remembered, mourned, and talked about.
+- **Semantic recall.** Long campaigns retrieve the relevant past instead of replaying all
+  of it, so cost stays roughly flat as the story grows.
+
+![The Play screen and its tools](docs/images/04-play-empty.png)
+
+Alongside these: an optional **Story calendar**, a **Showrunner** that plans longer arcs,
+**Web lookup** for fanfic settings (Fandom / AniList / Wikipedia), a **Check** panel for
+inspecting what the engine believes, and a **Mature content** toggle that is off by default
+(see [SECURITY.md](SECURITY.md)).
+
+## Starter campaigns
+
+Four campaigns ship with the app, already built and ready to open:
+
+| Campaign | Language |
+|---|---|
+| `Modern Fantasy-EN` / `Modern Fantasy-TH` | English / Thai |
+| `Space science fiction-EN` / `Space science fiction-TH` | English / Thai |
+
+![The campaign menu](docs/images/02-menu.png)
+
+They include the Wingman conversation that built them, so you can read how a world gets
+made — not just the finished result. None of them has been played, so turn 1 is yours.
+
+Story language is set per campaign, so a Thai campaign stays Thai even if the interface is
+in English.
+
+> The starter campaigns ship without cover art. The covers used during development were
+> artwork by other people, which is fine to keep on your own machine and not ours to
+> redistribute. Drop any image in a campaign's `PP_Page/` folder as `cover.jpg` and it
+> becomes that campaign's cover.
+
+![Creating a campaign](docs/images/05-new-campaign.png)
+
+New campaigns start one of two ways: **Original world**, built from scratch with you, or
+**Fanfic world**, where the app researches an existing setting first.
 
 ## Requirements
 
-- Python 3.9 or newer.
-- An API key for at least one supported AI provider, unless you use a local OpenAI-compatible endpoint such as Ollama.
+- **Python 3.9 or newer.** Windows users: Python 3.12 from the Microsoft Store or
+  python.org both work. If you install from python.org, tick **Add python.exe to PATH**.
+- **An API key** for any OpenAI-compatible provider — DeepSeek, OpenAI, OpenRouter, Groq,
+  or a local endpoint such as Ollama.
 
-For Windows users, Python 3.12 from Microsoft Store or python.org works. If installing from python.org, enable **Add python.exe to PATH** during installation.
+There is no bundled model. The app is the game; the AI is yours to choose.
 
-## Quick Start
-
-From the project folder:
+## Install and run
 
 ```bash
 python PulsarPrime.py
 ```
 
-Then open:
+Then open **<http://127.0.0.1:8091/pp/>** in your browser.
 
-```text
-http://127.0.0.1:8091/pp/
+On Windows the packaged release is meant to be double-clicked. Keep the console window
+open while you play — closing it stops the local server. Your saves are not affected.
+
+Dependencies ship in `vendor/`, so the app runs with no install step. If you would rather
+use your own environment:
+
+```bash
+pip install -r requirements.txt
 ```
 
-On Windows, the packaged release is intended to run by double-clicking `PulsarPrime.py`. Keep the terminal window open while playing; closing it stops the local server. Save data is not deleted when the server stops.
+## Point it at an AI provider
 
-## Setup AI Provider
+Open **Settings** and fill in URL, model, and API key for Primary (Narrator) and Secondary
+(Auditor). The same key can serve both.
 
-Open the app, go to **Settings**, then fill in the provider URL, model name, and API key for Primary and Secondary. You may use the same key for both.
-
-Default configuration is tuned for DeepSeek:
+The defaults are tuned for DeepSeek:
 
 ```text
 https://api.deepseek.com/v1/chat/completions
 deepseek-v4-flash
 ```
 
-Other OpenAI-compatible providers can be used by changing the URL and model name in Settings.
+Any OpenAI-compatible endpoint works by changing the URL and model name.
 
-## Project Structure
+> **If your provider enables a reasoning/thinking mode by default, turn it off.** The
+> Auditor is asked for structured output; reasoning traces make it slower and no more
+> accurate here.
 
-```text
-PulsarPrime.py        # Local launcher; starts Flask and opens the browser
-web/app.py           # Main Flask app and game engine wiring
-web/engine/          # Extracted engine helpers
-ui/app/              # Browser UI served under /pp/
-Prompts/             # Narrator, Auditor, Codex, Summarizer, Tagger, and reference prompts
-Config/              # Runtime settings and examples
-Database/Campaigns/  # Starter campaigns and save data
-vendor/              # Bundled Python dependencies for the packaged release
-requirements.txt     # Minimal dependency list for non-vendored installs
+![Themes and interface language](docs/images/08-settings-theme.png)
+
+Three themes (dark, light, cream) and an EN/TH interface, independent of story language.
+
+## Project layout
+
+```
+PulsarPrime.py       launcher — starts the local server and opens the browser
+web/app.py           the engine: Flask server, both AI cores, all /api/* endpoints
+Prompts/             prompts for the Narrator and Auditor, split into part files
+Config/              settings and model calibration (your keys live here, ignored by git)
+Database/Campaigns/  campaign save data — the four starters, plus whatever you create
+ui/app/              the front end: plain HTML, CSS, and JavaScript
+vendor/              bundled dependencies, so the app runs without pip
 ```
 
-## Data And Privacy
+### Two things people ask about the code
 
-PulsarPrime stores campaign data locally in `Database/` next to `PulsarPrime.py`. It does not install a system service and does not write save data outside the project folder.
+**Why is `vendor/` committed?** Because a packaged copy has to run on a fresh Windows
+machine with nothing but Python installed — no `pip`, no network, no build step. The
+versions in `requirements.txt` are pinned to exactly what is in `vendor/`, so both paths
+give you the same app.
 
-The only story content sent over the network is the prompt/context needed for the AI provider you configure. Your API key is stored locally in `Config/Settings.json` after you save it in Settings. Do not commit your personal settings or keys to a public repository.
+**Why is `web/app.py` one large file?** It grew that way as one engine with one owner, and
+the whole project is designed to be copied as a single folder and run. Splitting it is a
+real refactor with real regression risk against a codebase whose correctness is measured by
+long live playthroughs. It is on the list; it is not a bug.
 
-`Config/Signature.json` is intentionally ignored by git. Use `Config/Signature.json.example` as a template if you need a local creator signature for checksum/HMAC validation.
+## Your data and your privacy
 
-## Backup And Migration
+Everything lives in this folder. There is no account, no telemetry, and no server of ours.
 
-To back up your game, copy the `Database/` folder.
-
-To move to another machine, copy the whole `PulsarPrime` folder. If using the packaged release, the bundled dependencies move with it.
-
-## Development
-
-Install dependencies into your own environment if you do not want to use `vendor/`:
-
-```bash
-python -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python PulsarPrime.py
-```
-
-On Windows:
-
-```powershell
-py -m venv .venv
-.\.venv\Scripts\pip install -r requirements.txt
-.\.venv\Scripts\python PulsarPrime.py
-```
-
-The server binds to `127.0.0.1:8091`. If port `8091` is already in use, close the other PulsarPrime terminal window or free the port before starting again.
+The only thing that leaves your machine is the text of your story, sent to the AI provider
+**you** configured, using **your** key. Your API keys stay in `Config/`, which is excluded
+from git. If you share your campaign folder with someone, remember it contains everything
+you wrote and everything the AI wrote back.
 
 ## Troubleshooting
 
-- **Double-click does nothing**: install Python 3.9+ and associate `.py` files with Python.
-- **Missing `vendor/`**: the release was not extracted completely. Re-extract the full archive.
-- **AI does not respond**: verify provider URL, model name, API key, and provider account balance.
-- **First launch is slow**: campaign data may be migrating/preparing for the current version.
-- **Browser did not open automatically**: open `http://127.0.0.1:8091/pp/` manually.
+| Symptom | Fix |
+|---|---|
+| Double-clicking does nothing | Install Python 3.9+ and associate `.py` files with it |
+| Page won't load | Open `http://127.0.0.1:8091/pp/` — opening the HTML file directly cannot work; the UI needs the server's origin |
+| "AI offline" badge | Check the URL, model name, and key in Settings |
+| Port already in use | Another copy is already running — close it, or use its window |
+| Thai text looks like `à¸` in Notepad | Open the file in an editor that reads UTF-8 |
 
 ## License
 
-PulsarPrime is licensed under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0).
+[PolyForm Noncommercial License 1.0.0](LICENSE) — free to use, modify, and share for any
+noncommercial purpose. Commercial use requires a separate arrangement.
 
-You may use, copy, modify, and share this project for noncommercial purposes only. Commercial use, paid hosting, resale, paid redistribution, or use in a monetized product or service requires prior written permission from the copyright holder.
+Note that this is not an OSI-approved license, so GitHub will not display a standard
+license badge for it. That is expected.
 
-## Version
+---
 
-Current packaged version: **1.0.1**.
+<div align="center">
+<sub>PulsarPrime v1.0.2 · built for people who want the world to still be there tomorrow</sub>
+</div>

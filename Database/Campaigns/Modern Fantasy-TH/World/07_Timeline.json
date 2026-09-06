@@ -2,147 +2,56 @@
   "source": "",
   "sources": [],
   "entry_point": {
-    "label": "",
+    "label": "story start",
     "game_day": 0
   },
   "story_mode": "follow_canon",
   "origin": "author",
   "events": [
     {
-      "id": "p2",
-      "title": "ปลาวาฬยักษ์เกยตื้นที่ชายฝั่งแปซิฟิก",
-      "summary": "ซากมอนสเตอร์ทะเลขนาดมหึมา ใหญ่กว่าที่เคยบันทึกไว้ ถูกคลื่นซัดขึ้นฝั่งที่โอเชียเนีย/ชายฝั่งอเมริกาใต้ หน่วยงานเก็บซาก/นักวิจัยแย่งชิงซาก แต่สิ่งที่ไม่มีใครสังเกตคือร่องรอยของดันเจี้ยนใต้ทะเลที่เริ่มก่อตัวบนตัวซาก — หลักฐานแรกที่มนุษย์ไม่รู้ว่าจะอ่านมัน",
-      "when_text": "ช่วงต้น",
-      "impact": "small",
-      "weight": "small",
-      "tier": "beat",
-      "cast": [],
-      "feeds": [
-        "p1"
-      ],
-      "status": "scheduled",
-      "phase": "early",
-      "due_day": 14,
-      "when": "day:14"
-    },
-    {
-      "id": "p7",
-      "title": "เรือประมงหายไปทั้งลำ",
-      "summary": "เรือประมงหลายสิบลำในแปซิฟิกใต้หายไปอย่างไร้ร่องรอย ไม่มีสัญญาณขอความช่วยเหลือ ไม่มีซากเรือ ไม่มีศพ ครอบครัวผู้สูญเสียเริ่มรวมตัวกันประท้วงเรียกร้องคำตอบ กลุ่มต่อต้านรัฐบาลโลก (โดยเฉพาะ ALF และ CNR) ฉวยโอกาสใช้เหตุการณ์นี้โจมตีรัฐบาลโลกว่าปกปิดความจริง ปลุกกระแสความไม่ไว้วางใจในสังคม",
-      "when_text": "ช่วงต้น-กลาง",
+      "id": "a1",
+      "title": "การเกณฑ์ทหารรอบเดือนมีนาคม 2080",
+      "summary": "ทฤษฎี เจริญสกุล ต้องรายงานตัวเข้ารับการเกณฑ์ทหาร ณ ค่ายฝึกทหารเขตกรุงเทพฯ ภายในวันที่ 1 มีนาคม เวลา 08.00 น. โดยเคร่งครัด ตามหมายเรียกจากกองทัพรัฐบาลโลก",
       "impact": "medium",
-      "weight": "medium",
-      "tier": "beat",
-      "cast": [],
-      "feeds": [
-        "p1"
+      "cast": [
+        "ทฤษฎี เจริญสกุล"
       ],
-      "status": "scheduled",
-      "phase": "early",
-      "due_day": 15,
-      "when": "day:15"
+      "when_text": "ภายในวันที่ 1 มีนาคม เวลา 08.00 น. โดยเคร่งครัด",
+      "when": "day:59",
+      "due_day": 59,
+      "status": "scheduled"
     },
     {
-      "id": "p3",
-      "title": "ระบบโซนาร์ชายฝั่งล่มพร้อมกัน",
-      "summary": "เมืองท่าหลายแห่งในแปซิฟิก (ซิดนีย์, เปรู, เม็กซิโก) รายงานว่าโซนาร์/ระบบสื่อสารใต้ทะเลดับพร้อมกันเป็นวงกว้าง กองทัพเรือส่งเรือสำรวจออกไป แต่เรือที่เข้าใกล้พื้นที่เริ่มหายไปจากการติดต่อ — ไม่มีใครกลับมา WIA เริ่มตั้งใจฟัง แต่ข้อมูลถูกปิดเป็นความลับ",
-      "when_text": "ช่วงต้น-กลาง",
-      "impact": "medium",
-      "weight": "medium",
-      "tier": "beat",
-      "cast": [],
-      "feeds": [
-        "p1"
-      ],
-      "status": "scheduled",
-      "phase": "early",
-      "due_day": 27,
-      "when": "day:27"
-    },
-    {
-      "id": "p6",
-      "title": "เสียงจากทะเลลึก",
-      "summary": "ชาวประมง/เมืองชายฝั่งหลายแห่งเริ่มได้ยินเสียงความถี่ต่ำจากใต้ทะเลลึกเป็นระยะๆ ไม่มีใครรู้ว่ามันคืออะไร บางคนเชื่อว่าเป็นมอนสเตอร์ บางคนเชื่อว่าเป็นเสียงจากเรือดำน้ำต่างชาติ เกิดข่าวลือและความหวาดกลัวในหมู่ชาวประมง แต่รัฐบาลโลกมองว่าไม่ใช่ภัยคุกคามโดยตรงและไม่ดำเนินการอะไร",
-      "when_text": "ช่วงต้น",
-      "impact": "small",
-      "weight": "small",
-      "tier": "beat",
-      "cast": [],
-      "feeds": [
-        "p1"
-      ],
-      "status": "scheduled",
-      "phase": "early",
-      "due_day": 28,
-      "when": "day:28"
-    },
-    {
-      "id": "p5",
-      "title": "คลื่นยักษ์ที่ไม่มีสาเหตุ",
-      "summary": "คลื่นยักษ์ (สึนามิ) ขนาดไม่เคยเห็น ถาโถมเข้าใส่เมืองชายฝั่งแปซิฟิกหลายแห่งโดยไม่มีแผ่นดินไหวนำหน้า ผู้คนนับแสนไร้ที่อยู่อาศัย รัฐบาลโลกต้องเบี่ยงกำลังไปช่วยเหลือ — ขณะที่ WIA แอบรู้ความจริงบางส่วนว่า นี่ไม่ใช่คลื่นธรรมชาติ แต่มันคือลมหายใจของสิ่งที่กำลังจะตื่นใต้ทะเล",
-      "when_text": "กลาง-ปลาย",
-      "impact": "large",
-      "weight": "large",
-      "tier": "beat",
-      "cast": [],
-      "feeds": [
-        "p1"
-      ],
-      "status": "scheduled",
-      "phase": "mid",
-      "due_day": 42,
-      "when": "day:42"
-    },
-    {
-      "id": "p8",
-      "title": "การประชุมลับ WIA",
-      "summary": "หน่วยข่าวกรองโลก (WIA) เรียกประชุมลับระดับสูง โดยเดอะ เรเวน นำเสนอข้อมูลที่รวบรวมได้ทั้งหมด: ซากวาฬยักษ์, โซนาร์ล่ม, เสียงจากทะเลลึก, เรือหาย ทุกอย่างชี้ไปที่บางสิ่งกำลังก่อตัวใต้ทะเลวงแหวนแห่งไฟ แต่คณะมนตรีความมั่นคงโลกมีมติให้ปิดข่าวทั้งหมดและเตรียมแผนรับมืออย่างลับๆ โดยไม่แจ้งประชาชน เพื่อไม่ให้เกิดความตื่นตระหนก",
-      "when_text": "กลาง",
-      "impact": "large",
-      "weight": "large",
-      "tier": "beat",
-      "cast": [],
-      "feeds": [
-        "p1"
-      ],
-      "status": "scheduled",
-      "phase": "mid",
-      "due_day": 43,
-      "when": "day:43"
-    },
-    {
-      "id": "p1",
-      "title": "Dungeon Big Bang II",
-      "summary": "Dungeon Big Bang II occurs 5 years after the current story timeline (10 years after the first), underwater in the Ring of Fire, causing massive dimensional mass influx.",
-      "when_text": "5 years after the current story timeline",
+      "id": "p10",
+      "title": "The Second Dungeon Big Bang",
+      "summary": "Five years after the first Dungeon Big Bang, the world is rebuilding but unstable. The global government, in its effort to contain monster outbreaks, has been secretly experimenting with artificial dungeon creation. A rogue faction within the government, believing that controlled dungeons can be a renewable resource for monster cores and energy, has pushed the technology too far. Their experiments cause a chain reaction that destabilizes the dimensional fabric, leading to a second, larger Dungeon Big Bang. This event opens thousands of new dungeons simultaneously across the globe, including in",
+      "when_text": "",
       "impact": "large",
       "weight": "large",
       "tier": "major",
-      "cast": [],
+      "cast": [
+        "Global Government Military Command",
+        "Rogue Government Scientists",
+        "Hunter Association",
+        "Monster Hordes"
+      ],
       "feeds": [],
       "status": "scheduled",
-      "phase": "late",
-      "due_day": 51,
-      "when": "day:51"
+      "due_day": 364,
+      "when": "day:364"
     },
     {
-      "id": "p4",
-      "title": "นักวิทยาศาสตร์ค้นพบการสั่นของวงแหวน",
-      "summary": "ศ.ดร.จ้าวเทียนหมิง (รัฐมนตรีศึกษาฯ) และทีมวิจัย D-Energy ตรวจพบรูปแบบการสั่นสะเทือนใต้ทะเลรอบวงแหวนแห่งไฟ ที่ไม่ตรงกับแผ่นดินไหวธรรมชาติ มันเป็นจังหวะ — เหมือนการนับถอยหลัง เขาเสนอต่อสภารัฐบาลโลก แต่ถูกคณะมนตรีความมั่นคงปัดตกเพราะไม่มีหลักฐานเพียงพอที่จะสร้างความตื่นตระหนก",
-      "when_text": "กลาง",
+      "id": "a2",
+      "title": "Dungeon Big Bang II ใต้มหาสมุทร",
+      "summary": "เหตุการณ์ใหญ่จะเกิดขึ้นหลังจาก 5 ปีของเนื้อเรื่องปัจจุบัน เรียกว่า Dungeon Big Bang II ครั้งนี้เกิดขึ้นใต้มหาสมุทร พื้นที่ที่มนุษย์ยังไม่ทันได้ระวังตัว ใช้จำนวนมากรอบวงแหวนแห่งไฟ การยุบตัวจำนวนมากทำให้มวลจากอีกฝั่งของมิติหลุดมาด้วยจำนวนมาก ยังไม่เกิด และมนุษย์ยังไม่รู้ตัว",
       "impact": "large",
-      "weight": "large",
-      "tier": "beat",
       "cast": [],
-      "feeds": [
-        "p1"
-      ],
-      "status": "scheduled",
-      "phase": "mid",
-      "due_day": 71,
-      "when": "day:71"
+      "when_text": "หลังจาก 5 ปีของเนื้อเรื่องปัจจุบัน",
+      "when": "day:1825",
+      "due_day": 1825,
+      "status": "scheduled"
     }
   ],
-  "next_beat_no": 8,
-  "pace": "steady"
+  "next_beat_no": 10,
+  "pace": "unsettled"
 }

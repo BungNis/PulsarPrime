@@ -120,6 +120,22 @@ def clock_day(index: dict) -> int:
     """Elapsed story days (0-based). The number events and healing clocks count in."""
     return int(index.get("game_day", 0) or 0)
 
+def absolute_minutes(index: dict) -> int:
+    """นาทีสัมบูรณ์ตั้งแต่ต้นเรื่อง = `clock_day*1440 + clock_minutes` — เส้นเวลาเส้นเดียวที่
+    เปรียบเทียบข้ามวันได้.
+
+    สูตรนี้เคยถูกก๊อปด้วยมืออยู่ **18 จุด** ใน `app.py` (ลู่คิวงาน NPC · แผนคนนอกฉาก · มิเตอร์
+    ร่างกาย · หน้าต่าง away · แผงแฟ้ม …) ซึ่งลู่พวกนั้นพิสูจน์แล้วว่าสูตรถูก — ที่ผิดคือการมี
+    สำเนา 18 ใบของกฎข้อเดียว.
+    🔑 บทเรียน `pulsarprime_spine_day_derive`: **กฎเดียวกันที่เขียนหลายฝั่ง ต้องแก้พร้อมกัน**
+       — และวิธีที่ไม่ต้องแก้พร้อมกันคืออย่ามีหลายฝั่งตั้งแต่แรก.
+
+    ⚠️ นี่คือ *นาทีของโลก* ไม่ใช่ *นาทีของเทิร์น* — เทิร์นที่ผู้เล่นแช่อยู่ไม่ทำให้เลขนี้เดิน
+       (`pulsarprime_routine_lane`: หน้าต่างที่นับเทิร์น ตอบคำถามของเวลาโลกไม่ได้)
+    """
+    return clock_day(index or {}) * 1440 + clock_minutes(index or {})
+
+
 def clock_minutes(index: dict) -> int:
     """In-game time of day, minutes since midnight 0..1439.
 
@@ -147,7 +163,28 @@ def ingame_time_str(idx: dict) -> str:
     clk = clock_minutes(idx)
     return f"{clk // 60:02d}:{clk % 60:02d}"
 
-def ingame_date_str(idx: dict, mode: str = "R") -> str:
+def render_date(idx: dict, wcal: dict | None = None) -> str:
+    """วันที่ของ *วันนี้* ในเรื่อง เรนเดอร์เป็น DD/MM/YYYY — **ที่เดียวในเครื่องที่ตัดสินว่าใช้ปฏิทินไหน**
+
+    🩸 2026-09-04-drawer · ก่อนหน้านี้คำถามนี้ถูกตอบสองที่ด้วยกฎคนละข้อ:
+      · `world_time_parts` (แถบ [T:] ของผู้เล่า + แถบเวลาบนลิ้นชัก) — ใช้ **ปฏิทินของโลกเอง** ถ้ามี
+      · `ingame_date_str` (หน้าแคมเปญ · `/api/campaigns/calendar`) — ใช้ **เกรกอเรียนเสมอ**
+      ⇒ แคมเปญ `ไปๆ (copy)` มีปฏิทินโลกที่ขึ้นปี 365 คู่กับวันเริ่มเรื่อง 2465-03-10
+        แทบขวาจึงขึ้น `13/03/0365` ขณะที่หน้าแคมเปญขึ้น `13/03/2465` — **วันเดียวกัน สองเลข**
+        เจ้านายเจอเอง ⇒ สั่งให้เลือกปฏิทินเดียวเป็นเจ้าของความจริง อีกหน้าเดินตาม
+
+    🔑 ปฏิทินของโลกชนะ เพราะมันคือตัวที่ **ผู้เล่าอ่านอยู่แล้วทุกเทิร์น** — ถ้าให้เกรกอเรียนชนะ
+       เท่ากับหน้าจอไปเถียงกับบทที่เขียนไปแล้วทั้งแคมเปญ
+    ⚠️ `game_date` เกรกอเรียน **ไม่ได้ถูกแตะ** — มันยังเป็นฐานของฤดู อากาศ และ `due_day` ทุกใบ
+       ที่เปลี่ยนคือ *ตัวอักษรที่พิมพ์ออกจอ* เท่านั้น
+    """
+    if wcal:
+        return world_date_str(wcal, clock_day(idx))
+    gd = (idx.get("game_date") or "").strip()
+    return fmt_date(gd) if gd else ""
+
+
+def ingame_date_str(idx: dict, mode: str = "R", wcal: dict | None = None) -> str:
     """What the PLAYER is shown for "when" — never the real-world date.
 
     Which of the two forms appears is a question of PERMISSION, not of storage: since 2026-08-21
@@ -155,9 +192,11 @@ def ingame_date_str(idx: dict, mode: str = "R") -> str:
     longer distinguishes anything. A calendar world (mode C) is shown its date; a world that keeps
     no calendar (mode R) is shown how far it has come, and its internal date stays a ruler the
     story never quotes. The default is R because a leaked date cannot be taken back."""
-    gd = (idx.get("game_date") or "").strip()
-    if mode == TIME_MODE_CAL and gd:
-        return fmt_date(gd)
+    # `wcal` ต่อ **ท้ายสุด** ของ signature: ผู้เรียกเดิมส่ง positional และกฎบ้านห้ามแทรกกลาง
+    # ไม่ส่งมา = พฤติกรรมเดิมเป๊ะ (เกรกอเรียน) ⇒ ผู้เรียกที่ยังไม่รู้จักปฏิทินโลกไม่พังสักราย
+    shown = render_date(idx, wcal)
+    if mode == TIME_MODE_CAL and shown:
+        return shown
     return f"Day {day_counter(idx)}"
 
 # ─── Universal world-time (2026-08-21) ───────────────────────────────────────────────────────────
@@ -472,11 +511,12 @@ def world_time_parts(index: dict, cfg: dict, season: str = "", weather: str = ""
                  instrument is for. Never put it in a prompt.
     """
     mode = time_mode(cfg)
-    gd   = (index.get("game_date") or "").strip()
     # A world with its own months is by definition a world with its own dates to quote, so the C/R
     # permission still decides whether they may be spoken — the wcal branch is a different RENDER
     # of the same day, never a different rule.
-    full = world_date_str(wcal, clock_day(index)) if wcal else (fmt_date(gd) if gd else "")
+    # ⬇️ เคยเป็นนิพจน์ของตัวเอง ตอนนี้เรียก `render_date` ตัวเดียวกับที่หน้าแคมเปญเรียก
+    #    ⇒ สองหน้าจอพูดเลขเดียวกัน **โดยโครงสร้าง** ไม่ใช่โดยบังเอิญ (2026-09-04-drawer)
+    full = render_date(index, wcal)
     return {"mode":      mode,
             "date":      full if (mode == TIME_MODE_CAL and full) else SLOT_EMPTY,
             "date_full": full,
@@ -1042,6 +1082,14 @@ def _vague_span(qty_word: str, unit_word: str):
     return {field: qty * step * (mult or 1)}
 
 def parse_player_timeskip(text: str, cfg: dict = None):
+    """ตัวห่อที่คืน 3-tuple เท่าเดิม — คนเรียกเดิมทุกคนไม่ต้องแก้สักบรรทัด.
+
+    🩸 บทเรียน card_lane: *เพิ่ม/เปลี่ยน signature ที่มีคนเรียกแบบ positional = พังทันที* ⇒ ของใหม่
+       เป็นฟังก์ชันคนละตัว (`parse_player_timeskip_ex`) ไม่ใช่พารามิเตอร์ใหม่ในตัวนี้"""
+    return parse_player_timeskip_ex(text, cfg)[:3]
+
+
+def parse_player_timeskip_ex(text: str, cfg: dict = None):
     """The player's own words → (time_passed dict or None, landing time str, this-turn-is-a-skip).
 
     Everything returned is authoritative and overrides whatever the model reported, because the
@@ -1063,18 +1111,18 @@ def parse_player_timeskip(text: str, cfg: dict = None):
     rejected (see _QUOTED / _is_reference). A miss still costs only the old behaviour; a false
     positive costs a day that cannot be taken back."""
     if cfg is not None and not cfg.get("player_timeskip", True):
-        return None, "", False
+        return None, "", False, ""
     raw = str(text or "")
     if _ENGINE_HEAD.match(raw):    # an engine-composed turn ([OPENING_SCENE]…) — not the player's words
-        return None, "", False
+        return None, "", False, ""
     body = _ENGINE_BLOCK.sub(" ", raw)
     if not body.strip():
-        return None, "", False
+        return None, "", False, ""
     # The character's own speech is not the narrator stating a jump — remove it, keep the rest of
     # the line. Padded with a space so stripping a quote cannot fuse the words on either side.
     body = _QUOTED.sub(" ", body)
     if not body.strip():
-        return None, "", False
+        return None, "", False, ""
 
     def _land(rx):
         for m in rx.finditer(body):
@@ -1087,8 +1135,8 @@ def parse_player_timeskip(text: str, cfg: dict = None):
 
     landing = _land(_LANDING)
     # Once a skip is established, the looser reading of the landing hour is allowed to fill in.
-    def _out(span, land=None):
-        return span, (land if land is not None else (landing or _land(_LANDING_LOOSE))), True
+    def _out(span, land=None, kind="measured"):
+        return span, (land if land is not None else (landing or _land(_LANDING_LOOSE))), True, kind
 
     for rx in (_SKIP_TRAIL, _SKIP_LEAD):
         for m in rx.finditer(body):
@@ -1098,7 +1146,7 @@ def parse_player_timeskip(text: str, cfg: dict = None):
             if vague:                              # "หลายวันต่อมา" — the engine owns this number too
                 span = _vague_span(vague, m.group("unit"))
                 if span:
-                    return _out(span)
+                    return _out(span, kind="vague")
                 continue
             field, mult = _unit_field(m.group("unit"))
             if not field:
@@ -1112,7 +1160,7 @@ def parse_player_timeskip(text: str, cfg: dict = None):
     # A landing time alone IS the whole instruction ("เวลาผ่านไปจนถึงช่วงค่ำ"): no span is needed
     # because walking to that hour is the entire jump.
     if landing:
-        return None, landing, True
+        return None, landing, True, "landing"
     # Last: a span stated without any "…ต่อมา/ผ่านไป" marker to hang it on. When the phrase names
     # its own quantifier and unit ("อยู่หลายชั่วโมง") that IS the length; otherwise ("เวลาผ่านไป")
     # nothing in the sentence gives one, so the stated default stands in.
@@ -1125,12 +1173,15 @@ def parse_player_timeskip(text: str, cfg: dict = None):
             continue
         span = _vague_span(m.group("vq"), m.group("vu")) if m.group("vq") else None
         if span:
-            return _out(span)
+            return _out(span, kind="vague")
         hit = hit or m
     if hit:
+        # 🩸🩸 **นี่คือกองที่ตัวคุมเวลาเกิดมาเพื่อ**: เครื่อง *รู้* ว่าผู้เล่นสั่งข้ามเวลา แต่ในประโยค
+        #    ไม่มีอะไรให้วัดเลย ⇒ ทุกใบโดน 30 นาทีเท่ากันหมด ไม่ว่าจะเป็น "จนกว่างานจะเสร็จ" หรือ
+        #    "จนถึงเวลาที่ผมจะได้ออกเดินทาง". วัดจริง: 108 ใบใน 1,806 เทิร์น = 6.0%
         bare = max(1, int((cfg or {}).get("time_bare_skip_min", BARE_SKIP_MIN) or BARE_SKIP_MIN))
-        return _out({"minutes": bare})
-    return None, "", False
+        return _out({"minutes": bare}, kind="bare")
+    return None, "", False, ""
 
 # ─── The span the NARRATION committed to (2026-08-24) ────────────────────────────────────────────
 # เจ้านายเคาะ: the player writes "เวลาผ่านไป" and means it; the engine's phrase table answers 30
@@ -1196,7 +1247,14 @@ def apply_pacing(auditor_out: dict, index: dict, cfg: dict, frozen: bool = False
         # The player's own words come FIRST and outrank the label. A span the engine can read
         # replaces the model's number outright; a skip it can only recognise (not measure) still
         # forces the label, so the jump can no longer be priced as an ordinary 8-minute beat.
-        forced, landing, saw_skip = parse_player_timeskip(player_input, cfg)
+        forced, landing, saw_skip, _kind = parse_player_timeskip_ex(player_input, cfg)
+        # ⏳ กอง `bare` = "รู้ว่าข้ามเวลา แต่ในประโยคไม่มีอะไรให้วัด" ⇒ เลข 30 นาทีที่คืนมาไม่ใช่
+        #    *คำของผู้เล่น* มันคือค่าที่ตารางยอมแพ้แล้วเดาให้. เมื่อตัวคุมเวลาตอบมาพร้อมใบเสร็จ
+        #    (วลีที่มีอยู่จริงในบรรทัดผู้เล่น) คำตอบนั้นแน่กว่า ⇒ อย่าทับ
+        #    🔑 ลำดับที่เจ้านายเคาะ: **ผู้เล่น > ตัวคุมเวลา > Auditor > ตาราง** — กอง `measured`
+        #       กับ `vague` ยังเป็นของผู้เล่นเต็ม ๆ และยังชนะเหมือนเดิมทุกประการ
+        if _kind == "bare" and isinstance(auditor_out.get("time_judge"), dict):
+            forced = None
         if forced or landing:
             auditor_out = dict(auditor_out)       # copy: never mutate the caller's model output
         if forced:

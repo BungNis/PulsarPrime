@@ -1,0 +1,57 @@
+{
+  "source": "",
+  "sources": [],
+  "entry_point": {
+    "label": "story start",
+    "game_day": 0
+  },
+  "story_mode": "follow_canon",
+  "origin": "author",
+  "events": [
+    {
+      "id": "a1",
+      "title": "การเกณฑ์ทหารรอบเดือนมีนาคม 2080",
+      "summary": "ทฤษฎี เจริญสกุล ต้องรายงานตัวเข้ารับการเกณฑ์ทหาร ณ ค่ายฝึกทหารเขตกรุงเทพฯ ภายในวันที่ 1 มีนาคม เวลา 08.00 น. โดยเคร่งครัด ตามหมายเรียกจากกองทัพรัฐบาลโลก",
+      "impact": "medium",
+      "cast": [
+        "ทฤษฎี เจริญสกุล"
+      ],
+      "when_text": "ภายในวันที่ 1 มีนาคม เวลา 08.00 น. โดยเคร่งครัด",
+      "when": "day:59",
+      "due_day": 59,
+      "status": "scheduled"
+    },
+    {
+      "id": "p10",
+      "title": "The Second Dungeon Big Bang",
+      "summary": "Five years after the first Dungeon Big Bang, the world is rebuilding but unstable. The global government, in its effort to contain monster outbreaks, has been secretly experimenting with artificial dungeon creation. A rogue faction within the government, believing that controlled dungeons can be a renewable resource for monster cores and energy, has pushed the technology too far. Their experiments cause a chain reaction that destabilizes the dimensional fabric, leading to a second, larger Dungeon Big Bang. This event opens thousands of new dungeons simultaneously across the globe, including in",
+      "when_text": "",
+      "impact": "large",
+      "weight": "large",
+      "tier": "major",
+      "cast": [
+        "Global Government Military Command",
+        "Rogue Government Scientists",
+        "Hunter Association",
+        "Monster Hordes"
+      ],
+      "feeds": [],
+      "status": "scheduled",
+      "due_day": 364,
+      "when": "day:364"
+    },
+    {
+      "id": "a2",
+      "title": "Dungeon Big Bang II ใต้มหาสมุทร",
+      "summary": "เหตุการณ์ใหญ่จะเกิดขึ้นหลังจาก 5 ปีของเนื้อเรื่องปัจจุบัน เรียกว่า Dungeon Big Bang II ครั้งนี้เกิดขึ้นใต้มหาสมุทร พื้นที่ที่มนุษย์ยังไม่ทันได้ระวังตัว ใช้จำนวนมากรอบวงแหวนแห่งไฟ การยุบตัวจำนวนมากทำให้มวลจากอีกฝั่งของมิติหลุดมาด้วยจำนวนมาก ยังไม่เกิด และมนุษย์ยังไม่รู้ตัว",
+      "impact": "large",
+      "cast": [],
+      "when_text": "หลังจาก 5 ปีของเนื้อเรื่องปัจจุบัน",
+      "when": "day:1825",
+      "due_day": 1825,
+      "status": "scheduled"
+    }
+  ],
+  "next_beat_no": 10,
+  "pace": "unsettled"
+}

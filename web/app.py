@@ -396,16 +396,181 @@ def load_state(db: Path) -> dict:
         "provisional": load_provisional(db).get("entries", []),
     }
 
+def is_pc_row(prof: dict, pc_keys: set) -> bool:
+    """Is this roster row actually the player? Floor under every reader of the cast.
+
+    The write-side guards (`drop_pc_profiles`, `_pc_wall_upserts`) stop the PC from ENTERING the
+    roster. Neither one helps a campaign where a row is already on disk — and on 2026-09-04 the
+    map of who reads the roster came back with five consumers and no guard on any of them:
+    the `[N:]` tracker bar, `_away_cast`'s `[A:]` row, `known_cast_digest` (which offers the cast
+    to the Auditor to walk on stage), `_plan_author_targets` (which spends a model call writing a
+    life plan) and `tick_plan_clock` (which walks that plan's clock). `ไปๆ (copy)` proved all of
+    it: the player rode the tracker every turn, holding a bond with himself, carrying an errand.
+    🔑 A guard that only watches the door does nothing about what is already inside the room."""
+    if not pc_keys or not isinstance(prof, dict):
+        return False
+    return any(_norm_name(prof.get(f)) in pc_keys for f in ("npc_id", "name", "descriptor"))
+
+
+# ─── สถานะชีวิต (2026-09-05-deadstate · เจ้านายสั่ง) ──────────────────────────────────────────
+# เจ้านายรายงาน: *"ตัวละครที่ตั้งว่าตายแล้ว ยังสามารถโผล่มาในเนื้อหาได้ มันไม่มีสถานะบอก"*
+#
+# E0 วัดแล้ว (`System_Reports/DeadState_E0_2026-09-05.md`): **ไม่มีคำว่าตายอยู่ในเครื่องเลยแม้แต่
+# ช่องเดียว** — สแกน 72 การ์ดได้ 40+ คีย์ ไม่มี alive/dead/hp/vital · ที่ใกล้ที่สุดคือ STATUS_TYPES
+# ซึ่งเป็นของ PC เท่านั้น และ hp 0 ถูกเคาะไว้แล้วว่าเป็น *สลบ ไม่ใช่ตาย* (:12947 เจ้านายเคาะ 07-22)
+#
+# 🔑🔑 ที่สำคัญกว่า "ลู่ไหนหยิบคนตาย": **ไม่มีลู่ไหนใน 17 ลู่ที่ *ปฏิเสธ* คนตาย** — ใบที่วัดแล้ว
+#      ไม่หยิบ เป็นความบังเอิญของสภาพล้วน ๆ ไม่ใช่ยาม. `_away_cast` ไม่หยิบฟินเพราะ AWAY_CAST_MAX=3
+#      มีคนเป็นนั่งเต็มพอดี — คนเป็นหลุดไปคนเดียว คนตายได้ที่นั่งนั้นทันที.
+# 💥 หลักฐานที่ทำซ้ำได้ 100%: `ไปๆ (copy)/fin-walkner` ตายไป 8 ปีก่อนเรื่องเริ่ม แต่เดินนาฬิกาไป
+#    หนึ่งวันแล้ว **เขาทำงานในไร่เสร็จเป็นใบที่สอง** เข้า todo_done ซึ่งเป็นช่องที่
+#    enrich_npc_profiles ป้อนผู้เล่าเป็น `finished_while_away`.
+#
+# 🔑 เก็บเป็น *สตริง* ไม่ใช่ bool: วันหน้ามี "หายสาบสูญ"/"ปลดระวาง" ก็เติมค่าใหม่ได้โดยไม่ต้อง
+#    เปลี่ยนสคีมา และไม่ต้องไล่แก้ผู้อ่านทุกตัวอีกรอบ.
+LIFE_DEAD = "dead"
+
+def is_dead_row(prof: dict) -> bool:
+    """คนที่ถูก **ยืนยัน** แล้วว่าตาย — พื้นใต้ทุกลู่ที่เลือกคน คู่แฝดของ `is_pc_row`
+
+    ⛔ `life_pending` (ข้อเสนอที่ AI รายงานมา) **ไม่นับที่นี่โดยตั้งใจ** — เจ้านายเคาะว่า AI เสนอได้
+    แต่ต้องให้คนยืนยัน. ตราบใดที่ยังไม่ยืนยัน ตัวละครยังเดินลู่ทุกอย่างตามปกติ: ข้อเสนอที่ปิดลู่ได้เอง
+    คือข้อเสนอที่กลายเป็นคำสั่ง.
+
+    🔑 ยามใบเดียว ไม่ใช่เงื่อนไขที่เขียนซ้ำตามที่เรียก — บทเรียนของ `is_pc_row` ตรง ๆ: กฎเดียวกัน
+    ที่กระจายอยู่หลายที่ คือกฎที่แก้ที่เดียวแล้วที่เหลือค้างเงียบ."""
+    return isinstance(prof, dict) and str(prof.get("life_state") or "").strip() == LIFE_DEAD
+
+
+# ── 🔐 ความลับเป็นทะเบียน — เขียนที่ตัวคน ไม่ใช่ย้อนอ่านประวัติ (2026-09-05) ─────────────────────
+# กำแพงเดิม (`[UNSEEN]` ข้างล่าง) ตอบคำถาม "ใครรู้อะไร" ด้วยการ *ย้อนอ่านล็อก* ว่าเทิร์นไหนไม่มีใคร
+# อยู่ในห้อง. มันตายเงียบตั้งแต่ cardlane (08-24) ย้าย `present` ไปพาสสอง แล้วผู้อ่านสองราย
+# (`scene_present_ids` · `presence_since`) ไม่ย้ายตาม ⇒ คืนเซ็ตว่าง ⇒ ไม่มีป้ายสักใบ.
+#
+# 📊 วัดจริง 2026-09-05 (`tests/secrets/p0_baseline.py` · 16 แคมเปญ / 1,870 เทิร์น):
+#    ควรถูกตี [UNSEEN] 266 เทิร์น (17.5% ของเทิร์นที่ตอบ present ได้ — ตรงกับที่คอมเมนต์
+#    `presence_since` เขียนไว้เองว่า "4-22% คือหน้าตาของการเล่นจริง") · เครื่องเห็นจริง 164 ·
+#    **หายไป 102 เทิร์น = 38.3%** · และใบที่เกิดหลัง cardlane ทั้งใบ (`ไปๆ` 61 เทิร์น มากที่สุด
+#    ในเครื่อง · `Spider Man 2` 14 · `ไปๆ (copy)` 9) **กำแพงไม่เคยทำงานเลยแม้แต่เทิร์นเดียว**.
+#
+# 🔑🔑 ทำไมไม่มีอะไรร้อง: ตาข่ายของ `presence_since` ออกแบบมา *ถูก* — "ไม่มีแถวไหนตอบ ⇒ ยังไม่มี
+#    ใครถาม ไม่ใช่ผู้เล่นอยู่คนเดียว" (กันเซฟเก่าไม่ให้ถูกแปะป้ายมั่วทั้งใบ). ตาข่ายทำงานถูกเป๊ะ
+#    **แล้วกลืนการถดถอยไปด้วย** ⇒ ไม่มีเทสแดง ไม่มี error ไม่มีจอเปลี่ยน.
+#    ⇒ **ลู่ที่ปิดตัวเองอย่างปลอดภัยได้ ต้องมีคนนับว่ามันปิดอยู่กี่ใบ — ไม่งั้น "ปลอดภัย" กับ "ตาย"
+#      หน้าตาเหมือนกัน.**
+#
+# คำสั่งของเจ้านายพลิกทิศของคำถาม: **เลิกย้อนอ่านประวัติ เขียนที่ตัวคนแทน** — ใครรู้ เขียนในการ์ด ·
+# ใครไม่รู้ ไม่เขียนอะไรเลย · เครื่องตี **ไม่มีเขียน = ไม่รู้** ทั้งหมด. บั๊ก "ผู้อ่านยืนรอบ้านเก่า"
+# หายทั้งใบเพราะไม่มีใครต้องย้อนอ่านล็อกอีก และ *"ไม่มีข้อมูล"* กับ *"ไม่รู้"* กลายเป็นคำตอบเดียวกัน
+# **โดยตั้งใจ** ซึ่งเป็นทางที่ปลอดภัยเสมอ (ต่างจากตอนนี้ที่ "ไม่มีข้อมูล" ถอยไปเป็น "รู้หมด").
+#
+# ⭐ แบบอย่างที่ตรงที่สุดคือ `name_known` ซึ่งอยู่ในเครื่องมาตลอด: เขียน=รู้ · ไม่มี=ไม่รู้ · ทางเดียว.
+#
+# 🔑 **แยก "ที่เก็บ" ออกจาก "ที่ส่ง"** (หลักเดียวกับ TODO_MAX 10 vs TODO_PROMPT_MAX 5):
+#    การ์ดส่ง *รหัส* (~3 ตัวอักษร/ใบ) · ข้อความเต็มอยู่บล็อกทะเบียนใบเดียวที่แช่ได้.
+#    เอาสองอย่างนี้มาปนกัน คือวิธีที่การเปลี่ยนที่เก็บทำให้ค่าโทเคนเป็นสองเท่าอย่างเงียบ ๆ.
+SECRETS_FILE        = "Secrets.json"
+SECRET_TEXT_CHARS   = 200   # ความลับหนึ่งเรื่อง = หนึ่งประโยค ไม่ใช่ย่อหน้า (ที่เก็บ)
+SECRETS_MAX         = 40    # เพดานทะเบียนต่อแคมเปญ (ที่เก็บ)
+SECRETS_PROMPT_MAX  = 12    # กี่ใบที่ถูก *เขียนข้อความเต็ม* ลงพรอมต์ (ค่าใช้จ่าย ไม่ใช่ที่เก็บ)
+SECRET_SRC_AUTHOR   = "author"
+SECRET_SRC_AI       = "ai"
+
+def secrets_path(db: Path) -> Path:
+    """ทะเบียนอยู่ในชั้น `World` เพราะเป็นของ *โลก* ไม่ใช่ของคน — และเพราะ World อยู่ใน
+    CANON_LAYERS อยู่แล้ว ⇒ `reset-play` ย้อนมันได้ตามที่ควรเป็น โดยไม่ต้องเพิ่มชั้นใหม่."""
+    return db / "World" / SECRETS_FILE
+
+def load_secrets(db: Path) -> dict:
+    """ทะเบียนทั้งใบ · คืนรูปที่ถูกต้องเสมอแม้ไฟล์ยังไม่มี/พัง — ผู้เรียกไม่ต้องเช็ก"""
+    reg = load_json(secrets_path(db))
+    if not isinstance(reg, dict):
+        reg = {}
+    ents = reg.get("entries")
+    reg["entries"] = [e for e in ents if isinstance(e, dict) and str(e.get("id") or "").strip()] \
+                     if isinstance(ents, list) else []
+    return reg
+
+def secret_ids(db: Path) -> set:
+    """รหัสที่ *มีอยู่จริง* ในทะเบียน — พื้นของยามทุกตัวที่กรองรหัสผี"""
+    return {str(e.get("id")).strip() for e in load_secrets(db)["entries"]}
+
+def next_secret_id(reg: dict) -> str:
+    """`s1`, `s2`, … · ไม่ใช้ซ้ำรหัสที่เคยลบ — รหัสที่ถูกลบแล้วเกิดใหม่เป็นความลับ *คนละเรื่อง*
+    จะทำให้การ์ดที่ยังถือรหัสนั้นอยู่ ได้ความลับใบใหม่ฟรีโดยไม่มีใครสั่ง."""
+    used = 0
+    for e in (reg.get("entries") or []) + list(reg.get("retired") or []):
+        m = re.fullmatch(r"s(\d+)", str(e.get("id") if isinstance(e, dict) else e).strip())
+        if m:
+            used = max(used, int(m.group(1)))
+    return f"s{used + 1}"
+
+def row_secrets(prof: dict, valid: set = None) -> list:
+    """รหัสความลับที่ *คนใบนี้* รู้ — เรียงคงที่ ไม่ซ้ำ
+
+    ⚠️ ยามที่ต้องมีตั้งแต่แรกตามแผน: **รหัสที่ไม่มีในทะเบียนถูกทิ้งเงียบ ๆ** ไม่ใช่ส่งรหัสเปล่า
+       ให้ผู้เล่าอ่าน. รอยเดิมคือ `I18N.t()` ที่คืนคีย์เปล่าเมื่อไม่มีคำแปล — จอพิมพ์
+       `play.status_wary` ซึ่ง *แย่กว่าบั๊กเดิม*. รหัสเปล่า ๆ ในพรอมต์คือรูปเดียวกัน: ผู้เล่าจะเห็น
+       `s7` แล้วเดาเอาเองว่ามันคืออะไร ซึ่งคือสิ่งที่กำแพงทั้งใบนี้พยายามห้าม.
+    `valid=None` = ยังไม่ต้องกรอง (ผู้เรียกที่แค่อยากรู้ว่าการ์ดเขียนอะไรไว้ เช่นตัวเขียน/จอผู้เขียน)"""
+    if not isinstance(prof, dict):
+        return []
+    out = []
+    for s in (prof.get("secrets_known") or []) if isinstance(prof.get("secrets_known"), list) else []:
+        sid = str(s).strip()
+        if sid and sid not in out and (valid is None or sid in valid):
+            out.append(sid)
+    return out
+
+def _secrets_shipped(db: Path) -> list:
+    """ทะเบียนใบที่ *ถูกส่ง* จริงในเทิร์นนี้ — ตัวเลือกใบเดียวที่ทั้งบล็อกและการ์ดใช้ร่วมกัน
+
+    🔑 ทำไมต้องเป็นฟังก์ชันเดียว: ถ้าบล็อกกับการ์ดเลือกคนละชุด การ์ดจะถือรหัสที่ไม่มีข้อความอยู่
+       ในพรอมต์ = ผู้เล่าเห็น `s7` ลอย ๆ แล้วเดาเอาเองว่ามันคืออะไร ซึ่งคือสิ่งที่กำแพงทั้งใบนี้
+       พยายามห้าม. กติกา "รหัสที่ไม่ได้ถูกส่ง = คนนั้นไม่รู้" เป็นทางที่ปลอดภัยเสมอ (รู้น้อยลง
+       ไม่ใช่รู้มากขึ้น) และตรงกับ *"When in doubt, that character does NOT know"* ของกำแพงเดิม.
+
+    ใหม่ก่อน: ความลับที่เพิ่งเกิดคือความลับที่เรื่องกำลังเดินอยู่บนมัน · ใบเก่าที่หลุดเพดาน
+    ไม่ได้หายจากทะเบียน มันแค่ไม่ถูกพูดถึงในเทิร์นนี้.
+
+    ⛔ จงใจ *ไม่* รับ "รหัสที่คนในฉากถืออยู่" มาเป็นตัวแปร: บล็อกนี้นั่งในหัวที่แช่ได้ และหัวที่
+       เปลี่ยนตามว่าใครเดินเข้าห้อง คือหัวที่แช่ไม่ได้ (บทเรียน `cross_ref` ใน canon_freeze_key)."""
+    ents = [e for e in load_secrets(db)["entries"] if str(e.get("text") or "").strip()]
+    ents.sort(key=lambda e: (-(e.get("born_turn") if isinstance(e.get("born_turn"), int) else -1),
+                             str(e.get("id"))))
+    return ents[:SECRETS_PROMPT_MAX]
+
+def shipped_secret_ids(db: Path) -> set:
+    """รหัสที่พรอมต์เทิร์นนี้อธิบายไว้จริง — ยามที่การ์ดต้องผ่านก่อนได้ติดรหัส"""
+    return {str(e.get("id")).strip() for e in _secrets_shipped(db)}
+
+def format_secrets_block(db: Path) -> str:
+    """ทะเบียนความลับ = ข้อความเต็มใบเดียว วางในหัวที่แช่ได้ ข้าง canon
+
+    ว่าง = ไม่มีบล็อกเลย ไม่ใช่บล็อกว่าง — หัวข้อที่ไม่มีเนื้อคือค่าใช้จ่ายที่ไม่ซื้ออะไร
+    (กติกาเดียวกับ `echo_guard_directive` ที่คืน "" ในเทิร์นแรก)."""
+    ents = _secrets_shipped(db)
+    if not ents:
+        return ""
+    rows = "\n".join(f"{str(e.get('id')).strip()}: {str(e.get('text')).strip()[:SECRET_TEXT_CHARS]}"
+                      for e in ents)
+    return ("[SECRET REGISTRY — classified facts in this world, by code. A character knows one ONLY "
+            "if its code stands in their npc_profiles[].secrets_known. A code absent from that list "
+            "means that character does NOT know it — there is no other place this is recorded.]\n"
+            + rows)
+
+
 def _load_npcs(db: Path) -> list:
     npc_dir = db / "NPCs"
     if not npc_dir.exists():
         return []
+    pc_keys = pc_identity_keys(db)
     result = []
     for folder in sorted(npc_dir.iterdir()):
         if folder.is_dir():
             profile = load_json(folder / "Profile.json")
             rel     = load_json(folder / "Relationships.json")
-            if profile:
+            if profile and not is_pc_row(profile, pc_keys):
                 result.append({**profile, "relationship": rel})
     return result
 
@@ -921,13 +1086,14 @@ def migrate_on_load(db: Path) -> None:
 # campaigns (54 turns → still Day 1 08:00) because scene-scale minutes rounded to zero.
 from web.engine.clock import (
     CLOCK_START_MIN, COLLAPSE_HOURS, SKIP_GAP_HOURS, fmt_date, advance_date, clock_day, clock_minutes,
+    absolute_minutes,
     clock_advance, clock_anchor, ingame_time_str, ingame_date_str,
     ensure_calendar, time_mode, day_counter, world_time_str, world_time_parts, daypart,
     world_time_line, set_story_start,
     date_source, DATE_BY_STORY,
     set_story_clock, clock_source, clock_settable,
-    narration_debt, time_span_min, NARR_DEBT_CAP_MIN,
-    world_calendar, world_date_str, world_date_of, world_season_of, world_year_len,
+    narration_debt, time_span_min, NARR_DEBT_CAP_MIN, parse_player_timeskip_ex,
+    world_calendar, world_date_str, world_date_of, world_season_of, world_year_len, render_date,
     age_now, age_from_birth, age_from_start, days_to_birthday, year_len_of,
     TIME_MODE_CAL, TIME_MODE_REL, SLOT_EMPTY, TIME_ANCHORS, ANCHOR_ALIASES, time_label_min,
     apply_pacing as apply_date,
@@ -1927,6 +2093,93 @@ def call_tagger(player_input: str, narrator_out: str, known: list, sec: dict, cf
         return out
     return None
 
+# ═══ ตัวคุมเวลา (TimeKeeper) · 2026-09-03-countdown P3 ═══════════════════════════════════════
+# 🎯 อาการที่ปิด: `Rattanakosin-Empire` T2 ผู้เล่นพิมพ์ *"เวลาผ่านไป จนถึงเวลาที่ผมจะได้ออกเดินทาง"*
+#    Nara เขียน "เจ็ดเดือนผ่านไป" แต่นาฬิกาเดิน **30 นาที** และ `game_day` ยัง 0.
+# 📊 วัดจาก 1,806 เทิร์น 21 แคมเปญ: บทพูดถึงชั่วโมงขึ้นไปแต่นาฬิกาเดิน 8 นาที = **97/141 = 68.8%**
+# 🔑🔑 **ปลายทางถูกบอกด้วย *เหตุการณ์* ไม่ใช่ *นาฬิกา*** ("จนกว่างานจะเสร็จ" · "จนกระทั่งเรามาถึง
+#    สถานี") ⇒ ตารางคำไม่มีทางตีราคาได้ ต้องเข้าใจฉาก — ทั้ง 30 แบบโดน 30 นาทีเท่ากันหมด
+#
+# 🔒 **ลู่นี้ไม่ใช่นาฬิกาเรือนที่สอง** มันไม่เขียนนาฬิกาเอง: มันเติมคำตอบลง `auditor_out` แล้ว
+#    `apply_pacing` → `clock_advance` ตัวเดิมเป็นคนเดินนาฬิกาอยู่ดี (กฎ "ตัวเขียนนาฬิกาตัวเดียว")
+# 🔒 **หลักการแม่ของ GameClock ยังอยู่: เครื่องเป็นเจ้าของ *อัตรา* โมเดลส่งแค่ *ป้าย*** — ตัวคุมเวลา
+#    ตอบเฉพาะเวลาที่ *ผู้เล่นพูดถึงเอง* (มีใบเสร็จเป็นวลีในบรรทัดผู้เล่น) และในเทิร์นแอ็กชันธรรมดา
+#    ตารางยังเป็น **พื้น** ที่ถูกบวกทับ ไม่ใช่คู่แข่งที่ถูกแทนที่ (บทเรียน narr_time)
+#    ⇒ นี่ไม่ใช่การกลับไปให้ LLM เดาปริมาณเวลาแบบ `action_minutes` ที่เคยตายสนิท 0/22
+# ⛔ **ล้มเหลว = พฤติกรรมวันนี้เป๊ะ**: คืน None / timeout / JSON เพี้ยน / ใบเสร็จไม่ตรง ⇒ ไม่แตะ
+#    `auditor_out` แม้แต่คีย์เดียว ⇒ ตกไปที่ bare-30 + Auditor + ตาราง เหมือนเดิมทุกประการ
+
+TIME_JUDGE_TIMEOUT = 20        # วินาที — ลู่นี้อยู่บนเส้นทางที่ผู้เล่นรออยู่ ห้ามยืดเทิร์น
+TIME_JUDGE_TAIL_CH = 700       # ท้ายบทเทิร์นก่อน: บริบทพอให้รู้ว่าฉากค้างอยู่ตรงไหน ไม่ใช่ทั้งบท
+
+
+def _tj_norm(s: str) -> str:
+    """ทำให้เทียบใบเสร็จได้โดยไม่แพ้เรื่องช่องว่าง/ตัวพิมพ์ — แต่ไม่มากกว่านั้น.
+
+    ⛔ จงใจ **ไม่** ตัดวรรณยุกต์/ไม่ fuzzy: ใบเสร็จที่ยอมให้ "ใกล้เคียง" ผ่าน คือใบเสร็จที่โมเดล
+       เขียนเองได้ — แล้วยามทั้งอันก็หายไปเงียบ ๆ (บทเรียน card_core: กฎที่โมเดลไม่ทำตามไม่ใช่กำแพง)"""
+    return " ".join(str(s or "").split()).lower()
+
+
+def time_judge_ask(player_input: str, index: dict, cfg: dict, sec: dict,
+                   place: str = "", last_tail: str = "", declared_skip: bool = False) -> dict | None:
+    """ตีราคาเวลาที่บรรทัดของผู้เล่นพาเรื่องไป — `None` เมื่อตอบไม่ได้หรือใบเสร็จไม่ผ่าน.
+
+    คืน `{"time_passed": {...}, "skip_to": "", "why": "..."}` ที่ผ่านการตรวจใบเสร็จแล้วเท่านั้น"""
+    sec = sec or {}
+    if not sec.get("url") or not sec.get("api_key") or str(sec["api_key"]).startswith("YOUR_"):
+        return None
+    line = str(player_input or "").strip()
+    if not line:
+        return None
+    idx = index or {}
+    user_msg = json.dumps({
+        "player_line": line[:1500],
+        # 🔑🔑 **ข้อมูลอย่างเดียวได้แค่ครึ่งทาง — ต้องบอกด้วยว่ามันมีสถานะอะไร** (บทเรียน
+        #    turn_directive). ตัวแกะแบบกฎตายตัว *รู้แล้ว* ว่าบรรทัดนี้คือการสั่งข้ามเวลา มันแค่
+        #    วัดไม่ได้ว่าไกลแค่ไหน. ร่างแรกไม่ได้ส่งข้อนี้ไป แล้วโมเดลก็อ่าน "จนถึงเวลาที่ผมจะได้
+        #    ออกเดินทาง" เป็น *แผนในอนาคต* ตามกำแพงในพรอมต์เอง แล้วตอบศูนย์ — **ปฏิเสธเคสที่
+        #    ลู่นี้เกิดมาเพื่อ** (วัดจริง: ผ่านยามแค่ 1/25 ใบ)
+        "player_declared_skip": bool(declared_skip),
+        "now": f"day {clock_day(idx) + 1} "
+               f"{clock_minutes(idx) // 60:02d}:{clock_minutes(idx) % 60:02d}",
+        "place": str(place or "")[:120],
+        "last_scene_tail": str(last_tail or "")[-TIME_JUDGE_TAIL_CH:],
+    }, ensure_ascii=False)
+    payload = {
+        "model": (cfg or {}).get("timekeeper_model") or sec.get("model"),
+        "temperature": 0.0,
+        "messages": [
+            {"role": "system", "content": read_prompt(PROMPTS / "TimeKeeper" / "Core.txt")},
+            {"role": "user",   "content": user_msg},
+        ],
+        "response_format": {"type": "json_object"}, "stream": False,
+    }
+    out = _chat_json(sec["url"], payload, {"Authorization": f"Bearer {sec['api_key']}"},
+                     timeout=TIME_JUDGE_TIMEOUT, retries=0, tag="time_judge")
+    if not isinstance(out, dict):
+        return None
+    tp = out.get("time_passed")
+    if not isinstance(tp, dict):
+        return None
+    span = {k: int(v) for k, v in tp.items()
+            if k in ("years", "months", "days", "hours", "minutes")
+            and isinstance(v, (int, float)) and not isinstance(v, bool) and int(v) > 0}
+    why = str(out.get("why") or "").strip()
+    land = str(out.get("skip_to") or "").strip()
+    if not span:
+        return None                              # ตอบว่า "เทิร์นนี้เวลาไม่เดิน" = ไม่ต้องแตะอะไร
+    # ── ใบเสร็จ ── วลีที่มันอ้างต้องมีอยู่ *ในบรรทัดของผู้เล่น* จริง ๆ
+    # 🔑 ท่าเดียวกับ `backfill_pc_age` ที่พิสูจน์แล้ว 14/15 ใบ — กันโมเดลเสกช่วงเวลาที่ไม่มีใครพูด
+    if not why or _tj_norm(why) not in _tj_norm(line):
+        _swallow("time_judge.receipt",
+                 ValueError(f"ใบเสร็จไม่อยู่ในบรรทัดผู้เล่น: {why!r} ⇒ ทิ้งคำตอบทั้งใบ"))
+        return None
+    if time_span_min(span) <= 0:
+        return None
+    return {"time_passed": span, "skip_to": land, "why": why}
+
+
 def _apply_tags_to_index(db: Path, turn: int, tags: set, aliases: dict) -> None:
     """Patch this turn's recall-index entry with tags, grow the surface->tag alias table
     and the inverted postings index (tag -> sorted unique turn ids). Atomic writes,
@@ -1977,8 +2230,16 @@ def _tag_worker():
                 # engine catching up to a statement already made, not a second opinion about it.
                 # Paid on the next story turn — Nara is never told a debt exists and learns the
                 # hour the way it always has, from the tracker.
+                # 🩸🩸 R6 (2026-09-03-countdown P3): เคยเป็น `load_index(db)["last_turn_own_min"]`
+                #    อ่านสด **บนเธรดพื้นหลังนี้** ⇒ อ่านตอน worker ได้คิว ไม่ใช่ตอนเทิร์นนั้นเกิด.
+                #    ผู้เล่นที่พิมพ์เร็วกว่าที่ Tagger ตอบ ทำให้เทิร์นถัดไปเขียนทับคีย์นั้นไปแล้ว
+                #    ⇒ หนี้ของเทิร์น N ถูกหักด้วยต้นทุนของเทิร์น N+1 = ตัวลบผิดใบ.
+                #    ตอนนี้ค่าถูก *ประทับลงงาน* ตั้งแต่ตอนเข้าคิว (enqueue_tag_job) ⇒ ใบไหนใบนั้น
+                # 🔒 **ห้าม**แก้ให้ `apply_pacing` เขียนคีย์นี้บนเทิร์นที่เวลาไม่เดิน — นั่นเป็น
+                #    invariant จริง (clock.py: "นาฬิกาไม่ขยับ" กับ "ไม่มีอะไรถูกเขียน" คือคำสัญญา
+                #    เดียวกันต่อทุกคนที่อ่านต่อจากนี้)
                 _owed = narration_debt(time_span_min(llm.get("elapsed")),
-                                       int((load_index(db) or {}).get("last_turn_own_min", 0) or 0))
+                                       int(job.get("own_min") or 0))
                 if _owed:
                     record_clock_debt(db, _owed)
                 lt, la = _faithful_tags(llm.get("tags"), llm.get("aliases"), turn_text)
@@ -2024,6 +2285,9 @@ def enqueue_tag_job(db, turn, player_input, narrator_out, auditor_out, sec, cfg)
             "db": db, "turn": turn, "player_input": player_input,
             "narrator_out": narrator_out, "auditor_out": auditor_out,
             "sec": sec, "cfg": cfg,
+            # ต้นทุนเวลา *ของเทิร์นใบนี้* — อ่าน ณ ตอนที่เทิร์นนี้จบ ไม่ใช่ตอนที่ worker ว่าง
+            # (ดู R6 ใน `_tag_worker`) · 0 บนเทิร์นที่นาฬิกาไม่เดิน ซึ่งถูกต้องตาม invariant
+            "own_min": int((load_index(db) or {}).get("last_turn_own_min", 0) or 0),
         })
     except queue.Full:
         pass
@@ -3891,7 +4155,9 @@ def seed_timeline_events(db: Path) -> int:
         # Both clocks travel onto the live queue, and only the ones this beat actually has — a
         # key present with a null would make tick_events' isinstance checks read it as "no clock".
         if isinstance(e.get("due_day"), int):
-            row["due_day"] = e["due_day"]
+            # ผ่านตัวเซ็ตใบเดียว ⇒ แถวที่หว่านใหม่ได้ `due_min` ติดตัวไปด้วย และค่าสองช่องตรงกัน
+            # เสมอ. แกนเรื่องพูดภาษา *วัน* ⇒ ลงนาทีที่ต้นวัน = พฤติกรรมเดิมทุกไบต์
+            _set_event_due(row, e["due_day"] * EVENT_MIN_PER_DAY)
         if isinstance(e.get("due_turn"), int):
             row["due_turn"] = e["due_turn"]
         active.append(row)
@@ -3937,7 +4203,9 @@ def _seed_new_spine_beats(db: Path) -> int:
                "status": "active", "created_turn": int(load_index(db).get("current_turn", 0) or 0),
                "kind": "timeline"}
         if isinstance(e.get("due_day"), int):
-            row["due_day"] = e["due_day"]
+            # ผ่านตัวเซ็ตใบเดียว ⇒ แถวที่หว่านใหม่ได้ `due_min` ติดตัวไปด้วย และค่าสองช่องตรงกัน
+            # เสมอ. แกนเรื่องพูดภาษา *วัน* ⇒ ลงนาทีที่ต้นวัน = พฤติกรรมเดิมทุกไบต์
+            _set_event_due(row, e["due_day"] * EVENT_MIN_PER_DAY)
         if isinstance(e.get("due_turn"), int):
             row["due_turn"] = e["due_turn"]
         active.append(row); added += 1
@@ -4441,7 +4709,8 @@ def apply_showrunner_events(db: Path, evu: dict, game_day: int, turn: int = 0) -
             row = resched[eid]
             moved = False
             if isinstance(row.get("days_left"), int):
-                ev["due_day"] = int(game_day) + row["days_left"]; moved = True
+                _set_event_due(ev, (int(game_day) + row["days_left"]) * EVENT_MIN_PER_DAY)
+                moved = True
                 # 🔑 Mark it. sync_live_spine_days keeps every other timeline row in step with the
                 # spine, and without this marker it could not tell a deliberate move from a stale
                 # copy — it would quietly undo the planner's decision on the very next tick.
@@ -4570,7 +4839,8 @@ def call_showrunner(db: Path, index: dict, sec: dict, cfg: dict, current_plot: d
     pc = (load_json(db / "PC" / "02_Mental.json").get("profile") or {})
     game_day = clock_day(index)
     active_view = _events_view(load_json(db / "Events" / "World_Chronicles.json").get("active_events", []),
-                               game_day, int(index.get("current_turn", 0) or 0))
+                               game_day, int(index.get("current_turn", 0) or 0),
+                               now_min=absolute_minutes(index))
     msg = {
         "canon":            format_canon(db, 2000) or "(none yet)",
         "player_character": {"name": pc.get("name", ""), "profile": pc.get("description", "")},
@@ -6020,10 +6290,10 @@ KNOWLEDGE_WALL_DIRECTIVE = (
     "report can only carry what someone actually took to them. A character who turns up already "
     "knowing what the player did in private is a failed turn — it is the most common way this rule "
     "breaks, and it costs the player the secret they were still holding.\n"
-    "A turn or range tagged [UNSEEN] had NO other character present. Nothing the player character "
-    "did, wrote, built, planned or worked out in those turns is known to ANYONE in the world, on "
-    "screen or off, until the player has someone learn it in play. You may still narrate its "
-    "consequences in the world; you may not put it in a character's mouth, letter or thoughts.")
+    "A fact in the [SECRET REGISTRY] is known ONLY to characters whose secrets_known carries its "
+    "code; for everyone else it does not exist — not in their mouth, letter or thoughts, on screen "
+    "or off. Same for a turn tagged [UNSEEN]: nobody was there. You may narrate consequences in the "
+    "world, never the fact itself, until the player has someone learn it in play.")
 
 def knowledge_wall_directive(cfg: dict = None) -> str:
     """The wall for this turn, or "" when the campaign switched it off (cfg['knowledge_wall'])."""
@@ -6118,7 +6388,8 @@ def get_stats(db: Path) -> dict:
         # Every campaign owns a calendar internally now, so what the panel shows is decided by the
         # author's switch, not by whether a date happens to exist. An R world sees its day count —
         # showing it the engine's private ruler would be the leak the whole design avoids.
-        "gdate":    ingame_date_str(idx, time_mode(load_campaign_meta(db))),
+        # ⬇️ ส่ง `wcal` ด้วย ⇒ แผงนี้พูดวันเดียวกับแถบ [T:] ของผู้เล่า (2026-09-04-drawer)
+        "gdate":    ingame_date_str(idx, time_mode(load_campaign_meta(db)), world_calendar(geo)),
         "gtime":    ingame_time_str(idx),                 # in-game clock HH:MM
         "fx":       "|".join(fx),                         # status effects ("" when none)
         "items":    len(inv.get("items", [])),
@@ -6222,13 +6493,24 @@ def _away_cast(state: dict, index: dict) -> list:
     if not isinstance(cast, list):
         cast = state.get("npcs") or []          # เส้นทางที่ถือรายชื่อเต็มอยู่แล้ว (load_state ตรง ๆ)
     turn = int((index or {}).get("current_turn", 0) or 0)
-    now_min = clock_minutes(index or {})
+    # 🩸🩸 R3 (2026-09-03-countdown P1): เคยเป็น `clock_minutes(index)` เปล่า ๆ ซึ่งเป็น *เวลาของวัน*
+    #    0-1439 แต่ `away_clock` ถูกประทับแบบ *ข้ามวัน* `day*1440+min` (apply_npcs :15580) ⇒ ทุกแคมเปญ
+    #    ที่ `game_day ≥ 1` คำนวณผิด 100%: วัดจริง **17/25 การ์ดได้ away ผิด** และ 18 ใบได้ 0 ทั้งที่
+    #    ของจริงไม่ใช่ 0 ⇒ ป้าย `|away:` หายไปเฉย ๆ และลำดับคัด 3 คนของ `[A:]` มั่ว (ทุกคนเสมอกันที่ 0).
+    #    ผู้เรียก `_away_minutes` อีกสามรายเขียนนิพจน์นี้ถูกมาตลอด — ที่นี่คือรายเดียวที่หลุด.
+    #    🔒 ห้ามแก้ให้ต่างจากอีกสามราย: `tests/countdown/p1_test.py` ล็อกว่าทั้งสี่ต้องเหมือนกัน
+    now_min = absolute_minutes(index or {})
     rows = []
     for n in cast:
-        if not isinstance(n, dict) or not n.get("npc_id") or in_scene_now(n, turn):
+        # deadstate: `[A:]` แปลว่า "อยู่ที่อื่น กำลังทำอะไรอยู่" — คนตายไม่ตอบคำถามนั้น
+        # ⚠️ E0 วัดแล้วว่าฟัน*ไม่*ติดแถวนี้วันนี้ แต่เป็นเพราะ AWAY_CAST_MAX=3 มีคนเป็นนั่งเต็มพอดี
+        #    ไม่ใช่เพราะมียามกัน — คนเป็นหลุดไปคนเดียว คนตายได้ที่นั่งนั้นทันที
+        if not isinstance(n, dict) or not n.get("npc_id") or in_scene_now(n, turn) or is_dead_row(n):
             continue
         where = str(n.get("where") or "").strip()
-        todo  = next((str(t).strip() for t in (n.get("todo") or []) if str(t).strip()), "")
+        # P4 · คำถาม "ตอนนี้เขาทำอะไรอยู่" มีคำตอบเดียวทั้งระบบ (npc_todo_now) — เดิมบรรทัดนี้
+        # อ่าน `todo[0]` เองซึ่งเป็นกฎคนละใบกับที่ `enrich_npc_profiles` ใช้ แล้วสองที่ก็ตอบต่างกัน
+        todo  = npc_todo_now(n)
         step  = str(_plan_step_of(n) or "").strip()
         do    = todo or step
         if not where and not do:
@@ -6485,10 +6767,11 @@ EVENT_INTAKE_DIRECTIVE = (
     "something in motion that resolves LATER — a letter/message/order sent, a journey begun, a "
     "delivery or reply awaited, a repair/build/study started, an appointment or deadline agreed, an "
     "NPC dispatched on an errand — you MUST open exactly one event in event_updates.new for it and "
-    "give it days_left = the number of IN-GAME DAYS that thing realistically takes in THIS world's "
-    "era, technology and geography (a letter carried across an ocean by 1905 steamship is many "
-    "weeks; a note across the same city is 0). Judge the span from the fiction, never from a "
-    "default. This is bookkeeping the engine CANNOT do for itself — it cannot see what the scene "
+    "give it due_in = how long that takes in THIS world's era and geography, in the unit the "
+    "fiction used: {n:4,unit:\"hours\"} for a jump point four hours out, {n:10,unit:\"minutes\"} "
+    "for supper, {n:3,unit:\"weeks\"} for a letter by steamship. Report the span as stated; never "
+    "convert to days yourself, never round a short one down. This is bookkeeping the engine "
+    "CANNOT do for itself — it cannot see what the scene "
     "set running — and it is NOT a plot hook: the anti-railroad wall does not apply, because you "
     "are recording a consequence the player's own action just created, not inventing one to steer "
     "them. If this turn set nothing in motion, add nothing."
@@ -6628,6 +6911,41 @@ def card_appearance_directive(briefing: dict) -> str:
     # Capped for the reason every roster in this prompt is capped, and sorted by nothing — the order is
     # the briefing's own, which enrich_npc_profiles already fixed.
     return CARD_APPEARANCE_DIRECTIVE.format(names=", ".join(names[:6]))
+
+# ─── deadstate · กฎความตาย ที่เงียบสนิทเมื่อไม่มีคนตายอยู่ในไบรฟ์ ────────────────────────────
+# รูปเดียวกับ card_appearance_directive เป๊ะ และด้วยเหตุผลเดียวกัน: **ประตูคือข้อมูลเอง**.
+# ⛔ ไม่เขียนกฎนี้ไว้ในคอร์อย่างเดียว เพราะการ์ดของคนตายมีหน้าตาเหมือนการ์ดคนเป็นทุกประการ ยกเว้น
+#    ฟิลด์เดียว — และ "ฟิลด์เดียวในก้อน JSON" คือสิ่งที่โมเดลมองข้ามได้ง่ายที่สุด (รอยเดิมของโปรเจกต์:
+#    ข้อมูลอย่างเดียวได้แค่ครึ่งทาง ต้องบอกด้วยว่าข้อมูลนั้นมีสถานะอะไร ชนะอะไร)
+# ⛔ และไม่ยิงทุกเทิร์น เพราะ "directive ที่ใช้ไม่ได้ไม่ฟรี" — วัดแล้วทั้งเครื่องมีคนตาย 2 ใบ
+#    ⇒ เทิร์นเกือบทั้งหมดของทุกแคมเปญจ่าย 0 ตัวอักษร
+DEAD_CAST_DIRECTIVE = (
+    "[TURN_DIRECTIVE — governs THIS turn on the life axis] A profile carrying life:\"dead\" belongs to "
+    "a character who is DEAD. They are in your material because the living remember them, not because "
+    "they can act. WALL: they may not speak, appear, arrive, be met, act, or be reported as doing "
+    "anything now — not on screen, not off screen, not in a message, and not in another character's "
+    "plan for later. Nothing about their present state exists to describe: no mood, no errand, no "
+    "location, no intention. ROOM: they live fully in the past tense and in other people's heads — "
+    "memory, grief, a story told about them, a possession they left, a resemblance in their child, a "
+    "flashback the prose marks as the past. Write those freely. If the player addresses them as though "
+    "living, the world answers that they are gone; do not quietly bring them back to make the line "
+    "work. Dead this turn: {names}."
+)
+
+def dead_cast_directive(briefing: dict) -> str:
+    """กฎความตายสำหรับเทิร์นนี้ หรือ "" เมื่อไม่มีคนตายอยู่ในไบรฟ์เลย
+
+    อ่านจาก `briefing` หลัง enrich (ที่เดียวกับ card_appearance_directive) เพราะนั่นคือชุดที่โมเดล
+    *ถืออยู่จริง* เทิร์นนี้ — ไม่ใช่รายชื่อคนตายทั้งแคมเปญ ซึ่งจะเป็นกฎเรื่องคนที่ไม่ได้อยู่ในมือ."""
+    names = []
+    for p in (briefing or {}).get("npc_profiles") or []:
+        if not isinstance(p, dict) or str(p.get("life") or "") != LIFE_DEAD:
+            continue
+        n = str(p.get("name") or p.get("descriptor") or p.get("npc_id") or "").strip()
+        if n and n not in names:
+            names.append(n)
+    return DEAD_CAST_DIRECTIVE.format(names=", ".join(names[:6])) if names else ""
+
 
 # The negative twin of the rule above, and the half that makes the pair hold up over time. That one
 # governs the characters whose record the Narrator HAS; this one governs the ones it does not — and
@@ -6787,6 +7105,15 @@ def call_auditor(player_input: str, most: str, state: dict,
     laws = [l for l in state["laws"].get("laws", []) if l.get("is_active", True)][-25:]  # bounded working window
     pol = state.get("politics", {}); eco = state.get("economy", {}); tech = state.get("tech", {})
     def _npc_brief(x):
+        # deadstate: คนตายยังอยู่ในโรสเตอร์ของ Auditor ได้ (เขาเป็นส่วนหนึ่งของเรื่อง) แต่ทุกช่องที่
+        # ถามว่า *ตอนนี้* เขาเป็นยังไง — mood, goal, แผน, คิวงาน, อยู่ห่างมากี่นาที — ไม่มีคำตอบ
+        # ⇒ เหลือบรรทัดเดียว: เขาคือใคร และตายเมื่อไหร่. ลดโทเคนไปในตัว (สตริงนี้อ้วนที่สุดในพรอมต์
+        #   Auditor) แต่เหตุผลหลักคือ *ความถูกต้อง* ไม่ใช่ราคา
+        if is_dead_row(x):
+            _lt = x.get("life_turn")
+            _dead_bit = f"|เสียชีวิตแล้ว (T{_lt})" if isinstance(_lt, int) else "|เสียชีวิตแล้ว"
+            return (f"{x.get('npc_id')}({x.get('name') or x.get('descriptor','?')}{_dead_bit}"
+                    f"|{x.get('descriptor','')})")
         r = x.get("relationship", {}) or {}
         # Per-NPC plan: show the step being enacted (+ the next) so the Auditor advances/revises
         # the stored plan instead of reinventing intent from scratch each turn.
@@ -6827,17 +7154,35 @@ def call_auditor(player_input: str, most: str, state: dict,
     # 🩸 The Narrator was handed the DESCRIPTION alone and never the NAME — so two houses described
     # in similar words were, to it, the same place, which is why replayed turns moved the scene home
     # and then named the wrong house. The name (and what contains it) is the cheap half of the fix.
-    world_ctx = (
-        f"Location: {location_line(geo)} | "
+    # 💰 ลำดับของ `world_ctx` = เรื่องเงิน (2026-09-06)
+    #    DeepSeek แคชพรีฟิกซ์ที่ตรงกันจากไบต์แรก และแคชเป็นบล็อกละ 64 โทเคน
+    #    เดิม: [หัวนิ่ง 71 ch] → [โรสเตอร์ NPC ที่ขยับทุกเทิร์น] → … → [Canon 32,579 ch]
+    #    ⇒ ไบต์นิ่งก่อนของที่ขยับมีแค่ 71 ch ≈ 23 tok = **สั้นกว่าหนึ่งบล็อก ⇒ เครดิตแคช 0 เป๊ะ**
+    #      ซึ่งอธิบายว่าทำไม `auditor.cache_hit` ค้างที่ system prompt ทุกคอลมาตลอด
+    #    ตอนนี้: [Era|World|Tech|Ref] → [Canon] → [Location|Reputation|Economy] → [โรสเตอร์] →
+    #            [PC_known_facts] → [ของที่ขยับที่เหลือ]
+    #    🔑 **เนื้อเท่าเดิมทุกไบต์ ป้ายเท่าเดิมทุกป้าย ต่างแค่ลำดับ** — คู่กับ render_canon ที่เลิก
+    #       สลับลำดับเมื่อไม่มีใครถูกตัด ทำให้ก้อนหน้าของพรอมต์นี้นิ่งจริงข้ามเทิร์น
+    #
+    # 🩸 รอบสอง (วัดจากการเล่นจริง T92-T107 ด้วย `auditor_blocks`): `Location:` เคยอยู่หน้าสุด
+    #    ⇒ **ทุกครั้งที่ตัวละครย้ายห้อง ไบต์แรกเปลี่ยน แล้วก้อน canon 32,579 ch ที่อยู่ข้างหลัง
+    #    ถูกทิ้งทั้งก้อน** ต้องอุ่นแคชใหม่ ~2 เทิร์น (T99 ย้ายไปห้องครัว ⇒ hit 24,064 → 4,352)
+    #    7 ใน 28 คอลตกด้วยเหตุนี้ · `canon`/`system` เองนิ่งสนิททุกคอล
+    #    ⇒ หัวนิ่งเหลือเฉพาะของที่ **ไม่มีวันขยับระหว่างเล่น**: Era · World · Tech · Ref
+    #    ⚠️ `Location:` ยังอยู่ **ก่อนโรสเตอร์และก่อน most_current** และยังมีป้ายเดิม — ที่มันอยู่
+    #       หน้าสุดแต่เดิมเป็นเพราะบั๊ก "บ้านสองหลังบรรยายคล้ายกันจนเป็นหลังเดียว" ซึ่งแก้ด้วยการ
+    #       *มีชื่อห้อง* ไม่ใช่ด้วย *ตำแหน่งในสตริง*
+    _wc_head = (
         f"Era: {state['history'].get('era','')} | "
         f"World: {state['history'].get('world_name','')} | "
+        f"Tech: {tech.get('tech_level','')} | "
+        f"Ref: {(state['history'].get('web_context','') or 'none')[:600]}"
+    )
+    _wc_moving = (
+        f"Location: {location_line(geo)} | "
         f"Reputation: {pol.get('pc_reputation',{})} | "
         f"Economy: {eco.get('economic_state','')}"
-        + (f" — {eco['market_notes'].replace(' | ', ' · ')}" if eco.get("market_notes") else "") + " | "
-        f"Tech: {tech.get('tech_level','')} | "
-        f"NPCs: {npc_roster} | "
-        f"PC_known_facts: {known_facts} | "
-        f"Ref: {(state['history'].get('web_context','') or 'none')[:600]}"
+        + (f" — {eco['market_notes'].replace(' | ', ' · ')}" if eco.get("market_notes") else "")
     )
     # Sized from the SECONDARY model's own window — the two cores can be different models with very
     # different context, and the Auditor used to be handed flat numbers derived from neither.
@@ -6848,8 +7193,20 @@ def call_auditor(player_input: str, most: str, state: dict,
     # scene-weighted too (see render_canon): the player's line plus the recent-turn digest it follows
     canon = render_canon((state.get("worldbook") or {}).get("entries", []), _bud["canon"],
                          ((player_input or "") + "\n" + (history or "")).strip())
-    if canon:
-        world_ctx += " | Canon (authoritative world facts):\n" + canon
+    world_ctx = _wc_head + (" | Canon (authoritative world facts):\n" + canon if canon else "")
+    _stable_head_chars = len(world_ctx)                    # ไบต์ที่ตั้งใจให้นิ่งข้ามเทิร์น
+    world_ctx += (f" | {_wc_moving} | NPCs: {npc_roster} | "
+                  f"PC_known_facts: {known_facts}")
+    # 📏 (2026-09-06) Sizes only — mirrors `narrate_blocks` so the Auditor's prompt can be measured
+    # the same way the Narrator's already is. The Narrator has had a per-block size/prefix line since
+    # July; the Auditor never did, which is why "the Auditor's cache_hit is pinned at the system
+    # prompt" sat unexplained for six weeks. Nothing here changes a byte that is sent.
+    # `head_v` = รุ่นของ *องค์ประกอบ* หัวนิ่ง — ไม่ใช่ของโค้ดทั้งไฟล์
+    #   1 = Location อยู่ในหัวนิ่ง (09-06 รอบแรก) · 2 = Location ย้ายไปฝั่งที่ขยับ (09-06 รอบสอง)
+    #   มีไว้ให้ฮาร์เนส A/B พิสูจน์เชิงพฤติกรรมได้ว่าเซิร์ฟเวอร์อยู่บนโค้ดของแขนไหนจริง
+    _wseg = {"head_v": 2, "head_before_roster": _stable_head_chars, "roster": len(npc_roster),
+             "moving": len(_wc_moving), "known_facts": len(known_facts),
+             "canon": len(canon or ""), "head_total": len(world_ctx)}
     prov = state.get("provisional") or []                  # Chrysalis Phase 2: let the Auditor confirm/contradict
     if prov:
         digest = "; ".join(f"[{e.get('id')}] {e.get('text','')}" for e in prov[-20:] if isinstance(e, dict))
@@ -6888,10 +7245,35 @@ def call_auditor(player_input: str, most: str, state: dict,
             story_date_directive(index, cfg),
         ) if d)), ensure_ascii=False)
 
+    _sys_msg = core_prompt("Auditor", mature_on(cfg), cfg, _live)
+    # 📏 (2026-09-06) `auditor_blocks` — the Auditor's answer to `narrate_blocks`. Sizes + a
+    # cumulative prefix hash per segment, in the order the bytes actually leave here, so the same
+    # ruler can say WHERE this prompt's shared prefix ends. `world_ctx` is one string by the time it
+    # is serialised, so the segments inside it are recorded as lengths at the points they were
+    # appended — that is enough to price a reorder before doing one.
+    try:
+        _wseg.update({"tail_of_world_ctx": len(world_ctx) - _wseg["head_total"],
+                      "system": len(_sys_msg), "user_msg": len(user_msg),
+                      "most": len(most or ""), "laws": len(str(laws or "")),
+                      "history": len(history or ""), "stable_order": bool(_stable)})
+        # แฮชสะสม **ของเนื้อจริง** ตามลำดับไบต์ที่ออกไป — ไม่ใช่แฮชของขนาด
+        # (แฮชของขนาดจะบอกว่า "นิ่ง" ทั้งที่ข้อความข้างในเปลี่ยนไปคนละเรื่อง = ยามที่ไม่มีทางตก)
+        _pfx, _ph = hashlib.sha1(), {}
+        for _k, _txt in (("system", _sys_msg),
+                         ("head_before_roster", world_ctx[:_wseg["head_before_roster"]]),
+                         ("roster", npc_roster),
+                         ("world_ctx_all", world_ctx)):
+            _pfx.update(_txt.encode("utf-8"))
+            _ph[_k] = _pfx.hexdigest()[:12]
+        _ph["canon_text"] = hashlib.sha1((canon or "").encode("utf-8")).hexdigest()[:12]
+        record_call_timing({"tag": "auditor_blocks", "turn": int((index or {}).get("current_turn", 0) or 0),
+                            "blocks": _wseg, "hash": _ph})
+    except Exception as e:                                  # telemetry must never break a turn
+        _swallow("auditor.blocks", e)
     payload = {
         "model": sec["model"], "temperature": 0.1,
         "messages": [
-            {"role": "system", "content": core_prompt("Auditor", mature_on(cfg), cfg, _live)},
+            {"role": "system", "content": _sys_msg},
             {"role": "user",   "content": user_msg},
         ],
         "response_format": {"type": "json_object"}, "stream": False,
@@ -7387,11 +7769,17 @@ def _label_row_ids(db: Path, briefing: dict, turn: int, narration: str = "") -> 
 
     🔑 The two original terms keep their places at the front, so the cap can only ever drop a
     mention — never someone the save says is standing in the room."""
+    # deadstate: แถวในพาสสองคือ "ให้โมเดลอัปเดตสถานะคนนี้" — คนตายไม่มีสถานะให้อัปเดต และแถวนึง
+    # กินโทเคนจริง. ⚠️ *ในฉาก* ได้ยามฟรีจาก in_scene_during แล้ว แต่ *ชื่อโผล่ในบท* ไม่ได้ผ่านทางนั้น
+    # ซึ่งเป็นทางที่ E0 จับได้ว่าไปถึงฟินจริง — คนตายถูกเอ่ยถึงในบทเป็นเรื่องปกติที่สุด
+    def _dead(folder: str) -> bool:
+        return is_dead_row(load_json(db / "NPCs" / folder / "Profile.json"))
+
     ids = set(_in_scene_ids(db, int(turn) - 1))
     for p in (briefing.get("npc_profiles") or []):
         if isinstance(p, dict) and p.get("npc_id"):
             folder = _safe_name(str(p["npc_id"]))
-            if (db / "NPCs" / folder).is_dir():
+            if (db / "NPCs" / folder).is_dir() and not _dead(folder):
                 ids.add(folder)
     named = []
     if narration:
@@ -7399,7 +7787,7 @@ def _label_row_ids(db: Path, briefing: dict, turn: int, narration: str = "") -> 
         # no extra model call, and the pass this feeds was going to run anyway.
         for nid in _npcs_mentioned(narration, _npc_mention_index(db), cap=NPC_LABEL_MAX_NPCS):
             folder = _safe_name(str(nid))
-            if folder not in ids and (db / "NPCs" / folder).is_dir():
+            if folder not in ids and (db / "NPCs" / folder).is_dir() and not _dead(folder):
                 named.append(folder)
     # ⚠️ ว่างได้ และเมื่อว่างคือกับดัก — ตัวปลดอยู่ที่ `_recent_row_ids` ซึ่งเรียกจาก npc_label_pass
     #    *หลัง* ยามคุมต้นทุน ไม่ใช่ที่นี่ ฟังก์ชันนี้ตอบคำถามเดียวคือ "ใครอยู่ในฉาก"
@@ -7457,7 +7845,7 @@ def npc_where(prof: dict, db: Path, turn: int) -> str:
     return str(prof.get("where") or "")
 
 
-def _npc_card_state(prof: dict, turn: int) -> dict:
+def _npc_card_state(prof: dict, turn: int, now_min: int = -1) -> dict:
     """The card half of the BEFORE picture: what this character was doing and knew, going in.
 
     Every field here is one the second pass is now expected to move, and the rule that governs the
@@ -7490,6 +7878,14 @@ def _npc_card_state(prof: dict, turn: int) -> dict:
             st["plan_scale"] = str(meta["scale"])
         if meta.get("waits_for"):
             st["plan_waits_for"] = str(meta["waits_for"])
+        # P2 · เคาน์ดาวน์ของขั้นนี้ ⇒ โมเดลเลิกต้องเดาว่า "นานพอหรือยัง". ส่งเป็นคู่เสมอหรือไม่ส่ง
+        # เลย: `plan_min` ลอย ๆ ตอบไม่ได้ว่าเหลือเท่าไหร่ และ `plan_spent` ลอย ๆ ไม่มีเส้นชัย
+        # ⚠️ `now_min` เป็นอาร์กิวเมนต์ *ท้ายสุดและมีค่าเริ่มต้น* — ห้ามแทรกกลาง signature
+        #    (บทเรียน card_lane: เพิ่ม param กลาง = พังคนเรียกแบบ positional ทันที)
+        _pmin = _plan_min_of(meta.get("min"))
+        if _pmin is not None and now_min >= 0:
+            st["plan_min"] = _pmin
+            st["plan_spent"] = max(0, now_min - int(prof.get("plan_step_clock", now_min) or now_min))
     _done = [str(x) for x in (prof.get("todo_done") or [])][-TODO_DONE_KEEP:]
     if _done:
         st["finished_while_away"] = _done
@@ -7533,6 +7929,17 @@ def npc_label_pass(db: Path, sec: dict, cfg: dict, briefing: dict, player_input:
     #    การเอาประตูไปวาง *ก่อน* ยาม เคยทำให้ยามยิงไม่ออก (เทส N7.2 จับได้) — ลำดับคือทั้งหมดตรงนี้
     if not _ids and (_body or _loc):
         _ids = sorted(_recent_row_ids(db))
+    # นาทีสะสมของโลก ณ ตอนนี้ — อ่านครั้งเดียวต่อเทิร์น ไม่ใช่ครั้งเดียวต่อการ์ด (บทเรียน age_lane:
+    # ปฏิทินกับนาฬิกาเป็นของเดียวกันสำหรับทุกคนที่ยืนอยู่ในฉากเดียวกัน)
+    # 🩸 ร่างแรกเขียน `clock_day(index)` — แต่ `npc_label_pass` **ไม่มี `index` ในสโคป** เลย
+    #    (signature มีแค่ db/sec/cfg/briefing/…): compile ผ่าน แล้วไประเบิดตอนรันจริงเทิร์นแรก.
+    #    อ่านเองจากดิสก์แทน และ **ห้ามแทรก param กลาง signature** (มีคนเรียกแบบ positional อยู่)
+    # 🔑 นี่คือนาฬิกา *หลัง* เทิร์นนี้เดินแล้ว ซึ่งตรงกับ `apply_npcs` รอบสองที่รับผลของพาสนี้ไปพับ
+    #    (มันก็ `load_index(db)` เองเหมือนกัน) ⇒ เลขที่โมเดลเห็น = เลขที่ประตูใช้ตัดสิน
+    _label_idx = load_index(db)
+    _label_now_min = absolute_minutes(_label_idx)
+    _sec_ents = _secrets_shipped(db)                 # 🔐 ทะเบียน อ่านครั้งเดียวต่อเทิร์น
+    _sec_ship = {str(e.get("id")).strip() for e in _sec_ents}
     for folder_name in _ids:
         folder = db / "NPCs" / folder_name
         rel  = load_json(folder / "Relationships.json")
@@ -7544,12 +7951,18 @@ def npc_label_pass(db: Path, sec: dict, cfg: dict, briefing: dict, player_input:
                "name": prof.get("name") or prof.get("descriptor") or nid,
                **_npc_label_state(rel, prof, _mature)}
         if CARD_LANE_SECOND_PASS:
-            row.update(_npc_card_state(prof, turn))
+            row.update(_npc_card_state(prof, turn, _label_now_min))
         # ประตูของผู้เขียน (เฟส B) — ประกอบตรงนี้เพราะ `rel` อยู่ในมือแล้ว. โหลดไฟล์รอบสอง
         # ข้างล่างจะเป็นการอ่านดิสก์ซ้ำต่อตัวละครต่อเทิร์น เพื่อข้อมูลที่เพิ่งอ่านไปแล้ว
         _gg = _gate_block(rel, _mature)
         if _gg:
             row["gates"] = _gg
+        # 🔐 รหัสความลับที่คนใบนี้รู้อยู่แล้ว — พาสสองต้องเห็น เพื่อจะได้ *ไม่* รายงานซ้ำ และเพื่อ
+        # ตัดสินได้ว่า "เขาเพิ่งรู้" ต่างจาก "เขารู้อยู่แล้ว". กรองด้วยทะเบียนใบเดียวกับที่ส่งไป
+        # ⇒ ไม่มีทางที่โมเดลจะเห็นรหัสที่ไม่มีข้อความกำกับ (รูปเดียวกับฝั่งผู้เล่า)
+        _rs = row_secrets(prof, _sec_ship)
+        if _rs:
+            row["secrets_known"] = _rs
         rows.append(row)
     # Nobody on screen used to end the call outright. It still does when this pass has only bonds
     # to ask about — but the PC alone in a room can still undress or walk next door, and that is
@@ -7559,6 +7972,11 @@ def npc_label_pass(db: Path, sec: dict, cfg: dict, briefing: dict, player_input:
     ask = {"npcs": rows,
            "player_action": (player_input or "")[:1200],
            "narration": (narrator_text or "")[:NPC_LABEL_MAX_NARRATION]}
+    # 🔐 ทะเบียนความลับ — ส่งเฉพาะเมื่อมีของ. ไม่มีความลับสักใบ = ไม่มีคีย์ และ [SECRETS] ใน
+    # สคีมาก็ไม่มีอะไรให้ทำ ⇒ แคมเปญที่ไม่ใช้ฟีเจอร์นี้จ่าย 0 ตัวอักษร (กติกาเดียวกับ `gates`)
+    if _sec_ents:
+        ask["secrets"] = {str(e.get("id")).strip(): str(e.get("text") or "")[:SECRET_TEXT_CHARS]
+                          for e in _sec_ents}
     # ⑤ [TURN_DIRECTIVE] — the seventh time this project has learned it (see memory
     # pulsarprime_turn_directive). A rule that must be ACTED ON every turn does not survive being
     # written once in the middle of a core prompt: plan_progress lived in Core/40_npc.txt, correct
@@ -7753,6 +8171,18 @@ def npc_label_pass(db: Path, sec: dict, cfg: dict, briefing: dict, player_input:
            "the npcs list above and whom the prose BOTH gives a personal name AND shows speaking or "
            "acting; report each one in new_cast[] exactly as [NEW_CAST] specifies. Answer "
            "new_cast:[] when there is no such person. Never omit the key.")
+    # 🆕🆕 ตัวป้อนที่สอง (2026-09-04) — เอ่ยชื่อคนที่บทเรียกซ้ำมาหลายเทิร์นแล้วยังไม่มีการ์ด.
+    #      E0 วัดได้ว่าโมเดลเสนอชื่อเฉพาะ *เทิร์นที่แนะนำตัว* (1/11) แล้วเงียบตลอดกาล ⇒ คำถามที่
+    #      ต้องเปลี่ยนไม่ใช่ "ถามดังขึ้น" แต่คือ "ถามถึงใคร". เหตุผลเต็มใน `_recurring_uncarded`.
+    #      ⚠️ ถ้อยคำต้องไม่สั่งว่า *ให้รายงาน* — แค่ *ให้ตัดสิน* ไม่งั้นได้การ์ดของคำเรียกบทบาท
+    #      (`แม่` `ชายชรา` `เด็ก`) ซึ่งเป็นสิ่งเดียวที่ตัวคุมความรกของลู่นี้กันไว้ได้จนถึงวันนี้
+    _recur = _recurring_uncarded(db, narrator_text, turn)
+    if _recur:
+        _nd += (" The prose has been naming these people for several turns and none of them has a "
+                "card yet: " + " · ".join(_recur) + ". For EACH one decide it now against "
+                "[NEW_CAST] and include it in new_cast[] only if it qualifies — a title or rank "
+                "that identifies one specific person counts as a personal name, a role word for "
+                "whoever happens to fill it (the mother, the old man, the child) does not.")
     ask["turn_directive"] = (ask["turn_directive"] + " " + _nd) if ask.get("turn_directive") else _nd
     payload = {"model": sec["model"], "temperature": 0.1,
                "messages": [{"role": "system", "content": npc_labels_prompt(_mature)},
@@ -7774,7 +8204,8 @@ def npc_label_pass(db: Path, sec: dict, cfg: dict, briefing: dict, player_input:
 #    ที่ถามครั้งเดียวจบ. รูปเดียวกับตัวป้อนที่สองของป้ายห้อง (95 ห้อง × 584 ch ครั้งเดียวจบ ≈ 32 ch/เทิร์น)
 #
 # 🔑 **ไม่ชนกำแพงกันรถไฟ**: *ตั้งใจว่าจะทำ* ≠ *ทำสำเร็จแล้ว*. พาสนี้ให้ตัวละครมี**ความตั้งใจ** เท่านั้น
-#    — `tick_todo_clock` เดินเฉพาะชั้น todo และไม่แตะ `plan` เลย ⇒ ยังไม่มีใครไปถึงปลายทางโดยไม่ผ่านฉาก
+#    — มันไม่เคยเลื่อนขั้นให้ใคร. ตัวที่เลื่อนคือ `apply_npcs` (คนมีแถว) กับ `tick_plan_clock`
+#    (คนไม่มีแถว · 2026-09-03) และทั้งคู่เดินได้ **อย่างมากขั้นเดียวต่อเทิร์น** ตามงบที่โมเดลตั้งเอง
 PLAN_AUTHOR_PER_TURN  = 2     # กี่ใบต่อเทิร์น — กระจายต้นทุนแทนที่จะจ่ายก้อนเดียว
 PLAN_AUTHOR_BIO_CHARS = 900   # bio ต่อใบ · ตัวคุมราคาจริงของพาสนี้
 PLAN_AUTHOR_RETRY     = 200   # เทิร์นก่อนจะยอมถามคนที่เคยตอบว่า "ไม่มีแผน" ซ้ำ
@@ -7796,12 +8227,17 @@ def _plan_author_targets(db: Path, in_scene: set, turn: int, limit: int) -> list
     base = db / "NPCs"
     if not base.is_dir():
         return []
+    _pck = pc_identity_keys(db)      # ลู่นี้ไล่ดิสก์เอง ไม่ผ่าน _load_npcs ⇒ ต้องมีพื้นของตัวเอง
     out = []
     for d in sorted(base.iterdir()):
         if not d.is_dir():
             continue
         prof = load_json(d / "Profile.json")
         if not prof.get("npc_id") or _has_walkable_plan(prof):
+            continue
+        if is_pc_row(prof, _pck):    # แถวผีของผู้เล่น = อย่าเสียคอลโมเดลเขียนแผนชีวิตให้เขา
+            continue
+        if is_dead_row(prof):        # deadstate: เหตุผลเดียวกันเป๊ะ — คนตายไม่มีชีวิตให้วางแผน
             continue
         asked = prof.get("plan_authored_turn")
         if isinstance(asked, int) and int(turn) - asked < PLAN_AUTHOR_RETRY:
@@ -7826,14 +8262,30 @@ def plan_author_pass(db: Path, sec: dict, cfg: dict, index: dict, turn: int,
         prof = load_json(db / "NPCs" / nid / "Profile.json")
         if not prof.get("npc_id"):
             continue
-        rows.append({"npc_id": nid,
-                     "name": str(prof.get("name") or nid),
-                     "descriptor": str(prof.get("descriptor") or "")[:200],
-                     "bio": str(prof.get("bio") or "")[:PLAN_AUTHOR_BIO_CHARS],
-                     "goal": str(prof.get("goal") or ""),
-                     "knowledge": str(prof.get("knowledge") or "")[:400],
-                     "todo": [t for t in (prof.get("todo") or []) if isinstance(t, str)][:TODO_PROMPT_MAX],
-                     "where": str(prof.get("where") or "")})
+        # P4 · แยก *กิจวัตร* ออกจาก *คิวงาน* ก่อนส่ง. เดิมทั้งสองถูกส่งปนกันในช่อง `todo` ช่องเดียว
+        # ⇒ ผู้เขียนแผนอ่าน "ไปทำงานที่อู่ซ่อมยาน" (ซึ่งเครื่องหว่านมาจากกิจวัตร) แล้วเขียนแผนว่า
+        # "ไปทำงานที่อู่ซ่อมยานตามปกติ" — วัดจริง **5 จาก 6 การ์ด = 83.3% ซ้ำข้ามลู่**
+        # ⭐ ส่งเป็น *น้ำหนัก* ไม่ใช่ *กำแพง*: พรอมต์บอกว่า "นี่คือสิ่งที่เขาทำอยู่แล้วทุกวัน แผนควร
+        #    เป็นอย่างอื่น" — ไม่ได้ห้ามคำไหน เพราะบางทีแผนที่ถูกก็คือการทำกิจวัตรนั้นให้ดีขึ้นจริง ๆ
+        #    (พิสูจน์แล้วใน routine_lane: ค่าที่เต็มควรเปลี่ยนน้ำหนัก ไม่ใช่สั่งทับ)
+        _tm  = prof.get("todo_meta") if isinstance(prof.get("todo_meta"), dict) else {}
+        _all = [t for t in (prof.get("todo") or []) if isinstance(t, str) and t.strip()]
+        _hab = [t for t in _all if str((_tm.get(t) or {}).get("src") or "") == "routine"]
+        _own = [t for t in _all if t not in _hab]
+        _rt  = _clean_routine(prof.get("routine"))
+        _hab += [str(v) for v in (_rt.get("by_part") or {}).values()
+                 if str(v).strip() and str(v) not in _hab]
+        row = {"npc_id": nid,
+               "name": str(prof.get("name") or nid),
+               "descriptor": str(prof.get("descriptor") or "")[:200],
+               "bio": str(prof.get("bio") or "")[:PLAN_AUTHOR_BIO_CHARS],
+               "goal": str(prof.get("goal") or ""),
+               "knowledge": str(prof.get("knowledge") or "")[:400],
+               "todo": _own[:TODO_PROMPT_MAX],
+               "where": str(prof.get("where") or "")}
+        if _hab:
+            row["routine"] = _hab[:6]
+        rows.append(row)
     if not rows:
         return None
     _laws = [str(l.get("text") or l.get("law") or l.get("law_id") or "")
@@ -7852,7 +8304,9 @@ def plan_author_pass(db: Path, sec: dict, cfg: dict, index: dict, turn: int,
            # 🩸 เดาลายเซ็นผิดสองรอบตรงนี้: `world_time_line` กิน *ผลของ* `world_time_parts` ไม่ใช่ index
            #    และผลของมันเป็นรูป `[T:…]` ที่ออกแบบมาให้เครื่องอ่าน ไม่ใช่ให้คนอ่าน — พาสนี้อยากได้
            #    วันที่แบบที่มนุษย์อ่านออก เพราะมันกำลังคิดแทนมนุษย์คนหนึ่งว่าพรุ่งนี้จะทำอะไร
-           "date": f"{ingame_date_str(index)} {ingame_time_str(index)}"}
+           # ปฏิทินของโลกเอง ถ้ามี — ไม่งั้นโมเดลวางแผนโดยอ้างปีที่ไม่มีใครในเรื่องเคยได้ยิน
+           "date": f"{ingame_date_str(index, TIME_MODE_CAL, world_calendar(load_json(db / 'World' / '01_Geography.json')))} "
+                   f"{ingame_time_str(index)}"}
     payload = {"model": sec["model"], "temperature": 0.4,
                "messages": [{"role": "system", "content": plan_author_prompt()},
                             {"role": "user",   "content": json.dumps(ask, ensure_ascii=False)}],
@@ -7889,14 +8343,16 @@ def apply_plan_author(db: Path, out: dict, index: dict, turn: int, targets: list
             prof["plan_meta"]       = meta
             prof["plan_step"]       = 0
             prof["plan_step_turn"]  = int(turn)
-            prof["plan_step_clock"] = clock_day(index) * 1440 + clock_minutes(index)
+            prof["plan_step_clock"] = absolute_minutes(index)
             prof["blocked_count"]   = 0
-            try:
-                _b = max(0, int(n.get("budget") or 0))
-            except (TypeError, ValueError):
-                _b = 0
-            if _b:
-                prof["plan_budget"] = _b
+            # 🪦 R4 (2026-09-03-countdown P2): `plan_budget` เลิกเขียนแล้ว — และถอดได้ *ตอนนี้*
+            #    เพราะของแทนเพิ่งมี. มันเคยเป็นเคาน์ดาวน์ที่ **ไม่มีผู้อ่านสักราย** (grep ทั้ง `web/`
+            #    และ `ui/app/assets/js/` = 0) แต่การ์ดจริง 8 ใบถือเลข 120-600 ไว้เปล่า ๆ.
+            #    งบของ *ทั้งแผน* อนุมานได้จากผลรวมของ `plan_meta[i].min` ⇒ เก็บไว้อีกช่องคือ
+            #    **เลขคู่ขนาน** ที่กฎประจำห้าม (ดู `plan_budget_of` ที่คำนวณสดแทน)
+            #    ⏳ เคยลองถอดใน P1 แล้วถอยกลับ เพราะตอนนั้น `min` ยังไม่มี — ถอดก่อนของแทนมาถึง
+            #    คือทิ้งคำตอบของโมเดลโดยไม่มีอะไรรับ และบังคับให้ต้องไปแก้เทสเขียวให้ผ่าน
+            #    ⛔ ของที่เขียนลงดิสก์ไปแล้วไม่ลบ — ลบไม่ย้อนคืน และไม่มีใครอ่านมันอยู่แล้ว
             moved.append(nid)
         # goal เติมได้เฉพาะตอนที่ยังว่าง — เป้าหมายที่ผู้เขียนใส่ไว้เองห้ามถูกทับ
         if not str(prof.get("goal") or "").strip() and str(n.get("goal") or "").strip():
@@ -7941,7 +8397,7 @@ def apply_npc_labels(db: Path, out: dict, briefing: dict, index: dict, turn: int
     # second pass was built never to allow.
     _skip = set() if rel_label_mode(cfg) else {"trust_move", "affection_move"}
     _body = body_label_mode(cfg)
-    now_min = clock_day(index) * 1440 + clock_minutes(index)
+    now_min = absolute_minutes(index)
     for n in (out.get("npcs") or []):
         if not isinstance(n, dict):
             continue
@@ -8237,6 +8693,20 @@ def _labels_to_card_rows(out: dict, db: Path, turn: int, briefing: dict,
             row["knowledge"] = n["knowledge"]
         if "present" not in already and isinstance(n.get("present"), bool):
             row["present"] = n["present"]
+        # deadstate: ข้อเสนอเรื่องความตาย — **เขียนลง `life_pending` เท่านั้น ห้ามแตะ `life_state`**
+        # เจ้านายเคาะว่า AI เสนอได้ แต่คนเป็นคนยืนยัน ⇒ ที่นี่คือเส้นแบ่งนั้นทั้งเส้น. ถ้าเผลอเขียน
+        # life_state ตรงนี้ ยาม is_dead_row จะเริ่มทำงานทันทีในเทิร์นถัดไป และตัวละครจะเงียบไปทั้งคน
+        # โดยที่ไม่มีใครกดอะไรเลย — ซึ่งคือ "ข้อเสนอที่กลายเป็นคำสั่ง" พอดี
+        if n.get("death_reported") is True:
+            row["life_pending"] = {"state": LIFE_DEAD, "turn": int(turn),
+                                   "reason": str(n.get("mood") or n.get("intent") or "")[:120]}
+        # 🔐 ความลับที่คนนี้เพิ่งรู้ในเทิร์นนี้ — ส่งต่อเป็น *รายการรหัส* เท่านั้น ตัวรวมอยู่ปลายทาง
+        # (`apply_npcs`) เพราะการรวมต้องอ่านของเดิมบนดิสก์ ซึ่งที่นี่ไม่มี
+        # ⛔ เพิ่มได้อย่างเดียว: ไม่มีช่องให้โมเดลบอกว่าใครลืม — การถอนเป็นของผู้เขียน
+        _sl = [str(x).strip() for x in (n.get("secrets_learned") or [])
+               if isinstance(n.get("secrets_learned"), list) and str(x).strip()]
+        if _sl:
+            row["secrets_learned"] = _sl
         # Named in the prose, not in the saved scene, and the model said nothing about it → not here.
         # See mention_only above: this is the fallback's blast radius held where it was.
         if nid in mention_only and "present" not in row and "present" not in already:
@@ -8262,6 +8732,62 @@ def _labels_to_card_rows(out: dict, db: Path, turn: int, briefing: dict,
 
 NEW_CAST_MAX = 2         # ต่อเทิร์น — บทที่แนะนำคนทั้งกองพร้อมกันคือบทที่ควรถูกจำกัด ไม่ใช่ถูกเชื่อ
 CAST_FRESH_TURNS = 5     # ป้าย "ใหม่" บนการ์ดอยู่ได้กี่เทิร์น — ดู `fresh` ใน /api/npcs
+NEW_CAST_RECUR_TURNS = 2 # โผล่กี่เทิร์นถึงจะถูก *เสนอชื่อ* ให้รอบสองพิจารณา — ดู _recurring_uncarded
+#  🩸 ตั้ง 3 ก่อน แล้ววัดแล้วต้องลด: `สมเด็จพระบรมราชชนนี` อยู่ในฉากและพูด 4 เทิร์น แต่ **Tagger จด
+#     ไว้แค่ 2** ⇒ เกณฑ์ 3 ทำให้ตัวป้อนนี้ไปแขวนอยู่กับความจำของ Tagger ซึ่งเป็นการเสี่ยงดวงใบที่สอง
+#     ซ้อนใบแรก. ราคาของการลดเหลือ 2 วัดแล้วทั้งเครื่อง: ผู้ถูกเสนอเพิ่ม **3 ชื่อ** (`สมเด็จพระ-
+#     บรมราชชนนี` · `รดา` · `สามี`) — และโมเดลยังเป็นคนตัดสิน ไม่ใช่เครื่องสร้างให้
+NEW_CAST_RECUR_MAX = 3   # เสนอได้กี่ชื่อต่อเทิร์น (เพดานราคา ไม่ใช่เพดานการตัดสิน)
+
+
+def _recurring_uncarded(db: Path, narration: str, turn: int) -> list:
+    """คนที่ **บทเอ่ยถึงซ้ำ ๆ มาหลายเทิร์นแล้วแต่ยังไม่มีการ์ด** — ส่งเป็น *ข้อเสนอชื่อ* ให้รอบสอง
+
+    E0 (2026-09-04) วัดของจริงแล้วต้นเหตุไม่ใช่ที่เดาไว้:
+      · โมเดล **ส่งคีย์ `new_cast` มาครบ 22/22 คอล** ⇒ `[TURN_DIRECTIVE]` เดิมทำงานอยู่แล้ว
+      · แต่มันเสนอชื่อคนเฉพาะ **เทิร์นที่บทแนะนำตัวเขา** — `กรมพระยาเทวะวงศ์ฯ` ถูกเสนอที่ T0
+        แล้ว **T1-T10 ตอบ `[]` ทั้ง 20 คอล** ทั้งที่เขาอยู่ในฉากและพูดทุกเทิร์น
+      · `สมเด็จพระบรมราชชนนี` (โผล่ 4 เทิร์น พูดด้วย) **ไม่เคยถูกเสนอเลยสักคอล**
+    🔑🔑 คำถาม *"ใครใหม่เทิร์นนี้"* มีเทิร์นที่ตอบถูกอยู่เทิร์นเดียว — **พลาดเทิร์นนั้น = ล่องหนถาวร**
+
+    ตัวป้อนที่สองจึงไม่ใช่การถามให้ดังขึ้น แต่คือการ **เอ่ยชื่อ** — รูปเดียวกับ `force_named_npcs`
+    ที่เคยแก้อาการเดียวกันได้ 39.8% → 0% (mentionwall): เปลี่ยนคำถามปลายเปิดที่ค่าตั้งต้นของคำตอบ
+    คือ `[]` ให้เป็นคำถามปิดที่มีชื่อคนอยู่ในนั้น
+
+    ⛔ **ไม่สร้างการ์ดเอง** — วัดแล้วว่าโค้ดทำแทนไม่ได้: ผู้สมัครที่ผ่านตัวกรองอัตโนมัติทั้งเครื่อง
+    มี 10 ใบ และเป็นคนจริงแค่ **1** (`กรมพระยาเทวะวงศ์ฯ`) ที่เหลือคือคำเรียกบทบาท — `แม่`(22)
+    `แม่`(19) `แม่`(12) `ชายชรา`(10) `ชายชรา`(7) `เด็ก`(4) `ภรรยา`(4) `มอด`(4) `ลุงชิต`(3).
+    **โค้ดแยก "ชื่อคน" ออกจาก "คำเรียกบทบาท" ไม่ได้ · โมเดลแยกได้** ⇒ โมเดลยังเป็นผู้ตัดสิน
+    และตัวคุมความรกของลู่นี้ยังอยู่ครบทุกตัว
+
+    💰 ราคา: **+0 คอล** (ป้ายมาจาก Tagger ที่อ่านบทอยู่แล้วทุกเทิร์น) และ 0 ตัวอักษรในเทิร์นที่
+    ไม่มีใครเข้าเกณฑ์ — ซึ่งคือเทิร์นส่วนใหญ่"""
+    post = load_json(db / "Index" / "Tag_Postings.json")
+    if not isinstance(post, dict) or not post:
+        return []
+    hay = _norm_name(narration or "")
+    if not hay:
+        return []
+    pc_keys = pc_identity_keys(db)
+    idmap = _npc_mention_index(db)
+    out = []
+    for k, v in post.items():
+        if not isinstance(k, str) or not k.startswith("person:"):
+            continue
+        nm = k.split(":", 1)[1].strip()
+        seen = v if isinstance(v, list) else []
+        if len(seen) < NEW_CAST_RECUR_TURNS or len(nm) < NPC_MENTION_MIN:
+            continue
+        nk = _norm_name(nm)
+        if not nk or nk in pc_keys:              # ผู้เล่น — ยามใบเดียวกับทุกที่
+            continue
+        if nk not in hay:                        # ไม่ได้อยู่ในบทเทิร์นนี้ = เสนอไปก็ตายที่ยาม ①
+            continue
+        if _npcs_mentioned(nm, idmap):           # มีการ์ดแล้ว
+            continue
+        out.append((len(seen), nm))
+    out.sort(reverse=True)                       # คนที่โผล่บ่อยที่สุดก่อน
+    return [nm for _, nm in out[:NEW_CAST_RECUR_MAX]]
 
 def _new_cast_slug(given_id: str, name: str) -> str:
     """id ของคนใหม่ ให้เข้ารูปเดียวกับ 56 ใบที่มีอยู่ — ตัวพิมพ์เล็ก คั่นด้วยขีด.
@@ -10477,24 +11003,41 @@ def voice_timbre(prof: dict) -> tuple:
     t = str(vo.get("timbre") or "").strip().lower()
     return (t if t in VOX_TIMBRE else ""), bool(vo.get("melodic"))
 
-def vox_ladder_cue(state: str, who: str = "", timbre: str = "", melodic: bool = False) -> str:
+def vox_ladder_cue(state: str, who: str = "", timbre: str = "", melodic: bool = False,
+                   pool: str = "", offer=None) -> str:
     """One cue for one meter. `who` empty = the PC.
 
     `timbre` is APPENDED to the rung rather than replacing it, and the order is not cosmetic: the
     rung is what changed this turn and the register is what never changes, so the rung reads first
     and the register qualifies it. Both default off, which keeps every existing caller and every
-    test written before 2026-08-15 producing the identical string."""
+    test written before 2026-08-15 producing the identical string.
+
+    `pool`/`offer` (voxlane 2026-09-03) are the THIRD selector and they were appended at the END of
+    the signature for the reason cardlane learned the hard way: a parameter inserted in the middle
+    of a signature breaks every caller that passes positionally, silently. Both default off, so a
+    caller that knows nothing about them still produces the pre-voxlane string byte for byte.
+
+    🔑 สามตัวเลือกนี้ไม่ขัดกัน เพราะถามคนละคำถาม — และลำดับในสตริงคือคำตอบว่าใครคุมอะไร:
+       รุ่ง = *เหลือการควบคุมแค่ไหน* · register = *เสียงนี้เป็นของใคร* · ถัง = *เสียงนี้สีอะไร*
+       ส่วนตัวที่เลือก **ใบสุดท้าย** ยังเป็น 4 มิติเดิมของ [VOICE_VARY] ที่โมเดลถืออยู่."""
     if not state:
         return ""
     tb  = timbre if timbre in VOX_TIMBRE else ""
+    # ถังก็ถูกกรองด้วย enum เหมือน timbre — ค่าที่เครื่องไม่รู้จักต้องถูกทิ้งเงียบ ๆ ไม่ใช่หลุดเข้า
+    # พรอมต์ให้โมเดลเดาความหมายเอง (รอยเดียวกับ `voice_timbre` ที่ทิ้งค่านอกตารางมาตั้งแต่ 08-15)
+    pl  = pool if pool in VOX_POOL_NOTE else ""
     tag = f"NPC_VOX[{who}:{state}" if who else f"PC_VOX[{state}"
-    tag += (f"|{tb}]" if tb else "]")
+    if tb:
+        tag += f"|{tb}"
+    if pl:
+        tag += f"|{pl}"
+    tag += "]"
     out = f"{tag} — {VOX_LADDER_NOTE[state]}"
     if tb:
         out += f" · {VOX_TIMBRE[tb]}"
         if melodic:
             out += f" · {VOX_MELODIC_NOTE}"
-    return out
+    return out + vox_pool_suffix(pl, offer or [])
 
 def vox_scene_cues(db: Path, iu: dict, cfg: dict) -> list:
     """The optional half: what is in the way of the voice, what the bodies are doing, and what the
@@ -11611,7 +12154,7 @@ def tick_npc_body(prof: dict, n: dict, index: dict, adv_min: int, cfg: dict,
     before  = copy.deepcopy(now)
     body    = n.get("body") if isinstance(n.get("body"), dict) else {}
     dial    = ar_dials(cfg)
-    now_min = clock_day(index) * 1440 + clock_minutes(index)
+    now_min = absolute_minutes(index)
     name    = prof.get("name") or prof.get("npc_id") or "?"
 
     # Clothing/posture: only recognized slot/label pairs land, and the Auditor may move one slot
@@ -11752,7 +12295,11 @@ def tick_npc_body(prof: dict, n: dict, index: dict, adv_min: int, cfg: dict,
         # is this character's own file — so the cast stops sharing one voice without anything
         # else about the cue changing. Silent for anyone nobody has tagged.
         _tb, _mel = voice_timbre(prof)
-        cues.append(vox_ladder_cue(_vox, name, _tb, _mel))
+        # …และถังเสียงตามสถานะพิเศษ (voxlane 2026-09-03). อ่านจาก Relationships.json ใบเดียวกับที่
+        # `peak_rung` อ่าน — ไม่ใช่จาก `now` — เพราะสถานะเป็นเรื่องของ *ความสัมพันธ์* ไม่ใช่ของร่างกาย
+        # เทิร์นนี้. คำที่เสนอถูกจดลง `now["vox_recent"]` ซึ่งถูกเซฟอยู่แล้วโดยบล็อกท้ายฟังก์ชันนี้.
+        _pool = vox_status_of(_npc_rel(db, npc_id), mature_on(cfg)) if db is not None and npc_id else ""
+        cues.append(vox_ladder_cue(_vox, name, _tb, _mel, _pool, vox_offer(_pool, now) if _pool else []))
         # …and at most ONE situation cue after it. Appended here rather than beside the rung for
         # the reason written above: the arousal rung stays this character's first cue.
         if db is not None and npc_id:
@@ -11948,7 +12495,7 @@ def tick_intimacy(db: Path, index: dict, adv_min: int, cfg: dict, iu: dict, turn
     What a switched-off campaign gets is the texture (a held breath, a warm face) and nothing else."""
     it      = load_intimate(db)
     dial    = ar_dials(cfg)
-    now_min = clock_day(index) * 1440 + clock_minutes(index)
+    now_min = absolute_minutes(index)
     before  = int(it.get("arousal", 0) or 0)
     _mature = mature_on(cfg)
     label   = ar_label((iu or {}).get("arousal"), _mature)
@@ -12070,7 +12617,13 @@ def tick_intimacy(db: Path, index: dict, adv_min: int, cfg: dict, iu: dict, turn
     # in its own hand and therefore always fires; only the scene detail depends on acts, and it is
     # allowed to be missing.
     if _vox:
-        cues.append(vox_ladder_cue(_vox))
+        # เสียงประจำตัวของ PC (voxlane 2026-09-03). ก่อนหน้านี้บรรทัดนี้เรียกโดยไม่ส่งอะไรเลย
+        # ⇒ PC ทุกตัวในทุกแคมเปญครางจากคลังกลางชุดเดียวกัน ขณะที่ NPC มีสามทะเบียนมาตั้งแต่ 08-15.
+        # `ment` โหลดไปแล้วข้างบน จึงไม่มีการอ่านดิสก์เพิ่มสักครั้ง.
+        # ⚪ ถัง (สถานะ) ไม่ส่งให้ PC โดยตั้งใจ: แกน shame/submission/mindbreak เป็นของ *ความสัมพันธ์*
+        #    รายคน PC ไม่มีแกนพวกนั้นเลยสักแกน. ยัดถังให้ PC = สร้างยามที่ลู่ต้นทางไม่มี.
+        _ptb, _pmel = pc_voice_timbre(ment)
+        cues.append(vox_ladder_cue(_vox, "", _ptb, _pmel))
     cues += vox_scene_cues(db, iu, cfg)
     # …and at most ONE situation cue. Called outside the `if` on purpose: `spent` with the meter
     # already back down is the aftermath, which is precisely the turn the ladder is silent for.
@@ -12246,7 +12799,7 @@ def tick_bonds(db: Path, index: dict, adv_min: int, cfg: dict, turn: int = None)
     base = db / "NPCs"
     if not base.is_dir():
         return []
-    now_min = clock_day(index) * 1440 + clock_minutes(index)
+    now_min = absolute_minutes(index)
     _turn = int(index.get("current_turn", 0) or 0) if turn is None else int(turn)
     cues = []
     for d in sorted(base.iterdir()):
@@ -13183,7 +13736,7 @@ def tick_needs(db: Path, index: dict, cfg: dict = None) -> list:
     phys = load_json(pp)
     if not isinstance(phys, dict) or not phys:
         return []
-    now_min = clock_day(index) * 1440 + clock_minutes(index)
+    now_min = absolute_minutes(index)
     last    = phys.get("need_clock")
     if not isinstance(last, int):
         phys["need_clock"] = now_min          # first sighting anchors the clock and costs nothing
@@ -13234,13 +13787,15 @@ def tick_npc_needs(db: Path, index: dict, in_scene: set = None, cfg: dict = None
     base = db / "NPCs"
     if not base.is_dir():
         return 0
-    now_min, moved = clock_day(index) * 1440 + clock_minutes(index), 0
+    now_min, moved = absolute_minutes(index), 0
     for folder in sorted(base.iterdir()):
         if not folder.is_dir():
             continue
         prof = load_json(folder / "Profile.json")
         if not isinstance(prof, dict) or not prof:
             continue
+        if is_dead_row(prof):
+            continue                                # deadstate: คนตายไม่หิว ไม่กระหาย
         now = prof.get("now")
         if not isinstance(now, dict):
             continue
@@ -13269,7 +13824,7 @@ def tick_vitals(db: Path, index: dict, adv_min: int, cfg: dict = None) -> list:
     ment   = load_json(mp)
     if not isinstance(ment, dict):
         ment = {}
-    now_min = clock_day(index) * 1440 + clock_minutes(index)
+    now_min = absolute_minutes(index)
     # Which meters are actively being taken from right now → those do not also heal this turn.
     draining = set()
     for e in _fx_entries(phys):
@@ -13916,7 +14471,7 @@ def stable_head_block(db: Path, name: str, fresh: str, turn: int, cfg: dict, key
         _swallow("canon.freeze", e)      # a cache that cannot be written must not cost the turn
     return fresh
 
-def canon_freeze_key(state: dict, wb_n: int, bud: dict) -> str:
+def canon_freeze_key(state: dict, wb_n: int, bud: dict, secrets_blk: str = "") -> str:
     """What has to change before the frozen head is worth rebuilding.
 
     Named and separate from the call site because WHICH terms belong in it is the whole behaviour:
@@ -13928,6 +14483,12 @@ def canon_freeze_key(state: dict, wb_n: int, bud: dict) -> str:
       wb_n       — the worldbook grew, so there are facts the ranking never saw
       budgets    — in COARSE 4k buckets, because they are derived from a per-turn measurement of the
                    briefing and drift by a few hundred chars even when nothing happened
+      secrets_blk— 🔐 a secret the author just wrote must reach the very NEXT turn. Freezing it out
+                   would leave the Narrator speaking for a cast whose knowledge the engine has
+                   already changed, for as many turns as `canon_refresh_turns` allows — the digest's
+                   [UNSEEN] lesson repeated exactly: 🔑 a cached block whose key ignores a new input
+                   does not go wrong, it goes SILENT. Hashed, not inlined (the key is compared, never
+                   read), and a TRAILING argument so no existing caller changes.
 
     OUT, deliberately:
       cross_ref  — picked against this turn's player input, so its emptiness flips with the player's
@@ -13935,9 +14496,11 @@ def canon_freeze_key(state: dict, wb_n: int, bud: dict) -> str:
                    the turns bool(cross_ref) flipped). It rides inside the frozen text instead.
       the reference block and the scene text — same reason: both are re-picked per turn by design."""
     loc = ((state.get("geography") or {}).get("current_location") or {}).get("id", "-")
+    _sec = hashlib.sha1((secrets_blk or "").encode("utf-8")).hexdigest()[:8] if secrets_blk else "-"
     return (f"{loc}|{int(wb_n)}"
             f"|{int((bud or {}).get('canon', 0)) // 4000}"
-            f"|{int((bud or {}).get('reference', 0)) // 4000}")
+            f"|{int((bud or {}).get('reference', 0)) // 4000}"
+            f"|{_sec}")
 
 # ─── Canon selection: which world facts get a seat this turn ─────────────────
 # The worldbook grows without limit (a 52-turn campaign already holds 159 entries /
@@ -13997,7 +14560,12 @@ def render_canon(ents: list, budget_chars: int = 2500, scene_text: str = "") -> 
     def _is_pinned(e):
         return e.get("source") == "author" or str(e.get("topic") or "").lower() in CANON_PIN_TOPICS
 
-    if scene_text:
+    def _stable_lanes():
+        """ลำดับตายตัว ไม่ขึ้นกับฉาก — เส้นทางเดิมของกิ่ง `scene_text=""` เป๊ะทุกไบต์"""
+        _p = [e for e in valid if e.get("source") == "author"]
+        return [(_p + [e for e in reversed(valid) if e.get("source") != "author"], 1.0)]
+
+    def _scene_lanes():
         scores  = _canon_score(valid, scene_text)
         # The pinned lane gets first claim, but when the spine itself overflows its share
         # (a real campaign already has 2.5k chars of author canon against a 2.5k budget)
@@ -14009,29 +14577,39 @@ def render_canon(ents: list, budget_chars: int = 2500, scene_text: str = "") -> 
         rest    = [e for e in valid if not _is_pinned(e)]
         by_score  = sorted(rest, key=lambda e: (-scores.get(id(e), 0.0), -int(e.get("turn", 0) or 0)))
         by_recent = sorted(rest, key=lambda e: -int(e.get("turn", 0) or 0))
-        lanes = [(pinned, CANON_PIN_RATIO),
-                 ([e for e in by_score if scores.get(id(e), 0.0) > 0], CANON_PIN_RATIO + CANON_RECENT_RATIO),
-                 (by_recent, 0.90),
-                 (by_score, 1.0)]          # last lane: spend anything still unspent, best-scoring first
-    else:
-        pinned = [e for e in valid if e.get("source") == "author"]          # legacy ordering, byte-identical
-        lanes  = [(pinned + [e for e in reversed(valid) if e.get("source") != "author"], 1.0)]
+        return [(pinned, CANON_PIN_RATIO),
+                ([e for e in by_score if scores.get(id(e), 0.0) > 0], CANON_PIN_RATIO + CANON_RECENT_RATIO),
+                (by_recent, 0.90),
+                (by_score, 1.0)]           # last lane: spend anything still unspent, best-scoring first
 
     # Pick entries lane by lane, charging each one what it will really cost to render
     # (its row, plus its topic header the first time that topic appears).
-    picked, seen, used, topics_used = [], set(), 0, set()
-    for lane, ratio in lanes:
-        lane_cap = int(budget_chars * ratio)
-        for e in lane:
-            if id(e) in seen:
-                continue
-            topic = e.get("topic") or "world"
-            cost  = len(e.get("text", "").strip()) + 3                      # "- text\n"
-            if topic not in topics_used:
-                cost += len(f"[{topic}]") + 1
-            if used + cost > min(lane_cap, budget_chars) and picked:
-                break
-            picked.append(e); seen.add(id(e)); used += cost; topics_used.add(topic)
+    def _pick(lanes):
+        picked, seen, used, topics_used = [], set(), 0, set()
+        for lane, ratio in lanes:
+            lane_cap = int(budget_chars * ratio)
+            for e in lane:
+                if id(e) in seen:
+                    continue
+                topic = e.get("topic") or "world"
+                cost  = len(e.get("text", "").strip()) + 3                  # "- text\n"
+                if topic not in topics_used:
+                    cost += len(f"[{topic}]") + 1
+                if used + cost > min(lane_cap, budget_chars) and picked:
+                    break
+                picked.append(e); seen.add(id(e)); used += cost; topics_used.add(topic)
+        return picked
+
+    # 💰 การจัดอันดับตามฉากมีหน้าที่เดียว: **ตัดสินว่าใครจะได้ที่นั่งเมื่อที่ไม่พอ**
+    #    ถ้าทุกใบพอดีงบอยู่แล้ว มันไม่ได้เลือกอะไรเลย — มันแค่ **สลับลำดับบรรทัด**
+    #    แล้วลำดับที่สลับทุกเทิร์นคือสิ่งที่ฆ่าพรีฟิกซ์แคชของทั้งสองคอร์
+    #    (วัด 2026-09-06 · 20/20 แคมเปญบนเครื่องนี้ **ไม่มีใบไหน canon ถูกตัดสักรายการ** ·
+    #     ความยาวเท่ากันเป๊ะทุกฉาก แต่แฮชต่างกัน 14/20 ใบ ⇒ เนื้อเดิม ลำดับใหม่ จ่ายเต็มราคา)
+    # 🔑 เช็คด้วย "ลองเก็บด้วยลำดับตายตัวก่อน แล้วดูว่าตกใครไหม" ไม่ใช่คำนวณต้นทุนซ้ำเอง —
+    #    ไม้บรรทัดที่ไม่ได้เดินบนโค้ดตัวจริง คือไม้บรรทัดที่ล้าสมัยเงียบ ๆ ได้
+    picked = _pick(_stable_lanes())
+    if scene_text and len(picked) < len(valid):        # ที่ไม่พอจริง ⇒ ต้องเลือก ⇒ ให้ฉากเป็นคนเลือก
+        picked = _pick(_scene_lanes())
 
     groups: dict = {}
     for e in picked:                        # keep the on-disk order inside each topic (readable, stable)
@@ -14652,7 +15230,7 @@ def _routine_feed(db: Path, index: dict, cfg: dict, turn: int) -> int:
     if not part:
         return 0
     stamp = f"{clock_day(index)}:{part}"
-    now   = clock_day(index) * 1440 + clock_minutes(index)
+    now   = absolute_minutes(index)
     fed   = 0
     for d in sorted(base.iterdir()):
         if not d.is_dir():
@@ -14660,6 +15238,8 @@ def _routine_feed(db: Path, index: dict, cfg: dict, turn: int) -> int:
         prof = load_json(d / "Profile.json")
         if not prof.get("npc_id"):
             continue
+        if is_dead_row(prof):
+            continue                                    # ⓪ deadstate: คนตายไม่มีกิจวัตรประจำวัน
         if [t for t in (prof.get("todo") or []) if isinstance(t, str) and t.strip()]:
             continue                                    # ① คิวไม่ว่าง = ไม่แตะ
         if str(prof.get("routine_fed") or "") == stamp:
@@ -14669,6 +15249,13 @@ def _routine_feed(db: Path, index: dict, cfg: dict, turn: int) -> int:
         if habit and not _TODO_STATE_LIKE_RE.match(habit):   # ③ สภาพ ไม่ใช่งาน
             prof["todo"]       = [habit]
             prof["todo_clock"] = now
+            # P4 · ประทับ *ที่มา* ไว้ตั้งแต่ต้นทาง — ปลายทางถึงจะแยกออกว่าใบนี้คือกิจวัตรที่เครื่อง
+            # หว่านเอง ไม่ใช่สิ่งที่ฉากบอกว่าเขากำลังทำ. วัดจริงก่อน P4: การ์ดที่มีทั้ง routine และ
+            # todo/plan **ซ้ำข้อความกัน 5 จาก 6 ใบ = 83.3%** เพราะไม่มีใครรู้ว่ามันมาจากที่เดียวกัน
+            _tm = prof.get("todo_meta")
+            prof["todo_meta"] = {**(_tm if isinstance(_tm, dict) else {}),
+                                 habit: _todo_meta_clean({**((_tm or {}).get(habit) or {}),
+                                                          "src": "routine"})}
             fed += 1
         save_json(d / "Profile.json", prof)
     return fed
@@ -14763,8 +15350,14 @@ def in_scene_during(prof: dict, played_turn: int) -> bool:
     is the same comparison right up until one of them is edited and the others are not.
 
     `played_turn` is the turn whose scene has happened (mid-request, that is the turn being played).
-    A window of N counts that turn and the N-1 before it."""
-    if not isinstance(prof, dict):
+    A window of N counts that turn and the N-1 before it.
+
+    deadstate (2026-09-05): คนที่ถูกยืนยันว่าตาย **ไม่อยู่ในฉาก ตลอดกาล** — ปิดที่นี่ที่เดียวเพราะนี่คือ
+    ประตูเดียวของคำถาม "ใครอยู่ตรงนี้" (คอมเมนต์ที่ :6697 ประกาศไว้เอง) ⇒ `_in_scene_ids`,
+    `in_scene_now`, `force_present_npcs` และครึ่งในฉากของ `_label_row_ids` ได้ยามพร้อมกันหมด
+    โดยไม่มีใครต้องจำว่าต้องเช็ก. `last_seen_turn` ของเขายังอยู่ครบ — เราตอบว่า "ไม่อยู่" ไม่ได้ลบ
+    ความจำว่าเขาเคยอยู่."""
+    if not isinstance(prof, dict) or is_dead_row(prof):
         return False
     try:    seen = int(prof.get("last_seen_turn", 0) or 0)
     except (TypeError, ValueError): return False
@@ -14929,7 +15522,7 @@ def tick_todo_clock(db: Path, in_scene: set, index: dict, cfg: dict,
     if not (cfg or {}).get("npc_offscreen_todo", True):
         return 0
     flat = max(1, int((cfg or {}).get("npc_todo_min", 120) or 120))
-    now  = clock_day(index) * 1440 + clock_minutes(index)
+    now  = absolute_minutes(index)
     base = db / "NPCs"
     if not base.exists():
         return 0
@@ -14938,6 +15531,8 @@ def tick_todo_clock(db: Path, in_scene: set, index: dict, cfg: dict,
         if not folder.is_dir():
             continue
         prof = load_json(folder / "Profile.json")
+        if is_dead_row(prof):
+            continue                                # deadstate: คิวงานของคนตายหยุดนิ่ง ไม่เผาเวลา
         todo = [t for t in (prof.get("todo") or []) if isinstance(t, str) and t.strip()]
         if not todo:
             continue
@@ -15016,6 +15611,89 @@ def tick_todo_clock(db: Path, in_scene: set, index: dict, cfg: dict,
         moved += len(closed)
     return moved
 
+def tick_plan_clock(db: Path, index: dict, turn: int) -> int:
+    """พื้นเวลาของชั้น **`plan`** สำหรับคนที่เทิร์นนี้ *ไม่มีแถว* — คู่แฝดของบล็อกใน `apply_npcs`
+    (2026-09-03-offscene-plan · เจ้านายเคาะเอง หลังเห็นอาการตอนเล่นจริง)
+
+    ── กำแพงกันรถไฟถูกถอด และนี่คือเหตุผล ────────────────────────────────────────────────
+    เดิมชั้น `plan` **ไม่มีใครเดินให้เลยนอกจาก `apply_npcs`** ซึ่งวน `for n in npcs:` = เฉพาะแถวที่
+    Auditor เขียนถึงเทิร์นนั้น ⇒ **คนนอกฉากไม่เคยมีแถว พื้นเวลาจึงไม่มีโอกาสทำงาน**. เห็นบนจอ
+    ตอนเล่นจริงเป็น `ryota` ค้างขั้น 2 อยู่ที่ **600/30 min = 20 เท่าของงบตัวเอง** เงียบมา 3 เทิร์น.
+
+    🔑🔑 **กำแพงเดิมเขียนตอนที่ขั้นยังไม่มีงบของตัวเอง** — ตอนนั้น "เดินตามเวลา" แปลว่าเครื่องเดา
+       เอาเองว่านานพอหรือยัง ซึ่งคือการเขียนพล็อตลับหลังผู้เล่นจริง ๆ. ตอนนี้ `min` ต่อขั้นมาจาก
+       **โมเดลที่ตีราคาตอนกางแผน** (P2) ⇒ ที่เดินคือ *เวลาที่แผนนั้นบอกเองว่าต้องใช้* ไม่ใช่การเดา
+
+    ── แล้วอะไรกันการเขียนพล็อตลับหลังผู้เล่นแทน (สี่ชั้น ไม่ใช่กำแพงเดียว) ────────────────
+    ① **ขั้นละหนึ่งต่อเทิร์น** — `plan_step_clock` ถูกประทับใหม่ทุกครั้งที่เลื่อน ⇒ ข้ามเวลา 87 วัน
+       เลื่อนได้ **ขั้นเดียว** ไม่ใช่เผาทั้งอาร์ค (นี่คือกำแพงตัวใหม่ที่ `E5.1` เฝ้าแทนของเดิม)
+    ② **ไม่มีงบ = ไม่มีพื้น** — `_plan_min_of` คืน `None` เมื่อโมเดลไม่เคยถูกถาม ⇒ แผนเก่าที่กาง
+       ก่อน P2 (วัด 09-03: **12 จาก 13 ใบ = 92%**) ประพฤติเหมือนเดิมทุกประการ
+    ③ **กติกาเดียวกับในฉากเป๊ะ** — ไม่มียามพิเศษของตัวเอง. 🩸 ร่างแรกของฟังก์ชันนี้เพิ่มยาม
+       *"ขั้นที่มี `waits_for` ห้ามเดินนอกฉาก"* เข้ามาเอง ด้วยเหตุผลว่านอกฉากไม่มีใครตัดสินเงื่อนไข
+       — **วัดแล้วผิดสองชั้น**: (ก) `waits_for` **ไม่ใช่** สิทธิ์ยับยั้งของฉากอยู่แล้ว ตัวยับยั้งคือ
+       ป้าย `blocked` (ดูคอมเมนต์ในพื้นเวลาของ `apply_npcs`) และพื้นเวลาในฉากก็ไม่เคยเช็ค
+       `waits_for` เลยสักครั้ง · (ข) **18 จาก 35 ขั้นทั้งระบบ = 51% ประกาศ `waits_for`** รวมถึง
+       ขั้นที่ `ryota` ค้างอยู่จริง ⇒ ยามนั้นจะทำให้งานนี้ไม่แก้เคสที่เจ้านายรายงานมาเลย
+       🔑🔑 **ยามที่ลู่ในฉากไม่มี ห้ามงอกขึ้นเองในลู่นอกฉาก** — แผนใบเดียวกันต้องเดินด้วยกฎเดียวกัน
+       ไม่ว่าใครกำลังมองอยู่ ไม่งั้น "อยู่ในสายตาผู้เล่น" กลายเป็นตัวแปรของพล็อตเงียบ ๆ
+    ④ **เลื่อนอย่างเดียว สร้างไม่ได้** — ตัวนี้ไม่เคยเขียน `plan` ใบใหม่ให้ใคร และแผนที่จบทิ้ง
+       ร่องรอยไว้ใน `plan_done[]` เสมอ (ผ่าน `_retire_plan`) ⇒ ผู้เล่นเห็นได้ว่าเกิดอะไรลับหลัง
+
+    ⚠️ **ยังไม่มีใครเล่นจริงหลังลงข้อนี้** — เจ้านายสั่งไว้ว่า *ถ้าเล่นแล้วไม่ชอบ ให้เปลี่ยนกลับ*
+       (ทางถอย: ลบการเรียกตัวนี้ออกจาก `play_turn` บรรทัดเดียว แล้วคืน `E5.1` จาก `.bak`)
+       **แต่ต้องรอเจ้านายสั่งย้อนเอง ห้ามถอยเอง**
+
+    🔒 ไม่แตะนาฬิกาสักหน่วย — `clock_advance` ยังเป็นตัวเขียนเวลาตัวเดียว ตัวนี้แค่ *อ่าน*
+    ⛔ ไม่มีสวิตช์เปิด/ปิด (กติกาประจำ · มี 33 ตัวแล้ว) — กำแพงที่คุมคือเชิงโครงสร้างทั้งสี่ข้อข้างบน
+    ⛔ ไม่ยืมยามของลู่ `todo`: `npc_offscreen_todo`/`npc_todo_min` เป็นของชั้นนั้น ไม่ใช่ของชั้นนี้"""
+    base = db / "NPCs"
+    if not base.exists():
+        return 0
+    now   = absolute_minutes(index)
+    moved = 0
+    _pck  = pc_identity_keys(db)     # ลู่นี้ไล่ดิสก์เอง ไม่ผ่าน _load_npcs ⇒ ต้องมีพื้นของตัวเอง
+    for folder in sorted(base.iterdir()):
+        if not folder.is_dir():
+            continue
+        prof = load_json(folder / "Profile.json")
+        if not isinstance(prof, dict) or is_pc_row(prof, _pck) or is_dead_row(prof):
+            continue                                # deadstate: แผนชีวิตของคนตายไม่เดินต่อ
+        steps = [s for s in (prof.get("plan") or []) if isinstance(s, str) and s.strip()]
+        if len(steps) < PLAN_MIN_STEPS:
+            continue
+        # ⛔ `apply_npcs` เดินให้แล้วเทิร์นนี้ ⇒ ห้ามนับซ้อน. อ่าน `last_row_turn` (เขียนถึง) ไม่ใช่
+        #    `last_seen_turn` (อยู่ในห้อง): คนที่อยู่ในฉากแต่ Auditor ไม่ได้เขียนถึง ก็ค้างแบบเดียวกัน
+        #    และสมควรได้พื้นเวลาเหมือนกัน — เงื่อนไขที่ถูกคือ *"ใครที่ apply_npcs ไม่ได้จัดการ"*
+        _row = prof.get("last_row_turn")
+        if isinstance(_row, int) and _row == turn:
+            continue
+        cur   = max(0, min(int(prof.get("plan_step", 0) or 0), len(steps) - 1))
+        # ③ ไม่เช็ค `waits_for` — เหมือนพื้นเวลาในฉากเป๊ะ (เหตุผลเต็มอยู่ในด็อกสตริง)
+        budget = _plan_min_of(_plan_meta_at(prof, cur).get("min"))
+        if budget is None:
+            continue                        # ② ไม่มีงบ = ไม่เคยถูกถาม ห้ามเดาแทน
+        started = prof.get("plan_step_clock")
+        if not isinstance(started, int):
+            # เห็นครั้งแรก: เริ่มนาฬิกาของขั้นนี้ ไม่ปิดอะไรทั้งนั้น (ท่าเดียวกับ `todo_clock`)
+            prof["plan_step_clock"] = now
+            save_json(folder / "Profile.json", prof)
+            continue
+        if now - started < budget:
+            continue
+        nxt = cur + 1
+        if nxt >= len(steps):
+            _retire_plan(prof, steps, turn, now, "finished")
+        else:
+            prof["plan_step"] = nxt
+        prof["plan_step_turn"]  = turn
+        prof["plan_step_clock"] = now       # ① ประทับใหม่ ⇒ อย่างมากขั้นเดียวต่อเทิร์น
+        prof["blocked_count"]   = 0
+        save_json(folder / "Profile.json", prof)
+        moved += 1
+    return moved
+
+
 def _norm_name(s) -> str:
     return re.sub(r"[\s_\-.]+", "", str(s or "").strip().lower())
 
@@ -15081,8 +15759,9 @@ def _npc_mention_index(db: Path) -> dict:
     ยามสามตัว และทั้งสามเป็น *กำแพงเชิงโครงสร้าง* ไม่ใช่การเลือกข้าง — เพราะปลายทางของการเดาผิด
     คือผู้เล่าได้การ์ดของคนผิดมาบรรยาย ซึ่งแย่กว่าไม่ได้การ์ดเลย:
       ① ผิวที่ชี้ได้สองคนขึ้นไป **ทิ้งทั้งใบ** ไม่ตัดสินว่าใครชนะ
-      ② ผิวที่ตรงกับชื่อ PC ทิ้ง — `pc_identity_keys` ใบเดียวกับที่ `drop_pc_profiles` ใช้ บวก
-         โทเคนของชื่อ PC เอง (วัดของจริง: ตัดออก 8 ผิวใน 17 แคมเปญ)
+      ② ผิวที่ตรงกับชื่อ PC ทิ้ง — `pc_identity_keys` ใบเดียวกับที่ `drop_pc_profiles` ใช้
+         (วัดของจริง: ตัดออก 8 ผิวใน 17 แคมเปญ) · **โทเคนของชื่อ PC เคยถูกเติมตรงนี้ทีเดียว
+         ในเครื่อง ตอนนี้ย้ายเข้าไปอยู่ในตัว `pc_identity_keys` แล้ว** ⇒ ยามทุกใบใช้นิยามเดียวกัน
       ③ สั้นกว่า NPC_MENTION_MIN ทิ้ง
     วัดแล้วบนแคมเปญจริงทั้งหมด: 407 ผิว → เหลือใช้ได้ 372 (91.4%) และ **ไม่มีผิวไหนชนกันเองเลย
     สักคู่** ⇒ ยาม ① วันนี้ฟรี และมีไว้กันวันที่ผู้เขียนตั้งชื่อซ้ำ."""
@@ -15090,12 +15769,9 @@ def _npc_mention_index(db: Path) -> dict:
     base = db / "NPCs"
     if not base.is_dir():
         return idx
+    # ยาม ② — โทเคนของชื่อ PC ย้ายเข้าไปอยู่ใน `pc_identity_keys` เองแล้ว (2026-09-04) ⇒ ตารางนี้
+    # เลิกถือสำเนาที่แข็งกว่าเพื่อนไว้คนเดียว และยามอีกสองใบได้ของแข็งเท่ากันโดยไม่ต้องจำว่าต้องแก้สองที่
     pc_keys = pc_identity_keys(db)
-    _pc = load_json(db / "PC" / "02_Mental.json")
-    for tok in re.split(r"[\s,]+", str(((_pc or {}).get("profile") or {}).get("name") or "")):
-        k = _norm_name(tok)
-        if len(k) >= NPC_MENTION_MIN:
-            pc_keys.add(k)
     for folder in base.iterdir():
         if not folder.is_dir():
             continue
@@ -15158,8 +15834,10 @@ def known_cast_digest(npcs: list, exclude_ids=None, cap: int = 16) -> str:
     """Compact list of author-built characters that EXIST but are not in the current scene — so the
     Auditor can choose to introduce one instead of being blind to the built cast."""
     exclude_ids = exclude_ids or set()
+    # deadstate: ลู่นี้คือ "รายชื่อที่ Auditor เลือกพาขึ้นฉากได้" ⇒ คนตายต้องไม่อยู่ในนั้น
+    # (E0 วัดแล้วว่าฟินอยู่ในรายการนี้จริง — เป็น 1 ใน 4 ลู่ที่ไปถึงเขาวันนี้)
     built = [n for n in npcs if isinstance(n, dict) and (n.get("build_status") or n.get("bio"))
-             and n.get("npc_id") not in exclude_ids]
+             and n.get("npc_id") not in exclude_ids and not is_dead_row(n)]
     built.sort(key=lambda n: n.get("last_built_turn", 0), reverse=True)
     rows = []
     for n in built[:cap]:
@@ -15227,12 +15905,32 @@ def _plan_scale_of(v) -> str:
     s = _PLAN_SCALE_ALIAS.get(s, s)
     return s if s in _PLAN_SCALES else "beat"
 
+# เพดานของ `min` ต่อขั้น — ไม่ใช่ความเห็น: เกินนี้คือโมเดลตอบหน่วยผิด (วินาที/ชั่วโมงเป็นนาที)
+# หรือเดามั่ว ไม่ใช่ขั้นตอนที่คนหนึ่งคนทำ. 3 วันในเกม = ยาวกว่าทุกขั้นที่เคยเห็นในเซฟจริงมาก
+PLAN_STEP_MIN_CAP = 3 * 1440
+
+def _plan_min_of(v):
+    """`min` ต่อขั้น (นาทีในเกม) — None เมื่อโมเดลไม่ได้ตอบ หรือตอบมาเป็นค่าที่อ่านไม่ได้.
+
+    🔑🔑 **None ไม่ใช่ 0** และนี่คือทั้งหมดของความปลอดภัยของ P2: ขั้นที่ไม่มีงบ = *ยังไม่เคยถูกถาม*
+       ⇒ ประพฤติเหมือนเดิมทุกประการ (ประตูขนาดเดิมทำงาน · ไม่มีพื้นเวลา). ถ้าคืน 0 แทน แผนเก่า
+       22 ใบที่มีอยู่จริงจะเดินเองทันทีที่โค้ดนี้ลง — บทเรียน `calendar_declare`: *ฟิลด์ว่างในเซฟเก่า
+       = "ยังไม่เคยถูกถาม" ไม่ใช่ "ยังไม่เคยทำ"*"""
+    if isinstance(v, bool) or v is None:
+        return None
+    try:    n = int(v)
+    except (TypeError, ValueError): return None
+    if n <= 0:
+        return None                     # 0 = "ตีราคาไม่ได้" ตามที่พรอมต์บอกให้ตอบ ไม่ใช่ "ทันที"
+    return min(n, PLAN_STEP_MIN_CAP)
+
 def _plan_steps(raw) -> tuple:
     """Normalize a model-sent plan array → (steps, meta).
 
     Accepts either plain strings (the original shape, still valid) or objects
-    {step, scale, waits_for} — the tiering pass 2026-07-28 added the two per-step fields, and a
-    model that ignores them simply lands on the old behaviour (every step a "beat", ungated)."""
+    {step, scale, waits_for, min} — the tiering pass 2026-07-28 added scale/waits_for, and P2 of
+    2026-09-03-countdown added `min` (in-game minutes this step is expected to take). A model that
+    ignores any of them simply lands on the older behaviour."""
     if not isinstance(raw, list):
         return [], []
     steps, meta = [], []
@@ -15241,6 +15939,9 @@ def _plan_steps(raw) -> tuple:
             txt = str(item.get("step") or item.get("text") or "").strip()
             m = {"scale": _plan_scale_of(item.get("scale") or item.get("step_scale")),
                  "waits_for": str(item.get("waits_for") or "").strip()[:120]}
+            _mn = _plan_min_of(item.get("min"))
+            if _mn is not None:
+                m["min"] = _mn          # เขียนคีย์เฉพาะตอนที่มีคำตอบจริง — ว่าง ≠ ศูนย์
         else:
             txt, m = str(item or "").strip(), {"scale": "beat", "waits_for": ""}
         if not txt:
@@ -15249,6 +15950,41 @@ def _plan_steps(raw) -> tuple:
         if len(steps) >= 5:
             break
     return steps, meta
+
+PLAN_DONE_KEEP = 3    # ร่องรอยกี่ใบล่าสุด — พอให้ลิ้นชักเล่าที่มา ไม่พอให้พรอมต์อ้วน
+
+def _retire_plan(prof: dict, steps: list, turn: int, now_min: int, why: str, step: int = -1):
+    """ปลดระวางแผนทั้งใบ — และ **ทิ้งร่องรอยไว้** ก่อนลบ.
+
+    🩸🩸 R1 (2026-09-03-countdown): เดิมตรงนี้เขียน `prof["plan"] = []` เฉย ๆ. grep ทั้งเครื่องหา
+       `plan_done|plan_log|plan_history` ได้ **0 ผลลัพธ์** ⇒ แผนที่ตัวละครเดินจนจบ *หายไปไม่เหลือ
+       อะไรเลย* และบนจอผู้เล่นเห็นเป็น "รีเซ็ต" หรือ "ค้าง". วัดจากสแนปช็อตจริง: เกิดขึ้น **อย่างน้อย
+       15 ครั้ง** (เท่าที่วงแหวน 100 เทิร์นเหลือให้ดู) — `phritsapha` คนเดียวสามครั้ง.
+    🔑 นี่ไม่ใช่ "เลขคู่ขนาน" ที่กฎห้าม: อาร์คที่จบไปแล้ว **อนุมานจากอะไรไม่ได้อีกเลย** — มันถูกลบ
+       ทิ้ง ไม่ได้ถูกคำนวณ. กฎนั้นห้ามเก็บค่าที่ยัง derive ได้ ไม่ได้ห้ามจดสิ่งที่เกิดขึ้น
+    ⚠️ ตัดจำนวนใบ (PLAN_DONE_KEEP) และตัดความยาวข้อความ — ร่องรอยที่โตไม่มีเพดานคือพรอมต์ที่โต
+       ไม่มีเพดาน (บทเรียน menu_speed: ต้นทุนที่โตตามข้อมูลสะสม)"""
+    _steps = [str(s)[:60] for s in (steps or []) if str(s).strip()][:4]
+    if _steps:
+        _log = [x for x in (prof.get("plan_done") or []) if isinstance(x, dict)]
+        _log.append({"steps": _steps, "why": why, "turn": int(turn),
+                     "clock": int(now_min),
+                     **({"stopped_at": int(step) + 1} if why != "finished" and step >= 0 else {})})
+        prof["plan_done"] = _log[-PLAN_DONE_KEEP:]
+    prof["plan"] = []
+    prof["plan_meta"] = []
+    prof["plan_step"] = 0
+
+def plan_budget_of(prof: dict) -> int:
+    """งบของ *ทั้งแผน* (นาทีในเกม) — คำนวณสดจากขั้นที่มีงบ · 0 เมื่อยังไม่มีขั้นไหนถูกตีราคาเลย.
+
+    🔑 แทน `plan_budget` ที่เคยถูกเก็บลงการ์ด: ค่าที่อนุมานได้ ห้ามเก็บเป็นเลขคู่ขนาน — ไม่งั้น
+       แผนที่ถูกแก้ทีละขั้นจะทิ้งงบรวมเก่าไว้ให้ขัดกับตัวเองเงียบ ๆ"""
+    meta = prof.get("plan_meta")
+    if not isinstance(meta, list):
+        return 0
+    return sum(v for v in (_plan_min_of((m or {}).get("min")) for m in meta if isinstance(m, dict))
+               if v is not None)
 
 def _plan_meta_at(prof: dict, i: int) -> dict:
     """Meta for step i, tolerant of a plan stored before plan_meta existed."""
@@ -15341,7 +16077,10 @@ def _todo_meta_new(**kw) -> dict:
          "clock": 0,         # นาทีที่ *เครื่อง* หักไปแล้วกับขั้นปัจจุบัน
          "reason": "",       # เหตุผลตอน drop — และเหตุผลนี้แตกงานใหม่ได้ (P5)
          "blocked_by": "",   # ใบที่ต้องเสร็จก่อน · รูปเดียวกับ `waits_for` ของชั้น plan
-         "asked": False}     # เคยมี AI ตอบเรื่องใบนี้หรือยัง (≠ "ยังไม่เคยทำ")
+         "asked": False,     # เคยมี AI ตอบเรื่องใบนี้หรือยัง (≠ "ยังไม่เคยทำ")
+         "src": ""}          # P4 · ใบนี้มาจากไหน: "" = ฉาก/โมเดล · "routine" = เครื่องหว่านจากกิจวัตร
+                             #     🔑 เก็บ *ที่มา* ไม่ใช่ *คำสั่ง* — ใช้เป็นบริบทฝั่งลบให้ผู้เขียนแผน
+                             #     (กิจวัตรของเขาคืออันนี้ ⇒ แผนต้องเป็นอย่างอื่น) ไม่ได้ใช้ห้ามอะไร
     for k, v in kw.items():
         if k in m:
             m[k] = v
@@ -15364,7 +16103,37 @@ def _todo_meta_clean(raw) -> dict:
                           clock=_int(raw.get("clock")),
                           reason=str(raw.get("reason") or "")[:TODO_REASON_CHARS],
                           blocked_by=_todo_key(raw.get("blocked_by")),
-                          asked=bool(raw.get("asked")))
+                          asked=bool(raw.get("asked")),
+                          src=str(raw.get("src") or "")[:16])
+
+def npc_todo_now(prof: dict) -> str:
+    """งานที่มือของคนนี้ *กำลังทำอยู่จริง* — ใบเดียวของทั้งระบบ. `""` เมื่อคิวว่าง.
+
+    🩸🩸 P4 (2026-09-03-countdown): ก่อนหน้านี้คำถามนี้ถูกตอบด้วย **สามเส้นทางคนละเส้น**
+       (`_away_cast` อ่าน `todo[0]` · `enrich_npc_profiles` อ่าน `todo[0]` · `[A:]` อีกทางหนึ่ง)
+       และไม่มีใครเทียบกันเลย ⇒ ผู้เล่าได้ยินคนเดียวกันทำสองอย่างในเทิร์นเดียวกันได้
+    🔑 **กรองสองชั้น แล้วค่อยหยิบใบแรก** — ไม่ใช่ "เจอเงื่อนไขไหนก่อนเอาอันนั้น":
+       ① เหลือเฉพาะใบที่ `state == "doing"` ถ้ามี — มิเตอร์บอกว่านี่คือใบที่มือถืออยู่
+          (วัดจริง: `todo[0]` ชี้ใบที่ถูกพักไว้ **58 จาก 81 ครั้ง = 71.6%**)
+       ② ในกองที่เหลือ ตัดใบที่ *เครื่องหว่านจากกิจวัตร* ออกถ้ายังมีใบอื่น — ของที่ *ฉาก* ให้มา
+          ชนะของที่เครื่องเดาให้เสมอ
+       ③ หยิบใบแรกที่เหลือ — การ์ดที่ยังไม่มีมิเตอร์เลย (ส่วนใหญ่ของระบบ) ได้คำตอบเดิมเป๊ะ
+    🩸 ร่างแรกเขียนเป็น "ถ้าเจอ doing ให้คืนเลย" ซึ่ง **ไม่ทำงาน**: `state` ตั้งต้นของทุกใบคือ
+       `"doing"` อยู่แล้ว ⇒ ใบกิจวัตรที่นั่งหัวคิวก็เป็น doing และถูกคืนก่อนของฉากทุกครั้ง.
+       กฎที่ดูถูกบนกระดาษ แต่ค่าตั้งต้นของข้อมูลจริงทำให้มันไม่มีผล — เทสเป็นคนจับได้
+    ⛔ ไม่ยืมยามของลู่ `plan` มาใช้ที่นี่ — สองลู่ตอบคนละคำถาม (`plan` = อาร์คของเขา ·
+       `todo` = มือของเขาตอนนี้) และการรวมยามคือวิธีที่ลู่หนึ่งพังเงียบไปกับอีกลู่"""
+    if not isinstance(prof, dict):
+        return ""
+    td = [str(t).strip() for t in (prof.get("todo") or []) if str(t).strip()]
+    if not td:
+        return ""
+    meta = prof.get("todo_meta")
+    meta = meta if isinstance(meta, dict) else {}
+    cand = [t for t in td if str((meta.get(t) or {}).get("state") or "") == "doing"] or td
+    own = [t for t in cand if str((meta.get(t) or {}).get("src") or "") != "routine"]
+    return (own or cand)[0]
+
 
 def _todo_cost(meta: dict, flat: int) -> int:
     """ราคาของใบหนึ่งใบ เป็นนาทีในเกม.
@@ -15577,7 +16346,7 @@ def apply_npcs(npcs: list, db: Path, turn: int, frozen: bool = False, pos_with=N
     # step is measured in. Turns are deliberately NOT used: a player can talk for forty of them
     # inside twenty in-game minutes, which is why the old turn-counted stall nudge was wrong.
     _idx = load_index(db)
-    _now_min = clock_day(_idx) * 1440 + clock_minutes(_idx)
+    _now_min = absolute_minutes(_idx)
     _cfg_t = effective_cfg(load_cfg(), db)   # per-campaign: the mature switch + its whitelisted dials
     _scale_gate = {"beat": 0,
                    "task": int(_cfg_t.get("time_scale_task_min", 30) or 30),
@@ -15638,6 +16407,29 @@ def apply_npcs(npcs: list, db: Path, turn: int, frozen: bool = False, pos_with=N
             "knowledge":  n.get("knowledge", prof.get("knowledge", "")),
             "last_row_turn": turn,
         })
+        # deadstate: ข้อเสนอความตายที่รอคนยืนยัน. เก็บ *ใบแรก* ไว้ ไม่ทับด้วยใบหลัง — เทิร์นที่เขาตาย
+        # คือเทิร์นที่ถูก และถ้าโมเดลรายงานซ้ำอีกสามเทิร์นถัดมา วันตายไม่ควรเลื่อนตาม
+        # ⛔ ไม่มีทางไหนที่นี่เขียน `life_state` ได้ — ประตูเดียวคือ endpoint ของผู้เขียน
+        _lp = n.get("life_pending")
+        if isinstance(_lp, dict) and not prof.get("life_pending") and not is_dead_row(prof):
+            prof["life_pending"] = _lp
+        # 🔐 ตัวป้อนของเครื่อง ทางที่ ② — บทเล่าว่าเขาถูกบอก ⇒ เขาได้รหัส (2026-09-05)
+        # 🔑 **เพิ่มอย่างเดียว ไม่ทับ** — ต่างจาก `knowledge` ข้างบนที่โมเดลเป็นเจ้าของทั้งก้อนและ
+        #    เขียนทับทุกเทิร์น. ความลับเป็น *ทะเบียน*: เทิร์นที่โมเดลไม่ได้พูดถึงใคร ต้องไม่แปลว่า
+        #    คนนั้นลืมทุกอย่าง ซึ่งคือสิ่งที่ `.update()` แบบ knowledge จะทำถ้าใช้รูปเดียวกัน
+        # ⛔ กรองด้วยทะเบียนจริง: รหัสที่โมเดลปั้นขึ้นเอง (`s99`) ต้องไม่ลงดิสก์ ไม่ใช่ลงไปแล้วให้
+        #    ยามฝั่งอ่านกรองทิ้งทุกเทิร์น — ของผิดที่นั่งอยู่ในข้อมูลจะถูกลอกต่อไปเรื่อย ๆ
+        # ⛔ คนตายไม่รับความลับใหม่ (ยามใบเดียวกับ deadstate)
+        _sl = n.get("secrets_learned")
+        if isinstance(_sl, list) and _sl and not is_dead_row(prof):
+            _ok  = secret_ids(db)
+            _cur = row_secrets(prof)
+            for _s in _sl:
+                _s = str(_s).strip()
+                if _s and _s in _ok and _s not in _cur:
+                    _cur.append(_s)
+            if _cur:
+                prof["secrets_known"] = _cur
         # P5 · the card carries a place ONLY while its owner is not in the scene. The moment they
         # walk in, Geography is the answer and the stored copy is deleted rather than left to rot
         # into a contradiction — the same discipline `removed_at` follows when everything is back on.
@@ -15704,27 +16496,40 @@ def apply_npcs(npcs: list, db: Path, turn: int, frozen: bool = False, pos_with=N
         # Progress label → the engine moves the index. "hold" (and anything unrecognized, including
         # a missing label) is the safe default: nothing moves.
         _prog = "" if frozen else str(n.get("plan_progress") or "").strip().lower()
-        if has_plan and _prog:
+        # P2 (2026-09-03-countdown) · เคาน์ดาวน์ต่อขั้น. เดิมบล็อกนี้ทำงานเฉพาะตอนที่โมเดล *ตอบ*
+        # (`if has_plan and _prog`) ⇒ เทิร์นที่ไม่มีป้ายเลย **1,714 ใบจาก 3,211** ไม่มีอะไรเกิดขึ้น
+        # เลยแม้แต่การนับเวลา. ตอนนี้เข้ามาทุกเทิร์นที่การ์ดมีแผน เพราะ *เวลาเดินเองอยู่แล้ว*
+        # ⛔ ยังไม่แตะ `frozen` — เทิร์นที่เครื่องหยุดเวลาไว้ ยังไม่นับอะไรทั้งนั้น
+        if has_plan and not frozen:
             _cur   = max(0, min(int(prof.get("plan_step", 0) or 0), len(stored_steps) - 1))
             _cmeta = _plan_meta_at(prof, _cur)
             _spent = _now_min - int(prof.get("plan_step_clock", _now_min) or _now_min)
+            # งบของขั้นนี้ — ตัวเดียวที่ตัดสินทั้งประตูและพื้น. `None` = โมเดลยังไม่เคยถูกถาม
+            _budget = _plan_min_of(_cmeta.get("min"))
+            # ประตู: เท่าไหร่ถึงจะ "เร็วเกินไป" สำหรับ advance ที่โมเดลรายงาน
+            #   มีงบ  → ใช้งบนั้น (แทนประตูขนาดเดิม ซึ่งเป็นการเดาจากป้ายสามคำ)
+            #   ไม่มี → ประตูขนาดเดิม ไม่เปลี่ยนพฤติกรรมของแผน 22 ใบที่มีอยู่ก่อนหน้านี้
+            _gate = _budget if _budget is not None else _scale_gate.get(_cmeta.get("scale", "beat"), 0)
+
+            def _step_forward():
+                """เลื่อนไปขั้นถัดไป — หรือปลดระวางทั้งแผนเมื่อนี่คือขั้นสุดท้าย."""
+                _nxt = _cur + 1
+                if _nxt >= len(stored_steps):       # last step done → the arc is FINISHED; retire it
+                    _retire_plan(prof, stored_steps, turn, _now_min, "finished")
+                else:
+                    prof["plan_step"] = _nxt
+                prof["plan_step_turn"]  = turn
+                prof["plan_step_clock"] = _now_min
+                prof["blocked_count"]   = 0
+
             if _prog in ("advance", "advanced", "done", "complete", "completed"):
                 # Size gate: a step the model itself sized as sustained work cannot be finished by
                 # an exchange of dialogue. Below its in-game cost the advance is held, not lost —
                 # the NPC keeps working and reports again once the story has actually spent the time.
-                if _spent < _scale_gate.get(_cmeta.get("scale", "beat"), 0):
-                    pass                            # too soon in STORY time → treated as "hold"
-                else:
-                    _nxt = _cur + 1
-                    if _nxt >= len(stored_steps):   # last step done → the arc is FINISHED; retire it
-                        prof["plan"] = []           # so the goal can grow a fresh arc next turn
-                        prof["plan_meta"] = []
-                        prof["plan_step"] = 0
-                    else:
-                        prof["plan_step"] = _nxt
-                    prof["plan_step_turn"]  = turn
-                    prof["plan_step_clock"] = _now_min
-                    prof["blocked_count"]   = 0
+                # 📊 วัดจริงก่อน P2: ประตูขนาดกลืน advance ไป **15 จาก 46 ใบที่วัดได้ = 32.6%** เพราะ
+                #    มันตีราคาจากป้ายสามคำ ("task"=30น. เสมอ) แทนที่จะถามว่างานนี้ใช้เวลาเท่าไหร่จริง
+                if _spent >= _gate:
+                    _step_forward()
             elif _prog == "blocked":
                 # Waiting for a declared trigger is NOT being blocked — a schemer biding their time
                 # is the plan working as written, so a gated step never accumulates toward give-up.
@@ -15732,12 +16537,26 @@ def apply_npcs(npcs: list, db: Path, turn: int, frozen: bool = False, pos_with=N
                     _bc = int(prof.get("blocked_count", 0) or 0) + 1
                     prof["blocked_count"] = _bc
                     if _bc >= PLAN_BLOCKED_GIVE_UP:  # a plan that cannot move must be able to DIE,
-                        prof["plan"] = []            # otherwise it loops forever (the "แผนวน" symptom)
-                        prof["plan_meta"] = []
-                        prof["plan_step"] = 0
+                        _retire_plan(prof, stored_steps, turn, _now_min,  # otherwise it loops forever
+                                     "gave_up", step=_cur)                # (the "แผนวน" symptom)
                         prof["plan_step_turn"]  = turn
                         prof["plan_step_clock"] = _now_min
                         prof["blocked_count"]   = 0
+            elif _budget is not None and _spent >= _budget:
+                # ⏳ **พื้นเวลา** — รูปที่เจ้านายเคาะ: *"เวลาต่อขั้น + เงื่อนไข อย่างใดอย่างหนึ่งถึงก่อน
+                #    = เลื่อนขั้น"*. มาถึงตรงนี้แปลว่าโมเดลตอบ `hold` หรือไม่ตอบเลย ซึ่งวัดแล้วคือ
+                #    **สามในสี่ของทุกใบ** (hold 1,371 + ไม่มีป้าย 1,714 : advance 120) ⇒ ก่อนหน้านี้
+                #    แผนเดินได้ทางเดียวคือรอให้โมเดลอนุญาต และมันแทบไม่เคยอนุญาต.
+                # 🔑 เวลาเป็น *พื้น* ไม่ใช่ *คู่แข่ง* ของเงื่อนไข: โมเดลยังเลื่อนขั้นได้เร็วกว่านี้เสมอ
+                #    ด้วยการตอบ advance — พื้นแค่รับประกันว่ามันจะไม่ค้างตลอดกาล (บทเรียน narr_time:
+                #    ตารางเป็นพื้น และโมเดลตอบสั้นกว่าตาราง 0%)
+                # ⛔ `blocked` ไม่ตกมาถึงตรงนี้ — เรื่องที่ *บอกว่าติด* คือสิทธิ์ยับยั้งของฉาก
+                # ⛔ ขั้นที่ไม่มี `min` ไม่มีพื้น: ไม่มีงบ = ไม่เคยถูกถาม ห้ามเดาแทน
+                # 🔒 ที่นี่เดินเฉพาะแถวที่ Auditor เขียนถึงเทิร์นนี้ — คนที่ *ไม่มีแถว* ได้พื้นเวลา
+                #    เดียวกันจาก `tick_plan_clock` (2026-09-03-offscene-plan) ซึ่งกันการนับซ้อน
+                #    ด้วย `last_row_turn == turn`. กำแพงกันรถไฟเปลี่ยนรูปแล้ว: จาก *"แผนไม่เดินเลย"*
+                #    เป็น *"เดินได้อย่างมากขั้นเดียวต่อเทิร์น และเฉพาะขั้นที่โมเดลตีราคาไว้เอง"*
+                _step_forward()
         # Short-term tier — rewritten freely every turn; that churn is its PURPOSE, so it carries
         # none of the arc's guards. Frozen turns still accept it (the player may be authoring it).
         _todo, _tmeta = _todo_intake(n.get("todo"))
@@ -15862,16 +16681,43 @@ def apply_npcs(npcs: list, db: Path, turn: int, frozen: bool = False, pos_with=N
         save_json(folder / "Relationships.json", rel)
     return returned
 
+PC_KEY_STRIP = " \t()[]{}“”\"'«»‹›「」『』.,·:;!?"   # ปลอกที่ห่อชื่อเล่นไว้ — `ชัยกาล (ชัย) ตะวัน`
+
 def pc_identity_keys(db: Path) -> set:
     """Normalized identifiers of the player character: full name (both mental-schema variants),
-    the nickname the narration uses, and the profile-declared ชื่อเล่น. The set the ceiling guard
-    below matches against."""
+    the nickname the narration uses, the profile-declared ชื่อเล่น — AND the individual name
+    tokens, because that is how the prose actually refers to the player.
+
+    🔑 The tokens are not new: `_npc_mention_index` has been adding them to its own copy of this
+    set since the mentionwall round, and its docstring records why (8 surfaces cut across 17
+    campaigns). What was new was that it had them and the other two guards did not — one rule
+    written on two sides, which is the shape that broke the spine-day round. So it lives HERE now
+    and every caller gets the same answer; the mention index no longer keeps a private stronger
+    copy. Measured on all 21 real campaigns before this moved (E0e/E0f, 2026-09-04):
+
+      · Tagger `person:` surfaces that are really the PC and the old set let through: **10**
+        (`กัส`×6 · `โชตะ` · `ชัย` …) across **9 campaigns** — every one of them the player
+      · legitimate NPC cards the token set additionally eats: **0**
+      · cards it eats at all: **2**, and both are the known PC ghost rows this round removes
+        (`Zombie Apocalypse/gus`, `ไปๆ (copy)/gus-walkner`)
+
+    ⚠️ Documented trade-off (already stated by drop_pc_profiles): an NPC deliberately named with
+    one of the PC's name tokens is dropped too. Measured today: nobody. A stray drop costs one
+    card; a miss costs the player being tracked as a character, which is what this round exists
+    to stop.
+    ⚠️ The strip set matters — `re.split` alone leaves `(ชัย)` glued to its brackets and the
+    nickname escapes, which is exactly how `ชัย(83)` survived the first measurement."""
     mental = load_json(db / "PC" / "02_Mental.json")
     if not isinstance(mental, dict):
         return set()
-    keys = {_norm_name(mental.get("name")),
-            _norm_name((mental.get("profile") or {}).get("name")),
-            _norm_name(pov_short_name(mental))}
+    surfaces = [mental.get("name"), (mental.get("profile") or {}).get("name"),
+                pov_short_name(mental)]
+    keys = {_norm_name(s) for s in surfaces}
+    for s in surfaces:                                  # …and the parts, the way the prose says them
+        for tok in re.split(r"[\s,]+", str(s or "")):
+            k = _norm_name(tok.strip(PC_KEY_STRIP))
+            if len(k) >= NPC_MENTION_MIN:               # ยาม ③ ใบเดียวกับตารางผิว: สั้นเกิน = ชนมั่ว
+                keys.add(k)
     keys.discard("")
     return keys
 
@@ -16024,10 +16870,12 @@ def enrich_npc_profiles(briefing: dict, db: Path, cfg: dict = None, index: dict 
     # _build_narrator_context); it stays an optional trailing argument so nothing that called this
     # with three positional arguments has to change.
     _idx, _cal, _dtd = None, None, False
+    _sec_ship = set()
     if profs:                                         # an empty scene pays for no reads at all
         _idx = index if index is not None else load_index(db)
         _cal = _age_cal(db)
         _dtd = bool(date_source(_idx) or cfg.get("ingame_date"))
+        _sec_ship = shipped_secret_ids(db)            # อ่านทะเบียนครั้งเดียวต่อฉาก ไม่ใช่ครั้งต่อคน
     for p in profs:
         if not isinstance(p, dict):
             continue
@@ -16041,14 +16889,46 @@ def enrich_npc_profiles(briefing: dict, db: Path, cfg: dict = None, index: dict 
             for k in ("descriptor", "mood", "goal", "knowledge"):
                 if not p.get(k) and stored.get(k):
                     p[k] = stored[k]
-            _pl = stored.get("plan") or []               # private current plan step → live agenda for prose
+            # 🔐 secrets: รหัสความลับที่คนใบนี้รู้ (2026-09-05). ยัดทับเสมอ ไม่ใช่ setdefault —
+            # ดิสก์เป็นเจ้าของคำตอบ "ใครรู้อะไร" ไม่ใช่ briefing ที่โมเดลเพิ่งเขียนมา (รูปเดียวกับ
+            # `life` ข้างล่าง). กรองด้วย `_sec_ship` = ชุดที่พรอมต์เทิร์นนี้อธิบายไว้จริง ⇒
+            # ไม่มีทางที่การ์ดจะถือรหัสที่ผู้เล่าอ่านไม่ออก.
+            # ⛔ ไม่มีคีย์ = ไม่รู้อะไรเลย ⇒ ไม่ส่งคีย์เปล่าไปกินที่ในพรอมต์ (แบบอย่าง `name_known`)
+            _sk = row_secrets(stored, _sec_ship)
+            if _sk:
+                p["secrets_known"] = _sk
+            else:
+                p.pop("secrets_known", None)
+            # deadstate: คนตายยัง *ถูกนึกถึง* ได้ (เจ้านายเคาะ) — การ์ดยังไป แต่ต้องอ่านออกว่าเขาตาย
+            # ไม่งั้นผู้เล่าได้โปรไฟล์ที่หน้าตาเหมือนคนเป็นทุกประการ แล้วก็เขียนให้เขาเดินเข้ามาพูด
+            # 🔑 ยัดทับเสมอ ไม่ใช่ setdefault — ความตายเป็นข้อเท็จจริงของเครื่อง ไม่ใช่ข้อเสนอที่โมเดล
+            #    ที่เขียน briefing มาจะเถียงได้ (บทเรียน "ค่าที่เต็มเปลี่ยนน้ำหนัก" ใช้กับ *ข้อเสนอ*
+            #    ไม่ใช่กับสถานะที่คนเป็นคนตั้ง)
+            if is_dead_row(stored):
+                p["life"] = LIFE_DEAD
+                _lt, _ln = stored.get("life_turn"), str(stored.get("life_note") or "").strip()
+                if isinstance(_lt, int):  p["life_turn"] = _lt
+                if _ln:                   p["life_note"] = _ln[:120]
+                p.pop("mood", None)                      # อารมณ์ ณ ปัจจุบัน ของคนที่ไม่มีปัจจุบัน
+            _pl = [] if is_dead_row(stored) else (stored.get("plan") or [])   # private current plan step → live agenda
             if _pl:
                 _pi = max(0, min(int(stored.get("plan_step", 0) or 0), len(_pl) - 1))
                 p.setdefault("plan_now", _pl[_pi])
-            _td = stored.get("todo") or []               # …and what they are simply BUSY with now
+            _td = [] if is_dead_row(stored) else (stored.get("todo") or [])   # …and what they are simply BUSY with now
             if _td:                                      # (one line only — the scene pays per NPC)
-                p.setdefault("todo_now", _td[0])
-            _dn = stored.get("todo_done") or []          # finished offscreen since the PC last saw
+                # 🩸🩸 R5 (2026-09-03-countdown P1): เคยเป็น `_td[0]` เฉย ๆ ซึ่งอ่านแค่ *ลำดับในคิว*
+                #    ไม่ได้อ่าน *สถานะ*. ลู่งาน (tasklane) ให้ทุกใบมี state doing|hold|done อยู่แล้ว และ
+                #    ใบที่ถูกพักไว้ก็ยังนั่งอยู่หัวคิว ⇒ ผู้เล่าถูกบอกว่า "งานที่พักไว้" คือสิ่งที่มือกำลังทำ.
+                #    วัดจากล็อกจริง: ส่งผิด **58 จาก 81 ครั้ง = 71.6%** (ryota ถูกบอกว่า "ไปโรงเรียน"
+                #    ทั้งที่ใบนั้น hold เพราะ "กำลังประคองมิซากิกลับบ้าน").
+                #    🔑 ถอยไป `_td[0]` เมื่อไม่มีใบไหนเป็น doing เลย — การ์ดที่ยังไม่มีมิเตอร์ (ส่วนใหญ่
+                #       ของระบบ) ต้องได้คำตอบเดิมเป๊ะ ไม่ใช่เงียบไป
+                # P4 · เรียกตัวคำนวณใบเดียวกับที่ `[A:]` ใช้ — สองปลายทางนี้เคยถือกฎคนละใบ
+                p.setdefault("todo_now", npc_todo_now(stored) or _td[0])
+            # deadstate: 💥 นี่คือช่องที่ E0 จับได้ว่าอันตรายที่สุด — `todo_done` ของฟินมี "ทำงานในไร่"
+            # สองใบ (T25 · และใบที่สองตอนเดินนาฬิกาไป 1 วัน) ⇒ เครื่องพร้อมบอกผู้เล่าว่า
+            # *"ฟินทำงานในไร่เสร็จแล้วตอนคุณไม่อยู่"* เกี่ยวกับคนที่ตายไป 8 ปี
+            _dn = [] if is_dead_row(stored) else (stored.get("todo_done") or [])
             if _dn:                                      # them — the world moved on while away
                 p.setdefault("todo_done", _dn[-TODO_DONE_KEEP:])
             # Every bio written before 2026-08-22 has the age baked into its text, and left alone it
@@ -16114,7 +16994,7 @@ def skip_release_all(index: dict, cfg: dict) -> bool:
     return gap_h >= max(1, int((cfg or {}).get("time_skip_gap_hours", SKIP_GAP_HOURS) or SKIP_GAP_HOURS))
 
 def tick_events(db: Path, game_day: int = 0, cap: int = EVENT_BURST_CAP, turn: int = 0,
-                shifted: dict = None, release_all: bool = False) -> list:
+                shifted: dict = None, release_all: bool = False, now_min: int = None) -> list:
     """Fire events whose in-game countdown has come due, as of the current game_day.
     Day-based model, and since 2026-08-17-daysonly the ONLY model: each event carries due_day (the
     game_day it fires on/after) and fires when game_day >= due_day — so a countdown is measured in
@@ -16145,11 +17025,19 @@ def tick_events(db: Path, game_day: int = 0, cap: int = EVENT_BURST_CAP, turn: i
     # A major beat under pressure fires on a moved clock, and a dormant one does not fire at all.
     # Read here rather than written into the queue so the spine keeps owning the base date.
     shifted = shifted or {}
+    # 🕐 `now_min` เพิ่ม 2026-09-05-deadline และวางไว้ **ท้าย signature** โดยตั้งใจ — การเพิ่ม
+    #    พารามิเตอร์ *ตรงกลาง* คือสิ่งที่ทำให้ผู้เรียกแบบ positional พังในรอบ cardlane และไฟล์นี้
+    #    มีแผลนั้นอยู่แล้วหนึ่งแห่ง. ผู้เรียกที่ไม่ส่งมาจะได้ต้นวัน = พฤติกรรมเดิมเป๊ะทุกไบต์.
+    if not isinstance(now_min, int) or isinstance(now_min, bool):
+        now_min = int(game_day) * EVENT_MIN_PER_DAY
     for ev in active:
         adj = shifted.get(ev.get("id"))
         if adj and adj.get("asleep"):
             continue                                  # dormant: off the clock until it wakes
         dd = adj.get("due_day", ev.get("due_day")) if adj else ev.get("due_day")
+        # 2026-09-05-deadline: การเปรียบเทียบย้ายไป *นาที* แต่ `dd` (วัน) ยังถูกอ่านต่อ เพราะยาม
+        # "บีตแกนเรื่องบนวัน 0" ข้างล่างถามเป็นวัน และคำตอบของมันไม่เปลี่ยนไปตามความละเอียด
+        _due_m = event_due_min(ev, adj)
         if isinstance(dd, int):
             # ONE CLOCK: the in-game DAY (2026-08-17-daysonly, เจ้านาย's call — and Echo V7's design).
             # A second clock in absolute TURNS used to fire alongside this one, whichever landed
@@ -16173,18 +17061,27 @@ def tick_events(db: Path, game_day: int = 0, cap: int = EVENT_BURST_CAP, turn: i
             # with days_left 0 also lands on today's due_day, and on day 0 that is a genuine arrival.
             if dd == 0 and ev.get("kind") == "timeline" and not int(ev.get("created_turn", 0) or 0):
                 continue                              # the opening scene already said this
-            if game_day < dd:
+            # 🕐 เทียบเป็น *นาที* ตั้งแต่ 2026-09-05-deadline ⇒ เคาน์ดาวน์ 4 ชั่วโมงถึงกำหนดตอน
+            #    บ่ายสาม ไม่ใช่ตอนเที่ยงคืนที่วันเปลี่ยน. สำหรับแถวสเกลวัน (ทุกแถวที่มีอยู่วันนี้)
+            #    `due_min = due_day*1440` ⇒ `now_min < due_min` ให้ผลเท่ากับ `game_day < dd` เป๊ะ
+            #    ทุกกรณี เพราะ now_min อยู่ในช่วง [game_day*1440, (game_day+1)*1440).
+            if _due_m is not None and now_min < _due_m:
                 continue
             # Chased once per in-game DAY, not once per turn (see beat_announced_day). Migration for
             # beats that carry the old turn counter: record that they were already chased, as of
             # today, so the count they earned is kept and today does not become an extra push.
             if beat_announced_day(ev) is None and int(ev.get("due_turns", 0) or 0):
                 ev["announced_day"]  = game_day
+                ev["announced_min"]  = now_min
                 ev["announced_days"] = int(ev["due_turns"])
                 dirty = True
                 continue
-            if beat_announced_day(ev) == game_day:
-                continue                              # already said today — the day has to move first
+            # 🕐 2026-09-05-deadline: ประตูนี้เคยถาม "วันเปลี่ยนหรือยัง" ⇒ ตอนนี้ถาม "ผ่านช่วงห่าง
+            #    ของบีตนี้หรือยัง". สำหรับบีตสเกลวัน gap = 1,440 และ announced_min ตกที่ต้นวัน
+            #    ⇒ ให้ผลเท่ากับ `beat_announced_day(ev) == game_day` เป๊ะ (ยืนยันด้วย p5_test)
+            _last = beat_announced_min(ev)
+            if _last is not None and (now_min - _last) < beat_chase_gap_min(ev):
+                continue                              # ทวงไปแล้วในรอบนี้ — เวลาต้องเดินก่อน
             due.append(ev)
             continue
         if isinstance(ev.get("due_turn"), int):
@@ -16198,10 +17095,12 @@ def tick_events(db: Path, game_day: int = 0, cap: int = EVENT_BURST_CAP, turn: i
         wc["active_events"] = active
         save_json(p, wc)
     def _overdue(e) -> int:
-        """How long this beat has been owed, in in-game days — which is now the only unit anything
-        here is owed in, so this is simply ascending due_day (bigger overdue = earlier due_day).
-        That ordering is the point: it is what makes January 1905 arrive before January 1906."""
-        return game_day - e["due_day"] if isinstance(e.get("due_day"), int) else -1
+        """How long this beat has been owed, in in-game MINUTES (was days until 2026-09-05-deadline).
+        Simply ascending due time — bigger overdue = earlier due. That ordering is the point: it is
+        what makes January 1905 arrive before January 1906, and now also what makes a deadline due
+        at 09:00 arrive before one due at 15:00 on the same day instead of tying at zero."""
+        m = event_due_min(e)
+        return (now_min - m) if m is not None else -1
     due.sort(key=lambda e: -_overdue(e))                 # oldest debt first — the story's own order
     if release_all:
         return due                                       # a time skip: the whole backlog, told as news
@@ -16210,6 +17109,111 @@ def tick_events(db: Path, game_day: int = 0, cap: int = EVENT_BURST_CAP, turn: i
     return due[:room]
 
 EVENT_DUE_GRACE_DAYS = 3   # IN-GAME DAYS a due beat stays open before the engine writes it off
+
+
+def beat_chase_gap_min(ev: dict) -> int:
+    """ช่วงห่างของการ *ทวง* บีตนี้ เป็นนาที — 2026-09-05-deadline.
+
+    🔑🔑 **หน่วยที่ทวง ต้องเป็นหน่วยเดียวกับที่ถึงกำหนด** (`pulsarprime_event_days_only`).
+    เคาน์ดาวน์ 4 ชั่วโมงที่ถูกทวง *วันละครั้ง* คือเคาน์ดาวน์ที่ไร้ความหมาย — กว่าจะทวงครบ 3 ครั้ง
+    ตามที่ `EVENT_DUE_GRACE_DAYS` กำหนด เรื่องเดินไป 3 วันแล้ว ทั้งที่กำหนดส่งยาว 4 ชั่วโมง.
+
+    ช่วงห่างจึงเป็นฟังก์ชันของ **ช่วงชีวิตของอีเวนต์เอง** (`due_min - created_min`) ไม่ใช่ค่าคงที่:
+      · ช่วงชีวิต ≥ 1 วัน  → 1,440 นาที = **วันละครั้ง เท่าเดิมเป๊ะ** (เกณฑ์รับของงานนี้)
+      · ช่วงชีวิต < 1 วัน  → หนึ่งในสี่ของช่วงชีวิต (ขั้นต่ำ 15 นาที) ⇒ ทวงครบ 3 ครั้งภายในสเกล
+                            ของตัวมันเอง
+      · ไม่รู้ช่วงชีวิต (แถวเก่าบนดิสก์ที่ไม่มี `created_min`) → 1,440 = **พฤติกรรมเดิม**
+        ⛔ ห้ามเดาช่วงชีวิตจาก `created_turn` — เทิร์นเป็น *ที่อยู่* ไม่ใช่การวัดเวลาที่ผ่านไป
+           (กฎเดียวกับที่ `beat_announced_day` ตั้งไว้ตอนเลิกใช้ `due_turns`)
+    """
+    due = event_due_min(ev)
+    born = ev.get("created_min")
+    if due is None or not isinstance(born, int) or isinstance(born, bool):
+        return EVENT_MIN_PER_DAY
+    span = due - born
+    if span >= EVENT_MIN_PER_DAY:
+        return EVENT_MIN_PER_DAY
+    return max(15, span // 4) if span > 0 else EVENT_MIN_PER_DAY
+
+
+def beat_announced_min(ev: dict):
+    """นาทีสัมบูรณ์ครั้งล่าสุดที่บีตนี้ถูกทวง — None ถ้าไม่เคย.
+    แถวเก่ามีแต่ `announced_day` ⇒ อ่านเป็นต้นวันนั้น (หยาบกว่าแต่ไม่ผิด และไม่ต้องย้ายข้อมูล)."""
+    m = ev.get("announced_min")
+    if isinstance(m, int) and not isinstance(m, bool):
+        return m
+    d = ev.get("announced_day")
+    return d * EVENT_MIN_PER_DAY if isinstance(d, int) and not isinstance(d, bool) else None
+
+# ─── นาฬิกาของอีเวนต์: ที่เก็บคือ *นาที* ที่แสดงคือหน่วยที่เหมาะ ───────────────────────────────────
+# 2026-09-05-deadline. เดิมอีเวนต์มีนาฬิกาเรือนเดียวคือ `due_day:int` ⇒ กำหนดส่งที่เล็กกว่าหนึ่งวัน
+# ปัดเป็น 0 ซึ่งสคีมาแปลว่า "ครบกำหนดแล้วเดี๋ยวนี้" ⇒ ยิงทิ้งทันทีที่สร้าง. วัดสดด้วย DeepSeek
+# (`tests/countdown/probe_live.py`) แล้วเห็นกับตา: บท "อีกสี่ชั่วโมงจะถึงจุดกระโดด" ⇒ โมเดลตอบ
+# `{"type":"deadline","text":"...ในอีก 4 ชั่วโมง","days_left":0}` — **มันเข้าใจ แต่ช่องที่ให้ตอบหยาบ
+# เกินกว่าจะพูดสิ่งที่มันเข้าใจ** (บทเรียน `pulsarprime_gameclock` ซ้ำ ลู่เดียวกันคนละชั้น)
+#
+# 🩸🩸 ทำไมไม่ใส่ทศนิยมลง `due_day` เฉย ๆ: มี **24 จุด**ในไฟล์นี้ถาม `isinstance(due_day, int)` และ
+#    `isinstance(0.23, int)` เป็น `False` ⇒ อีเวนต์จะถูกอ่านว่า "ไม่มีนาฬิกา" **หายเงียบทั้ง 24 ทาง
+#    ไม่มี error ไม่มีเทสแดง ไม่มีจอเปลี่ยน** — รอยเดียวกับ `[UNSEEN]` เป๊ะ.
+#    ⇒ นาทีอยู่ใน**ช่องใหม่** `due_min` · `due_day` เป็น **กระจกเงา** ที่ยังเป็น int เสมอ
+#      ⇒ ยาม 24 จุดไม่ต้องแตะสักจุด มันยังตอบคำถามเดิม ("มีนาฬิกาไหม") ได้ถูกต้อง
+#
+# 🔑 แถวเก่าบนดิสก์ (95 ใบ) **ไม่ต้องย้ายสักแถว** — ไม่มี `due_min` ⇒ เดินทาง fallback `due_day*1440`
+EVENT_MIN_PER_DAY = 1440
+
+
+def _set_event_due(ev: dict, due_min) -> dict:
+    """**ตัวเขียนใบเดียว** ของนาฬิกาอีเวนต์ — ทุกที่ที่เคยเขียน `ev["due_day"]` ตรง ๆ ต้องผ่านตัวนี้.
+
+    เขียน `due_min` แล้วสะท้อน `due_day = due_min // 1440` เสมอ ⇒ สองช่องขัดกันไม่ได้เชิงโครงสร้าง
+    (บทเรียน `pulsarprime_spine_day_derive`: กฎเดียวกันเขียนสองฝั่ง ต้องแก้พร้อมกัน — ทางที่ไม่ต้อง
+    แก้พร้อมกันคือมีคนเขียนคนเดียว). `due_min=None` = อีเวนต์ไร้นาฬิกา ⇒ ล้างทั้งคู่."""
+    if due_min is None:
+        ev.pop("due_min", None); ev.pop("due_day", None)
+        return ev
+    m = max(0, int(due_min))
+    ev["due_min"] = m
+    ev["due_day"] = m // EVENT_MIN_PER_DAY
+    return ev
+
+
+_DUE_IN_UNIT_MIN = {"minute": 1, "minutes": 1, "min": 1, "hour": 60, "hours": 60, "hr": 60,
+                    "day": 1440, "days": 1440, "week": 10080, "weeks": 10080,
+                    "month": 43200, "months": 43200, "year": 525600, "years": 525600}
+
+
+def _due_in_min(din):
+    """`{n:number,unit:"hours"}` → นาที. คืน None เมื่ออ่านไม่ออก = **อีเวนต์ไร้นาฬิกา ไม่ใช่ 0**.
+
+    🔑 หลัก GameClock: โมเดลส่ง *ป้าย* (จำนวน+หน่วย) เครื่องเป็นเจ้าของ *อัตรา*. เหตุผลที่ช่องนี้
+       ต้องรับ `n` เป็นทศนิยมได้ ทั้งที่ `due_min` เก็บ int: ความละเอียดอยู่ที่ *ผลลัพธ์เป็นนาที*
+       ไม่ใช่ที่ตัวเลขที่โมเดลพิมพ์ — "ครึ่งชั่วโมง" ควรได้ 30 ไม่ใช่ถูกปัดทิ้ง.
+    ⛔ ปฏิเสธค่าติดลบ (กำหนดส่งในอดีตไม่ใช่เคาน์ดาวน์) และ `bool` (`True` เป็น int ใน Python)."""
+    if not isinstance(din, dict):
+        return None
+    n, u = din.get("n"), str(din.get("unit") or "").strip().lower()
+    if isinstance(n, bool) or not isinstance(n, (int, float)) or n < 0:
+        return None
+    per = _DUE_IN_UNIT_MIN.get(u)
+    return int(round(n * per)) if per else None
+
+
+def event_due_min(ev: dict, adj: dict = None):
+    """**ตัวอ่านใบเดียว** — คืนนาทีสัมบูรณ์ที่อีเวนต์นี้ถึงกำหนด หรือ None เมื่อไร้นาฬิกา.
+
+    `adj` คือแถวปรับจาก Showrunner (`shifted`) ซึ่งพูดภาษา *วัน* ⇒ ต้องชนะเป็นวัน แล้วแปลงลงนาที
+    ที่ต้นวัน — เท่ากับพฤติกรรมเดิมเป๊ะ.
+    ⚠️ ลำดับความสำคัญ: adj.due_day > ev.due_min > ev.due_day*1440. `due_min` ชนะ `due_day` เพราะ
+       มันละเอียดกว่า และ `_set_event_due` การันตีว่าสองค่านี้ตรงกันเสมอเมื่อมันมาจากเรา."""
+    if adj and isinstance(adj.get("due_day"), int):
+        return adj["due_day"] * EVENT_MIN_PER_DAY
+    m = ev.get("due_min")
+    if isinstance(m, int) and not isinstance(m, bool):
+        return m
+    d = ev.get("due_day")
+    if isinstance(d, int) and not isinstance(d, bool):
+        return d * EVENT_MIN_PER_DAY
+    return None
 
 def beat_announced_day(ev: dict):
     """Which in-game day this beat was last announced on — None if it never has been.
@@ -16410,7 +17414,8 @@ def event_due_directive(cues: list) -> str:
         return EVENT_PASSED_DIRECTIVE
     return EVENT_DUE_DIRECTIVE if any(str(c).startswith("EVENT_DUE[") for c in cues) else ""
 
-def apply_events(eu: dict, due: list, db: Path, turn: int, game_day: int = 0, delivered: bool = True):
+def apply_events(eu: dict, due: list, db: Path, turn: int, game_day: int = 0, delivered: bool = True,
+                 now_min: int = None):
     """Add new events; resolve/expire events by moving active->archived (permanent, never deleted).
     Countdowns are in IN-GAME DAYS: a new event's days_left (days from now until due) is anchored
     to an absolute due_day (game_day + days_left) so it fires by the in-game calendar.
@@ -16437,9 +17442,50 @@ def apply_events(eu: dict, due: list, db: Path, turn: int, game_day: int = 0, de
             continue
         ev.setdefault("id", _safe_name(ev["text"])[:18] + f"_{turn}")
         ev.setdefault("status", "active"); ev.setdefault("created_turn", turn)
-        dl = ev.pop("days_left", None)                # days from now → absolute due_day
-        if isinstance(dl, int) and "due_day" not in ev:
-            ev["due_day"] = game_day + max(0, dl)
+        # นาทีที่อีเวนต์เกิด — ตัวตั้งต้นของ "ช่วงชีวิต" ที่ beat_chase_gap_min ใช้คิดจังหวะทวง.
+        # แถวเก่าไม่มีคีย์นี้และไม่ต้องมี: ไม่มี ⇒ ทวงวันละครั้งแบบเดิม
+        if isinstance(now_min, int) and not isinstance(now_min, bool):
+            ev.setdefault("created_min", now_min)
+        # 🩸🩸 R7 (2026-09-03-countdown P1): `due_day` ที่ *โมเดลส่งมาเอง* ไม่มีที่มา และเคยชนะ
+        #    `days_left` เพราะเงื่อนไข `"due_day" not in ev`. สคีมาไม่เคยขอ `due_day` เลยสักที่
+        #    (Core/70_events_time.txt ขอแต่ `days_left` = จำนวนวัน *นับจากนี้*) — แต่วัดจากล็อกจริง
+        #    อีเวนต์ที่โมเดลสร้างระหว่างเล่น 4 ใบ ส่ง `due_day` ดิบมา **3 ใบ · ส่ง `days_left` 0 ใบ**
+        #    ⇒ ทางแปลงข้างล่างนี้ไม่เคยได้ทำงานเลยแม้แต่ครั้งเดียว.
+        #    ที่แย่กว่าคือความหมายมันกลับกัน: โมเดลคิดเป็น "อีกกี่วัน" แต่ช่องนี้เก็บ "วันที่เท่าไหร่" ⇒
+        #    `due_day:3` บนวันที่ 1 อาจแปลว่าวันที่ 4 หรือวันที่ 3 ก็ได้ ไม่มีใครรู้ (`ไปเล่นตรงนู้น`
+        #    เก็บ `due_day:999` บน `game_day:1` = ไม่มีวันยิง).
+        #    🔑 เจ้าของ *อัตรา* คือเครื่อง โมเดลส่งได้แค่ *ป้าย* — หลักเดียวกับ GameClock ทั้งลู่
+        #    ⛔ ไม่มี days_left ⇒ เป็นอีเวนต์ไร้นาฬิกา (สคีมาอนุญาต: null=open-ended) ไม่ใช่เดาวันให้
+        _minted = ev.pop("due_day", None)              # โมเดลไม่มีสิทธิ์ตั้งวันสัมบูรณ์
+        ev.pop("due_min", None)                       # ...และไม่มีสิทธิ์ตั้งนาทีสัมบูรณ์เช่นกัน
+        _din = ev.pop("due_in", None)                 # 2026-09-05-deadline: {n,unit} = ป้าย ไม่ใช่อัตรา
+        dl = ev.pop("days_left", None)                # สคีมาเก่า: days from now (ยังรับอยู่)
+        if isinstance(dl, bool):
+            dl = None                                 # `True` เป็น int ใน Python — ไม่ใช่จำนวนวัน
+        _span = _due_in_min(_din)
+        if _span is not None:
+            # 🕐 ช่วงที่ *เล็กกว่าหนึ่งวัน* ยึดจาก **ตอนนี้** (บ่ายสามบวกสี่ชั่วโมง = หนึ่งทุ่ม) ·
+            #    ช่วงที่เป็นวันเต็มยึด **ต้นวัน** เหมือนของเดิมทุกไบต์ ⇒ เกณฑ์รับ "สเกลวันต้องเท่าเดิม"
+            #    ยังจริง ในขณะที่สเกลชั่วโมงได้ความละเอียดที่มันต้องการ
+            _base = (now_min if isinstance(now_min, int) and not isinstance(now_min, bool)
+                     else game_day * EVENT_MIN_PER_DAY)
+            if _span >= EVENT_MIN_PER_DAY:
+                _set_event_due(ev, game_day * EVENT_MIN_PER_DAY + _span)
+            else:
+                _set_event_due(ev, _base + _span)
+        elif isinstance(dl, int):
+            # 🕐 สเกลวันยึด *ต้นวัน* เหมือนเดิมเป๊ะ (ไม่ใช่ "อีก N×1440 นาทีจากตอนนี้") — เกณฑ์รับ
+            #    ของงานนี้คือ "อีเวนต์สเกลวันต้องให้ผลเท่าเดิมทุกไบต์" และของเดิมยิงตอนวันเปลี่ยน
+            _set_event_due(ev, (game_day + max(0, dl)) * EVENT_MIN_PER_DAY)
+            # 🩸 รอย R7 กลับด้าน: คราวนี้ *เราต้องรู้* ว่าโมเดลย้ายมาใช้ช่องใหม่หรือยัง. ทางเก่ายัง
+            #    ทำงานได้ (ไม่ใช่ทางตาย) แต่ทุกครั้งที่มันถูกใช้ = โมเดลยังพูดภาษาวัน ⇒ จดไว้ให้เห็น
+            _swallow("events.due_in_legacy",
+                     ValueError(f"โมเดลยังส่ง days_left={dl!r} (สคีมาเก่า) บน {ev.get('id')!r} "
+                                f"แทน due_in — ทางแปลงเก่ารับไว้แล้ว แต่หน่วยหยาบเป็นวัน"))
+        elif _minted is not None:
+            _swallow("events.due_day_minted",
+                     ValueError(f"โมเดลส่ง due_day={_minted!r} มาเองบน {ev.get('id')!r} "
+                                f"(game_day={game_day}) — ปฏิเสธ เพราะสคีมาขอ due_in เท่านั้น"))
         # `feeds` (2026-08-16, plan §9.7): the Auditor is the only core that can create a future
         # event during play, and until now it had no way to say that the thing it just set in motion
         # is a step toward something already on the clock. Kept to ids that EXIST and are not the
@@ -16465,6 +17511,7 @@ def apply_events(eu: dict, due: list, db: Path, turn: int, game_day: int = 0, de
             # a day it has not already been announced on, so reaching here IS a new day for it —
             # and a player who spends thirty turns inside one morning is chased exactly once.
             ev["announced_day"]  = game_day
+            ev["announced_min"]   = now_min if isinstance(now_min, int) else game_day * EVENT_MIN_PER_DAY
             ev["announced_days"] = beat_announced_days(ev) + 1
             ev.pop("due_turns", None)                 # the turn counter it replaces, off the books
             if ev["announced_days"] >= EVENT_DUE_GRACE_DAYS:   # given its days to land — let it go
@@ -16481,7 +17528,7 @@ def apply_events(eu: dict, due: list, db: Path, turn: int, game_day: int = 0, de
     wc["active_events"] = still; wc["archived_events"] = archived
     save_json(p, wc)
 
-def _events_view(active: list, game_day: int, turn: int = 0) -> list:
+def _events_view(active: list, game_day: int, turn: int = 0, now_min: int = None) -> list:
     """A prompt-facing view of active events for the Auditor: annotate each with days_left
     (in-game days until due, derived from due_day and the current game_day), hide the absolute
     due_day anchor, sort soonest-first, and cap the list. Storage keeps due_day; the Auditor
@@ -16499,16 +17546,25 @@ def _events_view(active: list, game_day: int, turn: int = 0) -> list:
             return max(0, dd - game_day)
         tl = None
         return tl if isinstance(tl, int) else None
+    _now = int(game_day) * EVENT_MIN_PER_DAY if now_min is None else int(now_min)
     out = []
     for e in active:
         if not isinstance(e, dict):
             continue
-        v = dict(e); v.pop("due_day", None); v.pop("due_turn", None)
+        v = dict(e)
+        v.pop("due_day", None); v.pop("due_turn", None); v.pop("due_min", None)
         dl = _days_left(e)
         if dl is not None:
             v["days_left"] = dl
+        # 🕐 2026-09-05-deadline: Auditor เห็นเวลาที่เหลือเป็น *นาที* ด้วย ⇒ มันตอบ due_in ที่
+        #    ละเอียดกว่าวันได้อย่างมีที่อ้างอิง. `days_left` คงไว้ — ถอดออกคือเปลี่ยนสองอย่างพร้อมกัน
+        _m = event_due_min(e)
+        if _m is not None:
+            v["left_min"] = max(0, _m - _now)
         out.append(v)
-    out.sort(key=lambda e: e["days_left"] if isinstance(e.get("days_left"), int) else 9999)
+    out.sort(key=lambda e: e["left_min"] if isinstance(e.get("left_min"), int)
+             else (e["days_left"] * EVENT_MIN_PER_DAY
+                   if isinstance(e.get("days_left"), int) else 9999 * EVENT_MIN_PER_DAY))
     return out[:15]
 
 # ─── Narrator Stream ─────────────────────────────────────────────────────────
@@ -17520,7 +18576,17 @@ def append_build_turn(db: Path, mode: str, author: str, narrator: str, summary: 
                       tracker: str = "", build_turn: int = None):
     h = load_build_history(db, mode)
     entry = {"author": author, "narrator": narrator, "summary": summary,
-             "turn": load_index(db).get("current_turn", 0)}
+             "turn": load_index(db).get("current_turn", 0),
+             # Wall-clock stamp, added 2026-09-03 (buildlang). Its first reader is
+             # auto_pin_lang_build, which may only vote on what the author types FROM NOW ON
+             # (เจ้านายเคาะ: no back-fill of the eight already-unpinned saves). Every entry written
+             # before today lacks the key, so "written since the feature exists" needs no baseline
+             # counter in Meta.json and no migration — the missing field IS the answer, the same way
+             # date_display_set / narration_lang_set separate "never asked" from "answered no".
+             # A timestamp and not the vote itself: the vote is derivable from `author` (see
+             # _dominant_lang), and a derivable value stored beside its source is a second copy that
+             # goes stale the day the deriver changes (spine_day_derive).
+             "ts": int(time.time())}
     if build_turn is not None:
         entry["build_turn"] = build_turn      # Level C: build-local sequence (see build_turn_no)
     if tracker:
@@ -17556,6 +18622,10 @@ def encode_char_tracker(ledger: dict, turn: int, summary: str = "") -> str:
             f"|updated:{_j(lg.get('updated'))}|removed:{_j(lg.get('removed'))}"
             f"|zones:{_j(lg.get('zones'))}|rel:{_j(lg.get('rel'))}|ent:{_j(lg.get('ent'))}"
             f"|src:author={src.get('author', 0)},ai={src.get('ai', 0)}")
+    # สิ่งที่เครื่อง *ปฏิเสธ* ต้องอยู่ในบรรทัดเดียวกับสิ่งที่มัน *รับ* — ไม่งั้นผู้เขียนอ่านบันทึกแล้ว
+    # เห็นแต่ความเงียบ แล้วสรุปว่าฟีเจอร์พัง (รอย story-panel: ของถูกส่งครบแต่ไม่มีใครอ่าน)
+    if lg.get("pc_blocked"):
+        line += f"|pc_blocked:{_j(lg.get('pc_blocked'))}"
     sm = re.sub(r"\s+", " ", (summary or "")).strip()[:80]
     if sm:
         line += f"|sum:{sm}"
@@ -18030,6 +19100,18 @@ def build_narrator_stream(mode: str, msg: str, db: Path, pri: dict):
         return
     sysp = read_prompt(PROMPTS / "Narrator" / _BUILD_NARRATOR_PROMPT[mode])
     messages = [{"role": "system", "content": sysp}]
+    # The Wingman had no language instruction of any kind until 2026-09-03 — it answered in whatever
+    # the conversation had drifted to, on momentum alone. Momentum loses to data, which is precisely
+    # what voxlane measured on the Play side (a Thai run of 200+ turns flipped to 5% the turn one
+    # more block landed at the tail of the prompt), and the Wingman ships far bigger blocks than that
+    # — WORLD_CONTEXT alone runs tens of thousands of characters of canon.
+    # Only when the campaign HAS a pin: unpinned means no block at all, so a campaign that never
+    # chose sends byte-for-byte the request it always did. Placed second, right behind the system
+    # prompt, because everything after it is the part that changes between turns and a cache prefix
+    # is only worth what stays put (prompt_cache_cost).
+    _blang = narration_lang(effective_cfg(load_cfg(), db))
+    if _blang:
+        messages.append({"role": "system", "content": "[LANGUAGE] " + _lang_directive("", _blang)})
     if mode == "world":
         ctx = wingman_world_context(db)
         if ctx:
@@ -18518,7 +19600,50 @@ def _compose_bio(core: dict, *, mature: bool = False) -> str:
 
 def _empty_char_ledger() -> dict:
     return {"touched": [], "created": [], "updated": [], "removed": [], "zones": [], "rel": [],
-            "ent": [], "pc": False, "src": {"author": 0, "ai": 0}}
+            "ent": [], "pc": False, "src": {"author": 0, "ai": 0}, "pc_blocked": []}
+
+
+PC_REL_ID = "pc"     # id สงวนสำหรับ "ปลายทางคือผู้เล่น" — ดู _pc_wall_upserts
+
+def _pc_wall_upserts(rows, db: Path, ledger: dict) -> list:
+    """Ceiling guard on the BUILD lane — the twin of `drop_pc_profiles`, which has guarded the play
+    lane since 2026-07-22 with the note *"the PC must NEVER enter the NPC roster"*.
+
+    The build lane never got one, and on 2026-09-04 เจ้านาย found what that costs: `ไปๆ (copy)`
+    held `NPCs/gus-walkner` — the player character `กัส วาร์คเนอร์`, with `build_status` and
+    `core_src` on it, which only this function writes. It was not idle. It rode the `[N:]` tracker
+    every turn of the last session (the player's bond with himself), the routine lane gave him a
+    day, the task lane gave him a 60-minute errand, and `/api/npcs` returned him as the first card
+    in the drawer.
+
+    The wall existed — in the PROMPT (`Auditor/Character.txt` `[PC] WALL`, three separate lines).
+    🔑 A rule the model does not follow is not a wall. This is the same lesson the play lane
+    learned three years of turns ago; the fix is the same shape, deterministic, no model in it.
+
+    ⭐ It lives INSIDE apply_char_build rather than at its call sites on purpose. Two callers write
+    through this function — the live canon (`api_build_send`) and the pre-game baseline
+    (`refresh_play_baseline`) — and the baseline call runs AFTER `_turn_cache_end()`, so it writes
+    straight to disk while the live batch can still be rolled back. That asymmetry is how the ghost
+    card came to exist in `Play_Baseline/` with no build-log and no history entry to explain it.
+    A guard at one call site would have left the other open; a guard here closes both.
+
+    Relationships pointing AT the player are NOT dropped — the prompt has always invited them
+    ("reference the player as the relationship 'to'") and they carry the author's own words. What
+    it never said was which id to use, so the model minted a slug off the PC's name and that slug
+    is precisely what became a card. They are retargeted to PC_REL_ID instead."""
+    keys = pc_identity_keys(db)
+    if not keys or not isinstance(rows, list):
+        return rows if isinstance(rows, list) else []
+    kept = []
+    for c in rows:
+        if not isinstance(c, dict):
+            continue
+        if any(_norm_name(c.get(f)) in keys for f in ("id", "name", "descriptor")) \
+                or _norm_name(c.get("id")) == PC_REL_ID:
+            ledger["pc_blocked"].append(str(c.get("name") or c.get("id") or "?"))
+            continue
+        kept.append(c)
+    return kept
 
 def _adopt_canon_pc(db: Path, pc_name: str, author_desc: str) -> dict | None:
     """M5: playing AS a canon character. If the chosen PC name exact-matches an existing cast member
@@ -18632,12 +19757,20 @@ def apply_char_build(db: Path, out: dict, turn: int, scope: str = "all") -> dict
     cu = out.get("character_updates") or {}
     base = db / "NPCs"
     idmap = _npc_identity_map(db)
-    for c in cu.get("upsert") or []:
+    _pc_keys = pc_identity_keys(db)
+    # ids the roster ALREADY files the player under — a card that slipped in before this guard
+    # existed. Same read drop_pc_profiles does, and the reason is the same: the ghost's own slug
+    # ("gus-walkner") normalizes to nothing recognisable, so only the identity map can name it.
+    _pc_ids = {nid for k, nid in idmap.items() if k in _pc_keys} if _pc_keys else set()
+    for c in _pc_wall_upserts(cu.get("upsert") or [], db, ledger):
         if not isinstance(c, dict):
             continue
         name = (c.get("name") or "").strip()
         nid = _resolve_npc_id(db, c.get("id") or "", name, idmap=idmap)   # reuse existing id (no build↔play dup)
         if not nid:
+            continue
+        if nid in _pc_ids:                    # resolved onto the player's own ghost row → refuse
+            ledger["pc_blocked"].append(name or nid)
             continue
         folder = base / nid
         existed = folder.exists()
@@ -18699,8 +19832,18 @@ def apply_char_build(db: Path, out: dict, turn: int, scope: str = "all") -> dict
     for r in out.get("relationships") or []:
         if not isinstance(r, dict):
             continue
+        # ── ปลายทางที่เป็นผู้เล่น: ไม่ทิ้ง แต่ให้ชี้ไป id สงวน ────────────────────────────────
+        # `Character.txt` เชิญให้เขียนความสัมพันธ์ที่ชี้ไปผู้เล่นมาตลอด ("reference the player as
+        # the relationship 'to'") แต่ไม่เคยบอกว่าใช้ id อะไร ⇒ โมเดลปั้น slug จากชื่อ PC เอง แล้ว
+        # slug นั้นเองที่กลายเป็นการ์ด. ของจริงในเครื่องนี้: 9 บรรทัดบนการ์ด เรนะ/เรย์/ยูมิ/ฟิน
+        # ชี้ไป `gus-walkner` และหลายบรรทัดเป็นคำที่ผู้เขียนพิมพ์เอง — ของมีค่า ห้ามทิ้ง.
+        _pc_to = _norm_name(r.get("to")) in _pc_keys if _pc_keys else False
+        if _pc_keys and _norm_name(r.get("from")) in _pc_keys:
+            continue                                      # ต้นทางเป็น PC = ไม่มีการ์ดให้แขวน
         frm = _resolve_npc_id(db, r.get("from") or "", idmap=idmap)
-        to  = _resolve_npc_id(db, r.get("to") or "", idmap=idmap)
+        to  = PC_REL_ID if _pc_to else _resolve_npc_id(db, r.get("to") or "", idmap=idmap)
+        if to in _pc_ids:                                 # ชี้ไปแถวผีของ PC ที่ยังค้างอยู่
+            to = PC_REL_ID
         if not frm or not to or frm == to or not (base / frm).exists():
             continue                                      # never fabricate a character to hang a rel on
         fprof = load_json(base / frm / "Profile.json")
@@ -18722,6 +19865,13 @@ def apply_char_build(db: Path, out: dict, turn: int, scope: str = "all") -> dict
     # remove (G-E: resolve like create — not raw _safe_name, which misses a resolved-slug folder)
     for rid in cu.get("remove") or []:
         import shutil
+        # ⛔ คำขอลบที่เอ่ยชื่อผู้เล่น = ปฏิเสธ. ผู้เล่นไม่มีการ์ดให้ลบอยู่แล้ว ดังนั้นคำขอนี้แปลว่า
+        #    โมเดลกำลังสับสนว่าใครเป็นใคร — และ `_resolve_npc_id` ชั้นสุดท้ายจะเดา slug ให้เสมอ
+        #    ⇒ การเดาผิดตรงนี้ = การ์ดของคนจริงหายถาวร ซึ่งแพงกว่าการไม่ลบอะไรเลยมาก
+        #    (แถวผีที่ค้างอยู่ถูกเก็บกวาดด้วยมือ ไม่ใช่ปล่อยให้โมเดลสั่งลบ)
+        if _pc_keys and _norm_name(rid) in _pc_keys:
+            ledger["pc_blocked"].append(str(rid))
+            continue
         rnid = _resolve_npc_id(db, rid, idmap=idmap)
         f = base / rnid
         if rnid and f.exists():
@@ -18858,6 +20008,7 @@ def api_build_send():
             yield sse({"type": "error", "text": f"{type(e).__name__}: {e}"})
 
         applied, summary, oos = 0, "", ""
+        _lang_pinned = ""      # set when THIS build turn is the one that settled the narration language
         committed = bool(narr.strip()) and not narr.startswith("[Narrator:")
         if committed:
             push_build_snapshot(db, mode)        # checkpoint BEFORE harvest/history mutate → undo target
@@ -18910,6 +20061,15 @@ def api_build_send():
                     _write_build_txt(db, mode, bturn, msg, narr, tracker)
                 except Exception as e:
                     _swallow("build.raw_txt", e)
+            # Last, and only after append_build_turn: the message this turn just stored is the one
+            # being voted on, so the vote reads the same history the next turn will. Never allowed to
+            # take the build turn down — the canon is already written by the time we get here and a
+            # language setting is not worth losing it over (same shape as the Play feeder in
+            # log_turn, which is the other half of this pair).
+            try:
+                _lang_pinned = auto_pin_lang_build(db)
+            except Exception as e:
+                _swallow("lang.autopin_build", e)
             # Cross-mode bridge: a committed build flips the Play tab's `[start]` readiness flags so a
             # world/PC built through these tabs is recognized (previously those flags were only settable
             # from an in-Play setup turn → build-then-play was unstartable). World → world_created once
@@ -18931,9 +20091,12 @@ def api_build_send():
             if ledger is not None:
                 refresh_play_baseline(db, mode, out, turn)
 
-        yield sse({"type": "harvest", "applied": applied, "summary": summary,
-                   "out_of_scope": oos, "totals": _build_totals(db), "committed": committed,
-                   "canon_md": _build_canon_md(db, mode)})
+        _h = {"type": "harvest", "applied": applied, "summary": summary,
+              "out_of_scope": oos, "totals": _build_totals(db), "committed": committed,
+              "canon_md": _build_canon_md(db, mode)}
+        if _lang_pinned:
+            _h["lang_pinned"] = _lang_pinned   # …and what language it just settled on (edit.js says it out loud)
+        yield sse(_h)
         yield sse({"type": "done"})
 
     return Response(generate(), mimetype="text/event-stream",
@@ -19429,9 +20592,21 @@ def effective_cfg(cfg: dict, db: Path) -> dict:
         # every downstream reader already asks cfg, so one line at the top of the request flips them
         # all. Empty (the default) leaves cfg untouched, so a campaign that never chose is byte-for-byte
         # the pre-2026-08-01 request it always was.
+        # 🩸🩸 2026-09-03 (voxlane): "ว่าง = ไม่แตะ cfg" เป็นจริงเฉพาะตอนที่ `Config/Settings.json`
+        #    *ไม่มี* คีย์นี้ — ซึ่งไม่จริงอีกแล้ว. วันนี้ค่าติดตั้งทั้งเครื่องเป็น `"English"` ⇒
+        #    แคมเปญที่ยังไม่ปัก **11 ใบ รวมสามใบหลักที่เล่นเป็นไทยมา 200+ เทิร์น** resolve เป็น
+        #    English และเครื่องสั่งผู้เล่าให้เขียนอังกฤษมาทุกเทิร์น. ที่ยังเป็นไทยอยู่ได้คือแรงเฉื่อย
+        #    ของประวัติล้วน ๆ — และแรงเฉื่อยแพ้ข้อมูลเสมอ (วัดไว้แล้ว 08-28: ก้อน 2,900 ตัวอักษร
+        #    ท้ายพรอมต์พลิกไทย→อังกฤษ 5/5). พอ voxlane เพิ่มบล็อกท้ายอีกก้อน มันพลิกจริงที่เทิร์น 209
+        #    บน fork: ไทย 100% ติดกัน 200 เทิร์น → 5% ทันที
+        # ⇒ ภาษาของเรื่องเป็นสมบัติของ *เรื่อง* ไม่ใช่ของเครื่อง: แคมเปญที่ยังไม่เลือกต้องได้ ""
+        #   (= เดินตามเนื้อเรื่อง ซึ่งเป็นพฤติกรรมที่คอมเมนต์เดิมตั้งใจไว้) ไม่ใช่มรดกจากค่าติดตั้ง
+        # 🔙 ทางถอย: ลบ else ทิ้งบรรทัดเดียว แล้วกลับไปสืบทอดค่าเครื่องเหมือนเดิม
         _lang = str(meta.get("narration_lang") or "").strip()
         if _lang and _lang != str((cfg or {}).get("narration_lang") or ""):
             cfg = {**cfg, "narration_lang": _lang}
+        elif not _lang and str((cfg or {}).get("narration_lang") or "").strip():
+            cfg = {**cfg, "narration_lang": ""}
         # Whether this campaign may look its entities up on the web. Injected here for the same
         # reason as mature above: both gates (the background fetcher AND the prompt block) already
         # read cfg, so one line at the top of the request flips them together and there is no way
@@ -19612,6 +20787,103 @@ def mirror_spine_to_baseline(db: Path) -> bool:
     dst.parent.mkdir(parents=True, exist_ok=True)
     save_json(dst, load_json(src))
     return True
+
+class _AuthorWriteUnreadable(Exception):
+    """ไฟล์ปลายทางอ่านไม่ออก — แยกจาก Exception ทั่วไปเพราะรอบ *ของจริง* ต้องตอบ 500 ให้คนเห็น
+    ส่วนรอบ *สำเนา baseline* ต้องกลืนแล้วเดินต่อ (ของจริงเขียนสำเร็จไปแล้ว)"""
+
+def replay_author_write_on_baseline(db: Path, guard_rel: str, apply_fn) -> bool:
+    """🩸 เล่นซ้ำการเขียนของ *ผู้เขียน* ลงบนสำเนา `Play_Baseline` เพื่อให้ `reset-play` ย้อนมันไม่ได้
+
+    รอยที่ตัวนี้ปิด (พบ 2026-09-04 · เจ้านายรายงาน *"รีเซ็ตแล้วค่าสถานะกลับไป 50"*):
+    ระบบมีกลไก "ของผู้เขียนต้องรอดจากรีเซ็ต" อยู่แล้ว คือ `refresh_play_baseline` (Decision A)
+    แต่มัน **ถูกเรียกจากที่เดียวคือ `api_build_send`** = ท่อคุยวิงแมน ⇒ แผงที่ผู้เขียน
+    **เขียนตรง ไม่ผ่านโมเดล** (`/stats` `/sex` `/timbre` ทั้ง NPC และ PC) เขียนแต่ของจริง
+    ชั้นเดียว · `reset-play` rmtree ชั้นแคนนอนแล้วก๊อป baseline ทับ ⇒ ของทั้งชุดหาย
+    🔑 รอย "กลไกครบ แต่ไม่มีตัวป้อน" อีกรูปหนึ่ง — กลไกมี ตัวเรียกมีที่เดียว
+
+    `guard_rel` = ไฟล์ (พาธจากรากแคนนอน) ที่ **ต้องมีอยู่ใน baseline อยู่แล้ว** ถึงจะสะท้อน
+    ⛔ จงใจ *ไม่* สร้างของใหม่ใน baseline: ตัวละครที่เกิดกลางเรื่องไม่มีอยู่ในนั้น และ `reset-play`
+       มีหน้าที่ลบเขาทิ้ง — การสะท้อนค่าลงไปจะทำให้เขา *รอด* จากรีเซ็ต ซึ่งเป็นคนละเรื่องกับที่ขอ
+       (ตั้งค่าให้คนที่เกิดกลางเรื่อง = ค่าหายไปพร้อมตัวเขาตอนรีเซ็ต ซึ่งสอดคล้องกันอยู่แล้ว)
+
+    `apply_fn(root)` คือ *ตัวเขียนใบเดียวกัน* ที่เพิ่งเขียนของจริง — เรียกซ้ำ ไม่ใช่ก๊อปไฟล์
+    ด้วยเหตุผลเดียวกับ `refresh_play_baseline`: ไฟล์ปลายทางมีของ *การเล่น* ปนอยู่ด้วย
+    คืน True เมื่อสะท้อนจริง · False เมื่อยังไม่มี baseline / ไม่มีของให้ทับ / เขียนไม่สำเร็จ"""
+    if not baseline_exists(db):
+        return False                       # ยังไม่เคยเริ่มเล่น — begin จะเก็บของจริงทั้งชุดเองอยู่แล้ว
+    root = _baseline_root(db)
+    if not (root / guard_rel).exists():
+        return False
+    try:
+        apply_fn(root)
+    except Exception as _e:
+        _swallow("baseline.author_write", _e)
+        return False
+    return True
+
+def _present_ids_last_turn(db: Path) -> list:
+    """ใครอยู่ในห้องในเทิร์นล่าสุดที่ *ตอบคำถามนั้นได้* — อ่านจากพาสสอง (`npc_label_pass`)
+
+    🩸 จงใจอ่านพาสสอง ไม่ใช่ `scene_present_ids` ที่กำแพงเดิมใช้ — ผู้อ่านตัวนั้นยืนรอบ้านเก่า
+       ตั้งแต่ cardlane (08-24) ย้ายฟิลด์ไป และคืน `None` มาตลอด. วัด 2026-09-05:
+       ในแคมเปญที่เล่นอยู่ พาสสองตอบ 85-99% ของเทิร์น ส่วนพาสแรกตอบ **0%**.
+       🔑 ตัวป้อนใหม่ต้องกินจากที่ที่ข้อมูล *อยู่จริง* ไม่ใช่ที่ที่โค้ดเก่าเคยหา — ไม่งั้นลู่ใหม่
+          เกิดมาตายทันทีด้วยเหตุผลเดียวกับลู่ที่มันมาแทน.
+
+    ไล่ย้อนจากท้าย เพราะเทิร์น OOC / เทิร์นที่ Auditor ล่ม ไม่ได้ตอบ `present` เลย — เทิร์นพวกนั้น
+    ต้องข้าม ไม่ใช่ถูกอ่านเป็น "ไม่มีใครอยู่" (รูปเดียวกับที่ `unwitnessed_turns` ข้ามมันไป)."""
+    for t in reversed(all_logged_turns(db)):
+        lp = ((t.get("auditor_output") or {}).get("npc_label_pass") or {})
+        rows = lp.get("npcs") or []
+        if not any(isinstance(n, dict) and "present" in n for n in rows):
+            continue                      # เทิร์นนี้ไม่มีใครถูกถาม — ไม่ใช่คำตอบว่า "ไม่มีใคร"
+        return [str(n.get("npc_id") or n.get("id")).strip() for n in rows
+                if isinstance(n, dict) and n.get("present") and (n.get("npc_id") or n.get("id"))]
+    return []
+
+def seed_secret_to_present(db: Path, sid: str) -> list:
+    """ตัวป้อนของเครื่อง ทางที่ ① — ความลับที่เกิดตอนนี้ คนที่อยู่ในห้องตอนนี้ย่อมรู้
+
+    💰 **ไม่มีคอลโมเดลเพิ่มสักคอล**: พาสสองตอบ `present` ให้ทุกคนทุกเทิร์นอยู่แล้วตาม [WALL_ECHO]
+       ⇒ คำตอบมีอยู่บนดิสก์แล้ว แค่ไม่เคยมีใครเอามาใช้ตอบคำถามนี้.
+
+    ⛔ **คนตายไม่ได้รหัส** — `is_dead_row` ใบเดียวกับ deadstate. คนตายที่ยังค้าง `present=true`
+       อยู่ในล็อกเก่า (ก่อนกำแพง 09-05) จะได้ความลับใหม่ทุกใบ ถ้าไม่กันตรงนี้
+       🔑 ยามที่ลู่อื่นมี ห้ามหายไปตอนลู่ใหม่เกิด (บทเรียนลู่เคาน์ดาวน์ กลับด้าน)
+
+    ⭐ PC ได้เสมอ ไม่ต้องถาม `present`: ความลับของผู้เล่นเกิดจากสิ่งที่ผู้เล่นทำ — และ "PC อยู่ใน
+       ฉากของตัวเองไหม" ไม่ใช่คำถามที่ใครตอบไว้ให้.
+    คืนรายชื่อที่ได้รหัสจริง (ผู้เรียกเอาไปแสดงให้ผู้เขียนเห็นว่าเพิ่งแจกให้ใครบ้าง)."""
+    got = []
+    def _apply(root: Path) -> dict:
+        del got[:]
+        _mp = root / "PC" / "02_Mental.json"
+        if _mp.exists():
+            mn  = load_json(_mp)
+            cur = row_secrets(mn)
+            if sid not in cur:
+                mn["secrets_known"] = cur + [sid]
+                save_json(_mp, mn)
+            got.append("pc")
+        for pid in _present_ids_last_turn(root):
+            _pp = root / "NPCs" / _safe_name(pid) / "Profile.json"
+            if not _pp.exists():
+                continue
+            prof = load_json(_pp)
+            if is_dead_row(prof):
+                continue
+            cur = row_secrets(prof)
+            if sid not in cur:
+                prof["secrets_known"] = cur + [sid]
+                save_json(_pp, prof)
+            got.append(pid)
+        return {}
+    _apply(db)
+    out = list(got)
+    # 🩸 ประตูที่ 6 (ต่อ) — ของที่เครื่องแจกตอนผู้เขียนกดสร้าง ก็เป็นของผู้เขียนเหมือนกัน
+    replay_author_write_on_baseline(db, "World/" + SECRETS_FILE, _apply)
+    return out
 
 def restore_play_baseline(db: Path) -> bool:
     """Roll the canon layers (World/PC/NPCs) back to the pre-game baseline, discarding everything play
@@ -20265,9 +21537,10 @@ def upcoming_events(db: Path, idx: dict, limit: int = UPCOMING_MAX) -> list:
     countdown the player watches reach zero without anything happening is worse than no countdown.
     The oldest per-turn timers (`turns_left`) were the one exception until 2026-08-23-daysgrace,
     when they stopped being fired or reported: measured at zero beats across all 18 saves."""
-    wc     = load_json(db / "Events" / "World_Chronicles.json")
-    day    = clock_day(idx)
-    tl     = load_timeline(db, idx)
+    wc      = load_json(db / "Events" / "World_Chronicles.json")
+    day     = clock_day(idx)
+    now_min = absolute_minutes(idx)
+    tl      = load_timeline(db, idx)
     titles = {str(e.get("id")): (e.get("title") or "") for e in (tl.get("events") or [])
               if isinstance(e, dict) and e.get("id")}
     # The spine owns a dated beat's day (normalize_spine_days). Applied here as an OVERLAY rather
@@ -20286,18 +21559,24 @@ def upcoming_events(db: Path, idx: dict, limit: int = UPCOMING_MAX) -> list:
         dd = e.get("due_day")
         if e.get("kind") == "timeline" and e.get("resched_turn") is None:
             dd = base.get(str(e.get("id")), dd)
+            _due_m = dd * EVENT_MIN_PER_DAY if isinstance(dd, int) else None
+        else:
+            _due_m = event_due_min(e)
         d_left = max(0, dd - day) if isinstance(dd, int) else None
         if d_left is None:
             continue               # open-ended, or turn-clock only: nothing that will ever arrive
+        # 🕐 2026-09-05-deadline: `left_min` คือความจริงที่ละเอียดกว่า · `days_left` เก็บไว้ครบเพราะ
+        #    ผู้อ่านเก่ายังถามหามัน (ความเข้ากันได้ = ไม่ต้องแก้ทุกฝั่งพร้อมกัน)
+        l_min = max(0, _due_m - now_min) if _due_m is not None else d_left * EVENT_MIN_PER_DAY
         rows.append({"id": e.get("id", ""),
                      "text": titles.get(str(e.get("id"))) or e.get("text", ""),
                      "impact": e.get("impact", "medium"),
                      "kind": e.get("kind") or e.get("type") or "",
-                     "days_left": d_left})
+                     "days_left": d_left, "left_min": l_min})
     # Nearest first, in days — the one clock. A `turns_left` column rode here until
     # 2026-08-23-daysgrace; it was the last thing in the app that could say "in 4 turns" to a
     # player, and the timer behind it fired on no beat in any save.
-    rows.sort(key=lambda r: r["days_left"])
+    rows.sort(key=lambda r: r["left_min"])      # นาที: "อีก 4 ชม." มาก่อน "อีก 20 ชม." ในวันเดียวกัน
     return rows[:max(0, int(limit))]
 
 def _climate_view(db: Path, idx: dict) -> dict:
@@ -20317,6 +21596,12 @@ def _climate_view(db: Path, idx: dict) -> dict:
             "season":   season_of(geo, iso),
             "weather":  weather_of(geo, iso, clock_day(idx), seed),
             "start_date": story_start_date(idx),
+            # 🗓️ 2026-09-04-drawer · วันที่ที่ *เรนเดอร์แล้ว* ด้วยปฏิทินที่โลกนี้ใช้จริง
+            #    เดิม `shown` ของ endpoint ปฏิทินเรนเดอร์เกรกอเรียนเสมอ ขณะที่แถบ [T:] ของผู้เล่า
+            #    และแถบเวลาบนลิ้นชักเรนเดอร์ปฏิทินโลก ⇒ วันเดียวกันได้สองเลข (`0365` vs `2465`)
+            #    วางไว้ใน _climate_view ด้วยเหตุผลเดียวกับ `start_date`: ช่องที่ endpoint ไหนลืม
+            #    คือช่องที่จะหายไปเงียบ ๆ ในคำตอบรูปใดรูปหนึ่งจากสามรูป
+            "shown_world": render_date(idx, world_calendar(geo)),
             # Where that start date came from: "author" typed it, "story" declared it in play, ""
             # means it is still the synthetic ruler and no one has claimed it. Rides in _climate_view
             # so all three calendar responses carry it for free — the same reason start_date was put
@@ -20359,7 +21644,8 @@ def api_campaign_calendar():
     return jsonify({"ok": True,
                     "ingame_date": bool(meta.get("ingame_date", False)),
                     "game_date":   (idx.get("game_date") or ""),
-                    "shown":       ingame_date_str(idx, _md),
+                    "shown":       ingame_date_str(
+                        idx, _md, world_calendar(load_json(db / "World" / "01_Geography.json"))),
                     "game_day":    clock_day(idx),
                     "turn":        int(idx.get("current_turn", 0) or 0),
                     **_climate_view(db, idx),
@@ -20407,7 +21693,9 @@ def api_campaign_calendar_save():
     _md  = time_mode({"ingame_date": meta.get("ingame_date", False)})
     return jsonify({"ok": True, "ingame_date": bool(meta.get("ingame_date", False)),
                     "game_date": (idx.get("game_date") or ""),
-                    "shown": ingame_date_str(idx, _md), "game_day": clock_day(idx),
+                    "shown": ingame_date_str(
+                        idx, _md, world_calendar(load_json(db / "World" / "01_Geography.json"))),
+                    "game_day": clock_day(idx),
                     **_climate_view(db, idx),
                     "dated": len(filled["dated"]), "date_in_past": len(filled["past"]),
                     "stale": filled["stale"]})
@@ -20525,6 +21813,81 @@ def auto_pin_lang(db: Path, turn: int) -> str:
         return ""
     # narration_lang only — deliberately NOT narration_lang_set. This is the machine's guess, and
     # leaving the flag alone keeps "the author has answered" meaning exactly that.
+    save_campaign_meta(db, {"narration_lang": lang})
+    return lang
+
+# ─── Second feeder: the Wingman ───────────────────────────────────────────────────────────────
+# เจ้านายสั่ง 2026-09-03: "ถ้าเราคุยกับวิงแมนเป็นภาษาไทย ไม่ว่าจะโหมดไหน ระบบจับภาษาได้ ให้ปรับเป็น
+# ภาษานั้นโดยอัตโนมัติ ถ้าอยากเปลี่ยนแค่ไปปรับหน้าแคมเปญเอา จะได้ไม่ลืมบ่อย".
+#
+# auto_pin_lang above has exactly one feeder — log_turn, in Play, inside turns 1..3. But the normal
+# order of work in this project is Wingman FIRST (build the world, the cast and the PC), THEN press
+# play. So the author walks past a screen where the engine is already holding dozens of lines in
+# their own hand, and nobody picks them up: measured 2026-09-03, 749 author messages across 22 saves,
+# 746 Thai — while nine campaigns still carry no pin at all. Mechanism complete, no feeder: the tenth
+# time this project has hit that shape.
+#
+# Same vote, same guards, same silence as the Play feeder — deliberately not one guard more. A plan
+# is walked by the same rules whoever is watching (offscene-plan), and a lane that grows its own
+# private guard is how "which screen was it typed on" quietly becomes a variable.
+#
+# Two things the Play feeder's reasoning does NOT carry over, both measured on real saves:
+#   · The Play code notes that no minimum-length rule is needed — true of play inputs, whose shortest
+#     first-three was 17 characters. Wingman messages run much shorter (`โลกปกติ`, 7). What replaces
+#     it is the unanimity rule, already there: "ok" three times running is what it would now take.
+#   · One real message votes English while its author is writing Thai — a Thai instruction with a
+#     2,478-character English passage pasted under it (Modern Fantasy-EN/character#1), which
+#     _dominant_lang scores on letter counts and calls English. Pasted source material is not the
+#     author's voice. Unanimity across three is what keeps that single line from deciding a campaign.
+def _build_lang_inputs(db: Path, want: int) -> list:
+    """The author's most recent `want` Wingman messages, newest last, across ALL build modes.
+
+    Only entries carrying `ts` are eligible, and that is the whole no-back-fill rule (เจ้านายเคาะ
+    2026-09-03): every message written before this feature shipped lacks the key, so the eight saves
+    that are unpinned today keep their state until their author types into the Wingman again. It
+    costs no baseline counter and no migration — see append_build_turn.
+
+    Modes are pooled rather than judged one at a time because เจ้านาย asked for "ไม่ว่าโหมดไหน", and
+    because building one campaign genuinely spreads across all four tabs: of the 22 saves with build
+    history, every single one used at least two."""
+    rows = []
+    for mode in BUILD_MODES:
+        for t in load_build_history(db, mode).get("turns", []):
+            if not isinstance(t, dict) or "ts" not in t:
+                continue
+            s = str(t.get("author") or "").strip()
+            if s:
+                rows.append((t.get("ts") or 0, s))
+    rows.sort(key=lambda r: r[0])
+    return [s for _ts, s in rows[-want:]]
+
+def auto_pin_lang_build(db: Path) -> str:
+    """Pin narration_lang from the language the author is talking to the Wingman in. Returns the
+    language it just pinned, or "" when it did nothing.
+
+    Declines exactly where auto_pin_lang declines — an answered campaign, too few messages, a third
+    alphabet, a split vote — and for the same reasons; read that docstring for the why of each.
+    There is no turn window here because there are no turns: the Wingman is author-paced and its
+    calls are rare, so the bound that keeps the Play feeder off the hot path has nothing to do."""
+    meta = load_campaign_meta(db)
+    if narration_lang(meta) or meta.get("narration_lang_set"):
+        return ""
+    got = _build_lang_inputs(db, LANG_PIN_TURNS)
+    if len(got) < LANG_PIN_TURNS:
+        return ""
+    if _has_foreign_script("\n".join(got)):
+        return ""
+    votes = {_dominant_lang(s) for s in got}
+    if len(votes) != 1:
+        return ""
+    lang = votes.pop()
+    if lang not in TRANSLATE_LANGS:
+        return ""
+    # narration_lang only — never narration_lang_set. The distinction is load-bearing here and this
+    # project has the counter-example on disk: `Modern Fantasy-EN` and `Space science fiction-EN`
+    # are written to in Thai (61/62 and 51/51 author messages) and narrate in English on purpose.
+    # The language of the conversation ABOUT a story is not always the language OF it, so this stays
+    # a guess that any answer on the campaign page overrules — and that the author is told about.
     save_campaign_meta(db, {"narration_lang": lang})
     return lang
 
@@ -20959,7 +22322,7 @@ def api_npcs():
     # that called all twelve "here" would be lying to the reader. Present = in_scene_now().
     cast = _load_npcs(db)
     recent_ids = {n.get("npc_id") for n in relevant_npcs(cast, turn)}
-    _now_min = clock_day(idx) * 1440 + clock_minutes(idx)   # for "how long have they been gone"
+    _now_min = absolute_minutes(idx)   # for "how long have they been gone"
     out = []
     for x in cast:
         if not isinstance(x, dict):
@@ -20985,6 +22348,14 @@ def api_npcs():
             "in_scene":   in_scene_now(x, turn),
             "recent":     nid in recent_ids,
         }
+        # deadstate: ส่งขึ้นจอ **ก่อน** บล็อกนอกฉากข้างล่าง เพราะคนตายไม่ใช่ทั้ง "อยู่ตรงนี้" และ
+        # "อยู่ที่อื่นกำลังทำอะไร" — จอต้องแยกสาขาที่สาม ไม่ใช่วาดการ์ดนอกฉากแบบจาง ๆ
+        if is_dead_row(x):
+            row["life"] = LIFE_DEAD
+            if isinstance(x.get("life_turn"), int): row["life_turn"] = x["life_turn"]
+            if str(x.get("life_note") or "").strip(): row["life_note"] = str(x["life_note"])[:200]
+        elif isinstance(x.get("life_pending"), dict):
+            row["life_pending"] = x["life_pending"]     # กล่องยืนยันของผู้เขียน
         # 🆕 "การ์ดใบนี้เพิ่งเกิดระหว่างเล่น" — อนุมานสด ไม่เก็บ (ท่าเดียวกับ `unmet` ข้างล่าง).
         # สองเงื่อนไข และทั้งคู่มีอยู่แล้ว ไม่ได้สร้างสัญญาณใหม่:
         #   · ไม่มี bio/build_status = ไม่มีใครเขียนเขาในแท็บตัวละคร ⇒ เกิดจากบท — ใบเดียวกับที่
@@ -21096,6 +22467,36 @@ def api_npcs():
                 "todo":      x.get("todo") or [],
                 "todo_done": x.get("todo_done") or [],   # worked off offscreen, not yet told in a scene
             })
+            # P2 · เคาน์ดาวน์ของขั้นที่กำลังเดิน — คำนวณสด ไม่เก็บ (ค่าที่อนุมานได้ห้ามเป็นเลขคู่ขนาน)
+            # 🩸 บทเรียนที่เจอมาแล้วแปดครั้ง: กลไกครบแต่ไม่มีตัวป้อน = ผู้ใช้เห็นเป็น "ฟีเจอร์พัง"
+            #    ⇒ ช่องนี้ต้องถูก *ส่ง* ไม่ใช่แค่ถูกคำนวณได้
+            if plan:
+                row["plan_spent"] = max(0, _now_min - int(x.get("plan_step_clock", _now_min) or _now_min))
+            # ร่องรอยของอาร์คที่จบไปแล้ว (R1) — ลิ้นชักเคยแสดงแผนที่เดินจนจบเป็น "ว่าง" เฉย ๆ
+            _pdone = [d for d in (x.get("plan_done") or []) if isinstance(d, dict)]
+            if _pdone:
+                row["plan_done"] = _pdone[-PLAN_DONE_KEEP:]
+            # ⏱️ 2026-09-04-drawer · เคาน์ดาวน์ของ **ลู่งาน** — ลู่เดียวในเครื่องที่มีนาฬิกาเดินจริง
+            #    (`tick_todo_clock` หักนาทีให้ทุกเทิร์น) แต่ไม่เคยมีตัวเลขไหนออกจากเซิร์ฟเวอร์เลย
+            #    จอเคยได้แค่ *ชื่องาน* (`todo`/`todo_now`) ⇒ ผู้อ่านเห็นว่าเขาทำอะไรอยู่ แต่ไม่มีทาง
+            #    รู้ว่าอีกนานไหม ซึ่งเป็นครึ่งเดียวของคำถามที่เจ้านายถามว่า "นับถอยหลังอะไรอยู่บ้าง"
+            # 🔑 คำนวณสดจากตัวอ่านของลู่นั้นเอง (`_todo_meta_at` + `_todo_cost`) ไม่เก็บเลขใหม่
+            #    และไม่ตีความเอง — ราคาเดียวกับที่ `tick_todo_clock` ใช้หัก จึงเถียงกันไม่ได้
+            # 🔒 เงียบเมื่อไม่มีงาน: การ์ดที่ไม่มี `todo` ไม่มีคีย์นี้เลยสักไบต์
+            _todo_list = x.get("todo") or []
+            if _todo_list:
+                _flat = max(1, int(_eff.get("npc_todo_min", 120) or 120))
+                _tm = []
+                for _t in _todo_list[:TODO_PROMPT_MAX]:
+                    _m = _todo_meta_at(x, _t)
+                    _tm.append({"text":  str(_t),
+                                "state": str(_m.get("state") or "doing"),
+                                "spent": max(0, int(_m.get("clock") or 0)),
+                                "total": _todo_cost(_m, _flat),
+                                # รูปเดียวกับ `waits_for` ของชั้นแผน — ประตูเดียวกัน ไอคอนเดียวกัน
+                                "blocked_by": str(_m.get("blocked_by") or "")})
+                if _tm:
+                    row["todo_meta"] = _tm
             # The interior of the relationship. `compliance` is derived on the spot, never stored
             # and never asked of the model (compliance_of) — the same rule the tracker bar follows.
             if "fear" in rel:
@@ -21119,9 +22520,26 @@ def api_npcs():
         out.append(row)
     # Most recently active first — the cast the reader is actually with floats to the top.
     out.sort(key=lambda n: -n["last_seen_turn"])
-    return jsonify({"turn": turn, "view": "author" if author else "player",
-                    "when": _when_card(db, idx, _eff, author),
-                    "pc": _pc_card(db), "npcs": out})
+    # 🎲 คูลดาวน์การพบโดยบังเอิญ — **ตัวเดียวในเครื่องที่นับเป็นเทิร์น ไม่ใช่เวลาในเกม**
+    #    (`ENC_COOLDOWN = 3`, encounter.py:9) และเป็นแบบนั้นโดยตั้งใจ: มันคุมความถี่ของ *ลูกเต๋า*
+    #    ไม่ใช่ของ *เรื่อง* ⇒ ตอนวาด ต้องมีคำว่า "เทิร์น" ติดอยู่กับเลขเสมอ ไม่งั้นมันจะถูกอ่านปนกับ
+    #    วัน/นาทีในแท็บเดียวกัน ซึ่งเป็นรูปเดียวกับ `turns_left` ที่ถูกถอดออกจากช่องอีเวนต์ไปแล้ว
+    # 🔒 เงียบเมื่อพ้นคูลดาวน์แล้ว (ค่าปกติ) — ไม่ส่งคีย์ ⇒ แท็บไม่มีแถวนี้ ซึ่งถูกต้อง ไม่ใช่บั๊ก
+    _last_enc = idx.get("last_encounter_turn")
+    if isinstance(_last_enc, int):
+        _cool_left = ENC_COOLDOWN - (turn - _last_enc)
+        if _cool_left > 0:
+            out_enc = _cool_left
+        else:
+            out_enc = 0
+    else:
+        out_enc = 0
+    _resp = {"turn": turn, "view": "author" if author else "player",
+             "when": _when_card(db, idx, _eff, author),
+             "pc": _pc_card(db), "npcs": out}
+    if out_enc:
+        _resp["enc_cooldown_left"] = out_enc
+    return jsonify(_resp)
 
 @app.route("/api/npcs/<npc_id>/sex", methods=["POST"])
 def api_npc_sex_save(npc_id):
@@ -21144,13 +22562,24 @@ def api_npc_sex_save(npc_id):
     val = sex_of({"sex": raw})
     if raw and not val:
         return jsonify({"ok": False, "error": "bad sex (want f / m / empty)"}), 400
-    prof = load_json(pp)
-    if not isinstance(prof, dict) or not prof:
+    # เขียนสองรอบ — ของจริง แล้วสำเนา `Play_Baseline` · ดู `replay_author_write_on_baseline`
+    def _apply(root: Path) -> dict:
+        _pp  = root / "NPCs" / _safe_name(npc_id) / "Profile.json"
+        prof = load_json(_pp)
+        if not isinstance(prof, dict) or not prof:
+            raise _AuthorWriteUnreadable("profile")
+        prof["sex"] = val
+        prof["sex_src"] = "manual"
+        save_json(_pp, prof)
+        return {}
+    try:
+        _apply(db)
+    except _AuthorWriteUnreadable:
         return jsonify({"ok": False, "error": "unreadable profile"}), 500
-    prof["sex"] = val
-    prof["sex_src"] = "manual"
-    save_json(pp, prof)
-    return jsonify({"ok": True, "npc_id": npc_id, "sex": val, "sex_src": "manual"})
+    mirrored = replay_author_write_on_baseline(
+        db, f"NPCs/{_safe_name(npc_id)}/Profile.json", _apply)
+    return jsonify({"ok": True, "npc_id": npc_id, "sex": val, "sex_src": "manual",
+                    "baseline": mirrored})
 
 # ── แผงตั้งค่าสถานะในวิงแมน · เฟส A (เจ้านายสั่ง 2026-08-30) ──────────────────────────────────
 # เจ้านาย: *"ตัวละครที่ฉันสร้างให้มีสถานะตาย ในระบบยังถือว่ามีชีวิตอยู่ เพราะวิงแมนกำหนดสถานะไม่ได้
@@ -21254,50 +22683,13 @@ def api_npc_stats_save(npc_id):
                     return jsonify({"ok": False,
                                     "error": f"{_name}.{g}.{k}: at most "
                                              f"{GATE_COND_MAX} per direction"}), 400
-    prof = load_json(pp)
-    if not isinstance(prof, dict) or not prof:
-        return jsonify({"ok": False, "error": "unreadable profile"}), 500
-    rel = load_json(rp) if rp.exists() else {}
-    if not isinstance(rel, dict):
-        rel = {}
-    wrote = {}
-    # ── ความสัมพันธ์ + สภาพภายใน → Relationships.json ─────────────────────────────────────
-    for g in ("rel", "state", "skill"):
-        vals = stats.get(g) or {}
-        if not vals:
-            continue
-        if g == "skill":
-            seed = rel.get("skill_seed")
-            if not isinstance(seed, dict):
-                seed = rel["skill_seed"] = {}
-            for k, v in vals.items():
-                seed[k] = clamp(int(v))
-            # ตราที่บอกว่า "ตัดสินแล้ว" — กัน ensure_skill_seed มาสุ่มทับในเทิร์นถัดไป
-            rel["skill_src"] = "author"
-        else:
-            pools = rel.get("pools")
-            if not isinstance(pools, dict):
-                pools = rel["pools"] = {}
-            src = rel.get("stat_src")
-            if not isinstance(src, dict):
-                src = rel["stat_src"] = {}
-            for k, v in vals.items():
-                rel[k] = clamp(int(v))
-                pools.pop(k, None)          # ← กระปุกค้าง = ค่าเด้งเองเทิร์นถัดไป (ดู docstring)
-                src[k] = "author"
-        wrote[g] = len(vals)
-    # ── ความไว → Profile.json ────────────────────────────────────────────────────────────
-    if stats.get("sens"):
-        smap = body_sens_of(prof)           # ทำให้ครบสิบสามจุดก่อน แล้วค่อยทับเฉพาะที่ส่งมา
-        for k, v in stats["sens"].items():
-            smap[k] = clamp(int(v))
-        prof["body_sens"] = smap
-        prof["body_sens_src"] = "author"
-        wrote["sens"] = len(stats["sens"])
-    # ── วันเกิด → core.identity.birth ────────────────────────────────────────────────────
+    # ── วันเกิด: ยามอยู่ตรงนี้ ไม่ใช่ในบล็อกเขียน ─────────────────────────────────────────
     # 0 จาก 112 ใบในระบบมีวันเกิดครบ y+m+d ⇒ เส้นทางที่แม่นที่สุดของ age_now แทบไม่เคยถูกใช้เลย
     # ปีเปล่า ๆ ไม่แม่นกว่าอายุที่ตัวละครพูดเอง — สามช่องครบถึงจะได้อะไรใหม่จริง
+    # 🔑 ยกขึ้นมาจากบล็อกเขียนเมื่อ 09-04 เพราะบล็อกนั้นกลายเป็นตัวที่ถูกเรียก **สองรอบ**
+    #    (ของจริง + สำเนา baseline) · ยามที่ตอบ 400 กลางรอบสอง = ยามที่ตอบ *หลัง* ของจริงถูกเขียนแล้ว
     born = b.get("birth")
+    birth_keep = None                        # None = ไม่ได้ส่งมา · {} = สั่งลบ · มีคีย์ = สั่งตั้ง
     if born is not None:
         if not isinstance(born, dict):
             return jsonify({"ok": False, "error": "birth must be an object"}), 400
@@ -21314,65 +22706,129 @@ def api_npc_stats_save(npc_id):
                                      f"{sorted(set(born) - {'year', 'month', 'day'})}"}), 400
         if not 1 <= keep.get("month", 1) <= 12 or not 1 <= keep.get("day", 1) <= 31:
             return jsonify({"ok": False, "error": "birth month/day out of range"}), 400
-        core = prof.setdefault("core", {})
-        if not isinstance(core, dict):
-            core = prof["core"] = {}
-        ident = core.setdefault("identity", {})
-        if not isinstance(ident, dict):
-            ident = core["identity"] = {}
-        if keep:
-            ident["birth"] = keep
-            # ตราวันที่ *เล่าถึง* ค่านั้น — ตัวเดียวกับที่ apply_npcs ประทับ ไม่ใช่นิยามที่สอง
-            ident["age_day"] = clock_day(load_index(db))
-            ident["birth_src"] = "author"
-        else:                                # ส่งมาแต่ว่างทุกช่อง = "ลบวันเกิดที่เคยตั้งไว้"
-            ident.pop("birth", None)
-            ident.pop("birth_src", None)
-        wrote["birth"] = len(keep)
-    # ── ประตู: +/- และบรรทัดปลดล็อก ────────────────────────────────────────────────────────
-    # ⚠️ **ทับทั้งแกน ไม่ใช่ต่อท้าย** — ต่างจาก `boundaries`/`scar_add` ที่สะสมอย่างเดียว เพราะนี่คือ
-    #    กฎที่ผู้เขียนกำลัง *แก้* อยู่ในแผง: ลบชิปออกแล้วกดส่ง ต้องแปลว่าลบจริง ไม่ใช่ลบไม่ออกตลอดกาล
-    # 🔑 `opened` ไม่ถูกแตะเมื่อบรรทัดปลดล็อกยังเป็นข้อความเดิม — ผู้เขียนแก้เงื่อนไข +/- ไม่ควร
-    #    ล็อกแกนที่ปลดไปแล้วกลับ · แต่ *เปลี่ยนคำ* ของบรรทัดปลดล็อก = ตั้งประตูใหม่ ⇒ ล็อกใหม่
-    _ng = 0
-    if conds or unlock:
-        gates = rel.get("gates")
-        if not isinstance(gates, dict):
-            gates = rel["gates"] = {}
-        for g in set(conds) | set(unlock):
-            for k in set((conds.get(g) or {})) | set((unlock.get(g) or {})):
-                node = gates.get(k)
-                if not isinstance(node, dict):
-                    node = gates[k] = {}
-                if g in conds and k in conds[g]:
-                    plus, minus = [], []
-                    for raw in conds[g][k]:
-                        t = str(raw).strip()[:GATE_TEXT_MAX]
-                        if not t.lstrip("+-").strip():
-                            continue
-                        (minus if t.startswith("-") else plus).append(
-                            t if t[:1] in "+-" else "+" + t)
-                    node["plus"], node["minus"] = plus[:GATE_COND_MAX], minus[:GATE_COND_MAX]
-                    _ng += len(node["plus"]) + len(node["minus"])
-                if g in unlock and k in unlock[g]:
-                    _u = str(unlock[g][k]).strip()[:GATE_TEXT_MAX]
-                    if _u != str(node.get("unlock") or ""):
-                        node["unlock"] = _u
-                        node.pop("opened", None)      # ประตูใหม่ = ล็อกใหม่
-                    if _u:
-                        _ng += 1
-                if not (node.get("plus") or node.get("minus") or node.get("unlock")):
-                    gates.pop(k, None)                # ลบจนหมด = ไม่เหลือประตู ไม่ใช่ประตูเปล่า
-        if not gates:
-            rel.pop("gates", None)
-        wrote["gates"] = _ng
+        birth_keep = keep
+    # ── ตัวเขียน — ถูกเรียก **สองรอบ**: ของจริง แล้วสำเนา `Play_Baseline` ────────────────────
+    # 🩸🩸 ก่อน 2026-09-04 มีรอบเดียว ⇒ **ทุกค่าที่ผู้เขียนตั้งจากแผงนี้ ถูก "รีเซ็ตการเล่น" ลบทิ้ง**
+    #    `reset-play` rmtree ชั้น `NPCs/` ทั้งชั้นแล้วก๊อป baseline ทับ · แต่ baseline ไม่เคยมี
+    #    `Relationships.json` สักใบ (ไม่มีใครเขียนให้) ⇒ **ไฟล์หายทั้งใบ** แล้ว `REL_DEEP_INIT`
+    #    คืน trust/affection/liking = `REL_NEUTRAL` (50) มาแทน — คืออาการที่เจ้านายรายงานเป๊ะ
+    #    ยืนยันจากเซฟจริงก่อนแก้: 5 ใบ / 2 แคมเปญ · โฟลเดอร์ใน baseline มีแต่ `Profile.json`
+    # 🔑🔑 **replay การเขียน ไม่ใช่ก๊อปไฟล์** — เหตุผลเดียวกับ `refresh_play_baseline` เป๊ะ ๆ:
+    #    ไฟล์นี้มีของ*การเล่น*ปนอยู่ (`encounters` `first_turn` `resentment` `pools` `stage`)
+    #    ก๊อปทั้งใบ = ยกความคืบหน้าของรอบนี้ไปเป็นจุดเริ่มต้นของรอบหน้า ⇒ รีเซ็ตแล้วไม่ได้เริ่มใหม่จริง
+    def _apply(root: Path) -> dict:
+        pp = root / "NPCs" / nid / "Profile.json"
+        rp = root / "NPCs" / nid / "Relationships.json"
+        prof = load_json(pp)
+        if not isinstance(prof, dict) or not prof:
+            raise _AuthorWriteUnreadable("profile")
+        rel = load_json(rp) if rp.exists() else {}
+        if not isinstance(rel, dict):
+            rel = {}
+        wrote = {}
+        # ── ความสัมพันธ์ + สภาพภายใน → Relationships.json ─────────────────────────────────────
+        for g in ("rel", "state", "skill"):
+            vals = stats.get(g) or {}
+            if not vals:
+                continue
+            if g == "skill":
+                seed = rel.get("skill_seed")
+                if not isinstance(seed, dict):
+                    seed = rel["skill_seed"] = {}
+                for k, v in vals.items():
+                    seed[k] = clamp(int(v))
+                # ตราที่บอกว่า "ตัดสินแล้ว" — กัน ensure_skill_seed มาสุ่มทับในเทิร์นถัดไป
+                rel["skill_src"] = "author"
+            else:
+                pools = rel.get("pools")
+                if not isinstance(pools, dict):
+                    pools = rel["pools"] = {}
+                src = rel.get("stat_src")
+                if not isinstance(src, dict):
+                    src = rel["stat_src"] = {}
+                for k, v in vals.items():
+                    rel[k] = clamp(int(v))
+                    pools.pop(k, None)          # ← กระปุกค้าง = ค่าเด้งเองเทิร์นถัดไป (ดู docstring)
+                    src[k] = "author"
+            wrote[g] = len(vals)
+        # ── ความไว → Profile.json ────────────────────────────────────────────────────────────
+        if stats.get("sens"):
+            smap = body_sens_of(prof)           # ทำให้ครบสิบสามจุดก่อน แล้วค่อยทับเฉพาะที่ส่งมา
+            for k, v in stats["sens"].items():
+                smap[k] = clamp(int(v))
+            prof["body_sens"] = smap
+            prof["body_sens_src"] = "author"
+            wrote["sens"] = len(stats["sens"])
+        # ── วันเกิด → core.identity.birth ────────────────────────────────────────────────────
+        # 0 จาก 112 ใบในระบบมีวันเกิดครบ y+m+d ⇒ เส้นทางที่แม่นที่สุดของ age_now แทบไม่เคยถูกใช้เลย
+        # ปีเปล่า ๆ ไม่แม่นกว่าอายุที่ตัวละครพูดเอง — สามช่องครบถึงจะได้อะไรใหม่จริง
+        if birth_keep is not None:                # ยามอยู่ข้างบนแล้ว ที่นี่เหลือแต่การเขียน
+            keep = birth_keep
+            core = prof.setdefault("core", {})
+            if not isinstance(core, dict):
+                core = prof["core"] = {}
+            ident = core.setdefault("identity", {})
+            if not isinstance(ident, dict):
+                ident = core["identity"] = {}
+            if keep:
+                ident["birth"] = keep
+                # ตราวันที่ *เล่าถึง* ค่านั้น — ตัวเดียวกับที่ apply_npcs ประทับ ไม่ใช่นิยามที่สอง
+                ident["age_day"] = clock_day(load_index(db))
+                ident["birth_src"] = "author"
+            else:                                # ส่งมาแต่ว่างทุกช่อง = "ลบวันเกิดที่เคยตั้งไว้"
+                ident.pop("birth", None)
+                ident.pop("birth_src", None)
+            wrote["birth"] = len(keep)
+        # ── ประตู: +/- และบรรทัดปลดล็อก ────────────────────────────────────────────────────────
+        # ⚠️ **ทับทั้งแกน ไม่ใช่ต่อท้าย** — ต่างจาก `boundaries`/`scar_add` ที่สะสมอย่างเดียว เพราะนี่คือ
+        #    กฎที่ผู้เขียนกำลัง *แก้* อยู่ในแผง: ลบชิปออกแล้วกดส่ง ต้องแปลว่าลบจริง ไม่ใช่ลบไม่ออกตลอดกาล
+        # 🔑 `opened` ไม่ถูกแตะเมื่อบรรทัดปลดล็อกยังเป็นข้อความเดิม — ผู้เขียนแก้เงื่อนไข +/- ไม่ควร
+        #    ล็อกแกนที่ปลดไปแล้วกลับ · แต่ *เปลี่ยนคำ* ของบรรทัดปลดล็อก = ตั้งประตูใหม่ ⇒ ล็อกใหม่
+        _ng = 0
+        if conds or unlock:
+            gates = rel.get("gates")
+            if not isinstance(gates, dict):
+                gates = rel["gates"] = {}
+            for g in set(conds) | set(unlock):
+                for k in set((conds.get(g) or {})) | set((unlock.get(g) or {})):
+                    node = gates.get(k)
+                    if not isinstance(node, dict):
+                        node = gates[k] = {}
+                    if g in conds and k in conds[g]:
+                        plus, minus = [], []
+                        for raw in conds[g][k]:
+                            t = str(raw).strip()[:GATE_TEXT_MAX]
+                            if not t.lstrip("+-").strip():
+                                continue
+                            (minus if t.startswith("-") else plus).append(
+                                t if t[:1] in "+-" else "+" + t)
+                        node["plus"], node["minus"] = plus[:GATE_COND_MAX], minus[:GATE_COND_MAX]
+                        _ng += len(node["plus"]) + len(node["minus"])
+                    if g in unlock and k in unlock[g]:
+                        _u = str(unlock[g][k]).strip()[:GATE_TEXT_MAX]
+                        if _u != str(node.get("unlock") or ""):
+                            node["unlock"] = _u
+                            node.pop("opened", None)      # ประตูใหม่ = ล็อกใหม่
+                        if _u:
+                            _ng += 1
+                    if not (node.get("plus") or node.get("minus") or node.get("unlock")):
+                        gates.pop(k, None)                # ลบจนหมด = ไม่เหลือประตู ไม่ใช่ประตูเปล่า
+            if not gates:
+                rel.pop("gates", None)
+            wrote["gates"] = _ng
+        if any(g in wrote for g in ("rel", "state", "skill", "gates")):
+            save_json(rp, rel)
+        if "sens" in wrote or "birth" in wrote:
+            save_json(pp, prof)
+        return wrote
+    try:
+        wrote = _apply(db)
+    except _AuthorWriteUnreadable:
+        return jsonify({"ok": False, "error": "unreadable profile"}), 500
     if not wrote:
         return jsonify({"ok": False, "error": "nothing to write"}), 400
-    if any(g in wrote for g in ("rel", "state", "skill", "gates")):
-        save_json(rp, rel)
-    if "sens" in wrote or "birth" in wrote:
-        save_json(pp, prof)
-    return jsonify({"ok": True, "npc_id": nid, "wrote": wrote})
+    mirrored = replay_author_write_on_baseline(db, f"NPCs/{nid}/Profile.json", _apply)
+    return jsonify({"ok": True, "npc_id": nid, "wrote": wrote, "baseline": mirrored})
 
 @app.route("/api/npcs/<npc_id>/timbre", methods=["POST"])
 def api_npc_timbre_save(npc_id):
@@ -21394,22 +22850,262 @@ def api_npc_timbre_save(npc_id):
     if raw and raw not in VOX_TIMBRE:
         return jsonify({"ok": False,
                         "error": f"bad timbre (want {'/'.join(VOX_TIMBRE_ORDER)} or empty)"}), 400
-    prof = load_json(pp)
-    if not isinstance(prof, dict) or not prof:
+    # เขียนสองรอบ — ของจริง แล้วสำเนา `Play_Baseline` · ดู `replay_author_write_on_baseline`
+    # (ก่อน 09-04 ป้ายนี้ถูก `reset-play` ย้อนกลับเงียบ ๆ เหมือนค่าสถานะในแผงข้าง ๆ)
+    def _apply(root: Path) -> dict:
+        _pp  = root / "NPCs" / _safe_name(npc_id) / "Profile.json"
+        prof = load_json(_pp)
+        if not isinstance(prof, dict) or not prof:
+            raise _AuthorWriteUnreadable("profile")
+        # `core.voice` may legitimately not exist yet — 10 of the 26 carry no voice block at all.
+        core = prof.setdefault("core", {})
+        if not isinstance(core, dict):
+            core = prof["core"] = {}
+        vo = core.setdefault("voice", {})
+        if not isinstance(vo, dict):
+            vo = core["voice"] = {}
+        vo["timbre"] = raw
+        if "melodic" in b:
+            vo["melodic"] = bool(b.get("melodic"))
+        save_json(_pp, prof)
+        return {"melodic": bool(vo.get("melodic"))}
+    try:
+        got = _apply(db)
+    except _AuthorWriteUnreadable:
         return jsonify({"ok": False, "error": "unreadable profile"}), 500
-    # `core.voice` may legitimately not exist yet — 10 of the 26 carry no voice block at all.
-    core = prof.setdefault("core", {})
-    if not isinstance(core, dict):
-        core = prof["core"] = {}
-    vo = core.setdefault("voice", {})
-    if not isinstance(vo, dict):
-        vo = core["voice"] = {}
-    vo["timbre"] = raw
-    if "melodic" in b:
-        vo["melodic"] = bool(b.get("melodic"))
-    save_json(pp, prof)
-    return jsonify({"ok": True, "npc_id": npc_id,
-                    "timbre": raw, "melodic": bool(vo.get("melodic"))})
+    mirrored = replay_author_write_on_baseline(
+        db, f"NPCs/{_safe_name(npc_id)}/Profile.json", _apply)
+    return jsonify({"ok": True, "npc_id": npc_id, "timbre": raw,
+                    "melodic": got["melodic"], "baseline": mirrored})
+
+@app.route("/api/npcs/<npc_id>/life", methods=["POST"])
+def api_npc_life_save(npc_id):
+    """ประตูเดียวในเครื่องที่เขียน `life_state` ได้ — ของผู้เขียนเท่านั้น (deadstate 2026-09-05)
+
+    เจ้านายเคาะ: *"ผู้เขียน + AI เสนอ ต้องยืนยัน"* ⇒ พาสสองเขียนได้แค่ `life_pending`
+    ที่ไม่มีผลกับลู่ไหนเลย · การยืนยันเกิดขึ้นที่นี่ที่เดียว
+
+    ⚠️ ทางกลับต้องมีด้วย (`state:"alive"`) ไม่ใช่เพื่อ "ชุบชีวิต" แต่เพราะการกดผิดต้องแก้ได้ —
+    ถ้าไม่มีทางกลับ ปุ่มนี้จะกลายเป็นปุ่มที่คนกลัวจะกด และฟีเจอร์ก็ตายเงียบเหมือนลู่อื่นที่ไม่มีตัวป้อน
+
+    🩸 เขียนสองรอบเสมอ — ของจริง แล้ว `Play_Baseline` — ไม่งั้นกด "รีเซ็ตการเล่น" แล้ว **คนตายฟื้น**
+       (บทเรียน statbaseline 09-04: กลไกมีอยู่แล้ว แต่มีตัวเรียกน้อยเกินไป · นี่คือประตูที่ 5)"""
+    b  = request.get_json(force=True, silent=True) or {}
+    db = get_db(load_cfg())
+    nid = _safe_name(npc_id)
+    if not (db / "NPCs" / nid / "Profile.json").exists():
+        return jsonify({"ok": False, "error": "no such character"}), 404
+    # ตรวจคีย์เสียงดัง เหมือน /stats — คีย์ที่สะกดผิดต้องเป็น 400 ไม่ใช่ no-op เงียบ ๆ
+    unknown = sorted(set(b) - {"state", "turn", "note"})
+    if unknown:
+        return jsonify({"ok": False, "error": f"unknown keys: {', '.join(unknown)}"}), 400
+    state = str(b.get("state") or "").strip().lower()
+    if state not in (LIFE_DEAD, "alive"):
+        return jsonify({"ok": False, "error": f'bad state (want "{LIFE_DEAD}" or "alive")'}), 400
+    turn_in = b.get("turn")
+    if turn_in is not None and not (isinstance(turn_in, int) and not isinstance(turn_in, bool) and turn_in >= 0):
+        return jsonify({"ok": False, "error": "turn must be a non-negative integer"}), 400
+    note = str(b.get("note") or "").strip()[:200]
+
+    def _apply(root: Path) -> dict:
+        _pp  = root / "NPCs" / nid / "Profile.json"
+        prof = load_json(_pp)
+        if not isinstance(prof, dict) or not prof:
+            raise _AuthorWriteUnreadable("profile")
+        prof.pop("life_pending", None)              # ตัดสินแล้ว ไม่ว่าทางไหน ข้อเสนอก็จบ
+        if state == LIFE_DEAD:
+            prof["life_state"] = LIFE_DEAD
+            prof["life_src"]   = "author"
+            if isinstance(turn_in, int): prof["life_turn"] = turn_in
+            if note:                     prof["life_note"] = note
+            # ลู่ที่ตอบคำถาม "ตอนนี้เขากำลังทำอะไร" ต้องถูกล้าง ไม่ใช่แค่ถูกกัน — ยามกันของใหม่
+            # ไม่ให้งอก แต่ของที่ค้างบนดิสก์อยู่แล้วยังอ่านได้จากทางอื่น
+            # 🔑 `routine` ไม่ถูกล้าง: นั่นคือของที่ผู้เขียนตั้งไว้ว่าเขา *เคย* เป็นคนแบบไหน
+            #    ไม่ใช่ของที่การเล่นสร้าง — ลบทิ้งคือลบงานของคน
+            for k in ("todo", "todo_meta", "todo_clock", "todo_done", "todo_log",
+                      "routine_fed", "away_clock", "where", "goal", "intent", "mood",
+                      "plan", "plan_meta", "plan_step", "plan_step_clock", "plan_step_turn"):
+                prof.pop(k, None)
+        else:
+            for k in ("life_state", "life_src", "life_turn", "life_note"):
+                prof.pop(k, None)
+        save_json(_pp, prof)
+        return {"life_state": prof.get("life_state", "")}
+    try:
+        got = _apply(db)
+    except _AuthorWriteUnreadable:
+        return jsonify({"ok": False, "error": "unreadable profile"}), 500
+    mirrored = replay_author_write_on_baseline(db, f"NPCs/{nid}/Profile.json", _apply)
+    return jsonify({"ok": True, "npc_id": npc_id, "life_state": got["life_state"],
+                    "baseline": mirrored})
+
+@app.route("/api/secrets", methods=["GET"])
+def api_secrets_list():
+    """ทะเบียนความลับทั้งใบ — สำหรับแผงของผู้เขียน (อ่านอย่างเดียว)
+
+    แถม `known_by` ต่อใบ เพราะคำถามที่ผู้เขียนถามจริง ๆ ไม่ใช่ "มีความลับอะไรบ้าง" แต่คือ
+    **"ตอนนี้ใครรู้เรื่องนี้บ้าง"** — และคำตอบนั้นกระจายอยู่ในการ์ดทุกใบ ไม่ได้อยู่ในทะเบียน
+    ⇒ ถ้าไม่รวมให้ที่นี่ จอต้องยิงทีละการ์ดแล้วประกอบเอง ซึ่งคือรอย "ของถูกส่งมาครบ
+    แต่ไม่มีใครอ่าน" กลับด้าน (บทเรียน story_panel)."""
+    db  = get_db(load_cfg())
+    reg = load_secrets(db)
+    holders = {}
+    base = db / "NPCs"
+    if base.is_dir():
+        for d in sorted(base.iterdir()):
+            if not d.is_dir():
+                continue
+            prof = load_json(d / "Profile.json")
+            for sid in row_secrets(prof):
+                holders.setdefault(sid, []).append(
+                    {"npc_id": d.name, "name": prof.get("name") or d.name,
+                     "dead": is_dead_row(prof)})
+    pc_ids = row_secrets(load_json(db / "PC" / "02_Mental.json"))
+    out = []
+    for e in reg["entries"]:
+        sid = str(e.get("id")).strip()
+        out.append({**e, "id": sid, "known_by": holders.get(sid, []),
+                    "pc_knows": sid in pc_ids})
+    return jsonify({"ok": True, "entries": out, "shipped": sorted(shipped_secret_ids(db)),
+                    "max": SECRETS_MAX, "prompt_max": SECRETS_PROMPT_MAX})
+
+@app.route("/api/secrets", methods=["POST"])
+def api_secrets_save():
+    """สร้าง/แก้/ลบความลับในทะเบียน — ประตูเดียวที่เขียน `World/Secrets.json` ได้
+
+    `op:"add"`  {text, born_turn?, present?} → คืน id ที่ออกให้
+    `op:"edit"` {id, text}
+    `op:"del"`  {id}   — ถอนออกจากทะเบียน **และเก็บ id ไว้ใน `retired`** เพื่อไม่ให้ถูกใช้ซ้ำ
+                          (รหัสที่ลบแล้วเกิดใหม่เป็นความลับคนละเรื่อง = การ์ดที่ยังถือรหัสนั้น
+                           ได้ความลับใบใหม่ฟรีโดยไม่มีใครสั่ง) · และล้างรหัสออกจากการ์ดทุกใบ
+
+    🩸 ประตูที่ 6 ของ `replay_author_write_on_baseline` — ไม่งั้นกดรีเซ็ตแล้ว **ความลับรั่ว**
+       (ทะเบียนอยู่ชั้น World ซึ่ง reset-play ก๊อป baseline ทับ ⇒ ของที่ผู้เขียนเพิ่งเขียนหายไป
+        พร้อมกับรหัสบนการ์ด แต่ *เนื้อเรื่อง* ที่ผู้เล่าเคยเขียนไปแล้วไม่หาย)"""
+    b   = request.get_json(force=True, silent=True) or {}
+    db  = get_db(load_cfg())
+    unknown = sorted(set(b) - {"op", "id", "text", "born_turn", "present"})
+    if unknown:
+        return jsonify({"ok": False, "error": f"unknown keys: {', '.join(unknown)}"}), 400
+    op = str(b.get("op") or "").strip().lower()
+    if op not in ("add", "edit", "del"):
+        return jsonify({"ok": False, "error": 'op must be "add", "edit" or "del"'}), 400
+    text = str(b.get("text") or "").strip()[:SECRET_TEXT_CHARS]
+    sid  = str(b.get("id") or "").strip()
+    bt   = b.get("born_turn")
+    if bt is not None and not (isinstance(bt, int) and not isinstance(bt, bool) and bt >= 0):
+        return jsonify({"ok": False, "error": "born_turn must be a non-negative integer"}), 400
+    if op in ("edit", "del") and not sid:
+        return jsonify({"ok": False, "error": "id required"}), 400
+    if op in ("add", "edit") and not text:
+        return jsonify({"ok": False, "error": "text required"}), 400
+    if op == "add" and len(load_secrets(db)["entries"]) >= SECRETS_MAX:
+        return jsonify({"ok": False, "error": f"registry full ({SECRETS_MAX})"}), 400
+    # ⛔ ไม่รับ id ที่ยังไม่มีจริง — คีย์ที่สะกดผิดต้องเป็น 400 ไม่ใช่ no-op เงียบ ๆ (กติกาเดียวกับ /life)
+    if op in ("edit", "del") and sid not in secret_ids(db):
+        return jsonify({"ok": False, "error": f"no such secret: {sid}"}), 404
+
+    new_id = {"v": sid}
+    def _apply(root: Path) -> dict:
+        reg  = load_secrets(root)
+        ents = reg["entries"]
+        if op == "add":
+            _id = new_id["v"] or next_secret_id(reg)
+            new_id["v"] = _id
+            ents.append({"id": _id, "text": text, "src": SECRET_SRC_AUTHOR,
+                         **({"born_turn": bt} if isinstance(bt, int) else {})})
+        elif op == "edit":
+            for e in ents:
+                if str(e.get("id")).strip() == sid:
+                    e["text"] = text
+                    if isinstance(bt, int):
+                        e["born_turn"] = bt
+        else:
+            reg["entries"] = [e for e in ents if str(e.get("id")).strip() != sid]
+            reg["retired"] = sorted({*(str(x.get("id") if isinstance(x, dict) else x).strip()
+                                       for x in (reg.get("retired") or [])), sid} - {""})
+            # รหัสตายแล้วต้องไม่ค้างอยู่บนการ์ดใคร — ไม่งั้น `row_secrets` กรองทิ้งทุกเทิร์นเงียบ ๆ
+            # ซึ่ง *ถูก* แต่ผู้เขียนจะเปิดแฟ้มแล้วเห็นรหัสผีที่ลบไม่ออก
+            _bs = root / "NPCs"
+            if _bs.is_dir():
+                for d in sorted(_bs.iterdir()):
+                    _pp = d / "Profile.json"
+                    if not d.is_dir() or not _pp.exists():
+                        continue
+                    prof = load_json(_pp)
+                    keep = [x for x in row_secrets(prof) if x != sid]
+                    if keep != row_secrets(prof):
+                        if keep: prof["secrets_known"] = keep
+                        else:    prof.pop("secrets_known", None)
+                        save_json(_pp, prof)
+            _mp = root / "PC" / "02_Mental.json"
+            if _mp.exists():
+                mn   = load_json(_mp)
+                keep = [x for x in row_secrets(mn) if x != sid]
+                if keep != row_secrets(mn):
+                    if keep: mn["secrets_known"] = keep
+                    else:    mn.pop("secrets_known", None)
+                    save_json(_mp, mn)
+        save_json(secrets_path(root), reg)
+        return {"id": new_id["v"]}
+
+    got = _apply(db)
+    # ตัวป้อนของเครื่อง ทางที่ ① — คนที่อยู่ในห้องตอนความลับเกิด ได้รหัสอัตโนมัติ (ฟรี ไม่มีคอลโมเดล)
+    seeded = []
+    if op == "add" and b.get("present") is not False:
+        seeded = seed_secret_to_present(db, got["id"])
+    mirrored = replay_author_write_on_baseline(db, "World/" + SECRETS_FILE, _apply)
+    return jsonify({"ok": True, "id": got["id"], "seeded": seeded, "baseline": mirrored})
+
+@app.route("/api/npcs/<npc_id>/secrets", methods=["POST"])
+def api_npc_secrets_save(npc_id):
+    """ให้/ถอนรหัสความลับกับคนหนึ่งคน — รูปเดียวกับ `/life` ที่ลงเมื่อวาน
+
+    `npc_id` = `pc` ⇒ เขียนที่ `PC/02_Mental.json` (id สงวนตัวเดียวกับที่ pcwall ใช้ชี้ผู้เล่น)
+    ⛔ ผู้เขียนถอนได้ · โมเดลถอนไม่ได้ (ดู `secrets_learned` ในพาสสอง) — การลืมเป็นการตัดสินใจ
+       ของคน ไม่ใช่ผลข้างเคียงของการที่โมเดลไม่ได้พูดถึงใครสักเทิร์น"""
+    b   = request.get_json(force=True, silent=True) or {}
+    db  = get_db(load_cfg())
+    unknown = sorted(set(b) - {"add", "remove"})
+    if unknown:
+        return jsonify({"ok": False, "error": f"unknown keys: {', '.join(unknown)}"}), 400
+    add = [str(x).strip() for x in (b.get("add") or []) if str(x).strip()]
+    rem = [str(x).strip() for x in (b.get("remove") or []) if str(x).strip()]
+    if not isinstance(b.get("add", []), list) or not isinstance(b.get("remove", []), list):
+        return jsonify({"ok": False, "error": "add/remove must be lists"}), 400
+    if not add and not rem:
+        return jsonify({"ok": False, "error": "nothing to do"}), 400
+    valid = secret_ids(db)
+    bad   = sorted(set(add) - valid)
+    if bad:                       # รหัสผีต้องเป็น 400 ไม่ใช่เขียนลงไปแล้วให้ยามกรองทิ้งทีหลัง
+        return jsonify({"ok": False, "error": f"no such secret: {', '.join(bad)}"}), 404
+    is_pc = _safe_name(npc_id) == "pc"
+    nid   = _safe_name(npc_id)
+    rel   = "PC/02_Mental.json" if is_pc else f"NPCs/{nid}/Profile.json"
+    if not (db / rel).exists():
+        return jsonify({"ok": False, "error": "no such character"}), 404
+
+    def _apply(root: Path) -> dict:
+        f   = root / rel
+        doc = load_json(f)
+        if not isinstance(doc, dict) or not doc:
+            raise _AuthorWriteUnreadable("profile")
+        cur = row_secrets(doc)
+        for s in add:
+            if s not in cur:
+                cur.append(s)
+        cur = [s for s in cur if s not in rem]
+        if cur: doc["secrets_known"] = cur
+        else:   doc.pop("secrets_known", None)
+        save_json(f, doc)
+        return {"secrets_known": cur}
+    try:
+        got = _apply(db)
+    except _AuthorWriteUnreadable:
+        return jsonify({"ok": False, "error": "unreadable profile"}), 500
+    mirrored = replay_author_write_on_baseline(db, rel, _apply)
+    return jsonify({"ok": True, "npc_id": npc_id, "secrets_known": got["secrets_known"],
+                    "baseline": mirrored})
 
 @app.route("/api/npcs/<npc_id>")
 def api_npc_sheet(npc_id):
@@ -21468,6 +23164,27 @@ def api_npc_sheet(npc_id):
         "view":       "author" if author else "player",
         "mature":     bool(deep),
     }
+    # deadstate: ทั้งสองมุมมองได้ `life` — ความตายไม่ใช่ของภายในของตัวละคร มันเป็นข้อเท็จจริงของโลก
+    # ที่ผู้เล่นในเรื่องก็รู้ · แต่ `life_pending` (ข้อเสนอที่ยังไม่ตัดสิน) เป็นของ**ผู้เขียนเท่านั้น**
+    # เพราะมันคือกลไกหลังฉาก ไม่ใช่สิ่งที่เกิดขึ้นในเรื่อง
+    if is_dead_row(prof):
+        sheet["life"] = LIFE_DEAD
+        if isinstance(prof.get("life_turn"), int): sheet["life_turn"] = prof["life_turn"]
+        if str(prof.get("life_note") or "").strip(): sheet["life_note"] = str(prof["life_note"])[:200]
+        if author and prof.get("life_src"):        sheet["life_src"]  = prof["life_src"]
+    elif author and isinstance(prof.get("life_pending"), dict):
+        sheet["life_pending"] = prof["life_pending"]
+    # 🔐 ความลับ (2026-09-05) — **ผู้เขียนเท่านั้น**. ต่างจาก `life` ตรงที่ความตายเป็นข้อเท็จจริง
+    # ของโลกที่ทุกคนในเรื่องก็รู้ ส่วน "ใครรู้ความลับอะไร" คือแผนที่ของสิ่งที่ *ยังไม่ถูกเปิด* —
+    # ส่งไปมุมผู้เล่น = สปอยล์ตัวเรื่องเอง ซึ่งคือของที่ฟีเจอร์นี้ทั้งใบมีไว้ปกป้อง
+    # ⭐ ส่งข้อความเต็มมาด้วย ไม่ใช่แค่รหัส: จอที่ได้แต่ `s3` ต้องยิงคำขอที่สองไปถามทะเบียน หรือ
+    #    ไม่ก็แสดงรหัสดิบให้คนอ่าน — ซึ่งเป็นรอยเดียวกับที่ `I18N.t()` เคยพิมพ์คีย์เปล่าลงจอ
+    if author:
+        _known = row_secrets(prof)
+        if _known:
+            _reg = {str(e.get("id")).strip(): str(e.get("text") or "")
+                    for e in load_secrets(db)["entries"]}
+            sheet["secrets"] = [{"id": i, "text": _reg.get(i, "")} for i in _known]
     # 🔑 `liking` ย้ายออกจาก `hidden` มาอยู่ตรงนี้ (2026-08-24-skillsens) และยังเป็นของผู้เขียน
     # เท่านั้นเหมือนเดิมทุกประการ — ที่เปลี่ยนคือมันไม่ต้องรอ `bonded` อีกแล้ว.
     # เหตุผล: `hidden` ปิดทั้งก้อนเมื่อยังไม่มีสายสัมพันธ์ ⇒ ตัวละครที่ยังไม่เคยเจอกันไม่มีคีย์นี้เลย
@@ -21558,7 +23275,16 @@ def api_npc_sheet(npc_id):
         if keep:
             sheet["psyche"] = keep
         if prof.get("relationships"):                          # this character's ties to the cast
-            sheet["ties"] = [t for t in prof["relationships"] if isinstance(t, dict)][:10]
+            # `to` เก็บเป็น **id** เพราะมันคือ cross-reference (อยู่ใน TRANSLATE_SKIP_KEYS ด้วย
+            # เหตุผลนั้น) — แต่จอเอา `t.to` ไปพิมพ์ตรง ๆ ⇒ ผู้เขียนเห็น slug ดิบ. แปลงตรงชั้นแสดงผล
+            # ชั้นเดียว ไม่แตะของที่เก็บ: id สงวน `pc` → ชื่อผู้เล่น, id ของคาสต์ → ชื่อคน.
+            _pcm  = load_json(db / "PC" / "02_Mental.json")
+            _pcnm = ((_pcm.get("profile") or {}).get("name") or _pcm.get("name") or "").strip() \
+                    or "ผู้เล่น"      # ⚠️ ไม่ใช้ pov_short_name ตรงนี้ — ดูหมายเหตุที่ตัวมันเอง
+            _nm = {n.get("npc_id"): (n.get("name") or n.get("npc_id")) for n in _load_npcs(db)}
+            sheet["ties"] = [{**t, "to": (_pcnm if t.get("to") == PC_REL_ID
+                                          else _nm.get(t.get("to"), t.get("to")))}
+                             for t in prof["relationships"] if isinstance(t, dict)][:10]
         for k in ("goal", "intent", "knowledge"):
             if prof.get(k):
                 sheet[k] = prof[k]
@@ -21568,9 +23294,32 @@ def api_npc_sheet(npc_id):
             sheet["plan_meta"] = [_plan_meta_at(prof, i) for i in range(len(plan))]
             sheet["plan_step"] = max(0, min(int(prof.get("plan_step", 0) or 0), len(plan) - 1))
             sheet["blocked"]   = int(prof.get("blocked_count", 0) or 0)
+            # 🩸 2026-09-04-drawer · ช่องนี้เคยมีอยู่เฉพาะฝั่ง *การ์ด* (`api_npcs`) ทั้งที่ตัววาด
+            #    `steps()` ตัวเดียวกันเป็นคนวาดทั้งสองที่ ⇒ กางแฟ้มดูแผน แล้วเวลาที่ใช้ไปหายเกลี้ยง
+            #    เจอตอนจะย้ายบล็อกแผนออกจากการ์ดพอดี — ถ้าย้ายก่อนเติม ของจะหายไปทั้งสองที่
+            # ⚠️ นิพจน์ต้องเป็น **ข้ามวัน** `day*1440+minute` ตัวเดียวกับที่ `api_npcs` ใช้ และ
+            #    ตัวเดียวกับที่ `plan_step_clock` ถูกประทับไว้ — นี่คือรอย R3 ของรอบเคาน์ดาวน์เป๊ะ
+            #    (เคยใช้ `clock_minutes()` เปล่า ๆ ซึ่งเป็นเวลาของวัน 0-1439 แล้วผิด 100% ทุกแคมเปญ
+            #     ที่ `game_day ≥ 1`) ⇒ คัดลอกนิพจน์ ไม่ใช่คิดใหม่
+            _sheet_now_min = absolute_minutes(idx)
+            sheet["plan_spent"] = max(
+                0, _sheet_now_min - int(prof.get("plan_step_clock", _sheet_now_min) or _sheet_now_min))
+        _pdone_sheet = [d for d in (prof.get("plan_done") or []) if isinstance(d, dict)]
+        if _pdone_sheet:
+            sheet["plan_done"] = _pdone_sheet[-PLAN_DONE_KEEP:]
         for k in ("todo", "todo_done"):
             if prof.get(k):
                 sheet[k] = prof[k]
+        # 🗓️ P3 · ตารางกิจวัตร — เจ้านายเลือกเอาเข้ามา 2026-09-04. เครื่องถือไว้ครบทุกใบตั้งแต่ P5
+        #    (`apply_routine`) และแจกให้ผู้เล่าอยู่ทุกเทิร์น แต่ **ไม่เคยถูกส่งมาที่จอเลยสักครั้ง**
+        #    ⇒ รอย "กลไกครบ ไม่มีตัวป้อน" ในรูปที่ตรงที่สุด: ไม่มีใครส่ง จอจึงไม่มีอะไรให้วาด
+        # 🔑 อยู่ใน *แฟ้ม* ไม่ใช่บนการ์ด — เป็นของอ้างอิงที่เปิดดูเมื่อสงสัย ไม่ใช่ของที่สแกนทุกเทิร์น
+        #    (การ์ดตอบว่า "ตอนนี้เขาทำอะไร" ซึ่ง `todo_now`/`plan_step` ตอบอยู่แล้ว)
+        _rt = prof.get("routine")
+        if isinstance(_rt, dict) and (_rt.get("by_part") or _rt.get("wake") or _rt.get("sleep")):
+            sheet["routine"]     = _rt
+            # ผู้เขียนเขียนเอง หรือ AI เดาให้ — คนละน้ำหนักในสายตาคนอ่าน จึงต้องบอก ไม่ใช่ให้เดา
+            sheet["routine_src"] = str(prof.get("routine_src") or "")
     # ── the bond: what these two have actually been through ───────────────────────────────
     if bond:
         b = {}
@@ -21809,16 +23558,34 @@ def _pc_card(db: Path) -> dict:
     #
     # 🔑 เงียบตอนปกติ. need_label() คืน "" ทั้งแถบปกติ ⇒ เทิร์นธรรมดาไม่มีคีย์ไหนถูกส่งเลย และการ์ด
     #    ไม่มีแถวล่าง. กฎเดียวกับที่ทำให้ลู่นี้จ่ายไหวฝั่งพรอมต์ — คำที่โผล่มาแปลว่ามีอะไรเกิดขึ้นจริง.
-    _needs = {tag: need_label(meter, phys.get(meter, NEED_INIT[meter]))
-              for meter, tag in NEED_PANEL_TAGS}
-    _needs = {k: v for k, v in _needs.items() if v}
-    if _needs:
-        card["needs"] = _needs
+    # 📌 กลับคำ 2026-09-04-drawer. เดิมแถวนี้ *เงียบทั้งแถว* ตอนค่าปกติ (`need_label` คืน "" แล้ว
+    #    dict ถูกกรองจนว่าง ⇒ ไม่ส่งคีย์เลย) — เจ้านายเจอเองว่า "ค่าสถานะไม่ขึ้นที่แทบขวา" แล้วสั่งว่า
+    #    **"โชว์เสมอ แต่ยุบเป็นแถวเดียว"** · ของจริงตอนที่ถาม: อิ่ม 100 · ชุ่มคอ 97 · ปวดฉี่ 31
+    #    ทั้งสามอยู่ในแถบปกติ ⇒ ผู้เล่นเป็นคนเดียวในห้องที่ไม่รู้ว่าตัวเองใกล้จะหิวหรือยัง
+    #
+    # 🔑 **ความเงียบยังอยู่ครบ — แต่ย้ายฝั่ง** `need_label()` ไม่ถูกแตะสักบรรทัด และแถบ `[P:]` ที่
+    #    ผู้เล่าได้รับก็ยังเงียบตอนปกติเหมือนเดิม (นั่นคือสิ่งที่ทำให้ลู่นี้จ่ายไหวฝั่งพรอมต์)
+    #    ที่เปลี่ยนคือ *จอ* ซึ่งไม่ได้จ่ายค่าโทเคนกับใคร ⇒ ราคาของการโชว์เสมอคือศูนย์
+    #
+    # 🔑 ส่ง **เลข + code** ไม่ใช่คำไทย (กฎเดิมของลู่นี้: จอมีสองภาษา i18n เป็นบ้านของคำ)
+    #    `w` ว่าง = อยู่ในแถบปกติ ⇒ จอวาดเลขจาง ๆ · `w` มีคำ = มีอะไรเกิดขึ้นจริง ⇒ จอเน้น
+    #    ทั้งสองอย่างมาด้วยกันเสมอ เพราะ "จับอยู่แต่ไม่ขยับ" กับ "กำลังเกิด" ต้องแยกออกจากกันได้
+    #    (บทเรียน statuspanel: การซ่อนค่า 0 ฆ่าทั้งชั้นได้ ถ้าค่าทั้งชั้นเริ่มที่ปกติ)
+    def _need_cell(meter, value):
+        try:    _n = max(0, min(100, int(value)))
+        except (TypeError, ValueError): _n = 0
+        return {"n": _n, "w": need_label(meter, value)}
+    card["needs"] = {tag: _need_cell(meter, phys.get(meter, NEED_INIT[meter]))
+                     for meter, tag in NEED_PANEL_TAGS}
     # ความเจ็บคำนวณสดจากบาดแผล+เลือดที่หายไป ไม่ใช่ฟิลด์ในเซฟ (ดู pain_now) — การ์ดจึงอ่านผ่าน
     # ฟังก์ชันเดียวกับที่พรอมต์อ่าน แทนที่จะหยิบเลขคู่ขนานมาจากดิสก์
-    _pain = need_label("pain", pain_now(phys))
-    if _pain:
-        card["pain"] = _pain
+    # ⚠️ ความเจ็บ *ยังเงียบตอนไม่เจ็บ* ต่างจากสามตัวข้างบน และตั้งใจให้ต่าง: มันไม่ใช่มิเตอร์ที่
+    #    เดินอยู่ตลอด แต่เป็นผลรวมของบาดแผลที่ *มีหรือไม่มี* — "เจ็บ 0" ไม่ใช่ข่าว มันคือค่าตั้งต้น
+    #    ของทุกคนที่ไม่ได้บาดเจ็บ · ตรงข้ามกับความหิวที่เดินลงเรื่อย ๆ และเลขของมันคือคำเตือนล่วงหน้า
+    _pain_n = pain_now(phys)
+    _pain_w = need_label("pain", _pain_n)
+    if _pain_w:
+        card["pain"] = {"n": int(_pain_n), "w": _pain_w}
     # อารมณ์เป็นวลีไทยสั้น ๆ ที่โมเดลเขียน ไม่ใช่ code ⇒ ส่งข้อความตรง ๆ ให้จอเรนเดอร์ตามที่เขียนมา
     _mood = str(ment.get("mood") or "").strip()
     if _mood:
@@ -21831,6 +23598,11 @@ def _pc_card(db: Path) -> dict:
         # (pcslim) — the values may still sit in old saves, and a panel that shows a number
         # nothing acts on is the panel lying about what the engine is doing.
         card["exp"] = {k: int(_it.get("exp_" + k, 0) or 0) for k in ("intimacy", "exposure")}
+        # เสียงประจำตัว (voxlane 2026-09-03). ส่งมาเพื่อให้ปุ่มบนจอ *ติดถูกดวง* — ไม่ใช่เพื่อรายงาน
+        # 🔑 บทเรียน voxtimbre: แถวตัวเลือกที่ไม่มีอะไรติดเลย ผู้ใช้อ่านได้ว่า "ยังโหลดไม่เสร็จ"
+        #    พอ ๆ กับ "ยังไม่ได้เลือก" ⇒ ค่าปัจจุบันต้องเดินทางมากับการวาดครั้งแรกเสมอ
+        _ptb, _pmel = pc_voice_timbre(ment)
+        card["voice"] = {"timbre": _ptb, "melodic": _pmel}
     return card
 
 @app.route("/api/campaigns/maincharacter-setting")
@@ -22828,14 +24600,18 @@ def _apply_turn_inner(auditor_out, flags, db, turn, index, cfg, due_events, play
         # ข้ามเวลาแรง ๆ ⇒ P6: เผาใบที่ทำอยู่จบแล้วหยุด (ไม่ไล่ปิดทั้งคิวรวดเดียว)
         tick_todo_clock(db, _scene_ids, index, cfg,
                         one_only=int(index.get("last_time_gap_hours") or 0) >= SKIP_GAP_HOURS)
+        # 2026-09-03-offscene-plan · ชั้น `plan` ของคนที่เทิร์นนี้ *ไม่มีแถว*. `apply_npcs` (รันไปแล้ว
+        # ข้างบน) เดินพื้นเวลาให้เฉพาะแถวที่ Auditor เขียนถึง ⇒ คนนอกฉากไม่เคยได้ ตัวนี้ปิดช่องนั้น
+        # 🔒 หลัง `tick_todo_clock` ไม่ใช่ก่อน: สองชั้นอ่านนาฬิกาเรือนเดียวกัน แต่คนละคิว ไม่แย่งกัน
+        tick_plan_clock(db, index, turn)
         # P4① · กิจวัตร → คิวงาน. หลังนาฬิกา ไม่ใช่ก่อน — ไม่งั้นงานที่เพิ่งป้อนจะถูกนาฬิกาของ
         # เทิร์นนี้จ่ายค่าให้ทันที ทั้งที่ตัวละครยังไม่ได้เริ่มทำสักนาที
         _routine_feed(db, index, cfg, turn)
         # ── P8 · ผู้เขียนแผนหลัก — พาสแยก ยิงเฉพาะตอนมีคนที่ยังไม่มีแผน แล้ว **ดับตัวเองต่อคน** ──
         # วัดแล้ว 84% ของคาสต์ไม่มีแผนหลักที่เดินได้ ⇒ ทุกคนตกลงมาวนอยู่ที่แผนย่อยใบเดียว.
         # ครั้งละ 2 ใบ เพื่อกระจายต้นทุนแทนที่จะจ่ายก้อนเดียว — คาสต์ 62 ใบใช้ ~26 เทิร์นก็ครบ
-        # แล้วเงียบไปเอง. ⚠️ กำแพงกันรถไฟไม่ถูกแตะ: พาสนี้ให้ *ความตั้งใจ* เท่านั้น ไม่มีใคร
-        # เดินแผนลับหลังผู้เล่น (`tick_todo_clock` เดินเฉพาะชั้น todo)
+        # แล้วเงียบไปเอง. ⚠️ พาสนี้ให้ *ความตั้งใจ* เท่านั้น ไม่เลื่อนขั้นให้ใครสักคน — การเลื่อน
+        # เป็นงานของพื้นเวลา (`apply_npcs` + `tick_plan_clock`) ซึ่งเดินตามงบที่โมเดลตั้งเอง
         # ⛔ ไม่มีสวิตช์เปิด/ปิด (กติกาประจำ: มี 33 ตัวแล้ว · ของใหม่เปิดตายตัว) — กำแพงที่คุมต้นทุน
         #    เป็น *เชิงโครงสร้าง*: ไม่มีคนที่ไม่มีแผน = ไม่มีคำขอ. คาสต์ที่ถูกเขียนครบแล้วจ่าย 0
         _pa = _plan_author_targets(db, _scene_ids, turn, PLAN_AUTHOR_PER_TURN)
@@ -22851,7 +24627,7 @@ def _apply_turn_inner(auditor_out, flags, db, turn, index, cfg, due_events, play
     _play_turn = flags.get("game_started") and not auditor_out.get("is_ooc")
     _wake_cues = wake_from_collapse(db, turn, index, cfg) if _play_turn else []
     _apply_status_updates(auditor_out.get("status_updates") or {}, db, turn, clock_day(index),
-                          clock_day(index) * 1440 + clock_minutes(index))
+                          absolute_minutes(index))
     _fx_cues = tick_statuses(db, index)
     # …and the way back up, right after the way down, so a meter is drained and refilled against the
     # same elapsed minutes and the two can never disagree about how much time this turn was.
@@ -22906,7 +24682,7 @@ def _apply_turn_inner(auditor_out, flags, db, turn, index, cfg, due_events, play
         _sig = _br.get("signals") if isinstance(_br.get("signals"), list) else []
         _br["signals"] = _sig + _all_cues      # backstage cues → the Narrator lets the body show it
     apply_events(auditor_out.get("event_updates") or {}, due_events, db, turn, clock_day(index),
-                 delivered=_can_announce)
+                 delivered=_can_announce, now_min=absolute_minutes(index))
     # Both web lanes below are behind the campaign's web-lookup switch (OFF by default), for the same
     # reason the entity lane is: an invented world has nothing to ground against, so a lookup can only
     # bring back something unrelated. This one never actually fired on any existing campaign
@@ -23049,6 +24825,14 @@ def _build_narrator_context(auditor_out, flags, db, index, query, cfg, pri, prio
         canon = (canon + "\n" + _refblk).strip()
     if cross_ref:                                                           # raw author drafts from the
         canon = (canon + "\n" + cross_ref).strip()                         # World/Character build tabs (reference-only, self-labeled)
+    # 🔐 + the secret registry (2026-09-05). It rides the frozen head on purpose: the TEXT of a
+    # secret is long-lived world fact and changes only when the author writes one, while the codes
+    # that say WHO knows it ride the per-turn cards — the same "storage vs sending" split as
+    # TODO_MAX/TODO_PROMPT_MAX. Putting the text on the cards instead would re-send every secret
+    # once per character per turn, which is the quiet way a storage change doubles the bill.
+    _secblk = format_secrets_block(db)
+    if _secblk:
+        canon = (canon + "\n" + _secblk).strip()
     # Hold the assembled head still for a few turns (cfg["canon_refresh_turns"], default off) so the
     # prompt cache can serve it. Frozen as ONE unit deliberately: `_refblk` above is picked from this
     # turn's tags and moves as often as canon does, so freezing canon alone would leave the reference
@@ -23059,7 +24843,7 @@ def _build_narrator_context(auditor_out, flags, db, index, query, cfg, pri, prio
     # narrator input, turns that broke it billed ~$0.0097, and 20 of 49 turns were breaking it.
     _wb_n = len((load_worldbook(db).get("entries") or []))
     canon = stable_head_block(db, "canon", canon, index.get("current_turn", 0), cfg,
-                              key=canon_freeze_key(_state, _wb_n, bud))
+                              key=canon_freeze_key(_state, _wb_n, bud, _secblk))
     # Narration-mode axis (composer toggle): advance-from-frame vs render-within-frame.
     # Only meaningful inside STORY_MODE; pre-game/OOC turns get no axis.
     mode_extra = ""
@@ -23179,7 +24963,8 @@ def api_send():
         if _rb:
             history = _rb + "\n[RECENT]\n" + history
     active_events = _events_view(load_json(db/"Events"/"World_Chronicles.json").get("active_events", []),
-                                 clock_day(index), int(index.get("current_turn", 0) or 0))
+                                 clock_day(index), int(index.get("current_turn", 0) or 0),
+                                 now_min=absolute_minutes(index))
     flags    = load_flags(db)
     if flags.get("game_started"):                        # engine free-will nudges → Auditor (world_ctx)
         state["npc_nudges"] = npc_plan_nudges(state["npcs"], turn, index, cfg)
@@ -23187,7 +24972,7 @@ def api_send():
     # `present` and rewrites the profile of whoever walks back in, so it is the one that has to know
     # this. Computed here, beside the nudges, because _npc_brief has neither the clock nor the turn
     # in scope — and recomputing it per character would re-read the index once per roster row.
-    _away_now = clock_day(index) * 1440 + clock_minutes(index)
+    _away_now = absolute_minutes(index)
     state["npc_away"] = {n.get("npc_id"): _away_minutes(n, _away_now)
                          for n in (state.get("npcs") or [])
                          if isinstance(n, dict) and n.get("npc_id") and not in_scene_now(n, turn)}
@@ -23238,6 +25023,7 @@ def api_send():
             due_events = tick_events(db, clock_day(index),
                                      cfg.get("event_burst_cap", EVENT_BURST_CAP),
                                      turn=int(index.get("current_turn", 0) or 0),
+                                     now_min=absolute_minutes(index),
                                      shifted=pressure_shifted_due(db, cfg),
                                      release_all=_skipped) \
                 if flags.get("game_started") else []
@@ -23246,6 +25032,40 @@ def api_send():
                 auditor_out = _make_fallback(player_input, most)
                 yield f"data: {json.dumps({'type':'auditor_fail'})}\n\n"
             else:
+                # ⏳ ตัวคุมเวลา — ช่องระหว่าง Auditor กับนาฬิกา. ต้องอยู่ *ก่อน* `_apply_turn` เพราะ
+                #    นั่นคือจุดที่ `apply_pacing → clock_advance` เดินนาฬิกา และ Nara อ่านแทรกเกอร์
+                #    ที่ได้จากนาฬิกานั้นต่อ ⇒ แก้ตรงนี้ = เทิร์นนี้ถูกเลย ไม่ต้องรอเทิร์นหน้า
+                # ⛔ ยิงเฉพาะเทิร์นเล่นจริง: เกมเริ่มแล้ว · ไม่ใช่ OOC · ไม่ใช่เทิร์นที่ผู้เล่นสั่งข้าม
+                #    ด้วยตัวเลขของตัวเอง (นั่นคือคำตอบที่แน่กว่าอยู่แล้ว — ลำดับ ผู้เล่น > ตัวคุมเวลา)
+                if flags.get("game_started") and not auditor_out.get("is_ooc"):
+                    _tj_kind = parse_player_timeskip_ex(player_input, cfg)[3]
+                    # 📊 **ประตูนี้ถูกหุบด้วยตัวเลข ไม่ใช่ด้วยความเห็น** — เจ้านายอนุมัติให้ยิงทุกเทิร์น
+                    #    แต่วัดจริงบนบรรทัดผู้เล่น 60 ใบที่ตัวแกะบอกว่า "ไม่ใช่การข้ามเวลา":
+                    #    **ตอบพร้อมใบเสร็จที่ผ่านยาม 0/60 = 0.0%** ⇒ ยิงทั้ง 1,681 ใบ = จ่ายเต็มได้ศูนย์.
+                    #    เหตุผลเชิงโครงสร้าง: ยามใบเสร็จบังคับว่าเวลาต้องมาจาก *คำที่ผู้เล่นพิมพ์เอง*
+                    #    และบนเทิร์นธรรมดาผู้เล่นไม่ได้พิมพ์อะไรเกี่ยวกับเวลาเลย ⇒ ไม่มีอะไรให้ตอบ
+                    #    ⛔ ทางเดียวที่จะได้เวลาจากเทิร์นธรรมดาคือให้โมเดล *เดาปริมาณ* จากฉาก ซึ่งคือ
+                    #       สิ่งที่ `action_minutes` เคยทำแล้วตายสนิท 0/22 (หลักการแม่ของ GameClock:
+                    #       เครื่องเป็นเจ้าของอัตรา โมเดลส่งแค่ป้าย)
+                    # ⇒ ยิงเฉพาะกอง `bare` = **ผู้เล่นสั่งข้ามเวลา แต่ตารางวัดไม่ได้** (37/1,806 = 2.0%)
+                    #    ซึ่งเป็นกองเดียวที่คำตอบถูกใช้จริง (กอง measured/vague/landing ผู้เล่นชนะอยู่แล้ว)
+                    if _tj_kind == "bare":
+                        try:
+                            _tj = time_judge_ask(player_input, index, cfg, sec,
+                                                 place=str((state.get("location") or {}).get("name") or ""),
+                                                 last_tail=get_last_scene(db, TIME_JUDGE_TAIL_CH),
+                                                 declared_skip=bool(_tj_kind))
+                        except Exception as _e:
+                            _tj = None
+                            _swallow("time_judge.ask", _e)   # เทิร์นของผู้เล่นห้ามพังเพราะลู่นี้
+                        if _tj:
+                            auditor_out["time_passed"] = _tj["time_passed"]
+                            if _tj.get("skip_to"):
+                                auditor_out["skip_to"] = _tj["skip_to"]
+                            # ใบเสร็จติดไปกับเทิร์น — `apply_pacing` อ่านคีย์นี้เพื่อรู้ว่า *อย่าทับ*
+                            # คำตอบนี้ด้วยค่าตั้งต้น 30 นาทีของกอง `bare` (ซึ่งไม่ใช่คำของผู้เล่น
+                            # แต่เป็นค่าที่ตารางยอมแพ้แล้วเดาให้)
+                            auditor_out["time_judge"] = {"why": _tj["why"], "kind": _tj_kind}
                 _cal_src0 = date_source(index)          # …so the turn can SAY it dated the world
                 fixed_response = _apply_turn(auditor_out, flags, db, turn, index, cfg, due_events, player_input, sec,
                                              skipped=_skipped)
@@ -23320,6 +25140,11 @@ def api_send():
             _unc = uncarded_cast_directive(briefing, db)
             if _unc:
                 mode_extra = (mode_extra + "\n" + _unc) if mode_extra else _unc
+            # …และแกนที่สาม: คนที่การ์ดยังมาถึง แต่เขาตายไปแล้ว. ทั้งเครื่องมี 2 ใบ ⇒ เกือบทุกเทิร์น
+            # ของทุกแคมเปญได้ "" · ดู dead_cast_directive
+            _dcd = dead_cast_directive(briefing)
+            if _dcd:
+                mode_extra = (mode_extra + "\n" + _dcd) if mode_extra else _dcd
             # …และแผนที่ว่า "ที่ทำได้อยู่ตรงไหน" เป็นครั้งที่หก ด้วยเหตุผลที่วัดได้เหมือนกันทุกครั้ง.
             # ที่นี่ต่างจากห้าตัวข้างบนตรงที่มันไม่ใช่ *กฎ* ที่คอร์เขียนไว้แล้วไปไม่ถึง — มันคือ
             # *ข้อมูล* ที่คอร์ไม่มีทางรู้ได้เลย เพราะมันเป็นแผนที่ของแคมเปญนี้ใบเดียว. ดู
@@ -23327,6 +25152,14 @@ def api_send():
             _wto = where_to_directive(state, turn)
             if _wto:
                 mode_extra = (mode_extra + "\n" + _wto) if mode_extra else _wto
+            # …และลู่เสียง เป็นครั้งที่เจ็ด ด้วยรอยเดียวกันทุกครั้ง — แต่รอบนี้มีหลักฐานชัดที่สุด
+            # ในบรรดาทั้งเจ็ด: `48_voice.txt` 13.9KB โหลดครบทุกเทิร์น คิว VOX ถึงมือผู้เล่า 88.3%
+            # ของเทิร์นร้อน และผลลัพธ์ยังนิ่งอยู่ที่ 0.444 เสียง/เทิร์น เท่ากับก่อนไฟล์นั้นจะมีอยู่.
+            # ⇒ ของถึงแล้ว แต่ไม่ถูกลงมือ ซึ่งเป็นสิ่งเดียวที่ directive แก้ได้ ดู voice_directive
+            _vcd = voice_directive(cfg, (auditor_out.get("directors_briefing", {}) or {}).get("signals") or []) \
+                if isinstance(auditor_out, dict) else ""
+            if _vcd:
+                mode_extra = (mode_extra + "\n" + _vcd) if mode_extra else _vcd
         narrator_full = ""
         completed = False                                 # for finalize-on-abort: did the turn finish cleanly?
         try:
@@ -23921,10 +25754,12 @@ def api_play_begin():
         if _rb:
             history = _rb + "\n[RECENT]\n" + history
     active_events = _events_view(load_json(db/"Events"/"World_Chronicles.json").get("active_events", []),
-                                 clock_day(index), int(index.get("current_turn", 0) or 0))
+                                 clock_day(index), int(index.get("current_turn", 0) or 0),
+                                 now_min=absolute_minutes(index))
     due_events = tick_events(db, clock_day(index), cfg.get("event_burst_cap", EVENT_BURST_CAP),
                              turn=int(index.get("current_turn", 0) or 0),
-                             shifted=pressure_shifted_due(db, cfg))
+                             shifted=pressure_shifted_due(db, cfg),
+                             now_min=absolute_minutes(index))
 
     scene_msg = (
         "[OPENING_SCENE] The text below is the story's AUTHORED opening scene — it establishes the starting "
@@ -24304,3 +26139,249 @@ def ensure_skill_seed(rel: dict, npc_id: str, prof: dict = None, salt: str = "")
         rel["skill_seed"] = smap
     rel["skill_src"] = src
     return True
+
+# ════════════════════════════════════════════════════════════════════════════
+#  §VOX-STATUS · เสียงครางผูกกับสถานะพิเศษ — 2026-09-03 (voxlane)
+#      บันไดคุม *ความดัง* · สถานะคุม *สีของเสียง* · เครื่องคุม *ความซ้ำ*
+# ════════════════════════════════════════════════════════════════════════════
+# โจทย์ที่วัดได้ก่อนลงของนี้ (`tests/voxlane/ruler.py --baseline --since 2026-08-15`, 187 เทิร์นร้อน):
+#   · เสียงครางที่ถอดออกมาจริง **0.444 ครั้ง/เทิร์นร้อน** · ต่างแบบ 50 แบบ · 10 อันดับแรกกิน 54.9%
+#   · ประโยคที่บอกว่า "เธอคราง" มีเสียงจริงเขียนคู่มาแค่ **13.6%** — อีก 86.4% รายงานว่ามีเสียงเฉย ๆ
+#   · `แผ่วเบา/เบาๆ` ที่ ar>=80 ยังถี่ **1.415/เทิร์น** เท่ากับตอน ar<25 ⇒ **น้ำเสียงไม่ขยับตามอะไรเลย**
+#   · แต่คิว VOX ถึงมือผู้เล่าแล้ว **88.3%** และ `48_voice.txt` (13.9KB) โหลดครบทุกเทิร์น
+#     ⇒ นี่ไม่ใช่รอย "ไม่มีตัวป้อน" — ของถึงแล้ว แต่ไม่ถูกลงมือ ซึ่งเป็นรอยของ [TURN_DIRECTIVE]
+#       ที่พิสูจน์มาแล้ว 8 ครั้ง และลู่เสียงเป็นลู่เดียวในระบบที่ไม่เคยได้ directive
+#
+# 🔑 ทำไมคลังเสียงอยู่ *ในโค้ด* ไม่ใช่ในพรอมต์: เพราะเครื่องต้อง **หมุนคำเสนอเอง** ถึงจะตัดความซ้ำได้
+#    จริง. กำแพง "ห้ามใช้ตัวเดิมสองเทิร์นติด" ที่เขียนไว้ในพรอมต์ตั้งแต่ 08-07 วัดแล้ว **ไม่ได้ผล** —
+#    10 คำแรกยังกิน 54.9% ของเสียงทั้งหมด. การขอให้โมเดลไม่ซ้ำ กับการยื่นคำที่ไม่ซ้ำให้มัน เป็นคนละเรื่อง.
+#    ราคา: 2-3 คำ ~60 ไบต์ ต่อเทิร์น และมันไปอยู่ใน *คิว* ซึ่งเดินทางใน `final_user` ที่เปลี่ยนทุกเทิร์น
+#    อยู่แล้ว ⇒ **แคชไม่เสียสักโทเคน** และถูกกว่าการแบกตารางทั้งใบไว้ในคอร์ที่แคชด้วยซ้ำ.
+
+# ── ถังเสียง: สถานะ → ถัง ────────────────────────────────────────────────────
+# เลือกเฉพาะสถานะที่ **ยิงจริงในเซฟ** (นับจากบาร์ [N:] ทั้ง 18 แคมเปญ: mortified 151 · surrendered 94 ·
+# bending 80 · ashamed 67 · embarrassed 60) ไม่ใช่ทั้ง 48 แบนด์ + 18 คอมโบ. แกน trust/liking ไม่มี
+# ที่นี่โดยตั้งใจ — ความไว้ใจไม่เปลี่ยน *เสียง* มันเปลี่ยนว่าจะพูดอะไร ซึ่งเป็นคนละลู่.
+VOX_POOL_OF_STATUS = {
+    # ความอาย — เสียงถูกจับได้แล้วกลืนกลับ
+    "mortified": "shame", "ashamed": "shame", "embarrassed": "shame",
+    # ยอมแล้ว — ไม่มีอะไรค้านอีก เสียงจึงยาวและเปิด
+    "surrendered": "yielded", "obedient": "yielded", "yielding": "yielded",
+    "pliant": "yielded", "bending": "yielded",
+    # ความกลัว — เสียงสั้น ขาด สะดุดที่ลมหายใจเข้า
+    "terrified": "afraid", "afraid": "afraid",
+    # กำลังแตก — เสียงเลิกเป็นคำ
+    "unravelling": "undone", "broken": "undone", "hollowed": "undone",
+    # ไม่กลั้นอีกแล้ว — ทะเบียนโดจินเต็มที่อยู่ตรงนี้
+    "shameless": "unheld", "depraved": "unheld", "feral": "unheld", "addicted": "unheld",
+    # ด้านชา — ที่เดียวในตารางที่คำตอบคือ "เกือบเงียบ"
+    "numbed": "numb",
+}
+
+# 🔑 ถัง ①③⑥ ตั้งใจให้ **เงียบกว่า** ของเดิม. ความหลากหลายที่เจ้านายขอมาจาก *ระยะห่างระหว่างถัง*
+#    ไม่ใช่จากการดังขึ้นอย่างเดียว — ถ้าทุกถังดังหมด ก็กลับไปเป็นเสียงเดียวกันอีกแบบ.
+# 🩸 ทุกคำต้องเป็นคำที่คนไทยอ่านออกว่าเป็นเสียง ไม่ใช่คำทับศัพท์ญี่ปุ่น. `อ๊าห์ ฮืออ หงิง อ๋อย หื้อ`
+#    วัดแล้วว่า **ไม่เคยปรากฏในบทเลยสักครั้ง** ใน 2.8 ล้านตัวอักษร ⇒ ของใหม่จริง ไม่ใช่ของที่มีอยู่แล้ว.
+VOX_POOL_SOUNDS = {
+    "shame":   ("อึก", "งึก", "หึ่ม", "มึ", "งืม", "อื้มม", "อึน", "งื้อ", "มึมม", "อึ่ม"),
+    "yielded": ("อื้อ", "อ่าาา", "ฮืออ", "อือออ", "หื้ออ", "อ๋าาา", "อือ้าา", "ฮื้ออ", "อื้ออา"),
+    "afraid":  ("ฮึก", "ฮื่อ", "ฮึบ", "ฮุก", "อึก", "ฮึ่ก", "อ๊ะ", "ฮืก", "อึ๊บ"),
+    "undone":  ("อ๊าห์", "อาห์", "หงิงง", "อ๋อยยย", "อี๊ดดด", "อ๊าาน", "อื๊อออ", "ฮืออาา",
+                "อ้าาาห์", "อ๋ายยย"),
+    "unheld":  ("อ๊าาาห์", "อี๊ยยยย", "อ๋ายยย", "เอ๊าะ", "ง่ำ", "ฟี้", "อึ๋ยย", "อ๊ะอาาา",
+                "อี๊ยาาา", "อ๊าาน"),
+    "numb":    ("ฮึ", "ฮื่อ", "อึ", "ฮึม", "อื่อ"),
+}
+
+# ป้ายที่เขียนต่อท้ายรุ่งบันได — สั้น เพราะนิยามเต็มอยู่ใน [VOICE_STATUS_BANK] ที่แคชแล้ว
+VOX_POOL_NOTE = {
+    "shame":   "this voice is being CAUGHT and swallowed back, not held back before it starts",
+    "yielded": "nothing in this voice is arguing any more — it runs long and open",
+    "afraid":  "short, broken, and stumbling on the intake rather than the release",
+    "undone":  "this voice has stopped forming words",
+    "unheld":  "nothing is being kept back at all, and it is loud",
+    "numb":    "almost nothing comes out — breath where a sound should be",
+}
+
+VOX_RECENT_CAP = 6     # กี่คำที่ "เพิ่งเสนอไป" ที่จะไม่เสนอซ้ำ · 6 ≈ สองรอบของถังเล็กสุด
+VOX_OFFER_N = 3        # เสนอกี่คำต่อเทิร์น · 3 ให้โมเดลได้เลือก แต่ยังแคบพอที่จะเปลี่ยนของจริง
+
+
+def vox_status_of(rel: dict, mature: bool = True) -> str:
+    """ถังเสียงของคนคนนี้ตอนนี้ — คืน "" เมื่อไม่มีสถานะไหนพูดถึงเสียงเลย.
+
+    ใช้ `status_combo()` และ `status_band()` **ตัวเดิม** ไม่เขียนตัวอ่านสถานะใหม่ — ถ้าเขียนใหม่
+    ขอบแถบสองชุดจะเลื่อนออกจากกันวันที่ใครสักคนแก้ตารางเดียว (บทเรียน spine_day_derive:
+    กฎเดียวกันเขียนสองฝั่ง ต้องแก้พร้อมกัน — ซึ่งแปลว่าสักวันจะไม่ได้แก้).
+
+    ลำดับ: **คอมโบชนะแบนด์เสมอ** เพราะคอมโบอ่านหลายแกนพร้อมกันอยู่แล้ว (`status_combo` เรียงตาม
+    ลำดับที่มีความหมาย first-match-wins) · ในบรรดาแบนด์ ตัวที่ *เปลี่ยนรูปเสียง* มากกว่าชนะ:
+    ใจแตก > ไม่กลั้น > กลัว > อาย > ยอม. คนที่ทั้งอายทั้งใจแตก เสียงเป็นของใจแตก."""
+    if not isinstance(rel, dict):
+        return ""
+    try:
+        combo, _covers = status_combo(rel, mature)
+    except Exception as e:
+        _swallow("vox.status.combo", e)
+        combo = ""
+    if combo and combo in VOX_POOL_OF_STATUS:
+        return VOX_POOL_OF_STATUS[combo]
+    for field in ("mindbreak", "corruption", "fear", "shame", "submission"):
+        try:
+            name = status_band(field, int(rel.get(field, 0) or 0))
+        except Exception as e:
+            _swallow("vox.status.band", e)
+            continue
+        if name and name in VOX_POOL_OF_STATUS:
+            return VOX_POOL_OF_STATUS[name]
+    return ""
+
+
+def vox_offer(pool: str, state: dict) -> list:
+    """คำที่จะ *ยื่นให้* เทิร์นนี้ — หมุนออกจากคำที่เพิ่งเสนอไป แล้วจดว่าเสนออะไรไป.
+
+    🔑 นี่คือส่วนที่ตัดความซ้ำ **เชิงกลไก**. เครื่องรู้ว่ามันเสนออะไรไปแล้ว (ไม่ใช่รู้ว่าโมเดล
+    *เขียน* อะไร — อันนั้นรู้ไม่ได้ตอนนี้) ซึ่งพอแล้ว: หมุนสิ่งที่ยื่นให้ ก็หมุนสิ่งที่ถูกหยิบ.
+    ⚠️ เขียนลง `state` (คือ `prof["now"]`) ที่เดียวกับ `peak_at_min`/`over_at_min` — ที่ที่มี
+       คนบันทึกให้อยู่แล้ว จึงไม่ต้องเพิ่มประตูเซฟใหม่."""
+    words = VOX_POOL_SOUNDS.get(pool) or ()
+    if not words:
+        return []
+    # 🩸 ร่างแรกใช้ "ตัดคำที่เพิ่งเสนอทิ้ง แล้วหยิบตัวแรก ๆ ที่เหลือ" — วัดแล้วพัง: ถังเล็กสุด (numb
+    #    มี 5 คำ) หมุนได้แค่ 3 คำตลอดกาล เพราะพอของสดเหลือน้อยกว่าโควตา มันล้างประวัติแล้วหยิบ
+    #    "ตัวแรก ๆ" ชุดเดิมอีกรอบ ⇒ คำที่ 4 กับ 5 ไม่เคยถูกเสนอเลยสักครั้ง. เครื่องมือที่ตั้งใจ
+    #    แก้ความซ้ำ กลับสร้างความซ้ำแบบใหม่ที่เงียบกว่าเดิม.
+    # ⇒ LRU เต็มรูปแทน: เรียงตาม "เสนอไปนานสุด" แล้วหยิบหัวแถว — ครบทุกคำแน่นอน และไม่ซ้ำกับ
+    #    เทิร์นที่แล้วตราบใดที่ถังใหญ่พอ ซึ่งข้อ n ข้างล่างเป็นตัวรับประกัน
+    n = min(VOX_OFFER_N, max(1, len(words) // 2))    # ถังเล็ก = เสนอน้อยลง เพื่อให้สองเทิร์นติดกัน
+                                                     # ไม่มีทางทับกันได้เลยเชิงเลขคณิต
+    recent = [w for w in (state.get("vox_recent") or []) if isinstance(w, str)]
+    last   = [w for w in (state.get("vox_last") or []) if isinstance(w, str)]
+    def _age(w):                                     # ยิ่งน้อย = ยิ่งควรถูกเสนอก่อน
+        return recent.index(w) if w in recent else -1
+    pool_words = [w for w in words if w not in last] or list(words)
+    offer = sorted(pool_words, key=lambda w: (_age(w), words.index(w)))[:n]
+    state["vox_last"]   = offer
+    state["vox_recent"] = [w for w in recent if w not in offer][-VOX_RECENT_CAP:] + offer
+    return offer
+
+
+def vox_pool_suffix(pool: str, offer: list) -> str:
+    """ท่อนที่ต่อท้ายคิว. ว่างเมื่อไม่มีถัง — คิวเดิมต้องออกมาเหมือนเป๊ะทุกไบต์ในกรณีนั้น."""
+    if not pool or pool not in VOX_POOL_NOTE:
+        return ""
+    out = f" · {VOX_POOL_NOTE[pool]}"
+    if offer:
+        out += " · draw from: " + " · ".join(offer)
+    return out
+
+
+# ── [TURN_DIRECTIVE] ลู่เสียง — ครั้งที่ 9 ────────────────────────────────────
+# ทำไมต้องมี ทั้งที่ `48_voice.txt` เขียนเรื่องนี้ไว้ครบแล้ว 13.9KB: เพราะวัดแล้วว่ามันไม่ทำงาน.
+# บทเรียนเดิมเป๊ะ (inner_voice · knowledge_wall · card_appearance · uncarded_cast · where_to):
+# กฎที่ต้องลงมือ *ทุกเทิร์น* ถ้าอยู่ในคอร์ 60KB อย่างเดียว จะแพ้ของที่กองต่อท้ายมัน. คอร์ *บอกกฎ*
+# directive *ขอให้ทำ*. ตัวนี้จึงไม่ทำสำเนากฎ — มันชี้ไปที่กฎแล้วขอผลลัพธ์ชิ้นเดียวที่วัดได้.
+#
+# 🔒 ข้อความคงที่ทั้งก้อน. ของที่ต่างกันทุกเทิร์น (รุ่งบันได · ถัง · คำที่เสนอ) เดินทางใน *คิว* ซึ่ง
+#    อยู่ใน `final_user` ที่เปลี่ยนทุกเทิร์นอยู่แล้ว. ถ้าเอาชื่อถังมาใส่ตรงนี้ = หางพรอมต์เปลี่ยน
+#    ทุกเทิร์น ⇒ cache hit ร่วงจาก 87% เหลือ 384 โทเคน (วัดไว้ที่ §narrate) — จ่ายแพงกว่าที่ได้.
+VOICE_DIRECTIVE = (
+    "[TURN_DIRECTIVE — governs THIS turn on the voice axis]\n"
+    "This turn carries a VOX cue, so [VOICE] applies to it. The measured failure this exists to "
+    "stop: across 187 intimate turns this narration wrote a sentence ABOUT a sound 86% of the time "
+    "and the sound itself 14% of the time — \"เสียงครางแผ่วเบา\" is a report, and a turn that "
+    "carries a VOX cue and renders it only as \"เสียง\"+adjective has skipped this layer entirely. "
+    "So: TRANSCRIBE the sound, inside \"quotes\", in the language this scene is being narrated in, "
+    "and let the sentence hold it rather than replace it.\n"
+    "The cue names four things: the rung (how much of the voice its owner still governs), the "
+    "register (whose voice this is — it never changes), the STATE colouring it, and two or three "
+    "candidate sounds drawn from that state's set. Use one of the candidates, or build one in the "
+    "same register — but never the one you used last turn, and never a stronger adjective on the "
+    "same construction. A state's colour outranks volume: a voice being swallowed by shame at the "
+    "top of the ladder is quieter and more broken than one that has stopped keeping anything back.\n"
+    "Ceiling: one transcription per person per turn, at most two people, and the density rule in "
+    "[SOUND_PLACEMENT] still counts it. A turn where nobody's voice would break is a turn with no "
+    "transcription in it — that is a correct answer, not a skipped one. The PC's wall in "
+    "[VOICE_PC_WALL] is unchanged: a sound that escapes them is yours, a sound they choose is not."
+)
+
+
+def voice_directive(cfg: dict, signals) -> str:
+    """เงียบสนิทเมื่อเทิร์นนี้ไม่มีคิวเสียง — แบบเดียวกับ `card_appearance_directive`.
+
+    🔑 ประตูถามจาก *ข้อมูลของเทิร์นนี้* (มีคิว VOX ไหม) ไม่ใช่จากสวิตช์ใหม่ — เจ้านายสั่งเลิกแถม
+    สวิตช์ตั้งแต่ 08-2x (มี 33 ตัวแล้ว). และไม่ถามจาก `mature_on` อย่างเดียว เพราะคิวเสียงมีได้
+    เฉพาะตอนที่ `vox_mode` เปิดอยู่แล้ว ⇒ ถามคิวคือถามทั้งสองอย่างพร้อมกัน โดยไม่ต้องรู้จักทั้งสอง."""
+    if not mature_on(cfg or {}):
+        return ""
+    for s in (signals or []):
+        if isinstance(s, str) and (s.startswith("NPC_VOX[") or s.startswith("PC_VOX[")):
+            return VOICE_DIRECTIVE
+    return ""
+
+
+def pc_voice_timbre(ment: dict) -> tuple:
+    """เสียงประจำตัวของ PC — คืน `("", False)` เมื่อยังไม่มีใครตั้ง (เหมือนฝั่ง NPC เป๊ะ).
+
+    PC เก็บตัวตนไว้ที่ `02_Mental.json → profile` ไม่ใช่ `Profile.json → core` แบบ NPC จึงต้อง
+    แปลงรูปก่อน แล้ว **ยืม `voice_timbre()` ตัวเดิม** ตัดสิน — ไม่เขียนตัวอ่านที่สอง เพราะ enum
+    `resonant/bright/reedy` และกฎ "ค่านอก enum ให้เงียบ" ต้องเป็นชุดเดียวกันทั้งสองฝั่งตลอดไป."""
+    prof = (ment or {}).get("profile")
+    if not isinstance(prof, dict):
+        return "", False
+    return voice_timbre({"core": {"voice": prof.get("voice") or {}}})
+
+
+@app.route("/api/pc/timbre", methods=["GET", "POST"])
+def api_pc_timbre():
+    """ปักน้ำเสียงประจำตัวให้ *ตัวผู้เล่น* (voxlane 2026-09-03).
+
+    ทางนี้ต้องมีด้วยเหตุผลเดียวกับ `/api/npcs/<id>/timbre` — และแรงกว่านั้นอีกขั้น เพราะฝั่ง PC
+    **ไม่มีตัวปักเลยแม้แต่ตัวเดียว**: `Auditor/Character.txt` ที่ปัก `[TIMBRE]` ให้ NPC ทำงานเฉพาะ
+    โหมดสร้างตัวละคร และไม่เคยแตะ PC ⇒ ถ้าไม่มีปุ่มนี้ PC ทุกใบทุกแคมเปญจะครางจากคลังกลางชุด
+    เดียวกันตลอดไป ซึ่งเป็นสภาพก่อนหน้านี้พอดี.
+    🩸 บทเรียน voxtimbre: endpoint ที่ไม่มีปุ่มบนจอเรียก = ฟีเจอร์ที่ใช้ได้ 11 จาก 46 ใบ
+       ⇒ ตัวนี้ลงพร้อมปุ่มใน `ui/app/` เสมอ ห้ามลงลำพัง
+    เก็บที่ `02_Mental.json → profile.voice` เพราะ PC ไม่มี `Profile.json/core` แบบ NPC —
+    รูปต่างกัน แต่ enum เดียวกัน (`pc_voice_timbre` ยืม `voice_timbre` ตัวเดิมตัดสิน)
+    ส่งค่าว่าง = ถอดป้ายออก กลับไปเงียบเหมือนก่อนมีเลเยอร์นี้"""
+    db = get_db(load_cfg())
+    mp = db / "PC" / "02_Mental.json"
+    ment = load_json(mp)
+    if not isinstance(ment, dict):
+        return jsonify({"ok": False, "error": "unreadable PC"}), 500
+    if request.method == "GET":
+        tb, mel = pc_voice_timbre(ment)
+        return jsonify({"ok": True, "timbre": tb, "melodic": mel,
+                        "choices": list(VOX_TIMBRE_ORDER)})
+    b   = request.get_json(force=True, silent=True) or {}
+    raw = str(b.get("timbre") or "").strip().lower()
+    if raw and raw not in VOX_TIMBRE:
+        return jsonify({"ok": False,
+                        "error": f"bad timbre (want {'/'.join(VOX_TIMBRE_ORDER)} or empty)"}), 400
+    # เขียนสองรอบ — ของจริง แล้วสำเนา `Play_Baseline` · ดู `replay_author_write_on_baseline`
+    # `PC/` เป็นชั้นแคนนอนเหมือน `NPCs/` ⇒ `reset-play` ก๊อป baseline ทับเหมือนกันเป๊ะ
+    # (รูปเบากว่าฝั่ง NPC เพราะไฟล์ยังอยู่ครบ — ค่าถูก *ย้อน* ไม่ใช่ *หาย* แต่ผลกับคนเท่ากัน)
+    def _apply(root: Path) -> dict:
+        _mp   = root / "PC" / "02_Mental.json"
+        _ment = load_json(_mp)
+        if not isinstance(_ment, dict):
+            raise _AuthorWriteUnreadable("PC")
+        prof = _ment.setdefault("profile", {})
+        if not isinstance(prof, dict):
+            prof = _ment["profile"] = {}
+        vo = prof.setdefault("voice", {})
+        if not isinstance(vo, dict):
+            vo = prof["voice"] = {}
+        vo["timbre"] = raw
+        if "melodic" in b:
+            vo["melodic"] = bool(b.get("melodic"))
+        save_json(_mp, _ment)
+        return {"melodic": bool(vo.get("melodic"))}
+    try:
+        got = _apply(db)
+    except _AuthorWriteUnreadable:
+        return jsonify({"ok": False, "error": "unreadable PC"}), 500
+    mirrored = replay_author_write_on_baseline(db, "PC/02_Mental.json", _apply)
+    return jsonify({"ok": True, "timbre": raw, "melodic": got["melodic"],
+                    "baseline": mirrored})

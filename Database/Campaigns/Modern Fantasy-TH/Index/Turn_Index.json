@@ -2,9 +2,5 @@
   "current_turn": 0,
   "current_date": "",
   "history": [],
-  "schema_version": 4,
-  "game_date": "2080-01-01",
-  "game_clock": 1140,
-  "clock_source": "author",
-  "date_source": "author"
+  "schema_version": 8
 }

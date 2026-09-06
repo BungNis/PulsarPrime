@@ -1,4 +1,4 @@
-# Python/runtime
+# ── Python / runtime ─────────────────────────────────────────
 __pycache__/
 *.py[cod]
 .Python
@@ -6,23 +6,31 @@ __pycache__/
 venv/
 env/
 
-# Local secrets
-Config/Signature.json
+# ── ความลับของผู้ใช้ — ห้ามเข้า git เด็ดขาด ──────────────────
 Config/Keys/
+Config/Signature.json
+*.token
 *.env
 
-# Runtime output and local backups
+# ── ข้อมูลการเล่นของผู้ใช้ ───────────────────────────────────
+#    แคมเปญตัวอย่าง 4 ใบถูก track ไว้แล้ว ของที่งอกใหม่ตอนเล่นไม่ต้องขึ้น
+Database/Campaigns/*/Snapshots/
+Database/Campaigns/*/Build/Snapshots/
+Database/Events/
 Backups/
-Snapshots/
+
+# ── ของที่เครื่องเขียนเอง ────────────────────────────────────
 *.log
-*.bak
-*.bak-*
+*.jsonl
 .server*.log
 run_*.log
 
-# OS/editor noise
+# ── สำรองแบบก๊อปทั้งไฟล์ — git ทำหน้าที่นี้แทนแล้ว ───────────
+*.bak
+*.bak-*
+
+# ── OS / editor ──────────────────────────────────────────────
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
-

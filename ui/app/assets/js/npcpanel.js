@@ -22,7 +22,11 @@ window.PPNpcPanel = (function () {
   // panel that pushes is furniture, and closing furniture because someone clicked the text is wrong.
   const OVERLAY = window.matchMedia('(max-width: 900px)');
 
-  let drawer, tab, list, eye, turnEl, whenEl;
+  let drawer, tab, list, eye, turnEl, whenEl, clocksEl, topTabsEl;
+  /* แท็บระดับลิ้นชัก: 'cast' = กองคน · 'clocks' = ทุกอย่างที่นับถอยหลัง (2026-09-04-drawer)
+     ⚠️ อย่าสับสนกับ `castTab` ('here'/'away') ซึ่งเป็นตัวกรอง *ภายใน* กองคน — คนละชั้นกัน
+     ไม่จำลงดิสก์ ด้วยเหตุผลเดียวกับ `castTab`: มันคือที่ที่สายตาอยู่ ไม่ใช่ค่าที่ผู้ใช้ตั้ง */
+  let drawerTab = 'cast';
   let sheet, sheetName, sheetBody, sheetBack;
   let open = false, view = 'player', enabled = false, loading = false, loaded = false;
   let lastTurn = null;   // the turn the painted panel is describing — shown, so staleness is visible
@@ -35,11 +39,64 @@ window.PPNpcPanel = (function () {
   function read(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
+  /* คำสถานะของเครื่อง → คำที่คนอ่านออก, โดยไม่ทิ้งคำที่โมเดลอ่าน (2026-09-04-drawer).
+     เจ้านายเห็นของจริงบนจอ — `wary` `indifferent` `amiable` `platonic` โผล่เป็นอังกฤษกลางจอไทย —
+     แล้วเคาะว่า "แปลที่จอ เครื่องคงอังกฤษ" · กติกาเดิมตรงนี้คือ *ห้ามแปล* เพราะกลัวได้ชื่อชุดที่สอง
+     ของสถานะเดียวกัน (คอมเมนต์เดิมยังอยู่ครบใน sheetSpecial ข้างล่าง อ่านได้)
+
+     🔑 ความกลัวเดิมยังถูก จึงไม่ *แทนที่* คำของเครื่อง แต่ **แสดงคู่กัน**: ไทยคือคำที่อ่าน อังกฤษ
+        ห้อยเป็นวงเล็บจาง ๆ ⇒ เจ้านายอ่านออก และยังชี้ได้ว่าคำไหนคือคำที่โมเดลได้รับ ตัวต่อตัว
+        (ภาษาอังกฤษ: คำแปลกับคำเครื่องเป็นคำเดียวกัน ⇒ ตัดวงเล็บทิ้ง ไม่พิมพ์ซ้ำ)
+
+     🩸 กับดักที่ต้องมีตัวห่อ ไม่ใช่เรียก I18N.t() ตรง ๆ: `t()` **คืนคีย์เปล่า ๆ กลับมาเมื่อไม่มีคำแปล**
+        (i18n.js: `if (s == null) return key;`) ⇒ ลืมคำเดียวใน 66 คำ จอจะพิมพ์ `play.status_wary`
+        ซึ่ง *แย่กว่าบั๊กเดิม* · ที่นี่จึงถอยไปที่คำดิบเสมอ และมีเทสห้ามพบสตริง `play.status_`
+        บนจอ + สคริปต์ `tests/drawer/statuswords.py` ที่เทียบตารางของเครื่องกับคีย์ทั้งสองภาษา */
+  /* ชื่อที่จะพิมพ์ให้ผู้อ่านเห็น. ในมุมมองผู้เล่น เซิร์ฟเวอร์ *ไม่ส่งชื่อ* ของคนที่เรื่องยังไม่แนะนำ
+     ⇒ descriptor คือชื่อของเขาจริง ๆ ตรงนั้น ("ช่างเทคนิคเสื้อกาวน์เทา") ไม่ใช่ของสำรอง
+     🩸 ที่พึ่งสุดท้ายเดิมคือ `npc_id` ซึ่งเป็น **slug ดิบ** ที่เครื่องปั้นจากชื่อ (`_safe_name`) —
+        การ์ดของคนที่ยังไม่ถูกแนะนำ *และ* ไม่มี descriptor จะพิมพ์ `Chan_ExGirlfriend` ให้ผู้อ่าน
+        แคบ แต่เกิดได้จริง และเป็นตัวอักษรของเครื่องที่หลุดเข้าไปในเรื่อง ⇒ ปิดด้วยคำที่อ่านออก */
+  function displayName(n) {
+    return n.name || n.descriptor || I18N.t('play.cast_unnamed');
+  }
+
+  /* `relation` — ความสัมพันธ์ในคำสองคำ. ⚠️ **ไม่ใช่ enum** และห้ามทำให้เป็น: มันคือข้อความอิสระที่
+     โมเดลเขียนเองในภาษาของเรื่อง · วัดทั้งเครื่อง 30 แถว ได้ไทยล้วนเป็นส่วนใหญ่ (`ภรรยา`
+     `เพื่อนสนิท` `คนแปลกหน้า` `ใกล้ชิดและผูกพัน`) ⇒ ของพวกนี้ต้องผ่านตรงไปเหมือน mood/descriptor
+     ที่แปลได้มีแค่สองค่า คือ *ค่าตั้งต้นฝั่ง Python* ที่คืนมาตอนยังไม่มี Auditor เทิร์นไหนเขียนมันเลย
+     — ซึ่งเป็นค่าที่โผล่จริงมากที่สุด (16 จาก 30 แถว) และเป็นตัวที่ทำให้จอไทยขึ้นคำว่า `neutral` */
+  const REL_DEFAULTS = { neutral: 'play.rel_neutral', unknown: 'play.rel_unknown' };
+  function relWord(r) {
+    const raw = String(r == null ? '' : r).trim();
+    const key = REL_DEFAULTS[raw.toLowerCase()];
+    return esc(key ? I18N.t(key) : raw);
+  }
+
+  /* คำแปลที่ถอยไปข้อความสำรองได้ — `I18N.t()` คืน *คีย์เปล่า ๆ* เมื่อไม่มีคำแปล ⇒ ลืมเติมคำเดียว
+     จอจะพิมพ์ `play.cast_dead` ให้ผู้อ่าน ซึ่งแย่กว่าไม่มีคำแปลเลย (บทเรียน 2026-09-04-drawer) */
+  function tf(key, fallback) {
+    const hit = I18N.t(key);
+    return (hit === key || hit == null) ? fallback : hit;
+  }
+
+  function statusWord(prefix, w) {
+    const raw = String(w == null ? '' : w);
+    if (!raw) return '';
+    const key = 'play.' + prefix + '_' + raw;
+    const hit = I18N.t(key);
+    if (hit === key) return esc(raw);                  // ยังไม่มีคำแปล — คำดิบ ไม่ใช่คีย์
+    if (hit === raw) return esc(raw);                  // แปลแล้วได้คำเดิม (en) — ไม่ต้องมีวงเล็บ
+    return esc(hit) + ' <span class="nsx-src">' + esc(raw) + '</span>';
+  }
+
   /* ---- rendering ---- */
 
   // A 0-100 value as a bar. The number rides along only in author view: a reader is entitled to see
   // that trust is high, not to read the integer the engine is keeping.
-  function bar(labelKey, val, cls, pct) {
+  /* พารามิเตอร์ `authored` ต่อ **ท้ายสุด** โดยตั้งใจ — ผู้เรียกทุกรายส่งแบบ positional และ
+     บทเรียน cardlane เขียนไว้ชัดว่า *เพิ่ม param กลาง signature = พังคนเรียก positional* */
+  function bar(labelKey, val, cls, pct, authored) {
     const n = Math.max(0, Math.min(100, Number(val) || 0));
     /* `pct` is how much of the NEXT whole point this axis has already banked (v6 XP pools). Drawn
        as a sliver riding on top of the filled bar, author view only, and only when there is
@@ -48,7 +105,10 @@ window.PPNpcPanel = (function () {
        way to 89", and a reader can tell those apart at a glance. */
     const p = (view === 'author' && pct > 0) ? Math.max(0, Math.min(100, Number(pct))) : 0;
     return '<div class="nd-meter">' +
-      '<span class="nd-mlabel">' + esc(I18N.t(labelKey)) + '</span>' +
+      '<span class="nd-mlabel" title="' + esc(I18N.t(labelKey)) +
+        (authored ? ' · ' + esc(I18N.t('play.stat_authored_t')) : '') + '">' +
+        esc(I18N.t(labelKey)) +
+        (authored ? '<b class="nd-authored" aria-hidden="true">✎</b>' : '') + '</span>' +
       '<span class="nd-bar' + (cls ? ' ' + cls : '') + '"><i style="width:' + n + '%"></i>' +
       (p ? '<u class="nd-pool" style="left:' + n + '%;width:' + ((100 - n) * p / 100) +
            '%" title="' + esc(I18N.t('play.pool_next', { n: p })) + '"></u>' : '') +
@@ -57,10 +117,23 @@ window.PPNpcPanel = (function () {
       '</div>';
   }
 
+  /* ป้ายซ้ายของแถวและของบาร์ถูกล็อกกว้าง 62px และ **ไม่มี nowrap** มาตลอด ⇒ คำที่ยาวกว่านั้น
+     ตัดบรรทัดอยู่ในช่อง แล้วบาร์/ค่าของแถวนั้นเลื่อนลงไปไม่ตรงกับแถวอื่น (บั๊ก B4 · 2026-09-04)
+     🧱 กำแพงอยู่ที่ CSS (`nowrap` + `ellipsis`) ตามบทเรียน storypanel — *ย่อคำแก้ได้แค่ครั้งนี้
+        กำแพงแก้ครั้งหน้าด้วย* · และ `title` ตรงนี้คือคู่ของมัน: ถ้าโดนย่อ คำเต็มยังหยิบได้
+        ⇒ ไม่ต้องเลือกระหว่าง "ตัดคำ" กับ "ขยายช่อง" — ไม่มีตัวอักษรไหนหายไปจากผู้อ่านทั้งสองทาง */
   function row(labelKey, valueHtml) {
-    return '<div class="nd-row"><span class="nd-rlabel">' + esc(I18N.t(labelKey)) + '</span>' +
+    const lab = esc(I18N.t(labelKey));
+    return '<div class="nd-row"><span class="nd-rlabel" title="' + lab + '">' + lab + '</span>' +
            '<span class="nd-rval">' + valueHtml + '</span></div>';
   }
+
+  /* เส้นคั่นโซนในการ์ด — เส้นเดียว ไม่มีพื้นหลัง ไม่มีป้าย.
+     หน้าแฟ้มมีระบบหัวข้ออยู่แล้ว (`sect()` + `.ns-block` กล่องมีขอบ) แต่**เอามาใช้กับการ์ดตรง ๆ
+     ไม่ได้**: `.nd-card` มีขอบของตัวเองอยู่แล้ว ⇒ กล่องซ้อนกล่องบนของกว้าง 268px และป้ายตัวใหญ่
+     กินความสูงมากกว่าที่มันซื้อ ในกลุ่มที่ยาวแค่ 3-4 แถว
+     🧱 **เพดาน 2 เส้นต่อการ์ด** — ใส่เส้นให้ทุกกลุ่มแถว = ได้ความรกรูปใหม่ (เส้นเยอะแทนแถวเยอะ) */
+  function divider() { return '<div class="nd-div"></div>'; }
 
   // A tracked count that only MEANS something once it leaves zero (mindbreak, resentment). The hot
   // colour is the whole signal, so spending it on a zero would flatten the one distinction the row
@@ -71,13 +144,37 @@ window.PPNpcPanel = (function () {
   }
 
   // The private arc, author view only — same shape as the Edit roster so the two read alike.
+  // P2 · the step being worked also carries its countdown (spent/total in-game minutes). A step
+  // with no budget shows no clock — "never sized" is not "takes no time".
   function steps(n) {
+    const spent = Math.max(0, Number(n.plan_spent) || 0);
     return '<div class="nd-steps">' + n.plan.map((s, i) => {
       const meta = (n.plan_meta || [])[i] || {};
-      const cls  = i === n.plan_step ? 'now' : (i < n.plan_step ? 'done' : '');
-      const gate = (i === n.plan_step && meta.waits_for)
+      const isNow = i === n.plan_step;
+      const cls  = isNow ? 'now' : (i < n.plan_step ? 'done' : '');
+      const total = Number(meta.min) || 0;
+      const clock = total
+        ? '<span class="nd-stepclock">' + esc(isNow
+            ? I18N.t('edit.step_clock', { spent: spent, total: total })
+            : I18N.t('edit.step_clock_only', { total: total })) + '</span>'
+        : '';
+      const gate = (isNow && meta.waits_for)
         ? '<span class="nd-gate">⏳ ' + esc(meta.waits_for) + '</span>' : '';
-      return '<div class="nd-step ' + cls + '">' + esc(s) + gate + '</div>';
+      return '<div class="nd-step ' + cls + '">' + esc(s) + clock + gate + '</div>';
+    }).join('') + '</div>';
+  }
+
+  // R1 · the trail a retired arc leaves, so a finished plan reads as finished instead of as a
+  // panel that emptied itself.
+  function planDone(n) {
+    const rows = (n.plan_done || []).slice().reverse();
+    if (!rows.length) return '';
+    return '<div class="nd-plandone">' + rows.map(d => {
+      const mark = d.why === 'finished' ? '✔' : '✖';
+      const word = I18N.t(d.why === 'finished' ? 'edit.plan_done_finished' : 'edit.plan_done_gave_up');
+      return '<div class="nd-pdrow"><span class="nd-pdmark">' + mark + '</span>' +
+             esc((d.steps || []).join(' › ')) +
+             '<span class="nd-pdwhen">' + esc(word) + '</span></div>';
     }).join('') + '</div>';
   }
 
@@ -95,13 +192,15 @@ window.PPNpcPanel = (function () {
   function card(n) {
     // Player view is handed no name for a character the story has not introduced, so the descriptor
     // IS the name here ("the technician in the grey coat") — not a fallback, the truth of the scene.
-    const shown = n.name || n.descriptor || n.npc_id;
+    const shown = displayName(n);
     const chips = [];
     // 🆕 การ์ดที่เรื่องเพิ่งพาเข้ามา — มาก่อน "ในฉาก" เพราะเป็นข่าวที่ผู้อ่านยังไม่รู้ ส่วน "ในฉาก"
     // เขาเห็นจากบทอยู่แล้ว. เซิร์ฟเวอร์เป็นคนตัดสินว่ายัง fresh ไหม (อนุมานจาก born_turn) และป้าย
     // หมดอายุเองใน CAST_FRESH_TURNS เทิร์น ⇒ ฝั่งจอไม่ต้องจำว่าเคยอ่านแล้วหรือยัง
     if (n.fresh) chips.push('<span class="nd-chip fresh">' + esc(I18N.t('play.cast_fresh')) + '</span>');
-    if (n.in_scene) chips.push('<span class="nd-chip live">' + esc(I18N.t('play.cast_here')) + '</span>');
+    // ⚰️ ตายแล้ว — ชิปนี้มาก่อนทุกอัน และเป็นอันเดียวที่ได้อยู่บนการ์ดแบบย่อข้างล่าง
+    if (n.life === 'dead') chips.push('<span class="nd-chip dead">' + esc(tf('play.cast_dead', 'เสียชีวิตแล้ว')) + '</span>');
+    else if (n.in_scene) chips.push('<span class="nd-chip live">' + esc(I18N.t('play.cast_here')) + '</span>');
     // The turn number stays the chip ONLY as the fallback it always was — for a save whose story
     // clock never recorded this character leaving. When the engine does know how long they have
     // been gone, that belongs to the labelled row below instead: shown in both places it is the
@@ -121,8 +220,20 @@ window.PPNpcPanel = (function () {
             esc(I18N.t('play.sheet_open', { name: shown })) + '">';
     h += '<div class="nd-top"><span class="nd-name">' + esc(shown) + '</span>' + chips.join('') + '</div>';
     if (n.name && n.descriptor) h += '<div class="nd-desc">' + esc(n.descriptor) + '</div>';
-    if (n.relation) h += '<div class="nd-rel">' + esc(n.relation) + '</div>';
+    if (n.relation) h += '<div class="nd-rel">' + relWord(n.relation) + '</div>';
 
+    // ── ⚰️ ตายแล้ว = สาขาที่สาม ต้องมาก่อน "นอกฉาก" (deadstate 2026-09-05 · เจ้านายสั่ง) ─────────
+    // *"ถ้าตัวละครนั้นตาย การ์ดตัวละครจะมีการแสดงแค่ข้อมูลตัวละครนั้น ไม่มีค่าสถานะอื่น"*
+    // 🔑 มาก่อนสาขานอกฉากเพราะคนตาย **ไม่ใช่ทั้ง "อยู่ตรงนี้" และ "อยู่ที่อื่นกำลังทำอะไร"** — ถ้าปล่อย
+    //    ให้ตกไปที่สาขานอกฉาก การ์ดจะขึ้น "อยู่ที่ …" กับ "กำลังทำ …" ของคนที่ไม่มีปัจจุบัน ซึ่งเป็น
+    //    อาการเดียวกับที่เจ้านายรายงานเป๊ะ แค่ย้ายจากในบทมาอยู่บนจอ
+    // ทุกแถวที่เหลือ (bar trust/affection · combo · arousal/ชุด/ท่าทาง · stage/consent · กำลังทำ)
+    // ถูกข้ามพร้อมกันด้วย return เดียว — ไม่ใช่ไล่ซ่อนทีละแถว ซึ่งเป็นรูปที่ลืมได้เมื่อมีแถวใหม่
+    if (n.life === 'dead') {
+      if (n.life_note) h += row('play.cast_died_note', esc(n.life_note));
+      else if (n.life_turn != null) h += row('play.cast_died_note', 'T' + n.life_turn);
+      return h + '</article>';
+    }
     // ── นอกฉาก = คนละหมวด ไม่ใช่การ์ดเดิมแบบจาง (เจ้านายเคาะ 2026-08-09) ─────────────────────────
     // Someone who is not here gets what a reader actually wants about an absent person — what they
     // are doing and how long they have been gone — and NOT the bars. The engine stops calculating
@@ -135,14 +246,16 @@ window.PPNpcPanel = (function () {
       // (fixed 2026-08-30, /api/npcs): four characters in the live save were filed under Elsewhere
       // while the save knew ห้องครัว, ห้องนักบิน and ชั้นกลาง › โถงทางเดิน for them by name.
       if (n.where) h += row('play.cast_where', esc(n.where));
-      if (n.todo_now) h += row('play.cast_doing', esc(n.todo_now));
+      // ใช้ตัววาดเดียวกับการ์ดในฉาก (2026-09-04-drawer) — เดิมสองฝั่งตอบคำถามเดียวกันคนละทาง:
+      // นอกฉากอ่าน `todo_now` อย่างเดียว ในฉากกางแผน+todo ทั้งชุด ⇒ คนเดินออกจากห้อง แล้วบรรทัด
+      // "กำลังทำอะไร" เปลี่ยนรูปทั้งที่เขาทำสิ่งเดิมอยู่
+      const doingAway = nowDoing(n);
+      if (doingAway) h += row('play.cast_doing', doingAway);
       if (n.away_minutes != null) h += row('play.cast_away', esc(awayText(n.away_minutes)));
       if (n.todo_done && n.todo_done.length)
         h += row('play.cast_did', '<span class="nd-sub">' + esc(n.todo_done.join(' · ')) + '</span>');
-      if (view === 'author') {
-        if (n.goal) h += row('edit.roster_goal', esc(n.goal));
-        if (n.plan && n.plan.length) h += row('edit.roster_plan', steps(n));
-      }
+      // 🎛️ goal + แผนทั้งชุดย้ายไปแฟ้ม/แท็บเคาท์ดาวน์ พร้อมกับฝั่งในฉาก — การ์ดนอกฉากเคยเบากว่า
+      //    การ์ดในฉากมากโดยตั้งใจ (เจ้านายเคาะ 2026-08-09) แล้วบล็อกแผนก็ค่อย ๆ ทำให้มันหนักกลับ
       // A card for someone the story has never had in a room has no place, no clock and no errand
       // to show — and rendered as a bare name it reads as a panel that failed rather than as an
       // honest "nothing has happened to them yet" (22 of the 32 offscreen cast on disk, measured
@@ -154,20 +267,32 @@ window.PPNpcPanel = (function () {
 
     if (n.mood) h += '<div class="nd-mood">' + esc(n.mood) + '</div>';
 
+    /* ── โซนที่ 2 · สายสัมพันธ์ ────────────────────────────────────────────────────────────
+       🎛️ 2026-09-04-drawer · การ์ดใบนี้เคยยาว **16-24 แถวเรียงแบน ๆ ไม่มีหัวข้อคั่นเลย** และ
+          เจ้านายสั่งว่า "จัด UI ให้เป็นระเบียบ ไม่รกตาเกินไป" ⇒ เกณฑ์ตัด:
+          *"รู้แล้วเปลี่ยนสิ่งที่จะพิมพ์เทิร์นหน้าไหม โดยไม่ต้องกดอะไรเลย"* — ใช่=การ์ด · ไม่=แฟ้ม
+       🔑 **ไม่มีอะไรถูกลบ ทุกอย่างที่ย้ายออกมีบ้านอยู่แล้วในแฟ้ม** และผมไล่เช็คทีละตัวก่อนย้าย:
+          desire/fear/resentment/compliance → `sheetState()` · goal/plan/todo → `sheetAgenda()` ·
+          threads/encounters → `sheetBond()`
+          🩸 ตอนไล่เช็คเจอว่า `plan_spent`/`plan_done` **ไม่เคยถูกส่งให้หน้าแฟ้มเลย** ทั้งที่
+             `steps()` ตัวเดียวกันเป็นคนวาดทั้งสองที่ ⇒ ถ้าย้ายก่อนเติม เวลาที่ใช้ไปจะหายทั้งสองที่
+             (เติมที่ `api_npc_sheet` แล้ว · พิสูจน์กับแผนจริงที่กำลังเดิน: spent=8 ตรงกับคำนวณมือ) */
     h += bar('play.cast_trust', n.trust) + bar('play.cast_affection', n.affection, 'warm');
     const hid = n.hidden;
-    if (hid) {                                   // author view + the mature layer is on
-      // The composite state, one line, and only when the engine found one. The full band list is
-      // on the sheet: this card is repainted for the whole cast on every settled turn, and a list
-      // of people should say what KIND of thing each bond is, not read out its instruments.
-      if (hid.combo) h += '<div class="nd-combo">' + esc(hid.combo) + '</div>';
-      h += bar('play.cast_desire', hid.desire, 'warm') + bar('play.cast_fear', hid.fear, 'cold');
-      if (hid.resentment) h += row('play.cast_resentment', '<b class="nd-warn">' + hid.resentment + '</b>');
-      if (hid.compliance) h += row('play.cast_compliance', esc(hid.compliance));
-    }
-    // The body, same rows the PC card uses — a character's clothing and posture are things the
-    // reader watched happen, so they are not gated behind the author view.
+    // คอมโบบรรทัดเดียว — และตอนนี้มันคือ *ทั้งหมด* ที่การ์ดพูดเรื่องชั้นใน. บาร์ desire/fear และ
+    // แถว resentment/compliance ย้ายไปแฟ้มแล้ว: คอมโบถูกออกแบบมาเพื่อ "พูดแทน" ตัวพวกนั้นอยู่แล้ว
+    // (STATUS_COMBOS — ค่าผสมแทนที่ชื่อรายแกน ไม่ใช่ต่อท้าย) ⇒ การ์ดบอก *ชนิด* ของสายสัมพันธ์
+    // แฟ้มบอก *เครื่องมือวัด* ของมัน · ตัดไป 4 แถวจากทุกการ์ดในมุมมองผู้เขียน
+    if (hid && hid.combo) h += '<div class="nd-combo">' + statusWord('combo', hid.combo) + '</div>';
+
+    /* ── โซนที่ 3 · ร่างกาย + สิ่งที่พูดออกมาแล้ว ──────────────────────────────────────────
+       เส้นคั่นใบแรกจากสองใบ. ⚠️ ใช้ `.nd-div` ไม่ใช่ `.ns-block` ของแฟ้ม — `.ns-block` เป็นกล่อง
+       มีขอบ ซ้อนใน `.nd-card` ที่มีขอบอยู่แล้ว = ขอบซ้อนขอบบนของกว้าง 268px · ที่การ์ดต้องการคือ
+       *การจัดกลุ่ม* ไม่ใช่ *ป้ายหัวข้อ* (ป้ายกินความสูงมากกว่าที่มันซื้อ ในของที่ยาวแค่ 3-4 แถว) */
     const b = n.body;
+    const hasBody = b && (b.arousal || b.dress || b.outfit || b.removed_at || b.posture);
+    const hasSaid = n.stage || n.consent || (n.boundaries && n.boundaries.length);
+    if (hasBody || hasSaid) h += divider();
     if (b) {
       if (b.arousal)    h += bar('play.cast_arousal', b.arousal, 'warm');
       if (b.dress)      h += row('play.cast_dress', esc(b.dress));
@@ -183,15 +308,32 @@ window.PPNpcPanel = (function () {
     if (n.boundaries && n.boundaries.length)
       h += row('play.cast_boundaries', esc(n.boundaries.join(' · ')));
 
-    if (view === 'author') {
-      if (n.goal) h += row('edit.roster_goal', esc(n.goal));
-      if (n.plan && n.plan.length) h += row('edit.roster_plan', steps(n));
-      if (n.todo && n.todo.length) h += row('edit.roster_todo', esc(n.todo.join(' · ')));
-    }
-    if (n.threads && n.threads.length)
-      h += row('play.cast_threads', '<span class="nd-sub">' + esc(n.threads.join(' · ')) + '</span>');
-    if (n.encounters) h += row('play.cast_encounters', String(n.encounters));
+    /* ── โซนที่ 4 · ตอนนี้มือเขากำลังทำอะไร ─────────────────────────────────────────────
+       สามบล็อก (goal + แผนทั้งชุด + todo ทั้งชุด) ยุบเหลือ **บรรทัดเดียว** — เพราะคำถามที่การ์ด
+       ตอบคือ "ตอนนี้เขาทำอะไรอยู่" ไม่ใช่ "เขาวางแผนชีวิตไว้ยังไง" · ของเต็มอยู่ในแฟ้ม และตอนนี้
+       ยังอยู่ในแท็บเคาท์ดาวน์ด้วย (P4) ซึ่งเป็นที่ที่ "อีกนานไหม" ควรอยู่จริง ๆ
+       🔑 ใช้ `nowDoing()` ตัวเดียวกับที่การ์ด *นอกฉาก* ใช้ ⇒ คนที่อยู่ในฉากกับอยู่ห้องข้าง ๆ
+          ถูกถามด้วยคำถามเดียวกันและตอบด้วยตัววาดเดียวกัน */
+    const doing = nowDoing(n);
+    if (doing) h += divider() + row('play.cast_doing', doing);
     return h + '</article>';
+  }
+
+  /* "ตอนนี้กำลังทำอะไร" — บรรทัดเดียว จากของที่การ์ดถืออยู่แล้ว ไม่ยิงอะไรเพิ่ม.
+     ลำดับที่เชื่อ: ขั้นของแผนที่กำลังเดิน → งานใบแรกที่ยัง `doing` → `todo_now` ที่เซิร์ฟเวอร์คัดมา
+     ⚠️ `todo_meta` มาเฉพาะมุมมองผู้เขียน ⇒ ผู้เล่นได้ `todo_now` ซึ่งเป็นของที่เขาควรเห็นอยู่แล้ว
+     ⚠️ ห้ามเดาเอง: ถ้าไม่มีสักอย่าง คืนค่าว่าง แล้วการ์ดไม่มีแถวนี้ — ดีกว่าประโยคที่แต่งขึ้น */
+  function nowDoing(n) {
+    const plan = n.plan || [];
+    if (plan.length) {
+      const i = Math.max(0, Math.min(Number(n.plan_step) || 0, plan.length - 1));
+      if (plan[i]) return esc(plan[i]);
+    }
+    const tm = (n.todo_meta || []).filter((t) => t && t.state === 'doing');
+    if (tm.length) return esc(tm[0].text);
+    if (n.todo_now) return esc(n.todo_now);
+    const todo = n.todo || [];
+    return todo.length ? esc(todo[0]) : '';
   }
 
   // Which clothing slots to draw, and in the order a person would describe them. Slots the outfit
@@ -219,14 +361,31 @@ window.PPNpcPanel = (function () {
   // มาแล้ว ไอคอนจึงเป็นของที่ไม่มีวันถูกเรียก. คงไว้โดยตั้งใจ: วันที่เปิดกลับ ฝั่งจอจะไม่ต้องแก้
   // อะไรเลยสักบรรทัด และตารางนี้ก็ยังอ่านคู่กับ NEED_TAGS_ALL ฝั่งเครื่องได้ครบทุกแกน
   const NEED_ICON = { food: '🍚', water: '💧', bladder: '🚽', bowel: '💩', pain: '🩹' };
+  /* 📌 กลับคำ 2026-09-04-drawer — เจ้านาย: **"โชว์เสมอ แต่ยุบเป็นแถวเดียว"**
+     ย่อหน้าข้างบนยังถูกทุกข้อเรื่อง *บาร์* (สองกลุ่มวิ่งกลับทางกัน · บาร์เงียบไม่เป็น) และเรื่อง
+     *พรอมต์* (เงียบตอนปกติคือสิ่งที่ทำให้ลู่นี้จ่ายไหว) — ทั้งสองอย่างไม่ถูกแตะ
+     ที่เปลี่ยนคือข้อสรุปที่ว่า "ฝั่งจอต้องเงียบตามพรอมต์" ⇒ **จอไม่ได้จ่ายค่าโทเคนกับใคร**
+     ของจริงที่ทำให้กลับคำ: ตอนเจ้านายถาม PC มี อิ่ม 100 · ชุ่มคอ 97 · ปวดฉี่ 31 = เงียบทั้งแถว
+     40 นาทีต่อมาเป็น อิ่ม 58 (เริ่มหิว) · ชุ่มคอ 29 (กระหาย) — **ทางลงทั้งเส้นไม่มีใครเห็น**
+     🔑 เลขมาเสมอ · คำมาเมื่อออกจากแถบปกติ ⇒ ชิปที่ "มีคำ" ถูกเน้น ที่ "มีแต่เลข" จาง
+        ⇒ *"จับอยู่แต่ไม่ขยับ"* กับ *"กำลังเกิด"* ยังแยกออกจากกันด้วยตา (บทเรียน statuspanel) */
   function needChips(pc) {
     const out = Object.entries(pc.needs || {});
     if (pc.pain) out.push(['pain', pc.pain]);       // ความเจ็บมาแยกคีย์ เพราะคำนวณสด ไม่ใช่มิเตอร์
     if (!out.length) return '';
-    return '<div class="nd-needs">' + out.map(([axis, code]) =>
-      '<span class="nd-need" title="' + esc(I18N.t('play.need_' + axis)) + '">' +
-      '<i>' + (NEED_ICON[axis] || '') + '</i>' + esc(I18N.t('play.need_' + code)) +
-      '</span>').join('') + '</div>';
+    return '<div class="nd-needs">' + out.map(([axis, cell]) => {
+      // เซิร์ฟเวอร์ส่ง {n, w} ตั้งแต่ 09-04 · ก่อนหน้านั้นส่ง code เปล่า ๆ เป็นสตริง
+      // รับทั้งสองรูปเพราะแท็บที่ค้างเปิดไว้ข้ามการ restart จะยังถือ payload เก่าอยู่หนึ่งจังหวะ
+      const w = (cell && typeof cell === 'object') ? String(cell.w || '') : String(cell || '');
+      const n = (cell && typeof cell === 'object') ? cell.n : null;
+      const label = esc(I18N.t('play.need_' + axis));
+      const body  = w ? esc(I18N.t('play.need_' + w))
+                      : (n == null ? '' : '<span class="nd-need-n">' + esc(String(n)) + '</span>');
+      if (!body) return '';
+      return '<span class="nd-need' + (w ? ' on' : '') + '" title="' + label +
+             (n == null ? '' : ' · ' + esc(String(n))) + '">' +
+             '<i>' + (NEED_ICON[axis] || '') + '</i>' + body + '</span>';
+    }).join('') + '</div>';
   }
 
   // ⑩ เมื่อไหร่ — วันที่/เวลาของโลก ปักไว้ใต้หัวลิ้นชัก (2026-08-23-whenbar).
@@ -295,8 +454,12 @@ window.PPNpcPanel = (function () {
     h += bar('play.cast_hp', pc.hp) + bar('play.cast_stamina', pc.stamina, 'warm') +
          bar('play.cast_mental', pc.mental, 'cold');
     if (pc.arousal) h += bar('play.cast_arousal', pc.arousal, 'warm');   // runs in every campaign
-    h += needChips(pc);                        // silent on an ordinary turn — see needChips
+    h += needChips(pc);                        // โชว์เสมอตั้งแต่ 09-04 — ดู needChips
     if (pc.mood)   h += row('play.cast_mood', esc(pc.mood));
+    // เส้นคั่นใบเดียวของการ์ด PC: ค่าชีวิต+ร่างกายที่กำลังเป็นอยู่ | สิ่งที่สวมและอยู่กับใคร
+    const pcLook = pc.dress || pc.outfit || pc.removed_at || pc.grooming ||
+                   (pc.position_with && pc.position_with.length);
+    if (pcLook) h += divider();
     if (pc.dress)  h += row('play.cast_dress', esc(pc.dress));
     if (pc.outfit) h += outfitChips(pc.outfit);
     if (pc.removed_at)    h += row('play.cast_removed', esc(pc.removed_at));
@@ -306,9 +469,34 @@ window.PPNpcPanel = (function () {
     // The permanent, rise-only tracks are an engine readout rather than something the body is
     // doing right now — they belong with the rest of the author's instruments. (`deviancy` and
     // the trauma row were removed 2026-08-08 with the engine values behind them.)
-    if (pc.mature && view === 'author' && pc.exp)
-      h += bar('play.cast_exp_intimacy', pc.exp.intimacy, 'warm') +
-           bar('play.cast_exp_exposure', pc.exp.exposure, 'warm');
+    //
+    // 🎛️ 2026-09-04-drawer · การ์ด PC เป็นการ์ดที่ **เห็นตลอดเวลาและกดเข้าไปไม่ได้** (PC ไม่มีแฟ้ม)
+    //    ⇒ ท่า "ย้ายของลึกไปหลังคลิก" ที่ใช้กับ NPC ใช้กับใบนี้ไม่ได้เลย · สองบาร์นี้กับตัวเลือก
+    //    น้ำเสียงเป็น *เครื่องมือของผู้เขียน* ไม่ใช่ของที่ร่างกายกำลังทำ จึงยุบไว้ในปุ่มกางแทน
+    // ⛔ **นี่ไม่ใช่สวิตช์ฟีเจอร์** (กฎบ้าน: เลิกแถมสวิตช์เปิด/ปิดกับของใหม่) — ตัวควบคุมนี้ไม่มี
+    //    ทางเลือกว่าจะมีหรือไม่มี มันมีเสมอ · สิ่งที่จำได้คือ "กางอยู่ไหม" ซึ่งเป็นสถานะของ*การมอง*
+    //    และไม่ถูกเก็บลงดิสก์เลยสักไบต์ (ตัวแปรในหน่วยความจำ หายเมื่อรีเฟรช เหมือนแท็บในฉาก/นอกฉาก)
+    const pcMore = pc.mature && view === 'author' && (pc.exp || pc.voice);
+    if (pcMore) {
+      h += divider() +
+           '<button class="nd-more" id="nd-pc-more" aria-expanded="' + (pcOpen ? 'true' : 'false') +
+           '" aria-controls="nd-pc-more-body">' +
+           '<span>' + esc(I18N.t('play.pc_more')) + '</span>' +
+           '<svg class="nd-more-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+           'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+           '<path d="M6 9l6 6 6-6"/></svg></button>' +
+           '<div class="nd-more-body" id="nd-pc-more-body"' + (pcOpen ? '' : ' hidden') + '>';
+      if (pc.exp)
+        h += bar('play.cast_exp_intimacy', pc.exp.intimacy, 'warm') +
+             bar('play.cast_exp_exposure', pc.exp.exposure, 'warm');
+    // เสียงประจำตัวของผู้เล่น (voxlane 2026-09-03) — ปุ่มชุดเดียวกับของ NPC ทุกประการ ต่างแค่
+    // ปลายทางที่เขียน. อยู่บนการ์ดตรงนี้ ไม่ใช่ในแฟ้มที่กางออก เพราะ PC ไม่มีแฟ้มให้กาง.
+    // 🩸 ต้องมาพร้อมกับ endpoint ในรอบเดียวกัน — บทเรียน voxtimbre: `POST .../timbre` เคยลงไป
+    //    โดยไม่มีปุ่มไหนบนจอเรียกมันเลย ⇒ ฟีเจอร์ที่รายงานว่า "ลงครบ เทส 80 ข้อเขียว" ใช้ได้จริง
+    //    11 จาก 46 ใบ และใบที่เจ้านายเล่นด้วยอยู่ในฝั่งที่ตกหล่นพอดี
+      h += sheetTimbre({ npc_id: '', voice: pc.voice }, true);
+      h += '</div>';
+    }
     return h + '</article>';
   }
 
@@ -319,6 +507,10 @@ window.PPNpcPanel = (function () {
   // looked UP. Stacked, the second list pushes the first off screen the moment a cast grows.
   // Module-level so a repaint (every settled turn) does not throw the reader back to the first pane.
   let castTab = 'here';
+  /* บล็อกเครื่องมือของผู้เขียนในการ์ด PC กางอยู่ไหม — **สถานะของการมอง ไม่ใช่การตั้งค่า**
+     อยู่ระดับโมดูลด้วยเหตุผลเดียวกับ `castTab`: การ์ดถูกวาดใหม่ทุกเทิร์นที่จบ และการวาดใหม่
+     ต้องไม่หุบสิ่งที่ผู้อ่านเพิ่งกางไว้ · ไม่ถูกเขียนลง localStorage โดยตั้งใจ (ไม่ใช่ค่าตั้งค่า) */
+  let pcOpen = false;
   // The payload the drawer is currently showing, kept so switching panes repaints from what is
   // already in hand. Switching tabs is not new information and must not cost a request — the whole
   // cast is in this object either way, and a fetch would also make the panes disagree about which
@@ -337,9 +529,35 @@ window.PPNpcPanel = (function () {
            '</div>';
   }
 
+  /* แท็บบนสุดของลิ้นชัก + การสลับหน้า.
+     `.nd-list` กับ `.nd-clocks` เป็น **พี่น้องที่สลับกันด้วย `hidden`** ไม่ใช่ซ้อนกัน — และ
+     `.nd-sheet` (แฟ้มรายคน) ยังเลื่อนทับได้ทั้งคู่เหมือนเดิม ไม่ต้องรู้ว่าข้างล่างเป็นหน้าไหน
+     ⚠️ กดเปิดแฟ้มจากแท็บนาฬิกาไม่ได้ในเฟสนี้ (แถวนาฬิกาไม่ใช่ปุ่ม) ⇒ ปุ่มย้อนกลับของแฟ้มพากลับ
+        `.nd-list` เสมอตามพฤติกรรมเดิม ไม่มีทางค้างในสภาพที่ไม่มีหน้าไหนโผล่ */
+  function paintTopTabs() {
+    if (!topTabsEl) return;
+    const mk = (id, key) =>
+      '<button type="button" class="nd-toptab' + (drawerTab === id ? ' on' : '') +
+      '" role="tab" data-pane="' + id + '" aria-selected="' + (drawerTab === id) + '">' +
+      esc(I18N.t(key)) + '</button>';
+    topTabsEl.innerHTML = mk('cast', 'play.tab_cast') + mk('clocks', 'play.tab_clocks');
+  }
+
+  function setDrawerTab(id) {
+    drawerTab = id;
+    paintTopTabs();
+    if (list)     list.hidden     = (id !== 'cast');
+    if (clocksEl) clocksEl.hidden = (id !== 'clocks');
+    if (id === 'clocks') paintClocks();
+  }
+
   function paint(d) {
     lastData = d;
     paintWhen(d.when);              // หัวลิ้นชักก่อน — มันอธิบายเทิร์นเดียวกับทุกอย่างใต้มัน
+    paintTopTabs();
+    // นาฬิกาอ่านจาก payload ก้อนเดียวกับกองคน ⇒ วาดใหม่พร้อมกันเสมอ ไม่มีทางที่สองหน้าจะอธิบาย
+    // คนละเทิร์น (รอยเดิมของ `nd-when` ที่ตั้งใจให้มาในคำตอบใบเดียวกับการ์ดด้วยเหตุผลเดียวกัน)
+    paintClocks();
     const npcs = d.npcs || [];
     // เลขบนปุ่มลิ้นชัก — ตัวเดียวในแอปที่บอก "มีของใหม่" โดย *ไม่ต้องเปิดลิ้นชักก่อน* ซึ่งคือ
     // สิ่งที่คำขอนี้ต้องการจริง ๆ. นับจากทั้งสองแท็บ เพราะคนใหม่จะอยู่ตรงนี้หรือที่อื่นก็ได้.
@@ -388,6 +606,175 @@ window.PPNpcPanel = (function () {
     return parts.length ? block(parts.join('')) : '';
   }
 
+  /* 🔐 ประตูที่ผู้เขียนตั้งเอง (gates) — 2026-09-04-drawer.
+     `gates` ถูกส่งมากับ payload ของแฟ้ม **ทุกครั้ง** ตั้งแต่ statskill เฟส B แต่ **ไม่มีบรรทัดไหน
+     ในไฟล์นี้อ่านมันเลย** ⇒ ผู้เขียนตั้งเงื่อนไขว่า "ความชอบจะขยับได้ก็ต่อเมื่อ …" แล้วไม่มีที่ไหน
+     บนจอเล่นบอกได้เลยว่าประตูนั้นยังปิดอยู่ไหม — ต้องกลับไปเปิดแผงวิงแมนดูเอง
+     ของจริงในเซฟวันนี้: `{"liking":{"locked":true,"unlock":"ความสัมผัสทางเพศครั้งแรกเกิดขึ้น"}}`
+     🔒 **อ่านอย่างเดียว** — ลิ้นชักนี้ไม่เคยเขียนอะไรนอกจากน้ำเสียง และไม่ควรเริ่มตอนนี้:
+        ที่ตั้งค่าคือแผงวิงแมน ซึ่งเป็นที่ที่ผู้เขียนตั้งใจไปตั้ง ไม่ใช่ที่ที่เขากำลังอ่านเรื่องอยู่ */
+  function sheetGates(n) {
+    const g = n.gates;
+    if (!g || typeof g !== 'object') return '';
+    const rows = Object.keys(g).map((axis) => {
+      const d = g[axis] || {};
+      const label = I18N.t('play.cast_' + axis);
+      // ป้ายสถานะมาก่อนชื่อแกน เพราะคำถามคือ "ตัวไหนล็อกอยู่" ไม่ใช่ "แกนนี้ชื่ออะไร"
+      const state = d.locked ? '<b class="nd-warn">' + esc(I18N.t('play.gate_locked')) + '</b>'
+                             : '<span class="nd-sub">' + esc(I18N.t('play.gate_open')) + '</span>';
+      let body = '<div class="ns-fval">' + state + ' · ' + esc(label) + '</div>';
+      if (d.unlock) body += '<div class="ns-meta">' +
+        esc(I18N.t('play.gate_unlock', { cond: d.unlock })) + '</div>';
+      const conds = [].concat(
+        (d.plus  || []).map((c) => '<span class="nd-sub">+</span> ' + esc(c)),
+        (d.minus || []).map((c) => '<span class="nd-sub">−</span> ' + esc(c)));
+      if (conds.length) body += bullets(conds);
+      return '<div class="ns-field">' + body + '</div>';
+    }).filter(Boolean);
+    return rows.length ? sect('play.sheet_gates') + block(rows.join('')) : '';
+  }
+
+  /* 🗓️ ตารางกิจวัตร — 2026-09-04-drawer. เครื่องถือไว้ครบทุกใบตั้งแต่ P5 (`apply_routine`) และ
+     แจกให้ผู้เล่าทุกเทิร์น แต่ **ไม่เคยถูกส่งมาที่จอเลยสักครั้ง** (เพิ่งเติมที่ `api_npc_sheet`)
+     ⇒ รอย "กลไกครบ ไม่มีตัวป้อน" ในรูปที่ตรงที่สุด: ไม่มีใครส่ง จอจึงไม่มีอะไรให้วาด
+     🔑 อยู่ใน *แฟ้ม* ไม่ใช่บนการ์ด — เป็นของที่เปิดดูเมื่อสงสัยว่า "ปกติเวลานี้เขาทำอะไร"
+        ส่วนคำถาม "ตอนนี้เขาทำอะไร" การ์ดตอบด้วย `nowDoing()` อยู่แล้ว */
+  const DAYPARTS = ['dawn', 'morning', 'noon', 'afternoon', 'evening', 'night'];
+  function sheetRoutine(n) {
+    const r = n.routine;
+    if (!r || typeof r !== 'object') return '';
+    const by = r.by_part || {};
+    let inner = DAYPARTS.filter((k) => by[k])
+      .map((k) => row('play.part_' + k, esc(by[k]))).join('');
+    // ตื่น/นอน เป็นของคนละชนิดกับช่วงงาน — เป็นขอบของวัน ไม่ใช่ช่องในวัน จึงแยกบรรทัด
+    const edge = [];
+    if (r.wake)  edge.push(I18N.t('play.routine_wake',  { part: I18N.t('play.part_' + r.wake) }));
+    if (r.sleep) edge.push(I18N.t('play.routine_sleep', { part: I18N.t('play.part_' + r.sleep) }));
+    if (edge.length) inner += '<div class="ns-meta">' + esc(edge.join(' · ')) + '</div>';
+    if (!inner) return '';
+    // ผู้เขียนเขียนเอง กับ AI เดาให้ มีน้ำหนักต่างกันในสายตาคนอ่าน ⇒ บอก ไม่ใช่ให้เดา
+    if (n.routine_src) inner += '<div class="ns-meta">' +
+      esc(I18N.t(n.routine_src === 'author' ? 'play.routine_by_author' : 'play.routine_by_ai')) +
+      '</div>';
+    return sect('play.sheet_routine') + block(inner);
+  }
+
+  /* ══ ⏱️ แท็บ "นาฬิกา" — ทุกอย่างที่กำลังนับถอยหลัง แบ่งหมวด (2026-09-04-drawer) ══════════════
+
+     🗣️ เจ้านายสั่ง: *"เอาเคาท์ดาวน์ทั้งหมดที่เรากำลังนับถอยหลังอยู่มาใส่ด้วย แล้วแบ่งหมวดให้อ่านง่าย
+        เช่น เคาท์ดาวน์ปกติที่เกิดจากผู้เล่น กับเคาท์ดาวน์ MO ในโลกใหญ่ที่วางพลอตไว้"*
+        (MO = Showrunner majors · เจ้านายยืนยันเอง)
+
+     📊 ไล่ทั้งเครื่องแล้วมี **12 กลไก แต่ถึงจอแค่ 2** — และสองใบนั้นก็ไปโผล่ในแผงเรื่องราวที่ปุ่มล่าง
+        ไม่ใช่ในลิ้นชักที่คนเปิดดูตอนอยากรู้ว่าใครทำอะไรอยู่
+
+     🧭 **3 หมวด ไม่ใช่ 2** — เพราะ "แรงกดของ major" เป็นคะแนน 0-100 *ไม่ใช่หน่วยเวลา* ถ้าเอาไปกอง
+        รวมกับบีตที่นับเป็นวัน มันจะถูกอ่านว่า "อีก 62 อะไรสักอย่าง" ⇒ แกนเรื่อง (วัน) กับ Showrunner
+        (คะแนน) ต้องแยกหัวข้อกัน แม้เจ้านายจะพูดถึงสองกลุ่ม
+
+     🔒 **หน่วยติดอยู่กับแถวทุกแถว ไม่ใช่หัวตาราง** — ลิ้นชักไม่มีคอลัมน์ตายตัวให้แขวนหัวตาราง และ
+        ที่นี่มีสามหน่วยปนกัน: วัน · นาที · **เทิร์น** (คูลดาวน์การพบ ตัวเดียวในเครื่อง) · รอย
+        `turns_left` ที่ถูกถอดจากช่องอีเวนต์ไปแล้วเมื่อ 08-23 คือรูปเดียวกับที่จะกลับมาถ้าไม่ติดหน่วย
+
+     💰 **ไม่มี round trip ใหม่สักใบ** — ของทั้งสามหมวดถูกดึงเข้าหน้าอยู่แล้วทุกเทิร์นที่จบ:
+        `/api/npcs` (ลิ้นชักดึงเอง) · `/api/campaigns/calendar` + `/api/campaigns/showrunner`
+        (play.js ดึงให้แผงเรื่องราวอยู่แล้ว แล้วส่งต่อมาที่นี่) ⇒ แผงเรื่องราวกับแทบขวา
+        **ไม่มีวันโชว์คนละเลข** เพราะอ่านคำตอบใบเดียวกัน ไม่ใช่ยิงคนละครั้ง */
+  let calData = null, srData = null;
+
+  function clockRow(what, when, note) {
+    return '<div class="ndc-row"><span class="ndc-what">' + what + '</span>' +
+           '<span class="ndc-when">' + when + '</span>' +
+           (note ? '<span class="ndc-note">' + note + '</span>' : '') + '</div>';
+  }
+  // ประตูของขั้น/ของงาน — ไอคอนเดียวกับที่ `steps()` ใช้ เพราะเป็นแนวคิดเดียวกันเป๊ะ
+  // (`waits_for` ของชั้นแผน = `blocked_by` ของชั้นงาน — เครื่องเขียนคอมเมนต์ไว้เองว่าเป็นรูปเดียวกัน)
+  function gateNote(txt) {
+    return txt ? '<span class="nd-gate" title="' + esc(I18N.t('play.step_waits', { c: txt })) +
+                 '">⛓ ' + esc(txt) + '</span>' : '';
+  }
+
+  /* หมวด ① ของตัวละคร/ผู้เล่น — นาที (และเทิร์นหนึ่งใบ ที่ติดป้ายไว้ชัด) */
+  function clocksCast(d) {
+    const rows = [];
+    if (d.enc_cooldown_left)                       // เทิร์น! ตัวเดียวในแท็บนี้ที่ไม่ใช่เวลาในเกม
+      rows.push(clockRow(esc(I18N.t('play.clocks_enc')),
+                         esc(I18N.t('play.clocks_turns', { n: d.enc_cooldown_left })), ''));
+    (d.npcs || []).forEach((n) => {
+      const who = esc(displayName(n));
+      const plan = n.plan || [];
+      if (plan.length) {
+        const i = Math.max(0, Math.min(Number(n.plan_step) || 0, plan.length - 1));
+        const m = (n.plan_meta || [])[i] || {};
+        const total = Number(m.min) || 0;
+        const spent = Number(n.plan_spent) || 0;
+        rows.push(clockRow(
+          who + ' <span class="ndc-sub">' + esc(plan[i]) + '</span>',
+          // แผนเก่า 12 ใบไม่มีงบต่อขั้น (ตั้งใจ ไม่ใช่บั๊ก) ⇒ บอกเท่าที่รู้ ไม่เดาตัวหาร
+          total ? esc(I18N.t('play.clocks_min_of', { a: spent, b: total }))
+                : esc(I18N.t('play.clocks_min', { n: spent })),
+          gateNote(m.waits_for) +
+            '<span class="ndc-step">' + esc(I18N.t('play.clocks_step',
+              { i: i + 1, n: plan.length })) + '</span>'));
+      }
+      (n.todo_meta || []).forEach((t) => {
+        if (!t || t.state === 'drop') return;      // ใบที่ถูกทิ้งแล้วไม่ใช่เคาท์ดาวน์
+        rows.push(clockRow(
+          who + ' <span class="ndc-sub">' + esc(t.text) + '</span>',
+          esc(I18N.t('play.clocks_min_of', { a: t.spent, b: t.total })),
+          gateNote(t.blocked_by) +
+            (t.state === 'hold' ? '<span class="ndc-hold">' +
+              esc(I18N.t('play.clocks_hold')) + '</span>' : '')));
+      });
+      // นับ *ขึ้น* ไม่ใช่ลง — แต่เป็นนาฬิกาเรือนเดียวกันและเป็นคำถามที่คนเปิดแท็บนี้ถาม
+      if (!n.in_scene && n.away_minutes != null)
+        rows.push(clockRow(who, esc(awayText(n.away_minutes)),
+                           '<span class="ndc-note-dim">' +
+                           esc(I18N.t('play.clocks_away')) + '</span>'));
+    });
+    if (!rows.length) return sect('play.clocks_cast') + block(
+      '<div class="ndc-empty">' + esc(I18N.t('play.clocks_cast_empty')) + '</div>');
+    return sect('play.clocks_cast') + block(rows.join(''));
+  }
+
+  /* หมวด ② แกนเรื่อง — วัน. ยืม `days_left` ที่ `upcoming_events()` คิดมาแล้ว ไม่คิดวันเอง
+     (กฎเดียวกับแถบ nd-when: เซิร์ฟเวอร์คิด จอจัดวาง) */
+  function clocksWorld() {
+    if (!calData) return '';                       // ยังไม่เคยได้คำตอบ ≠ ไม่มีอะไร
+    const up = Array.isArray(calData.upcoming) ? calData.upcoming : [];
+    if (!up.length) return sect('play.clocks_world') + block(
+      '<div class="ndc-empty">' + esc(I18N.t('play.clocks_world_empty')) + '</div>');
+    // ⏱️ ถ้อยคำมาจาก `PPUI.dueText` ใบเดียวกับที่แถบบนใช้ (2026-09-05-deadline) — สองแผงนี้
+    //    อ่านคำตอบใบเดียวกันอยู่แล้ว (drawer 09-04) ตอนนี้ก็ *พูด* เหมือนกันด้วย
+    return sect('play.clocks_world') + block(up.map((e) => clockRow(
+      esc(e.text || e.id), esc(PPUI.dueText(e)), '')).join(''));
+  }
+
+  /* หมวด ③ MO — Showrunner. ⚠️ **ไม่ใช่หน่วยเวลา**: 0-100 คือแรงกด ไม่ใช่ระยะทาง
+     🩸 ที่ว่างต้องอ่านว่า "ยังไม่มีอะไร" ไม่ใช่ "พัง" — และมีสองเหตุผลจริงที่ต่างกัน:
+        ปิดอยู่ vs เปิดแล้วแต่ยังไม่เคยขยับ · วัดทั้งเครื่องแล้ว **ไม่มีแคมเปญไหนมี Pressure.json เลย
+        สักใบ** = Showrunner ไม่เคยรันจริงบนเครื่องนี้ ⇒ ที่ว่างคือสภาพปกติ ไม่ใช่กรณีขอบ */
+  function clocksSr() {
+    if (!srData) return '';
+    if (!srData.showrunner && !srData.forced)
+      return sect('play.clocks_sr') + block(
+        '<div class="ndc-empty">' + esc(I18N.t('play.clocks_sr_off')) + '</div>');
+    const majors = Array.isArray(srData.majors) ? srData.majors : [];
+    if (!majors.length) return sect('play.clocks_sr') + block(
+      '<div class="ndc-empty">' + esc(I18N.t('play.clocks_sr_empty')) + '</div>');
+    return sect('play.clocks_sr') + block(majors.map((m) => clockRow(
+      esc(m.title || m.id),
+      m.asleep ? '<span class="ndc-note-dim">' + esc(I18N.t('play.clocks_sr_asleep')) + '</span>'
+               : esc(I18N.t('play.clocks_sr_pressure', { n: m.pressure })),
+      '')).join(''));
+  }
+
+  function paintClocks() {
+    if (!clocksEl) return;
+    const d = lastData || {};
+    clocksEl.innerHTML = clocksCast(d) + clocksWorld() + clocksSr();
+  }
+
   function sheetIdentity(n) {
     let h = '';
     const id = n.identity || {};
@@ -431,7 +818,92 @@ window.PPNpcPanel = (function () {
      The person who knows is the author, so the control asks them and stores exactly what they say. */
   const TIMBRES = ['resonant', 'bright', 'reedy'];
 
-  function sheetTimbre(n) {
+  /* ⚰️ แถบสถานะชีวิต — ช่องที่สองในแฟ้มนี้ที่แก้ได้จากหน้าจอ (ช่องแรกคือน้ำเสียง)
+     สามสภาพ ไม่ใช่สอง:
+       ① ตายแล้ว        → บอกว่าตายเมื่อไหร่ + ปุ่มถอนคืน (ผู้เขียนเท่านั้น)
+       ② มีข้อเสนอค้าง  → กล่อง "AI รายงานว่าตายที่เทิร์น N — ยืนยัน / ปฏิเสธ" (ผู้เขียนเท่านั้น)
+       ③ ปกติ           → ปุ่มทำเครื่องหมายว่าเสียชีวิต (ผู้เขียนเท่านั้น)
+     🔑 มุมมองผู้เล่นเห็นได้แค่ *ข้อเท็จจริง* ว่าเขาตาย — ไม่เห็นปุ่ม ไม่เห็นข้อเสนอที่ยังไม่ตัดสิน
+        เพราะข้อเสนอเป็นกลไกหลังฉาก ไม่ใช่สิ่งที่เกิดในเรื่อง (เซิร์ฟเวอร์ก็ไม่ส่งมาให้อยู่แล้ว
+        — สองชั้น เพราะชั้นเดียวคือชั้นที่ลืมได้) */
+  function sheetLife(n) {
+    const dead = n.life === 'dead';
+    const pend = n.life_pending && typeof n.life_pending === 'object' ? n.life_pending : null;
+    if (!dead && !pend && view !== 'author') return '';
+    if (!dead && view !== 'author') return '';
+    let inner = '';
+    if (dead) {
+      const when = n.life_turn != null ? ('T' + n.life_turn) : '';
+      inner += '<div class="nl-state">' + esc(tf('play.life_dead', 'เสียชีวิตแล้ว')) +
+               (when ? ' <span class="nsx-src">' + esc(when) + '</span>' : '') + '</div>';
+      if (n.life_note) inner += '<div class="ns-note">' + esc(n.life_note) + '</div>';
+      if (view === 'author')
+        inner += '<div class="nl-row"><button type="button" class="nl-btn" data-life="alive">' +
+                 esc(tf('play.life_undo', 'ยกเลิกสถานะเสียชีวิต')) + '</button></div>';
+    } else if (pend && view === 'author') {
+      inner += '<div class="nl-pend">' +
+               esc(tf('play.life_pending', 'ผู้ตรวจรายงานว่าตัวละครนี้เสียชีวิต')) +
+               (pend.turn != null ? ' <span class="nsx-src">T' + esc(String(pend.turn)) + '</span>' : '') +
+               '</div>';
+      if (pend.reason) inner += '<div class="ns-note">' + esc(pend.reason) + '</div>';
+      inner += '<div class="nl-row">' +
+               '<button type="button" class="nl-btn on" data-life="dead">' +
+                 esc(tf('play.life_confirm', 'ยืนยัน')) + '</button>' +
+               '<button type="button" class="nl-btn" data-life="alive">' +
+                 esc(tf('play.life_reject', 'ปฏิเสธ')) + '</button></div>';
+    } else if (view === 'author') {
+      inner += '<div class="nl-row"><button type="button" class="nl-btn" data-life="dead">' +
+               esc(tf('play.life_mark', 'ทำเครื่องหมายว่าเสียชีวิต')) + '</button></div>';
+    }
+    if (!inner) return '';
+    return '<div class="ns-field nl-wrap" data-npc="' + esc(n.npc_id || '') + '">' +
+           '<div class="ns-flabel">' + esc(tf('play.sheet_life', 'สถานะชีวิต')) + '</div>' +
+           inner + '</div>';
+  }
+
+  async function postLife(nid, body) {
+    // ไม่ส่ง `campaign` เอง — campaignctx.js ห่อ fetch และผูกทุก /api/* กับแคมเปญของหน้านี้แล้ว
+    const r = await fetch('/api/npcs/' + encodeURIComponent(nid) + '/life',
+      { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body), cache: 'no-store' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    return d;
+  }
+
+  /* 🔐 ความลับที่ตัวละครนี้รู้ — ผู้เขียนเท่านั้น (2026-09-05)
+     ⛔ ไม่มีในมุมมองผู้เล่น และเซิร์ฟเวอร์ก็ไม่ส่งมาให้ — สองชั้น เพราะชั้นเดียวคือชั้นที่ลืมได้
+        (รูปเดียวกับ `life_pending` ที่ลงเมื่อวาน)
+     🔑 แสดง *ข้อความเต็ม* ไม่ใช่รหัส: รหัสดิบบนจอคือรอยเดียวกับที่ `I18N.t()` เคยพิมพ์
+        `play.status_wary` ให้คนอ่าน — แย่กว่าไม่แสดงอะไรเลย
+     ปุ่มถอนอยู่ที่นี่ที่เดียว เพราะการถอนเป็นสิทธิ์ของผู้เขียน (โมเดลเพิ่มได้อย่างเดียว) */
+  function sheetSecrets(n) {
+    if (view !== 'author') return '';
+    const list = Array.isArray(n.secrets) ? n.secrets : [];
+    if (!list.length) return '';
+    const rows = list.map(function (s) {
+      const id = String(s && s.id || '');
+      const tx = String(s && s.text || '');
+      return '<div class="nk-row">' +
+             '<span class="nk-text">' + esc(tx || tf('play.secret_missing', '(ไม่มีข้อความในทะเบียน)')) + '</span>' +
+             '<button type="button" class="nk-x" data-secret-drop="' + esc(id) + '" ' +
+                'title="' + esc(tf('play.secret_drop', 'ถอนความลับนี้')) + '">×</button></div>';
+    }).join('');
+    return '<div class="ns-field nk-wrap" data-npc="' + esc(n.npc_id || '') + '">' +
+           '<div class="ns-flabel">' + esc(tf('play.sheet_secrets', 'ความลับที่รู้')) +
+           ' <span class="nsx-src">' + list.length + '</span></div>' + rows + '</div>';
+  }
+
+  async function postSecrets(nid, body) {
+    const r = await fetch('/api/npcs/' + encodeURIComponent(nid) + '/secrets',
+      { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body), cache: 'no-store' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    return d;
+  }
+
+  function sheetTimbre(n, isPc) {
     const vo  = n.voice || {};
     const cur = String(vo.timbre || '').trim().toLowerCase();
     const on  = TIMBRES.indexOf(cur) >= 0 ? cur : '';
@@ -439,7 +911,8 @@ window.PPNpcPanel = (function () {
       '<button type="button" class="nt-opt' + (on === v ? ' on' : '') + '" data-tb="' + esc(v) +
       '" aria-pressed="' + (on === v ? 'true' : 'false') + '">' +
       esc(I18N.t(v ? 'play.timbre_' + v : 'play.timbre_none')) + '</button>';
-    return '<div class="ns-field nt-wrap" data-npc="' + esc(n.npc_id) + '" data-cur="' + esc(on) + '">' +
+    return '<div class="ns-field nt-wrap' + (isPc ? ' pc' : '') + '" data-npc="' + esc(n.npc_id || '') +
+      '" data-pc="' + (isPc ? '1' : '') + '" data-cur="' + esc(on) + '">' +
       '<div class="ns-flabel">' + esc(I18N.t('play.sheet_timbre')) + '</div>' +
       '<div class="nt-row">' + TIMBRES.map(opt).join('') + opt('') + '</div>' +
       // `melodic` qualifies a register rather than being one ("ทุ้มก็ไพเราะได้ แหลมก็ได้"), so with
@@ -453,10 +926,11 @@ window.PPNpcPanel = (function () {
       '</div>';
   }
 
-  async function postTimbre(nid, body) {
+  async function postTimbre(nid, body, isPc) {
     // No `campaign` here on purpose — campaignctx.js wraps fetch and addresses every /api/* call to
     // the campaign this page is bound to, rebuilding the Request so a POST stays a POST.
-    const r = await fetch('/api/npcs/' + encodeURIComponent(nid) + '/timbre',
+    const r = await fetch(isPc ? '/api/pc/timbre'
+                                : '/api/npcs/' + encodeURIComponent(nid) + '/timbre',
       { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body), cache: 'no-store' });
     const d = await r.json().catch(() => ({}));
@@ -493,7 +967,8 @@ window.PPNpcPanel = (function () {
     try {
       // `melodic` rides along on every write, including the one that clears the register, so the
       // pair can never settle as "no timbre but still melodic" — a state the prompt has no reading for.
-      await postTimbre(wrap.dataset.npc, { timbre: val, melodic: val ? !!melodic : false });
+      await postTimbre(wrap.dataset.npc, { timbre: val, melodic: val ? !!melodic : false },
+                       wrap.dataset.pc === '1');
     } catch (e) {
       paintTimbre(wrap, prev);
       if (mel) { mel.disabled = !prev; mel.checked = prevMel; }
@@ -673,9 +1148,12 @@ window.PPNpcPanel = (function () {
      had ever reached a screen. A reader tuning a bond was tuning numbers nothing downstream saw.
      The composite is drawn FIRST and marked, because it does not sit beside the bands it replaces:
      it speaks FOR them, and the ones it covers are already absent from the list the server sent.
-     Words are printed as the engine spells them. They are English by เจ้านาย's own call ("ใช้อังกฤษ
-     ล้วนเลยจะได้เสถียร") and translating them here would invent a second set of names for the same
-     state — the exact split this section was added to close. */
+     📌 The words USED to be printed exactly as the engine spells them — English by เจ้านาย's own
+        call ("ใช้อังกฤษล้วนเลยจะได้เสถียร") — on the reasoning that translating here would invent a
+        second set of names for one state. 2026-09-04: เจ้านาย read the live panel and reversed it.
+        They now go through `statusWord()`, which shows the local word AND the engine's own spelling
+        beside it, so the "second name" this paragraph was guarding against never exists on its own.
+        The ENGINE still spells them in English — nothing about the prompt side changed. */
   function sheetSpecial(n) {
     const hid = n.hidden || {};
     const words = hid.status || [];
@@ -684,13 +1162,16 @@ window.PPNpcPanel = (function () {
     if (words.length) {
       inner += '<div class="nsx-wrap">' + words.map((w) => {
         const isCombo = hid.combo && (w === hid.combo);
-        return '<span class="nsx ' + (isCombo ? 'nsx-combo' : 'nsx-mid') + '">' + esc(w) + '</span>';
+        return '<span class="nsx ' + (isCombo ? 'nsx-combo' : 'nsx-mid') + '">' +
+               statusWord(isCombo ? 'combo' : 'status', w) + '</span>';
       }).join('') + '</div>';
       if (hid.combo && hid.combo_covers && hid.combo_covers.length) {
-        inner += '<div class="ns-meta">' + esc(I18N.t('play.combo_covers', {
-          name: hid.combo,
-          list: hid.combo_covers.map((k) => I18N.t('play.cast_' + k)).join(' · ')
-        })) + '</div>';
+        // `combo_covers` ประกอบสตริงเอง จึงต้อง esc ที่ตัวแปรก่อนเข้า t() ไม่ใช่ esc ทั้งประโยคทีหลัง
+        // (ไม่งั้นวงเล็บของ statusWord จะโดน escape จนโผล่เป็น &lt;span&gt; ให้ผู้อ่าน)
+        inner += '<div class="ns-meta">' + I18N.t('play.combo_covers', {
+          name: statusWord('combo', hid.combo),
+          list: hid.combo_covers.map((k) => esc(I18N.t('play.cast_' + k))).join(' · ')
+        }) + '</div>';
       }
     }
     // ความชำนาญ as the bar states it — one channel, the strongest, silent at zero. Repeated here
@@ -710,16 +1191,24 @@ window.PPNpcPanel = (function () {
   function sheetState(n) {
     const hid = n.hidden;
     const pp = (hid && hid.pool_pct) || {};
-    let inner = bar('play.cast_trust', n.trust, '', pp.trust) +
-                bar('play.cast_affection', n.affection, 'warm', pp.affection);
+    /* ✎ ตรา "ผู้เขียนตั้งเอง" (2026-09-04-drawer · เจ้านายเลือกเอาเข้ามา).
+       `stat_src` ถูกส่งมากับ payload ของแฟ้ม **ทุกครั้งมาตั้งแต่ statskill เฟส A** แต่ไม่มีบรรทัด
+       ไหนในไฟล์นี้อ่านมันเลย — มันถูกส่งมาเพื่อให้ *แผงตั้งค่าในวิงแมน* (statskill.js) อ่านกลับ
+       ⇒ คนอ่านลิ้นชักไม่มีทางแยกออกเลยว่าเลขไหนคือค่าที่ตัวเองตั้งไว้ กับเลขไหนที่เครื่องเดินเอง
+       🔑 ตรา **ไม่ใช่แถวใหม่** — ห้อยกับบาร์ที่มีอยู่แล้ว ⇒ ไม่ได้วาดเลขชุดที่สองของค่าเดียวกัน
+          (กฎบ้าน: ค่าที่อนุมานได้/มีอยู่แล้ว ห้ามมีสำเนาคู่ขนาน) และไม่กินความสูงเพิ่มสักพิกเซล */
+    const st = n.stat_src || {};
+    let inner = bar('play.cast_trust', n.trust, '', pp.trust, st.trust === 'author') +
+                bar('play.cast_affection', n.affection, 'warm', pp.affection,
+                    st.affection === 'author');
     if (hid) {
       // v5 · ความชอบ sits with trust/affection because it is the third axis of the same question
       // (do they rely on you · are they attached to you · do they enjoy you), and reading it away
       // from the other two is what would make it look like a duplicate of affection.
       // `liking` ย้ายจาก hidden ขึ้นชั้นบนของใบ (2026-08-24) — ประตูเท่าเดิม (author เท่านั้น)
       // จึงยังเช็ค != null แบบเดิมได้: มุมผู้เล่นไม่ได้คีย์นี้มาตั้งแต่ต้นทาง
-      if (n.liking != null) inner += bar('play.cast_liking', n.liking, 'warm', pp.liking);
-      inner += bar('play.cast_desire', hid.desire, 'warm', pp.desire) +
+      if (n.liking != null) inner += bar('play.cast_liking', n.liking, 'warm', pp.liking, st.liking === 'author');
+      inner += bar('play.cast_desire', hid.desire, 'warm', pp.desire, st.desire === 'author') +
                bar('play.cast_fear', hid.fear, 'cold');
       /* The costly ones. These used to be drawn only when off zero, and for this screen the
          reasoning ("a column of zeroes is noise") had it exactly backwards: every one of them IS
@@ -728,9 +1217,9 @@ window.PPNpcPanel = (function () {
          A zero is drawn plainly: no warn colour, and `bar` already omits the pool sliver at 0. So
          "the engine is tracking this and it has not moved" and "this is happening now" still look
          nothing alike, which is the only thing hiding them was buying. */
-      if (hid.submission != null) inner += bar('play.cast_submission', hid.submission, 'cold', pp.submission);
-      if (hid.shame      != null) inner += bar('play.cast_shame', hid.shame, 'cold');
-      if (hid.corruption != null) inner += bar('play.cast_corruption', hid.corruption, 'cold', pp.corruption);
+      if (hid.submission != null) inner += bar('play.cast_submission', hid.submission, 'cold', pp.submission, st.submission === 'author');
+      if (hid.shame      != null) inner += bar('play.cast_shame', hid.shame, 'cold', 0, st.shame === 'author');
+      if (hid.corruption != null) inner += bar('play.cast_corruption', hid.corruption, 'cold', pp.corruption, st.corruption === 'author');
       if (hid.mindbreak  != null) inner += row('play.cast_mindbreak', warnNum(hid.mindbreak));
       if (hid.resentment != null) inner += row('play.cast_resentment', warnNum(hid.resentment));
       if (hid.compliance) inner += row('play.cast_compliance', esc(hid.compliance));
@@ -811,14 +1300,32 @@ window.PPNpcPanel = (function () {
   }
 
   function paintSheet(n) {
-    const shown = n.name || n.descriptor || n.npc_id;
+    const shown = displayName(n);
     sheetName.textContent = shown;
     const chips = [];
     if (n.descriptor && n.name) chips.push('<div class="nd-desc">' + esc(n.descriptor) + '</div>');
-    if (n.mood) chips.push('<div class="nd-mood">' + esc(n.mood) + '</div>');
+    if (n.life !== 'dead' && n.mood) chips.push('<div class="nd-mood">' + esc(n.mood) + '</div>');
+    // ⚰️ ตายแล้ว: **ข้อมูลตัวตนใบเดียว** ตามที่เจ้านายสั่ง — ไม่มีค่าสถานะ ไม่มีแกนความสัมพันธ์
+    //    ไม่มีวาระ ไม่มีกิจวัตร ไม่มีสายสัมพันธ์ที่ยังเดินอยู่
+    // 🔑 ตัดที่ *จุดต่อสตริง* จุดเดียว ไม่ใช่ไปใส่เงื่อนไขในตัววาดสิบตัว — วันที่มีตัววาดที่สิบเอ็ด
+    //    มันจะถูกครอบโดยอัตโนมัติ แทนที่จะเป็นตัวที่ถูกลืม
+    // `sheetIdentity` ถูกเก็บไว้เพราะมันคือคำตอบของคำถาม "เขาเป็นใคร" ล้วน ๆ (บทบาท อายุ ที่มา
+    //    รูปลักษณ์ น้ำเสียง) ซึ่งความตายไม่ได้ลบทิ้ง
+    if (n.life === 'dead') {
+      sheetBody.innerHTML =
+        (chips.length ? '<div class="ns-block">' + chips.join('') + '</div>' : '') +
+        sheetLife(n) + sheetIdentity(n) + sheetSecrets(n);
+      sheetBody.scrollTop = 0;
+      return;
+    }
     sheetBody.innerHTML = (chips.length ? '<div class="ns-block">' + chips.join('') + '</div>' : '') +
-      sheetSpecial(n) + sheetState(n) + sheetSens(n) + sheetSkill(n) + sheetFinish(n) +
-      sheetIdentity(n) + sheetPsyche(n) + sheetAgenda(n) + sheetBond(n);
+      sheetLife(n) +
+      // 🔐 `sheetGates` ต่อจาก `sheetState` ทันที เพราะมันขยายความค่าที่เพิ่งอ่านไป (แกนไหนล็อกอยู่)
+      // 🗓️ `sheetRoutine` อยู่กับ `sheetAgenda` เพราะทั้งคู่ตอบคำถามเดียวกันคนละหน่วยเวลา:
+      //    agenda = "เขาตั้งใจจะทำอะไรต่อ" · routine = "ปกติเวลานี้เขาทำอะไร"
+      sheetSpecial(n) + sheetState(n) + sheetGates(n) + sheetSens(n) + sheetSkill(n) +
+      sheetFinish(n) + sheetIdentity(n) + sheetPsyche(n) + sheetAgenda(n) + sheetRoutine(n) +
+      sheetBond(n) + sheetSecrets(n);
     sheetBody.scrollTop = 0;
   }
 
@@ -915,6 +1422,7 @@ window.PPNpcPanel = (function () {
   function init() {
     drawer = $('#npc-drawer'); tab = $('#npc-tab'); list = $('#nd-list'); eye = $('#nd-eye');
     turnEl = $('#nd-turn'); whenEl = $('#nd-when');
+    clocksEl = $('#nd-clocks'); topTabsEl = $('#nd-toptabs');
     sheet = $('#nd-sheet'); sheetName = $('#nd-sheet-name'); sheetBody = $('#nd-sheet-body');
     sheetBack = $('#nd-sheet-back');
     if (!drawer || !tab) return;
@@ -922,6 +1430,10 @@ window.PPNpcPanel = (function () {
     $('#nd-close').addEventListener('click', () => setOpen(false));
     $('#nd-reload').addEventListener('click', () => refresh(true));   // always a way out by hand
     eye.addEventListener('click', () => setView(view === 'author' ? 'player' : 'author'));
+    if (topTabsEl) topTabsEl.addEventListener('click', (e) => {
+      const b = e.target.closest('.nd-toptab');
+      if (b && b.dataset.pane !== drawerTab) setDrawerTab(b.dataset.pane);
+    });
     // Delegated, because the list is rebuilt wholesale on every repaint and per-card listeners
     // would have to be rebound with it (and leaked if one repaint were ever missed).
     list.addEventListener('click', (e) => {
@@ -929,6 +1441,16 @@ window.PPNpcPanel = (function () {
       const t = e.target.closest('.nd-tab');
       if (t) {
         if (t.dataset.tab !== castTab) { castTab = t.dataset.tab; if (lastData) paint(lastData); }
+        return;
+      }
+      // ปุ่มกางของการ์ด PC ต้องมาก่อนตัวจับการ์ด — มันนั่งอยู่ *ใน* การ์ด และการ์ด PC ไม่มีแฟ้ม
+      // ให้เปิดอยู่แล้ว (`.nd-card.pc` ไม่มีคลาส `.open`) แต่กันไว้ให้ชัดดีกว่าพึ่งลำดับ DOM
+      const more = e.target.closest('.nd-more');
+      if (more) {
+        pcOpen = !pcOpen;
+        const body = document.getElementById('nd-pc-more-body');
+        if (body) body.hidden = !pcOpen;          // toggle ด้วย .hidden ไม่ใช่ style.display
+        more.setAttribute('aria-expanded', pcOpen ? 'true' : 'false');
         return;
       }
       const card = e.target.closest('.nd-card.open');
@@ -941,11 +1463,75 @@ window.PPNpcPanel = (function () {
       e.preventDefault();                    // Space would scroll the list out from under them
       openSheet(card.dataset.npc);
     });
+    // การ์ด PC อยู่ในลิสต์ ไม่ใช่ในแฟ้มที่กางออก (PC ไม่มีแฟ้ม) ⇒ ต้องมอบหมายตัวรับคลิกที่นี่อีกชุด
+    // ด้วยเหตุผลเดียวกับที่ตัวอื่นถูกมอบหมาย: ลิสต์ถูกวาดใหม่ทั้งก้อนทุกเทิร์นที่นิ่ง
+    list.addEventListener('click', (e) => {
+      const b = e.target.closest('.nt-opt');
+      if (!b) return;
+      e.stopPropagation();            // อย่าให้ทะลุไปโดนตัวเปิดแฟ้มของการ์ดที่ครอบอยู่
+      const wrap = b.closest('.nt-wrap');
+      if (!wrap) return;
+      const want = b.dataset.tb || '';
+      if (want === (wrap.dataset.cur || '')) return;
+      saveTimbre(wrap, want, !!(wrap.querySelector('.nt-melbox') || {}).checked);
+    });
+    list.addEventListener('change', (e) => {
+      const c = e.target.closest('.nt-melbox');
+      if (!c) return;
+      const wrap = c.closest('.nt-wrap');
+      if (wrap) saveTimbre(wrap, wrap.dataset.cur || '', c.checked);
+    });
     sheetBack.addEventListener('click', closeSheet);
     // Delegated for the same reason the list is: the sheet body is rebuilt wholesale by paintSheet
     // on every open AND on every settled turn, so anything bound to its children would be rebound
     // each time (and would go quietly dead the first time a repaint was missed).
     sheetBody.addEventListener('click', (e) => {
+      // 🔐 ถอนความลับ — ต้องมาก่อน .nl-btn. ปุ่มนี้เคยใช้คลาส `nl-btn` ร่วมกับสถานะชีวิต
+      // แล้วตัวจัดการข้างล่างคว้าไปยิง /life แทน (จับได้ตอนไล่โค้ด ไม่ใช่ตอนเทส)
+      // 🔑 ลำดับปุ่มเป็นบั๊กได้ — และวิธีที่ไม่ต้องพึ่งลำดับ คือให้แต่ละลู่มีคลาสของตัวเอง
+      const kx = e.target.closest('.nk-x');
+      if (kx) {
+        const wrap = kx.closest('.nk-wrap');
+        const nid  = wrap && wrap.dataset.npc;
+        const sid  = kx.dataset.secretDrop || '';
+        if (!nid || !sid || kx.disabled) return;
+        kx.disabled = true;
+        postSecrets(nid, { remove: [sid] })
+          .then(() => openSheet(nid))                     // อ่านของจริงกลับมา ไม่วาดเดาเอง
+          .catch((err) => {
+            kx.disabled = false;
+            const note = document.createElement('div');
+            note.className = 'ns-note nl-err';
+            note.textContent = String(err && err.message || err);
+            wrap.appendChild(note);
+          });
+        return;
+      }
+      // ⚰️ สถานะชีวิต — ก่อนตัวจัดการน้ำเสียง เพราะ .nl-btn กับ .nt-opt เป็นคนละปุ่มกัน
+      // และการเรียงลำดับตรงนี้ทำให้ไม่ต้องพึ่งว่าใครไม่ชนใคร
+      const lb = e.target.closest('.nl-btn');
+      if (lb) {
+        const wrap = lb.closest('.nl-wrap');
+        const nid  = wrap && wrap.dataset.npc;
+        if (!nid || lb.disabled) return;
+        const want = lb.dataset.life === 'dead' ? 'dead' : 'alive';
+        // ยืนยันด้วยมืออีกชั้นเฉพาะ *ขาที่ทำให้ตาย* — มันหยุดลู่เบื้องหลังของตัวละครทั้งคน
+        // ส่วนขาถอนคืนไม่ต้องถาม: การกู้จากปุ่มที่กดผิดต้องง่ายกว่าการกดผิด
+        if (want === 'dead' && !window.confirm(
+              tf('play.life_confirm_ask', 'ทำเครื่องหมายว่าตัวละครนี้เสียชีวิต?')))
+          return;
+        wrap.querySelectorAll('.nl-btn').forEach((x) => { x.disabled = true; });
+        postLife(nid, { state: want })
+          .then(() => openSheet(nid))                     // อ่านของจริงกลับมา ไม่วาดเดาเอง
+          .catch((err) => {
+            wrap.querySelectorAll('.nl-btn').forEach((x) => { x.disabled = false; });
+            const note = document.createElement('div');
+            note.className = 'ns-note nl-err';
+            note.textContent = String(err && err.message || err);
+            wrap.appendChild(note);
+          });
+        return;
+      }
       const b = e.target.closest('.nt-opt');
       if (!b) return;
       const wrap = b.closest('.nt-wrap');
@@ -993,5 +1579,11 @@ window.PPNpcPanel = (function () {
   // not find a half-wired panel.
   init();
 
-  return { refresh, setEnabled, start, isOpen: () => open };
+  /* play.js ดึง calendar/showrunner ให้แผงเรื่องราวอยู่แล้วทุกเทิร์นที่จบ (`send`/`undo`/boot)
+     ⇒ **ส่งต่อคำตอบใบเดิมมาที่นี่ ไม่ยิงซ้ำ** — รูปเดียวกับที่มันเรียก `refresh(true)` อยู่แล้ว
+     🔑 ผลพลอยได้ที่สำคัญกว่าเรื่องประหยัด: สองแผงอ่าน *คำตอบใบเดียวกัน* จึงเถียงกันไม่ได้เลย
+        ถ้าต่างคนต่างยิง จะมีจังหวะที่แผงหนึ่งรีเฟรชแล้วอีกแผงยังไม่ ⇒ เลขไม่ตรงกันโดยไม่มีใครผิด */
+  function feedCal(d) { if (d) { calData = { ...(calData || {}), ...d }; paintClocks(); } }
+  function feedSr(d)  { if (d) { srData  = d; paintClocks(); } }
+  return { refresh, setEnabled, start, isOpen: () => open, feedCal, feedSr };
 })();

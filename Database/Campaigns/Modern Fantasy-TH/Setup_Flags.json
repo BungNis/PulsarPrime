@@ -6,5 +6,6 @@
   "game_paused": false,
   "world_data": {},
   "pc_data": {},
-  "start_data": {}
+  "start_data": {},
+  "worldbook_compiled": false
 }

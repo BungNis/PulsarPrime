@@ -853,6 +853,27 @@ button.loading::before{content:"";display:inline-block;width:16px;height:16px;fl
 .roster-reload svg{width:15px;height:15px}
 .roster-list{display:flex;flex-direction:column;gap:12px}
 .roster-empty{font-size:14px;color:var(--muted);padding:18px 2px}
+
+/* 🔐 secrets registry (edit → World) 2026-09-05 — ยืมโครงการ์ดของ roster ทั้งใบ
+   ไม่คิดสีใหม่: ใช้โทเคนเดิมทุกตัว · ปุ่ม × แยกด้วย *รูป* (วงกลม) ไม่ใช่สี */
+.sk-add{display:flex;gap:8px;align-items:center;margin:10px 0 4px}
+.sk-input{
+  flex:1 1 auto;min-width:0;font:inherit;font-size:14px;padding:9px 12px;border-radius:10px;
+  border:1px solid var(--card-line);background:var(--card-bg);color:var(--text);
+}
+.sk-input:focus{outline:none;border-color:var(--accent)}
+.sk-addbtn{flex:0 0 auto}
+.sk-seedhint{margin-top:0}
+.sk-card .npc-top{align-items:flex-start}
+.sk-card .npc-name{white-space:normal;overflow-wrap:anywhere}
+.sk-nobody{color:var(--muted)}
+.sk-del{
+  margin-left:auto;flex:0 0 auto;font:inherit;font-size:13px;font-weight:700;line-height:1;
+  padding:3px 8px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--card-line);background:transparent;color:var(--muted);
+}
+.sk-del:hover:not(:disabled){border-color:var(--accent);color:var(--accent-hot)}
+.sk-del:disabled{opacity:.5;cursor:default}
 .npc-card{background:var(--card-bg);border:1px solid var(--card-line);border-radius:14px;padding:14px 16px}
 .npc-top{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:2px}
 .npc-name{font-size:15.5px;font-weight:700;color:var(--text-strong)}
@@ -870,6 +891,13 @@ button.loading::before{content:"";display:inline-block;width:16px;height:16px;fl
 .npc-step.now{color:var(--text-strong);font-weight:600}
 .npc-step.done{text-decoration:line-through;opacity:.55}
 .npc-gate{display:block;font-size:12px;font-weight:400;color:var(--blue);margin-top:1px}
+/* P2 · เคาน์ดาวน์ต่อขั้น + ร่องรอยแผนที่จบแล้ว (2026-09-03-countdown) */
+/* ร่องรอยเป็น *เชิงอรรถ* ไม่ใช่หัวข้อ — แผนที่ยังเดินอยู่ต้องชนะสายตาเสมอ */
+.npc-plandone{margin-top:6px;padding-top:5px;border-top:1px dashed var(--line);font-size:12px}
+.npc-pdhead{display:block;color:var(--muted);opacity:.75;margin-bottom:2px}
+.npc-pdrow{display:flex;gap:6px;align-items:baseline;color:var(--muted);opacity:.8}
+.npc-pdmark{flex:0 0 auto;color:var(--blue)}
+.npc-pdwhen{margin-left:auto;flex:0 0 auto;opacity:.7;white-space:nowrap}
 
 /* ── campaign detail: mature layer switch (2026-07-29) ── */
 .mature-box{background:var(--surface);border-radius:12px;padding:6px 16px;box-shadow:var(--card-shadow)}
@@ -988,6 +1016,51 @@ body.npc-open .app{right:var(--npc-w)}
   display:flex;flex-direction:column;gap:10px;
   scrollbar-width:thin;scrollbar-color:var(--line) transparent;
 }
+/* ⚠️ ต้องมีบรรทัดนี้ ไม่ใช่ของแถม: `display:flex` ของกฎข้างบนเป็น *author style* ซึ่ง **ชนะ
+   `[hidden]{display:none}` ของ UA stylesheet เสมอ** ไม่ว่า specificity จะเท่าไหร่ ⇒ ถ้าไม่มี
+   บรรทัดนี้ `list.hidden = true` จะไม่ซ่อนอะไรเลย และแท็บนาฬิกาจะไปกองซ้อนใต้กองคน
+   🩸 อาการที่ *DOM ถูกทุกตัวอักษร* แต่ภาพผิด — ไฟล์นี้เจอมาแล้ว 3 ครั้ง (`.mode-dock.sub`
+      `.play-input` และคอมเมนต์ที่บรรทัด 720) จนเขียนกฎไว้เองว่าต้องเติมบรรทัดนี้ทุกครั้ง */
+.nd-list[hidden]{display:none}
+
+/* ── แท็บ *ระดับลิ้นชัก* — คน / นาฬิกา (2026-09-04-drawer) ────────────────────────────────────
+   🧭 ต้องแยกออกจาก `.nd-tabs` ("ในฉาก/อยู่ที่อื่น") ให้ได้ด้วยตา **โดยไม่ใช้สีที่สอง** (ธีมมีฟ้า
+      สีเดียว ไม่มีเหลือง) ⇒ แยกด้วยสามอย่างที่เหลือ:
+        ① ตำแหน่ง — ใบนี้อยู่เหนือ `.nd-list` และ *ไม่เลื่อน* · ใบเก่าอยู่ในพื้นที่เลื่อน
+        ② รูป — ใบนี้เป็นแถบขีดใต้เต็มความกว้าง · ใบเก่าเป็นปุ่มมีขอบมนเป็นก้อน
+        ③ ลำดับชั้น — ใบนี้เปลี่ยน *หน้า* · ใบเก่ากรอง *ของในหน้า*
+   ผลคือสองแถบไม่เคยดูเหมือนกันแม้จะโผล่พร้อมกัน (ซึ่งมันโผล่พร้อมกันจริงในแท็บ "คน") */
+.nd-toptabs{
+  flex:0 0 auto;display:flex;gap:2px;padding:0 14px;
+  border-bottom:1px solid var(--line);background:var(--surface);
+}
+.nd-toptab{
+  flex:1 1 0;padding:9px 6px 8px;border:0;border-bottom:2px solid transparent;
+  background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:600;
+  cursor:pointer;transition:color .12s,border-color .12s;
+}
+.nd-toptab:hover{color:var(--text)}
+.nd-toptab.on{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ── หน้า "นาฬิกา" ───────────────────────────────────────────────────────────────────────────
+   ใช้ `.ns-sect`/`.ns-block` ของ *แฟ้ม* ที่นี่ได้ (ต่างจากในการ์ด) เพราะหน้านี้ไม่มีกล่องครอบอยู่แล้ว
+   ⇒ ไม่มีขอบซ้อนขอบ และหัวข้อคุ้มค่าความสูงจริง — สามหมวดนี้ถ้าไม่มีป้ายจะอ่านไม่ออกว่าหน่วยต่างกัน */
+.nd-clocks{
+  flex:1 1 auto;overflow-y:auto;padding:12px 14px 22px;
+  scrollbar-width:thin;scrollbar-color:var(--line) transparent;
+}
+.ndc-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:6px 0;
+  border-top:1px solid var(--card-line);font-size:12.5px;line-height:1.5}
+.ndc-row:first-child{border-top:0}
+.ndc-what{flex:1 1 120px;min-width:0;color:var(--text);word-break:break-word}
+/* ตัวเลข+หน่วยไม่ยอมหด และไม่ยอมตัดบรรทัด — มันคือคำตอบของแถว ส่วนชื่อยอมหดได้
+   (กำแพงรูปเดียวกับ `.nd-mlabel`/`.pmp-state` — ชื่อยอมหด สิ่งที่ถูกถามไม่ยอม) */
+.ndc-when{flex:0 0 auto;white-space:nowrap;font-weight:600;color:var(--accent);
+  font-variant-numeric:tabular-nums}
+.ndc-sub{display:block;color:var(--muted);font-size:12px}
+.ndc-step,.ndc-hold,.ndc-note,.ndc-note-dim{flex:0 0 auto;font-size:11px;color:var(--muted)}
+.ndc-hold{opacity:.8;font-style:italic}
+.ndc-empty{padding:4px 0;color:var(--muted);font-size:12.5px;line-height:1.6}
 .nd-empty{padding:26px 6px;text-align:center;font-size:13px;line-height:1.65;color:var(--muted)}
 .nd-sect{
   padding:8px 2px 1px;font-size:10.5px;font-weight:700;letter-spacing:.09em;
@@ -1041,12 +1114,50 @@ body.npc-open .app{right:var(--npc-w)}
   border-radius:50%;background:var(--accent-hot);vertical-align:middle;
 }
 .nd-desc{margin-top:3px;font-size:12px;line-height:1.5;color:var(--muted)}
+/* ⚰️ deadstate 2026-09-05 — ตายแล้ว. จงใจ **ไม่คิดสีใหม่**: ใช้ --muted/--line ที่ทั้งสามธีมมีอยู่
+   แล้ว (บทเรียนเดียวกับ .nd-chip.fresh) และแยกออกจากชิปอื่นด้วย *รูป* ไม่ใช่สี — เส้นประ + ตัวหนา
+   ⇒ อ่านออกแม้ในธีมที่คอนทราสต์ต่ำสุด และคนตาบอดสีก็ยังแยกได้ */
+.nd-chip.dead{border-style:dashed;border-color:var(--muted);background:transparent;color:var(--muted);font-weight:700}
+.nl-wrap{margin-top:8px}
+.nl-state{font-size:13px;font-weight:700;color:var(--text)}
+.nl-pend{font-size:12.5px;line-height:1.5;color:var(--text)}
+.nl-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.nl-btn{
+  font:inherit;font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--muted);
+}
+.nl-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent-hot)}
+.nl-btn.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-hot)}
+.nl-btn:disabled{opacity:.5;cursor:default}
+.nl-err{color:var(--accent-hot)}
+
+/* 🔐 secrets 2026-09-05 — ความลับที่ตัวละครรู้ (แฟ้ม · ผู้เขียนเท่านั้น)
+   จงใจ **ไม่คิดสีใหม่** เหมือน deadstate: ใช้โทเคนที่ทั้งสามธีมมีอยู่แล้ว
+   ข้อความยาวได้หลายบรรทัด แต่ปุ่ม × ต้องไม่ถูกดันหลุด ⇒ ปุ่มไม่หด (flex:0 0 auto)
+   ⚠️ ที่ 268px (แคบสุดของลิ้นชัก) แถวยังอ่านออก เพราะข้อความห่อได้และปุ่มกว้างคงที่ */
+.nk-wrap{margin-top:8px}
+.nk-row{display:flex;align-items:flex-start;gap:6px;margin-top:5px}
+.nk-text{flex:1 1 auto;min-width:0;font-size:12.5px;line-height:1.5;color:var(--text);
+  overflow-wrap:anywhere}
+.nk-x{
+  flex:0 0 auto;font:inherit;font-size:12px;font-weight:700;line-height:1;
+  padding:2px 7px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--muted);
+}
+.nk-x:hover:not(:disabled){border-color:var(--accent);color:var(--accent-hot)}
+.nk-x:disabled{opacity:.5;cursor:default}
 .nd-rel{margin-top:4px;font-size:12px;font-weight:600;color:var(--blue)}
 .nd-mood{margin-top:3px;font-size:12.5px;line-height:1.5;color:var(--text)}
 
 /* ── a 0-100 value as a bar (the number itself is author-view only) ── */
 .nd-meter{display:flex;align-items:center;gap:8px;margin-top:7px}
-.nd-mlabel{flex:0 0 62px;font-size:11.5px;line-height:1.35;color:var(--muted)}
+/* 🧱 B4 (2026-09-04-drawer) · ป้ายซ้ายถูกล็อก 62px แต่ไม่เคยห้ามตัดบรรทัด ⇒ คำที่ยาวกว่าช่อง
+   (`Corruption` `Submission` และคำไทยของมัน) ขึ้นสองบรรทัด แล้วบาร์ของแถวนั้น**เลื่อนลงไม่ตรง
+   กับแถวอื่น** — อาการที่ assertion อ่าน DOM มองไม่เห็นเลย เพราะ DOM ถูกทุกตัวอักษร
+   กำแพงเชิงโครงสร้าง ไม่ใช่การย่อคำ: ป้ายยอมถูกย่อ · ความสูงของแถวไม่ยอมขยับ
+   คำเต็มไม่หายไปไหน — `row()`/`bar()` ห้อย `title` ไว้ให้ทุกป้าย (ดู npcpanel.js) */
+.nd-mlabel{flex:0 0 62px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+           font-size:11.5px;line-height:1.35;color:var(--muted)}
 .nd-mnum{flex:0 0 auto;min-width:22px;text-align:right;font-size:11.5px;font-weight:600;color:var(--text)}
 .nd-bar{flex:1 1 auto;height:6px;border-radius:99px;background:var(--accent-soft);overflow:hidden}
 .nd-bar i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .3s}
@@ -1061,7 +1172,10 @@ body.npc-open .app{right:var(--npc-w)}
 
 /* ── labelled rows (stage / consent / goal / plan / threads …) ── */
 .nd-row{display:flex;gap:8px;margin-top:7px;font-size:12.5px;line-height:1.55}
-.nd-rlabel{flex:0 0 62px;color:var(--muted);font-size:11.5px;line-height:1.35;padding-top:1px}
+/* กำแพงเดียวกับ .nd-mlabel ข้างบน — แถวกับบาร์ใช้ช่องซ้ายกว้างเท่ากัน จึงต้องถูกกันเหมือนกัน
+   ⚠️ ห้ามใส่กับ .nd-rval: ค่าฝั่งขวาเป็นประโยคยาวที่ *ต้อง* ตัดบรรทัด (`word-break` ข้างล่าง) */
+.nd-rlabel{flex:0 0 62px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+           color:var(--muted);font-size:11.5px;line-height:1.35;padding-top:1px}
 .nd-rval{flex:1 1 auto;min-width:0;color:var(--text);word-break:break-word}
 .nd-sub{color:var(--muted);font-size:12px}
 /* Footnote on an offscreen card saying its numbers are held, not live. --muted is a TEXT colour
@@ -1074,6 +1188,12 @@ body.npc-open .app{right:var(--npc-w)}
 .nd-step.now{color:var(--text-strong);font-weight:600}
 .nd-step.done{text-decoration:line-through;opacity:.55}
 .nd-gate{display:block;font-size:11.5px;font-weight:400;color:var(--blue)}
+/* นาฬิกาของขั้นในลิ้นชักเล่นจริง — ตัวเลขต้องไม่แย่งสายตาไปจากตัวข้อความของขั้น */
+.nd-stepclock{margin-left:6px;font-size:11px;font-weight:400;color:var(--muted);opacity:.85;white-space:nowrap}
+.nd-plandone{margin-top:5px;padding-top:4px;border-top:1px dashed var(--line);font-size:11.5px}
+.nd-pdrow{display:flex;gap:5px;align-items:baseline;color:var(--muted);opacity:.8}
+.nd-pdmark{flex:0 0 auto;color:var(--blue)}
+.nd-pdwhen{margin-left:auto;flex:0 0 auto;opacity:.7;white-space:nowrap}
 
 /* narrow: pushing would leave too little to read — float over the story instead */
 @media (max-width:900px){
@@ -1088,11 +1208,40 @@ body.npc-open .app{right:var(--npc-w)}
    ไม่ส่งคีย์มาเลย — สิ่งที่โผล่มาจึงแปลว่ามีอะไรเกิดขึ้นจริงเสมอ และควรอ่านออกตั้งแต่ชายตามอง.
    --accent-hot คือสีเดียวกับที่ .nd-warn ใช้บอก "ตัวเลขนี้ไม่ใช่ศูนย์แล้ว" — ป้ายพวกนี้ทำหน้าที่
    เดียวกันเป๊ะ จึงพูดด้วยเสียงเดียวกันแทนที่จะคิดสีใหม่ขึ้นมาอีกสี */
+/* 2026-09-04-drawer · แถวนี้เคยโผล่เฉพาะตอนมิเตอร์ออกจากแถบปกติ ⇒ ชิปทุกใบเป็นสีเตือนได้เลย
+   ตอนนี้มัน **โชว์เสมอ** (เจ้านายเคาะ) ⇒ ต้องมีสองน้ำหนัก ไม่งั้นการ์ดจะแดงตลอดเวลาจนสีไม่แปลว่าอะไร
+     · ปกติ (มีแต่เลข) = เส้นบาง สีตัวอักษร — "จับอยู่ แต่ยังไม่มีอะไร"
+     · `.on` (เครื่องมีคำให้) = สีเน้นแบบเดิมทุกประการ — "กำลังเกิดขึ้นจริง"
+   บทเรียน statuspanel: การซ่อนค่าปกติฆ่าทั้งชั้นได้ · แต่การเน้นค่าปกติก็ฆ่าความหมายของสีเหมือนกัน */
 .nd-needs{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .nd-need{display:inline-flex;align-items:baseline;gap:4px;padding:2px 8px;border-radius:999px;
-  border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent-hot);
+  border:1px solid var(--line);background:transparent;color:var(--muted);
   font-size:11px;font-weight:600;white-space:nowrap}
+.nd-need.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-hot)}
 .nd-need i{font-style:normal;font-size:11.5px;line-height:1}
+.nd-need-n{font-variant-numeric:tabular-nums}
+
+/* เส้นคั่นโซนในการ์ด (2026-09-04-drawer). เส้นเดียว ไม่มีพื้นหลัง ไม่มีป้าย — การ์ดต้องการการ
+   *จัดกลุ่ม* ไม่ใช่ *หัวข้อ* · ป้ายตัวใหญ่แบบ `.ns-sect` ของแฟ้มกินความสูงมากกว่าที่มันซื้อ
+   เมื่อกลุ่มยาวแค่ 3-4 แถว และ `.ns-block` เป็นกล่องมีขอบซึ่งจะซ้อนขอบของ `.nd-card` เอง */
+.nd-div{height:1px;background:var(--line);margin:11px -13px 0;opacity:.75}
+.nd-card.pc .nd-div{margin-left:-13px;margin-right:-13px}
+
+/* ปุ่มกางบล็อกเครื่องมือของผู้เขียนในการ์ด PC — การ์ดใบเดียวที่กดเข้าไปดูรายละเอียดไม่ได้
+   ⛔ ไม่ใช่สวิตช์ฟีเจอร์: ตัวควบคุมนี้มีเสมอ สิ่งที่เปลี่ยนคือกางหรือหุบ และไม่ถูกจำลงดิสก์ */
+.nd-more{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;
+  margin-top:9px;padding:5px 0;background:none;border:0;cursor:pointer;
+  color:var(--muted);font:inherit;font-size:11.5px;font-weight:600;text-align:left}
+.nd-more:hover{color:var(--accent)}
+.nd-more-chev{width:14px;height:14px;flex:0 0 auto;transition:transform .18s}
+.nd-more[aria-expanded="true"] .nd-more-chev{transform:rotate(180deg)}
+
+/* ✎ ตรา "ผู้เขียนตั้งค่านี้เอง" ห้อยกับชื่อแกนบนบาร์ (2026-09-04-drawer).
+   เล็กและจางโดยตั้งใจ — มันเป็น *ที่มา* ของเลข ไม่ใช่ตัวเลข และต้องไม่แย่งสายตาไปจากบาร์เอง
+   ⚠️ `aria-hidden` ฝั่ง JS: คำเต็มอยู่ใน `title` ของป้ายแล้ว ตัวอักษร ✎ ตัวเดียวไม่ช่วยคนใช้สกรีนรีดเดอร์
+   ⚠️ อยู่ใน `.nd-mlabel` ที่เป็น nowrap+ellipsis ⇒ ตราอาจถูกย่อไปกับป้ายในภาษาที่คำยาว ซึ่งรับได้:
+      `title` ยังบอกครบ และตราเป็นข้อมูลเสริม ไม่ใช่ค่าที่แถวนี้มีไว้เพื่อแสดง */
+.nd-authored{font-weight:400;opacity:.55;margin-left:3px;font-size:10px}
 
 /* clothing slots: label + state, colour-coded by how far the garment has come off */
 .nd-slots{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
@@ -1199,6 +1348,12 @@ body.npc-open .app{right:var(--npc-w)}
 /* Her history with other people, riding on the channel it belongs to. Never styled like the count
    next to it: `+5` is the one number in this panel that did not happen in this story. */
 .nsx-seed{font-style:normal;font-size:11px;opacity:.6;font-variant-numeric:tabular-nums}
+/* คำที่ *เครื่อง* สะกด ห้อยหลังคำที่ *คน* อ่าน (statusWord · 2026-09-04-drawer). จางและเล็กกว่า
+   เพราะมันไม่ใช่ข้อมูลใหม่ — มันคือกุญแจที่โยงคำบนจอกับคำในพรอมต์ ให้เจ้านายจับผิดได้เมื่อสงสัย
+   ⚠️ ต้องเป็นภาษาอังกฤษเสมอ จึงไม่ต้องเผื่อความสูงบรรทัดของไทย และไม่ควรขึ้นบรรทัดใหม่เอง */
+.nsx-src{font-size:10.5px;opacity:.5;white-space:nowrap;font-weight:400}
+.nsx-src::before{content:"("}
+.nsx-src::after{content:")"}
 /* Same line weight as .nd-rel — on the cast card the composite answers the same question the
    relation type does ("what is this"), so the two should not compete for the eye. */
 .nd-combo{margin-top:4px;font-size:12px;font-weight:600;color:var(--accent)}

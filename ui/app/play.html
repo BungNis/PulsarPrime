@@ -389,7 +389,16 @@
          ไม่ใช่ต้องเลื่อนกลับขึ้นไปหา. ซ่อนไว้จนกว่าจะมีข้อมูลจริง (ดู npcpanel paintWhen) เพราะ
          แถบเวลาที่ว่างเปล่าคือแถบที่กำลังบอกเวลาผิด. -->
     <div class="nd-when" id="nd-when" hidden></div>
+    <!-- แท็บระดับลิ้นชัก (2026-09-04-drawer): "คน" กับ "นาฬิกา" คือคำถามคนละคำถาม ไม่ใช่ตัวกรอง
+         ของกองเดียวกัน ⇒ ต้องไม่สับสนกับแท็บ "ในฉาก / อยู่ที่อื่น" ที่มีอยู่แล้ว ซึ่งอยู่ *ข้างใน*
+         .nd-list และเป็นตัวกรองของกองคนล้วน ๆ. แยกด้วยตำแหน่ง+น้ำหนัก ไม่ใช่ด้วยสี (ธีมมีฟ้าสีเดียว):
+         ใบนี้เต็มความกว้าง อยู่เหนือทุกอย่าง และไม่เลื่อนตามลิสต์ · ใบเก่าแคบกว่า อยู่ในพื้นที่เลื่อน
+         เจ้านายเลือกเองว่าเคาท์ดาวน์ต้องเป็น "แทบขวาเป็นแท็บใหม่" ไม่ใช่ช่องในแผงเรื่องราว -->
+    <div class="nd-toptabs" id="nd-toptabs" role="tablist"></div>
     <div class="nd-list" id="nd-list"></div>
+    <!-- ⏱️ ทุกอย่างที่กำลังนับถอยหลัง แบ่งเป็นหมวด. พี่น้องของ .nd-list ไม่ใช่ลูก — สองอันนี้สลับกัน
+         ไม่ได้ซ้อนกัน และ .nd-sheet ยังเลื่อนทับได้ทั้งคู่เหมือนเดิม -->
+    <div class="nd-clocks" id="nd-clocks" hidden></div>
     <!-- One character, in full. Slides over the list rather than replacing it, so going back is a
          position change and not a refetch — and the story beside it is never covered. -->
     <section class="nd-sheet" id="nd-sheet" hidden aria-labelledby="nd-sheet-name">

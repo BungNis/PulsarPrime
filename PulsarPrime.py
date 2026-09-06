@@ -15,7 +15,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PORT = 8091
 MIN_PY = (3, 9)                      # Flask 3.1 / requests 2.34 floor
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 
 
 def die(*lines):
