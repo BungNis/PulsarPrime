@@ -4,210 +4,209 @@
 
 # PulsarPrime
 
-**A local-first AI roleplaying game with a world that keeps running when you look away.**
+**เกมสวมบทบาทกับ AI ที่รันบนเครื่องตัวเอง — และโลกในเกมยังเดินต่อตอนเราไม่ได้มอง**
 
-Runs entirely on your own machine · Bring your own AI provider · No account, no hosted backend
+ทำงานในเครื่องล้วน · ใช้คีย์ AI ของคุณเอง · ไม่มีระบบสมัครสมาชิก ไม่มีเซิร์ฟเวอร์ของเรา
 
-[ไทย](README.th.md) · [Changelog](CHANGELOG.md) · [Security & content notice](SECURITY.md)
+### [⬇ โหลด PulsarPrime 2.0](https://github.com/BungNis/PulsarPrime/releases/latest)
+
+Windows (ดับเบิลคลิก `.exe` ไม่ต้องมี Python) · Linux (AppImage) · หรือไฟล์ `.py` · พร้อมโลกตัวอย่าง
+
+[English](README.en.md) · [บันทึกการเปลี่ยนแปลง](CHANGELOG.md) · [ความปลอดภัยและคำเตือนเนื้อหา](SECURITY.md)
 
 </div>
 
+> **🆕 มีอะไรใหม่ในรุ่น 2.0**
+> - **วิงแมน** — AI ผู้ร่วมเขียนที่สร้างโลกและตัวละครลงแคมเปญให้ตรง ๆ คุยก่อน สร้างเมื่อคุณสั่ง ทุกการแก้รอให้กดยืนยัน
+> - **โลกเดินเอง** — ทุกคนมีความต้องการ กิจวัตร แผน และสิ่งที่อยากได้ของตัวเอง ใช้ชีวิตต่อแม้คุณไม่อยู่ในฉาก
+> - **แชร์และนำเข้า** — แชร์โลกหรือทั้งแคมเปญเป็นไฟล์ `.ppcamp` · แชร์ตัวละครพร้อมรูปเป็น `.ppcard` เอาไปใช้ได้ทุกโลก · รับการ์ด SillyTavern ได้
+> - **ล็อกโลก** เก็บจุดเซฟไว้ แล้วรีเซ็ตกลับมาได้ทุกเมื่อ
+> - **รูปตัวละคร** — ใส่รูปให้การ์ดได้ · โมเดลที่ดูรูปได้จะบรรยายหน้าตาจากรูปให้
+> - **ดับเบิลคลิกเปิดเล่น** ทั้ง Windows และ Linux
+
 ---
 
-## What this is
+## นี่คืออะไร
 
-PulsarPrime is a text roleplaying game you run on your own computer. You write what your
-character does; an AI writes the story back. That part is not new.
+PulsarPrime คือเกมสวมบทบาทแบบข้อความที่รันบนคอมพิวเตอร์ของคุณเอง คุณพิมพ์ว่าตัวละครทำอะไร
+แล้ว AI เขียนเรื่องกลับมา — แค่นี้ยังไม่ใช่ของใหม่
 
-What PulsarPrime tries to do differently is **keep the world honest**. Most AI roleplay
-setups hold the entire world inside the conversation, so the world only exists as long as
-the model remembers it — and the model forgets. Here, the world lives in files on your
-disk: a clock, a calendar, a worldbook, a card for every character, their needs, their
-routines, their secrets, and what they were doing while you were somewhere else. A second
-AI reads every turn and writes those files. The storyteller AI is then handed the result
-as facts it does not get to invent.
+สิ่งที่ PulsarPrime พยายามทำต่างออกไปคือ **ทำให้โลกในเกมพูดความจริง**
 
-So when a character says they will meet you in four hours, something is actually counting.
+เครื่องมือ AI roleplay ส่วนใหญ่เก็บทั้งโลกไว้ในบทสนทนา โลกจึงมีอยู่ได้เท่าที่โมเดลจำไหว —
+และโมเดลลืม ที่นี่โลกอยู่ในไฟล์บนดิสก์ของคุณ: นาฬิกา ปฏิทิน สมุดโลก การ์ดของตัวละครทุกตัว
+ความหิว กิจวัตร ความลับ และเรื่องที่พวกเขาทำอยู่ตอนคุณไปอยู่ที่อื่น
+มี AI ตัวที่สองอ่านทุกเทิร์นแล้วเขียนไฟล์พวกนี้ จากนั้นผู้เล่าเรื่องถึงได้รับผลลัพธ์
+ไปใช้ในฐานะ**ข้อเท็จจริงที่มันแต่งเองไม่ได้**
 
-## Build it with the Wingman
+เพราะฉะนั้นเวลาตัวละครบอกว่า "อีกสี่ชั่วโมงเจอกัน" — มีคนนับจริง ๆ
 
-![Building a world with the Wingman](docs/images/07-wingman.png)
+## สร้างไปกับวิงแมน
 
-The **Wingman** is an AI co-author with its own tools. Tell it what you want — a world, a city, a cast,
-a plot — and it drafts it straight into the campaign's data: places, factions, laws, money, jobs,
-characters with looks, personality, speech, skills and routines. It talks first and builds only when
-you say so; every change waits on a card you confirm, and any round can be rolled back.
+![สร้างโลกกับวิงแมน](docs/images/07-wingman.png)
 
-What it builds is the *same* data Play mode reads, so it shows up in the very next turn.
-The 📖 story book shows the whole campaign, and what is still missing before the story can start.
+**วิงแมน**คือ AI ผู้ร่วมเขียนที่มีเครื่องมือของตัวเอง บอกมันว่าอยากได้อะไร — โลก เมือง ตัวละคร พล็อต —
+มันร่างลงข้อมูลของแคมเปญให้ตรง ๆ: สถานที่ ฝ่าย กฎหมาย เงิน อาชีพ ตัวละครพร้อมหน้าตา นิสัย น้ำเสียง ทักษะ
+และกิจวัตร · มันคุยก่อนแล้วสร้างเมื่อคุณสั่งเท่านั้น ทุกการแก้รอเป็นการ์ดให้คุณกดยืนยัน และย้อนกลับได้ทุกรอบ
 
-## Two AI cores, not one
+สิ่งที่สร้างคือข้อมูล**ชุดเดียวกับ**ที่โหมดเล่นอ่าน จึงโผล่ในเทิร์นถัดไปทันที
+📖 สมุดเรื่องแสดงทั้งแคมเปญ และบอกว่ายังขาดอะไรก่อนเริ่มเล่นได้
 
-PulsarPrime runs two model calls with different jobs, and you configure them separately.
+## AI สองคอร์ ไม่ใช่ตัวเดียว
 
-- **Narrator (primary)** — the creative one. Writes the prose you read. Tuned for voice.
-- **Auditor (secondary)** — the bookkeeper. Reads the same turn and answers structured
-  questions: who moved where, what time passed, which promise came due, whose mood changed,
-  what the world should now remember.
+PulsarPrime เรียกโมเดลสองครั้ง คนละหน้าที่ และตั้งค่าแยกกันได้
 
-The Auditor's answers are written to disk and fed back to the Narrator on later turns as
-established fact. This split is why a campaign can run for thousands of turns without the
-story quietly contradicting itself: the part that remembers is not the part that improvises.
+- **ผู้เล่า (Narrator · ตัวหลัก)** — ตัวสร้างสรรค์ เขียนบทที่คุณอ่าน เน้นสำนวนและน้ำเสียง
+- **ผู้ตรวจ (Auditor · ตัวรอง)** — ตัวจดบัญชี อ่านเทิร์นเดียวกันแล้วตอบคำถามที่มีโครงสร้าง:
+  ใครย้ายไปไหน เวลาผ่านไปเท่าไหร่ สัญญาไหนถึงกำหนด อารมณ์ใครเปลี่ยน โลกควรจำอะไรเพิ่ม
 
-![Configuring both cores](docs/images/09-settings-dualcore.png)
+คำตอบของผู้ตรวจถูกเขียนลงดิสก์ แล้วส่งกลับให้ผู้เล่าในเทิร์นถัด ๆ ไปในฐานะเรื่องที่ตกลงแล้ว
+นี่คือเหตุผลที่แคมเปญเดินได้เป็นพันเทิร์นโดยเรื่องไม่ขัดกันเองเงียบ ๆ —
+เพราะ**ตัวที่จำ ไม่ใช่ตัวเดียวกับตัวที่ด้นสด**
 
-You can point both at the same provider and key, or split them — a strong creative model
-for the Narrator, a cheap fast one for the Auditor.
+![ตั้งค่าสองคอร์](docs/images/09-settings-dualcore.png)
 
-## What the world actually tracks
+จะชี้ทั้งสองไปที่ผู้ให้บริการเดียวกันก็ได้ หรือแยก — โมเดลเขียนดี ๆ ให้ผู้เล่า
+โมเดลถูกและเร็วให้ผู้ตรวจ
 
-This is the part that took the most work, so it is worth being specific.
+## โลกในเกมจำอะไรบ้าง
 
-- **An in-game clock and calendar.** Time advances by what happened in the scene, not by
-  turn count. The engine owns the rate; the model only reports what kind of action it was.
-- **Deadlines that count down in real units.** "Meet me tomorrow" and "meet me in four
-  hours" are both counted, in days and in minutes respectively, and both come due.
-- **Character cards.** Appearance, age (computed live from the clock), body state, mood,
-  where they are standing, and what they can do in the room they are in.
-- **Needs.** Hunger, thirst, and the rest move on their own and get resolved on their own —
-  characters eat when you skip a day.
-- **Routines and off-screen plans.** NPCs have schedules tied to the clock and keep acting
-  while you are elsewhere. When you walk back in, they have been somewhere.
-- **A secrets registry.** What each character knows, and what they know that you don't.
-- **Life and death.** A character who dies stops walking around — but can still be
-  remembered, mourned, and talked about.
-- **Semantic recall.** Long campaigns retrieve the relevant past instead of replaying all
-  of it, so cost stays roughly flat as the story grows.
+ส่วนนี้คืองานที่ใช้เวลามากที่สุด จึงขอเล่าให้ชัด
 
-![The Play screen and its tools](docs/images/04-play-empty.png)
+- **นาฬิกาและปฏิทินในเกม** — เวลาเดินตามสิ่งที่เกิดในฉาก ไม่ใช่ตามจำนวนเทิร์น
+  เครื่องเป็นเจ้าของ*อัตรา* โมเดลแค่บอกว่าเป็นการกระทำแบบไหน
+- **เคาน์ดาวน์ที่นับด้วยหน่วยจริง** — "พรุ่งนี้เจอกัน" กับ "อีกสี่ชั่วโมงเจอกัน"
+  ถูกนับคนละหน่วย (วัน / นาที) และถึงกำหนดจริงทั้งคู่
+- **การ์ดตัวละคร** — รูปลักษณ์ อายุ (คำนวณสดจากนาฬิกา) สภาพร่างกาย อารมณ์
+  จุดที่ยืนอยู่ และสิ่งที่ทำได้ในห้องนั้น
+- **ความต้องการของร่างกาย** — หิว กระหาย ฯลฯ เดินเอง และตัวละคร**ดูแลตัวเองเป็น**
+  ข้ามเวลาไปหนึ่งวันแล้วกลับมา เขากินข้าวไปแล้ว
+- **กิจวัตรและแผนนอกฉาก** — NPC มีตารางผูกกับนาฬิกา และทำอะไรต่อไปแม้คุณไม่อยู่
+  พอเดินกลับเข้าไป เขาเพิ่งไปทำอะไรมาจริง ๆ
+- **ทะเบียนความลับ** — ใครรู้อะไร และใครรู้อะไรที่คุณไม่รู้
+- **ความเป็นและความตาย** — คนที่ตายแล้วหยุดเดินไปมา แต่ยัง**ถูกพูดถึง คิดถึง และไว้อาลัยได้**
+- **ความทรงจำแบบค้นความหมาย** — แคมเปญยาว ๆ จะดึงเฉพาะอดีตที่เกี่ยวข้องมาใช้
+  แทนที่จะส่งทั้งหมดทุกเทิร์น ต้นทุนต่อเทิร์นจึงค่อนข้างคงที่แม้เรื่องจะยาวขึ้น
 
-Alongside these: an optional **Story calendar**, a **Showrunner** that plans longer arcs,
-**Web lookup** for fanfic settings (Fandom / AniList / Wikipedia), a **Check** panel for
-inspecting what the engine believes, and a **Mature content** toggle that is off by default
-(see [SECURITY.md](SECURITY.md)).
+![หน้าเล่นและเครื่องมือ](docs/images/04-play-empty.png)
 
-## Download and run
+นอกจากนี้ยังมี **ปฏิทินเรื่อง** · **Showrunner** ที่วางองก์ยาว ·
+**ค้นข้อมูลจากเว็บ** สำหรับแฟนฟิค (Fandom / AniList / Wikipedia) ·
+แผง **Check** ไว้ดูว่าเครื่องเชื่ออะไรอยู่ · และสวิตช์ **เนื้อหาผู้ใหญ่** ที่ปิดไว้เป็นค่าเริ่มต้น
+(อ่าน [SECURITY.md](SECURITY.md))
 
-Pick the file for your computer from the **[Releases](../../releases)** page:
+## โหลดและเปิดใช้
 
-| File | For | How |
+เลือกไฟล์ที่เหมาะกับเครื่องจากหน้า **[Releases](https://github.com/BungNis/PulsarPrime/releases)**:
+
+| ไฟล์ | สำหรับ | วิธีเปิด |
 |---|---|---|
-| `PulsarPrime-<version>-windows.zip` | Windows, no Python needed | Extract, double-click `PulsarPrime.exe` |
-| `PulsarPrime-<version>-python.zip` | Windows or Linux with Python 3.9+ | Extract, double-click `PulsarPrime.py` (Linux: `python3 PulsarPrime.py`) |
-| `PulsarPrime-<version>-x86_64.AppImage` | Linux | Allow it to run as a program, then double-click |
+| `PulsarPrime-<รุ่น>-windows.zip` | Windows ไม่ต้องมี Python | แตกซิป ดับเบิลคลิก `PulsarPrime.exe` |
+| `PulsarPrime-<รุ่น>-python.zip` | Windows หรือ Linux ที่มี Python 3.9+ | แตกซิป ดับเบิลคลิก `PulsarPrime.py` (Linux: `python3 PulsarPrime.py`) |
+| `PulsarPrime-<รุ่น>-x86_64.AppImage` | Linux | ตั้งให้รันเป็นโปรแกรมได้ แล้วดับเบิลคลิก |
 
-A console window opens and your browser shows **<http://127.0.0.1:8091/pp/>**. Keep the window
-open while you play — closing it stops the local server. Your saves are not affected.
+จะมีหน้าต่างสีดำขึ้นมา และเบราว์เซอร์เปิด **<http://127.0.0.1:8091/pp/>** ให้เอง
+อย่าปิดหน้าต่างสีดำระหว่างเล่น — ปิดเมื่อไหร่เซิร์ฟเวอร์ในเครื่องหยุด (เซฟไม่หาย)
 
-> **Windows warns the first time you open the `.exe`.** It has no paid code-signing certificate, so
-> SmartScreen says *"Windows protected your PC"* — click **More info → Run anyway**, once.
-> If **Smart App Control** is on, Windows blocks unsigned programs with no way through: use the
-> `-python.zip` instead (install Python from the Microsoft Store or python.org, then double-click
-> `PulsarPrime.py`).
+> **Windows เตือนตอนเปิด `.exe` ครั้งแรก** เพราะไม่มีใบรับรองแบบเสียเงิน SmartScreen จะขึ้น
+> *"Windows protected your PC"* — กด **More info → Run anyway** ครั้งเดียว
+> ถ้าเครื่องเปิด **Smart App Control** ไว้ Windows จะบล็อกโปรแกรมที่ไม่มีลายเซ็นโดยไม่มีทางกดผ่าน:
+> ใช้ `-python.zip` แทน (ลง Python จาก Microsoft Store หรือ python.org แล้วดับเบิลคลิก `PulsarPrime.py`)
 
-From source (this repository): `python PulsarPrime.py` — the libraries ship in `vendor/`, so there is
-no install step. Or `pip install -r requirements.txt` into your own environment.
+รันจากซอร์สใน repo นี้: `python PulsarPrime.py` — ไลบรารีแถมใน `vendor/` แล้ว ไม่ต้องลงอะไรเพิ่ม
+หรือจะ `pip install -r requirements.txt` ลงสภาพแวดล้อมของตัวเองก็ได้
 
-You need an **API key** for any OpenAI-compatible provider — DeepSeek, OpenAI, OpenRouter, Groq, or
-a local endpoint such as Ollama. There is no bundled model: the app is the game; the AI is yours to choose.
+ต้องมี **คีย์ AI** ของผู้ให้บริการที่รองรับรูปแบบ OpenAI — DeepSeek, OpenAI, OpenRouter, Groq
+หรือปลายทางในเครื่องอย่าง Ollama · ในแอปไม่มีโมเดลมาให้ แอปคือตัวเกม ส่วน AI คุณเลือกเอง
 
-## Share worlds and characters
+## แชร์โลกและตัวละคร
 
-| File | What it carries | Where |
+| ไฟล์ | มีอะไร | กดที่ไหน |
 |---|---|---|
-| `.ppcamp` — a world | places, factions, laws, money, jobs, the opening and the cover · no characters, no plot, no play | the campaign's **Share** page |
-| `.ppcamp` — a whole campaign | the world, every character, the plot · without your play | the campaign's **Share** page |
-| `.ppcard` | one character and their picture, usable in **any** world (home, job, routine, items and relations stay behind) | **Share card** on a character card |
+| `.ppcamp` — โลก | สถานที่ ฝ่าย กฎหมาย เงิน อาชีพ ฉากเปิด และปก · ไม่มีตัวละคร พล็อต หรือการเล่น | หน้า **แชร์** ของแคมเปญ |
+| `.ppcamp` — ทั้งแคมเปญ | โลก ตัวละครทุกตัว พล็อต · ไม่มีการเล่นของคุณ | หน้า **แชร์** ของแคมเปญ |
+| `.ppcard` | ตัวละคร 1 ตัวพร้อมรูป ใช้ได้กับ**ทุกโลก** (บ้าน งาน กิจวัตร ของติดตัว ความสัมพันธ์ ไม่ติดไป) | ปุ่ม **แชร์การ์ด** บนการ์ดตัวละคร |
 
-- **Import** a `.ppcamp` from **Create → Import a world**: keep the Wingman chat that built it, or take
-  only the data and start the chat fresh. It always lands as a new campaign.
-- **Lock the world** (Wingman, world room) to keep a save point. Later, **Reset to the world** (menu ⋮)
-  takes the campaign back to that point — no characters, no plot, no play.
-- **Bring a character in** with 📎 in the Wingman: a `.ppcard`, a SillyTavern card (`.json`/`.png`), or a
-  picture. The Wingman proposes a home, a job and a routine that fit *this* world, and asks before it builds.
-- A model that can **see pictures** (some on OpenRouter) describes the looks from an image you attach;
-  if yours cannot, the app tells you and asks you to describe them instead.
-- A shared file never carries your API key.
+- **นำเข้า** `.ppcamp` จาก **สร้าง → นำเข้าโลก**: เลือกเอาแชตวิงแมนที่ใช้สร้างมาด้วย หรือเอาแค่ข้อมูลแล้วเริ่มแชตใหม่ · เข้ามาเป็นแคมเปญใหม่เสมอ
+- **ล็อกโลก** (วิงแมน ห้องโลก) เก็บจุดเซฟไว้ · ภายหลัง **รีเซ็ตเหลือแค่โลก** (เมนู ⋮) พาแคมเปญกลับจุดนั้น — ไม่มีตัวละคร พล็อต หรือการเล่น
+- **พาตัวละครเข้ามา**ด้วยปุ่ม 📎 ในวิงแมน: `.ppcard` การ์ด SillyTavern (`.json`/`.png`) หรือรูป · วิงแมนเสนอบ้าน งาน และกิจวัตรที่เข้ากับโลก*นี้* แล้วถามก่อนสร้าง
+- โมเดลที่**ดูรูปได้** (บางรุ่นบน OpenRouter) บรรยายหน้าตาจากรูปที่แนบให้ · ถ้าดูไม่ได้ แอปจะบอกและให้พิมพ์บรรยายแทน
+- ไฟล์ที่แชร์ไม่มีคีย์ API ติดไปด้วยแน่นอน
 
-A sample world, `PulsarPrime-sample-world-scifi-space.ppcamp`, is on the Releases page — import it
-and build your own characters in it.
+มีโลกตัวอย่าง `PulsarPrime-sample-world-scifi-space.ppcamp` ในหน้า Releases — นำเข้าแล้วสร้างตัวละครของคุณเองในโลกนั้นได้เลย
 
-## Point it at an AI provider
+## ชี้ไปที่ผู้ให้บริการ AI
 
-Open **Settings** and fill in URL, model, and API key for Primary (Narrator) and Secondary
-(Auditor). The same key can serve both.
+เปิด **Settings** แล้วกรอก URL, ชื่อโมเดล และคีย์ ทั้งช่อง Primary (ผู้เล่า) และ Secondary (ผู้ตรวจ)
+ใช้คีย์เดียวกันทั้งสองช่องได้
 
-The defaults are tuned for DeepSeek:
+ค่าเริ่มต้นตั้งไว้สำหรับ DeepSeek:
 
 ```text
 https://api.deepseek.com/v1/chat/completions
 deepseek-v4-flash
 ```
 
-Any OpenAI-compatible endpoint works by changing the URL and model name.
+ผู้ให้บริการอื่นที่รองรับรูปแบบ OpenAI ใช้ได้หมด แค่เปลี่ยน URL กับชื่อโมเดล
 
-> **If your provider enables a reasoning/thinking mode by default, turn it off.** The
-> Auditor is asked for structured output; reasoning traces make it slower and no more
-> accurate here.
+> **ถ้าผู้ให้บริการของคุณเปิดโหมดคิดเป็นขั้น (reasoning) ไว้เป็นค่าเริ่มต้น ให้ปิด**
+> เพราะผู้ตรวจถูกขอคำตอบแบบมีโครงสร้าง การคิดเป็นขั้นทำให้ช้าลงโดยไม่ได้แม่นขึ้นในงานนี้
 
-![Themes and interface language](docs/images/08-settings-theme.png)
+![ธีมและภาษาหน้าจอ](docs/images/08-settings-theme.png)
 
-Three themes (dark, light, cream) and an EN/TH interface, independent of story language.
+มีสามธีม (มืด สว่าง ครีม) และหน้าจอไทย/อังกฤษ แยกจากภาษาของเรื่อง
 
-## Project layout
+## โครงของโปรเจค
 
 ```
-PulsarPrime.py       launcher — starts the local server and opens the browser
-web/app.py           the engine: Flask server, both AI cores, all /api/* endpoints
-Prompts/             prompts for the Narrator and Auditor, split into part files
-Config/              settings and model calibration (your keys live here, ignored by git)
-Database/Campaigns/  your campaigns (empty in a fresh copy)
-ui/app/              the front end: plain HTML, CSS, and JavaScript
-vendor/              bundled dependencies, so the app runs without pip
+PulsarPrime.py       ตัวเปิด — สตาร์ทเซิร์ฟเวอร์ในเครื่องแล้วเปิดเบราว์เซอร์
+web/app.py           เครื่องยนต์: เซิร์ฟเวอร์ Flask, AI ทั้งสองคอร์, /api/* ทั้งหมด
+Prompts/             พรอมต์ของผู้เล่าและผู้ตรวจ แยกเป็นไฟล์ย่อยรายหัวข้อ
+Config/              ค่าตั้งและการปรับเทียบโมเดล (คีย์ของคุณอยู่ที่นี่ · git ไม่แตะ)
+Database/Campaigns/  แคมเปญของคุณ (โฟลเดอร์ว่างในตัวที่โหลดมาใหม่)
+ui/app/              หน้าจอ: HTML/CSS/JavaScript ล้วน ไม่มีเฟรมเวิร์ก
+vendor/              ไลบรารีที่แถมมา เพื่อให้รันได้โดยไม่ต้อง pip
 ```
 
-### Two things people ask about the code
+### สองเรื่องที่คนมักถามเกี่ยวกับโค้ด
 
-**Why is `vendor/` committed?** Because a packaged copy has to run on a fresh Windows
-machine with nothing but Python installed — no `pip`, no network, no build step. The
-versions in `requirements.txt` are pinned to exactly what is in `vendor/`, so both paths
-give you the same app.
+**ทำไม `vendor/` ถึงถูก commit เข้ามา?** เพราะแพ็กที่แจกต้องรันได้บนเครื่อง Windows
+เครื่องใหม่ที่มีแค่ Python — ไม่มี `pip` ไม่มีเน็ต ไม่มีขั้นตอน build
+เวอร์ชั่นใน `requirements.txt` ปักให้ตรงกับที่อยู่ใน `vendor/` เป๊ะ ทั้งสองทางจึงได้แอปตัวเดียวกัน
 
-**Why is `web/app.py` one large file?** It grew that way as one engine with one owner, and
-the whole project is designed to be copied as a single folder and run. Splitting it is a
-real refactor with real regression risk against a codebase whose correctness is measured by
-long live playthroughs. It is on the list; it is not a bug.
+**ทำไม `web/app.py` ถึงเป็นไฟล์ใหญ่ไฟล์เดียว?** เพราะมันโตมาแบบนั้นในฐานะเครื่องยนต์เดียว
+ที่มีเจ้าของคนเดียว และทั้งโปรเจคออกแบบให้**ก๊อปโฟลเดอร์เดียวแล้วรันได้**
+การผ่าออกเป็นงานรื้อจริงที่มีความเสี่ยงจริง กับโค้ดที่วัดความถูกต้องด้วยการเล่นยาว ๆ เท่านั้น
+มันอยู่ในลิสต์ที่จะทำ — แต่มันไม่ใช่บั๊ก
 
-## Your data and your privacy
+## ข้อมูลของคุณ
 
-Everything lives in this folder. There is no account, no telemetry, and no server of ours.
+ทุกอย่างอยู่ในโฟลเดอร์นี้ ไม่มีระบบสมาชิก ไม่มีการเก็บสถิติ ไม่มีเซิร์ฟเวอร์ของเรา
 
-The only thing that leaves your machine is the text of your story, sent to the AI provider
-**you** configured, using **your** key. Your API keys stay in `Config/`, which is excluded
-from git. If you share your campaign folder with someone, remember it contains everything
-you wrote and everything the AI wrote back.
+สิ่งเดียวที่ออกจากเครื่องคือ**ตัวบทของเรื่อง** ที่ถูกส่งไปยังผู้ให้บริการ AI ที่**คุณ**ตั้งเอง
+ด้วยคีย์ของ**คุณ** · คีย์เก็บอยู่ใน `Config/` ซึ่งถูกกันออกจาก git
+ถ้าจะแชร์โฟลเดอร์แคมเปญให้คนอื่น อย่าลืมว่าในนั้นมีทุกอย่างที่คุณเขียนและที่ AI เขียนกลับมา
 
-## Troubleshooting
+## เวลามีปัญหา
 
-| Symptom | Fix |
+| อาการ | วิธีแก้ |
 |---|---|
-| Double-clicking does nothing | `.py`: install Python 3.9+ and associate `.py` files with it · AppImage: allow it to run as a program |
-| Windows blocks `PulsarPrime.exe` | SmartScreen: **More info → Run anyway** · Smart App Control: use the `-python.zip` |
-| Page won't load | Open `http://127.0.0.1:8091/pp/` — opening the HTML file directly cannot work; the UI needs the server's origin |
-| "AI offline" badge | Check the URL, model name, and key in Settings |
-| Port already in use | Another copy is already running — close it, or use its window |
-| Thai text looks like `à¸` in Notepad | Open the file in an editor that reads UTF-8 |
+| ดับเบิลคลิกแล้วไม่มีอะไรเกิดขึ้น | `.py`: ลง Python 3.9+ แล้วผูกไฟล์ `.py` กับมัน · AppImage: ตั้งให้รันเป็นโปรแกรมได้ |
+| Windows บล็อก `PulsarPrime.exe` | SmartScreen: กด **More info → Run anyway** · Smart App Control: ใช้ `-python.zip` |
+| หน้าเว็บไม่ขึ้น | เปิด `http://127.0.0.1:8091/pp/` — เปิดไฟล์ HTML ตรง ๆ ใช้ไม่ได้ หน้าจอต้องการ origin ของเซิร์ฟเวอร์ |
+| ขึ้นป้าย "AI offline" | เช็ค URL ชื่อโมเดล และคีย์ในหน้า Settings |
+| พอร์ตถูกใช้อยู่ | มีอีกตัวเปิดค้างอยู่ — ปิดตัวนั้น หรือใช้หน้าต่างเดิม |
+| ภาษาไทยเป็น `à¸` ใน Notepad | เปิดด้วยโปรแกรมที่อ่าน UTF-8 ได้ |
 
-## License
+## สัญญาอนุญาต
 
-[PolyForm Noncommercial License 1.0.0](LICENSE) — free to use, modify, and share for any
-noncommercial purpose. Commercial use requires a separate arrangement.
+[PolyForm Noncommercial License 1.0.0](LICENSE) — ใช้ แก้ไข และแจกจ่ายได้อย่างอิสระ
+**เพื่อวัตถุประสงค์ที่ไม่ใช่เชิงพาณิชย์** · การใช้เชิงพาณิชย์ต้องตกลงกันต่างหาก
 
-Note that this is not an OSI-approved license, so GitHub will not display a standard
-license badge for it. That is expected.
+หมายเหตุ: ไลเซนส์นี้ไม่ได้รับรองโดย OSI GitHub จึงไม่ขึ้นป้ายไลเซนส์มาตรฐานให้ — เป็นเรื่องปกติ
 
 ---
 
 <div align="center">
-<sub>PulsarPrime v1.0.2 · built for people who want the world to still be there tomorrow</sub>
+<sub>PulsarPrime v1.0.2 · ทำให้คนที่อยากให้โลกในเรื่องยังอยู่ตรงนั้นในวันพรุ่งนี้</sub>
 </div>
