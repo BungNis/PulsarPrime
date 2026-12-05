@@ -43,7 +43,7 @@ So when a character says they will meet you in four hours, something is actually
 
 ## Build it with the Wingman
 
-![Building a world with the Wingman](docs/images/07-wingman.png)
+![Building a world with the Wingman](docs/images/v2-wingman.en.png)
 
 The **Wingman** is an AI co-author with its own tools. Tell it what you want — a world, a city, a cast,
 a plot — and it drafts it straight into the campaign's data: places, factions, laws, money, jobs,
@@ -66,7 +66,6 @@ The Auditor's answers are written to disk and fed back to the Narrator on later 
 established fact. This split is why a campaign can run for thousands of turns without the
 story quietly contradicting itself: the part that remembers is not the part that improvises.
 
-![Configuring both cores](docs/images/09-settings-dualcore.png)
 
 You can point both at the same provider and key, or split them — a strong creative model
 for the Narrator, a cheap fast one for the Auditor.
@@ -91,7 +90,7 @@ This is the part that took the most work, so it is worth being specific.
 - **Semantic recall.** Long campaigns retrieve the relevant past instead of replaying all
   of it, so cost stays roughly flat as the story grows.
 
-![The Play screen and its tools](docs/images/04-play-empty.png)
+![The Play screen and its tools](docs/images/v2-play.en.png)
 
 Alongside these: an optional **Story calendar**, a **Showrunner** that plans longer arcs,
 **Web lookup** for fanfic settings (Fandom / AniList / Wikipedia), a **Check** panel for
@@ -111,6 +110,8 @@ Pick the file for your computer from the **[Releases](https://github.com/BungNis
 A console window opens and your browser shows **<http://127.0.0.1:8091/pp/>**. Keep the window
 open while you play — closing it stops the local server. Your saves are not affected.
 
+![The campaign menu](docs/images/v2-menu.en.png)
+
 > **Windows warns the first time you open the `.exe`.** It has no paid code-signing certificate, so
 > SmartScreen says *"Windows protected your PC"* — click **More info → Run anyway**, once.
 > If **Smart App Control** is on, Windows blocks unsigned programs with no way through: use the
@@ -124,6 +125,8 @@ You need an **API key** for any OpenAI-compatible provider — DeepSeek, OpenAI,
 a local endpoint such as Ollama. There is no bundled model: the app is the game; the AI is yours to choose.
 
 ## Share worlds and characters
+
+![The share page](docs/images/v2-share.en.png)
 
 | File | What it carries | Where |
 |---|---|---|
@@ -162,7 +165,7 @@ Any OpenAI-compatible endpoint works by changing the URL and model name.
 > Auditor is asked for structured output; reasoning traces make it slower and no more
 > accurate here.
 
-![Themes and interface language](docs/images/08-settings-theme.png)
+![Themes and interface language](docs/images/v2-settings.en.png)
 
 Three themes (dark, light, cream) and an EN/TH interface, independent of story language.
 
