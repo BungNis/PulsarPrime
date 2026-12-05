@@ -1,0 +1,820 @@
+{
+ "schema": "v2.fields.1",
+ "about": "MKUL MK3a (10-23) · ทุกช่องในไฟล์ตัวละคร (Actors/<id>/…) ต้องอยู่ในตารางนี้: ชื่อแถวทะเบียน (vars.PROVIDERS pat) ที่ป้าย/ปลดล็อกแตะได้ · หรือ \"-<เหตุ>\" ว่าทำไมไม่ให้แตะ · tests/v2/registry_cover_test.py สแกนเซฟสังเคราะห์ทุกครั้ง — ระบบใหม่เพิ่มช่องแล้วไม่ลงตารางนี้ = เทสตกพร้อมชื่อช่อง (เจ้านาย 10-23: \"ในอนาคตก็อาจจะเป็นอย่างอื่นอีก … แทรกแซงค่าสถานะของตัวละครได้ทั้งหมด\") · เหตุ: meta = ข้อมูลไฟล์ · derived = คิดจากค่าอื่น/นาฬิกา · identity = ตัวตน (ใครคนนี้ ไม่เปลี่ยนจากเหตุการณ์) · words = คำบรรยายของผู้เขียน (ปลดล็อกใช้ narrate แทน) · internal = ความจำของเครื่องเอง · system:<ไฟล์> = ระบบนั้นเป็นเจ้าของ แตะผ่านแถวที่บอก · via:<ผล> = แก้ด้วยผลของปลดล็อกชนิดนั้น · record = บันทึกเหตุการณ์ที่เกิดแล้ว",
+ "files": {
+  "identity.json": {
+   "schema": "-meta",
+   "id": "-meta",
+   "name": "-identity",
+   "short": "-identity",
+   "sex": "-identity",
+   "race": "-identity",
+   "age": "age",
+   "role": "-words",
+   "alias": "-identity",
+   "about": "-words",
+   "job": "-via:job",
+   "home": "-via:home",
+   "faction": "faction",
+   "rank": "-system:factions.py",
+   "tier": "-system:tiers.py",
+   "tier_lock": "-system:tiers.py",
+   "pending": "-internal",
+   "reveal": "-system:reveal.py",
+   "powers": "-system:powers.py",
+   "bag": "-via:give",
+   "money": "-via:give",
+   "refractory_min": "intim.refractory",
+   "dead": "alive",
+   "born": "-derived",
+   "sex_worker": "-system:intim.py (intim.sex_worker · paid = no ladder · the Wingman's intim card writes it)",
+   "cycle_start": "-system:intim.py (the cycle day · the Wingman's intim card writes it)",
+   "life_stage": "-system:turn.py (an age event's stage · the author's word when there is no number)",
+   "src": "-meta",
+   "turn": "-meta",
+   "notes": "-words"
+  },
+  "looks.json": {
+   "schema": "-meta",
+   "height_cm": "-identity",
+   "skin": "-identity",
+   "hair": "-system:looks.py",
+   "eyes": "-identity",
+   "face": "-words",
+   "beard": "-words",
+   "signature": "looks.signature",
+   "build": "-system:heft.py",
+   "muscle": "-system:heft.py",
+   "note": "-words"
+  },
+  "persona.json": {
+   "schema": "-meta",
+   "axes": "persona.{axis}",
+   "traits": "persona.traits",
+   "lines": "persona.lines",
+   "shifted": "-internal",
+   "faces": "-words"
+  },
+  "speech.json": {
+   "schema": "-meta",
+   "base": "-words",
+   "register": "-words",
+   "call": "speech.call.{to}",
+   "narr": "-identity",
+   "lang_gender": "-identity",
+   "alt": "-words",
+   "alt_share": "-words",
+   "identity": "-words",
+   "melodic": "-words",
+   "on_shock": "-words",
+   "on_trust": "-words",
+   "timbre": "-words"
+  },
+  "goals.json": {
+   "schema": "-meta",
+   "goals": "-via:goal",
+   "short": "-words",
+   "long": "-words"
+  },
+  "skills.json": {
+   "schema": "-meta",
+   "skills": "skill.{sid}",
+   "cats": "-system:skills.py"
+  },
+  "items.json": {
+   "schema": "-meta",
+   "rows": "items.{kind}",
+   "shop": "-system:items.py"
+  },
+  "routine.json": {
+   "schema": "-meta",
+   "places": "-via:routine",
+   "days": "-via:routine",
+   "week": "-via:routine"
+  },
+  "body.json": {
+   "schema": "-meta",
+   "wounds": "-system:body.py",
+   "lost": "-system:body.py"
+  },
+  "marks.json": {
+   "schema": "-meta",
+   "marks": "-system:body.py"
+  },
+  "intim.json": {
+   "schema": "-meta",
+   "ar": "intim.{k}",
+   "shame": "intim.{k}",
+   "corrupt": "intim.{k}",
+   "exp": "intim.{k}",
+   "broken": "intim.{k}",
+   "contra": "intim.contra",
+   "sti": "intim.sti",
+   "pent": "intim.pent",
+   "pace": "intim.pace.{key}",
+   "likes": "intim.likes.{trig}",
+   "offs": "intim.offs.{trig}",
+   "aff": "intim.aff.{side}.{act}",
+   "sneak": "intim.sneak",
+   "drive": "-words",
+   "form": "-words",
+   "size": "-identity",
+   "cum_vol": "-words",
+   "cum_force": "-words",
+   "cum_len": "-words",
+   "cum_run": "-system:depth.py (CUMFX · a release still going over the next turns)",
+   "t_min": "-internal",
+   "peak_at": "-internal",
+   "cl_st": "-internal",
+   "cl_act": "-internal",
+   "stim_at": "-internal",
+   "chain": "-internal",
+   "safe_since": "-internal",
+   "pent_from": "-internal",
+   "ar_start": "-internal",
+   "exp_carry": "-internal",
+   "cl": "intim.cl",
+   "cl_at": "-internal",
+   "solo": "-system:lewd.py",
+   "_undo": "-internal",
+   "cl_base": "-internal",
+   "hold_left": "-internal",
+   "hold_turn": "-internal",
+   "warn_band": "-internal",
+   "restraint": "intim.restraint_word",
+   "restraint_n": "intim.restraint",
+   "restraint_adj": "intim.restraint",
+   "refusal": "intim.style",
+   "loyal": "intim.loyal_word",
+   "worn": "intim.worn",
+   "worn_at": "-internal",
+   "rs": "-system:restraint.py",
+   "cheat": "-system:restraint.py",
+   "cheat_turn": "-internal",
+   "cheat_with": "-internal",
+   "rs_off": "-internal",
+   "last_act_at": "-internal",
+   "last_act_with": "-internal",
+   "lead_turn": "-internal",
+   "lead_with": "-internal",
+   "sign": "-internal",
+   "sign_tags": "-internal",
+   "joined": "-system:joined.py",
+   "condom_inside": "-system:joined.py",
+   "attract": "intim.attract",
+   "condom": "-system:depth.py (CONDOMSTATE · joined.py)",
+   "cum": "-system:depth.py (the loads still on/in the body)",
+   "cum_band": "-system:depth.py (the latest load, mirrored for the prompt)",
+   "cum_ml": "-system:depth.py (the latest load, mirrored for the prompt)",
+   "cum_t": "-system:depth.py (the latest load, mirrored for the prompt)",
+   "cum_where": "-system:depth.py (the latest load, mirrored for the prompt)",
+   "depth_exp_t": "-internal",
+   "depth_life": "-system:depth.py (DEPTHFIX · how deep this body has ever gone)",
+   "size_life": "-system:depth.py (FB7 · scenes taken per size rank and kind — experience counted per size)",
+   "last_channels": "-system:intim.py (BODYCHANNELS · now.used / now.got read it)",
+   "pain": "-system:depth.py (a failed push adds it · it decays each turn)",
+   "notes": "-words",
+   "refractory_min": "intim.refractory"
+  },
+  "intim/<id>.json": {
+   "schema": "-meta",
+   "submit": "intim.pair.{k}",
+   "desire": "intim.pair.{k}",
+   "stage": "intim.pair.{k}",
+   "pool": "-internal",
+   "lock": "-system:intim.py",
+   "seen": "-record",
+   "shown": "-record",
+   "act_turn": "-internal",
+   "resisted_turn": "-system:restraint.py",
+   "depth": "-system:depth.py (the pair's depth right now)"
+  },
+  "rel/<id>.json": {
+   "schema": "-meta",
+   "axes": "rel.{axis}",
+   "label": "rel.label",
+   "heart": "rel.heart",
+   "open": "rel.open",
+   "like_base": "-internal",
+   "debts": "-system:rel.py",
+   "last": "-record",
+   "since": "-record",
+   "t_day": "-internal",
+   "together": "-internal",
+   "day": "-internal"
+  },
+  "state.json": {
+   "schema": "-meta",
+   "values": "meter.{vid*}",
+   "id": "-meta",
+   "owner": "-meta",
+   "race": "-identity",
+   "t_min": "-internal",
+   "cell": "-internal",
+   "day": "-internal",
+   "armed": "-internal",
+   "emitted": "-internal",
+   "queue": "-internal",
+   "held": "-internal",
+   "said": "-internal"
+  },
+  "emo.json": {
+   "schema": "-meta",
+   "held": "emo.{eid}"
+  },
+  "brain.json": {
+   "schema": "-meta",
+   "doing": "doing",
+   "seen_turn": "-internal",
+   "away_for": "-system:away.py",
+   "away_to": "-system:away.py",
+   "away_until": "-system:away.py",
+   "bed_until": "-system:brain (LEAVE · sent to bed)",
+   "intent": "-system:brain (STABLE 2 · cast next)",
+   "engaged_until": "-system:life.py (ACTIONWINS · the plan's part with the PC holds the routine)",
+   "pursue_until": "-system:shortplan.py (APPROACH · the player's stop buys six game hours of quiet)",
+   "rt": "-system:routine.py (STABLE 3 · the part of the day's schedule they started)"
+  },
+  "where.json": {
+   "schema": "-meta",
+   "place": "where"
+  },
+  "dress.json": {
+   "schema": "-meta",
+   "look": "dress.look",
+   "slots": "-system:dress.py",
+   "wear": "-system:dress.py",
+   "left": "-system:dress.py",
+   "since": "-internal",
+   "t_min": "-internal",
+   "turn": "-internal"
+  },
+  "wardrobe.json": {
+   "schema": "-meta",
+   "looks": "-system:wardrobe (the Wingman's /ชุด)"
+  },
+  "special_marks.json": {
+   "schema": "-meta",
+   "marks": "mark.{mid}"
+  },
+  "special_mark_state.json": {
+   "schema": "-meta",
+   "m": "mark.{mid}",
+   "sw": "mark.{mid}.off"
+  },
+  "unlocks.json": {
+   "schema": "-meta",
+   "unlocks": "unlock.{uid}"
+  },
+  "unlock_state.json": {
+   "schema": "-meta",
+   "u": "unlock.{uid}"
+  },
+  "tally.json": {
+   "schema": "-meta",
+   "c": "count.{ev*}",
+   "v": "-internal"
+  },
+  "lewd.json": {
+   "schema": "-meta",
+   "word": "lewd.word",
+   "bold": "lewd.bold",
+   "fav": "-system:lewd.py (the Wingman's /ลามก)",
+   "never": "-system:lewd.py (the Wingman's /ลามก)",
+   "to": "-system:lewd.py (the Wingman's /ลามก)"
+  },
+  "lewd_state.json": {
+   "schema": "-meta",
+   "seeking": "lewd.seeking",
+   "t": "-internal",
+   "log": "-record",
+   "traces": "-record",
+   "bed": "-internal",
+   "taken": "lewd.taken",
+   "grew": "-internal",
+   "reforce_until": "-internal"
+  },
+  "grow.json": {
+   "schema": "-meta",
+   "packs": "-system:grow.py",
+   "sheet": "-system:grow.py",
+   "turns": "-internal",
+   "fields": "-system:grow.py (G5 · what the story wrote — the Wingman shows it)",
+   "note": "-system:grow.py (the grower's own note · ≤400)"
+  },
+  "known_by_pc.json": {
+   "schema": "-meta",
+   "fields": "-system:reveal.py"
+  },
+  "map_known.json": {
+   "schema": "-meta",
+   "places": "-system:atlas.py",
+   "routes": "-system:atlas.py"
+  },
+  "pose_state.json": {
+   "schema": "-meta",
+   "now": "-internal",
+   "seen": "-record"
+  },
+  "pose_prefs.json": {
+   "schema": "-meta",
+   "fav": "-system:poses.py (the Wingman's /ท่า)",
+   "never": "-system:poses.py (the Wingman's /ท่า)",
+   "note": "-words"
+  },
+  "speech_play.json": {
+   "schema": "-meta",
+   "call": "speech.call.{to}"
+  },
+  "pregnancy.json": {
+   "schema": "-meta",
+   "by": "-system:lifecycle.py",
+   "at": "-system:intim.py (written at conception)",
+   "due": "-system:lifecycle.py"
+  },
+  "knows.jsonl": {
+   "*": "-via:know"
+  },
+  "plan_play.json": {
+   "schema": "-meta",
+   "plan": "-system:shortplan.py"
+  },
+  "plans.json": {
+   "schema": "-meta",
+   "plans": "-words"
+  }
+ },
+ "card": {
+  "about": "CARDSTANDARD C0 (12-03) · การ์ดเล็ก 6 หมวด — ทุกช่องประกาศ used_by (ไฟล์ใต้ web/v2 · ':ฟังก์ชัน' ถ้ามี) = ตัวอ่านจริงที่ tests/v2/card_contract_test.py ตรวจว่ามีอยู่และเอ่ยชื่อช่องนั้น · used_by ว่าง + planned = ช่องใหม่ 🆕 ยังไม่มีตัวอ่าน (ชั้น 🧩) · level: hard = ว่างแล้ว ▶ ไม่ผ่าน · soft = เตือน · optional · depth: minimal/normal/rich (WINGAGENT §6.3 · ระดับที่ถามผู้เขียน) · pc_today:false = วันนี้ตัวอ่านข้าม PC (K2 ให้ PC เท่า NPC ใน C3) · ไฟล์จริงไม่ย้ายใน C0–C2",
+  "groups": {
+   "identity": {
+    "th": "ตัวตน",
+    "file": "identity.json",
+    "fields": {
+     "name": {
+      "used_by": [
+       "prompt/build.py:card"
+      ],
+      "level": "hard",
+      "depth": "minimal",
+      "when_empty": "เรียก \"เขา/เธอ\" · ผู้เล่าไม่มีชื่อให้ใช้"
+     },
+     "short": {
+      "used_by": [
+       "reveal.py:prose_name"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "ใช้คำแรกของชื่อเต็มในบทบรรยาย"
+     },
+     "alias": {
+      "used_by": [
+       "reveal.py:alias"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "คนที่ยังไม่รู้ชื่อเรียกตามบทบาท หรือ \"คนแปลกหน้า\""
+     },
+     "sex": {
+      "used_by": [
+       "prompt/build.py:card"
+      ],
+      "level": "hard",
+      "depth": "minimal",
+      "when_empty": "PC = ชาย (ค่าเริ่มต้น) · NPC ไม่รู้เพศ = สรรพนามกลาง"
+     },
+     "age": {
+      "used_by": [
+       "prompt/build.py:card",
+       "intim.py:adult_card"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "ไม่มีอายุ = ผู้ใหญ่ (AGEDEF)"
+     },
+     "race": {
+      "used_by": [
+       "prompt/build.py:card"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "มนุษย์"
+     },
+     "role": {
+      "used_by": [
+       "prompt/build.py:card"
+      ],
+      "level": "soft",
+      "depth": "minimal",
+      "when_empty": "ผู้เล่าไม่รู้ว่าเขาเป็นใครในโลก"
+     },
+     "home": {
+      "used_by": [
+       "scene.py"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "ไม่มีบ้าน = ไม่กลับบ้านตามกิจวัตร"
+     },
+     "faction": {
+      "used_by": [
+       "factions.py"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ไม่สังกัดฝ่าย"
+     },
+     "about": {
+      "used_by": [
+       "prompt/build.py:card"
+      ],
+      "level": "soft",
+      "depth": "minimal",
+      "when_empty": "ไม่มีอดีต · ผู้เล่าเห็นแค่บทบาท (K4: about = อดีตเท่านั้น)"
+     },
+     "notes": {
+      "used_by": [
+       "prompt/build.py:card"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "—"
+     }
+    }
+   },
+   "looks": {
+    "th": "รูปลักษณ์",
+    "file": "looks.json",
+    "fields": {
+     "height_cm": {
+      "used_by": [
+       "looks.py:height_word"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "ส่วนสูงตามเผ่า/เพศ/อายุ (stage_sex)"
+     },
+     "build": {
+      "used_by": [
+       "prompt/build.py:permanent"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "รูปร่างกลาง ๆ"
+     },
+     "muscle": {
+      "used_by": [
+       "prompt/build.py:permanent"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "กล้ามกลาง ๆ"
+     },
+     "skin": {
+      "used_by": [
+       "looks.py:permanent_words"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "ไม่บรรยายผิว"
+     },
+     "hair": {
+      "used_by": [
+       "looks.py:hair_words"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "ไม่บรรยายผม"
+     },
+     "eyes": {
+      "used_by": [
+       "looks.py:eye_words"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "ไม่บรรยายตา"
+     },
+     "face": {
+      "used_by": [
+       "looks.py:permanent_words"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ไม่บรรยายหน้า"
+     },
+     "beard": {
+      "used_by": [
+       "looks.py:permanent_words"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ไม่มีหนวดเครา"
+     },
+     "signature": {
+      "used_by": [
+       "prompt/build.py:card"
+      ],
+      "level": "soft",
+      "depth": "minimal",
+      "when_empty": "ผู้ตรวจไม่มีภาพแรกพบ"
+     },
+     "note": {
+      "used_by": [
+       "looks.py:permanent_words"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "—"
+     }
+    }
+   },
+   "persona": {
+    "th": "นิสัย",
+    "file": "persona.json",
+    "fields": {
+     "faces.normal": {
+      "used_by": [
+       "card.py:_face_of",
+       "prompt/build.py:normal_face_words",
+       "persona.py:load"
+      ],
+      "level": "soft",
+      "depth": "minimal",
+      "when_empty": "ใช้คำนิสัยเดิม (traits) · ไม่มี = ทุกแกน 50",
+      "face": "normal"
+     },
+     "faces.close": {
+      "used_by": [
+       "card.py",
+       "prompt/build.py"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "ใช้หน้า normal",
+      "face": "close"
+     },
+     "faces.lover": {
+      "used_by": [
+       "card.py",
+       "prompt/build.py"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "ใช้หน้า normal",
+      "face": "lover"
+     },
+     "faces.intimate": {
+      "used_by": [
+       "card.py",
+       "prompt/build.py"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ใช้หน้า normal · ผู้ใหญ่ยินยอมเท่านั้น (K7)",
+      "face": "intimate"
+     },
+     "faces.pressure": {
+      "used_by": [
+       "card.py",
+       "prompt/build.py"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ใช้หน้า normal",
+      "face": "pressure"
+     },
+     "traits": {
+      "used_by": [
+       "persona.py:load"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "ไม่มีคำนิสัย · การ์ดใหม่เขียน faces.normal แทน (C3) — traits เก่าอ่านเป็นหน้า normal",
+      "pc_today": false
+     },
+     "lines": {
+      "used_by": [
+       "persona.py:load"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ไม่มีเส้นที่ไม่ข้าม"
+     },
+     "axes": {
+      "used_by": [
+       "persona.py:load"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ฐานเผ่า · ซ่อน (ผู้เขียน/AI ไม่เห็น · §5)",
+      "hidden": true
+     }
+    }
+   },
+   "speech": {
+    "th": "การพูด",
+    "file": "speech.json",
+    "fields": {
+     "register": {
+      "used_by": [
+       "prompt/build.py:card"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "ภาษากลาง"
+     },
+     "base": {
+      "used_by": [
+       "speech.py:load"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "คำแทนตัวตามเพศ/อายุ"
+     },
+     "alt": {
+      "used_by": [
+       "speech.py:style"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ไม่สลับคำแทนตัว"
+     },
+     "call": {
+      "used_by": [
+       "speech.py:call_word"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "เรียกชื่อ"
+     },
+     "timbre": {
+      "used_by": [
+       "prompt/build.py:voice_timbre"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "เสียงกลาง ๆ"
+     },
+     "narr": {
+      "used_by": [
+       "prompt/build.py:card"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "ใช้ชื่อในบทบรรยาย"
+     },
+     "on_shock": {
+      "used_by": [
+       "speech.py:style"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "base"
+     },
+     "on_trust": {
+      "used_by": [
+       "speech.py:style"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "alt"
+     }
+    }
+   },
+   "goals": {
+    "th": "เป้าหมาย",
+    "file": "goals.json",
+    "fields": {
+     "short": {
+      "used_by": [
+       "prompt/build.py:card"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "—"
+     },
+     "long": {
+      "used_by": [
+       "prompt/build.py:card"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "—"
+     },
+     "goals": {
+      "used_by": [
+       "goals.py:load"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ไม่มีเป้าเครื่อง (ระบบเกมเดิม · K10)"
+     }
+    }
+   },
+   "intim": {
+    "th": "เพศ",
+    "file": "intim.json",
+    "adult_only": true,
+    "fields": {
+     "drive": {
+      "used_by": [
+       "prompt/build.py:drive_of"
+      ],
+      "level": "soft",
+      "depth": "normal",
+      "when_empty": "ผู้เล่าไม่รู้นิสัยทางเพศก่อนฉากร้อน (W18)",
+      "pc_today": false
+     },
+     "likes": {
+      "used_by": [
+       "intim.py:trigger_words"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ไม่มีสิ่งที่ปลุก"
+     },
+     "offs": {
+      "used_by": [
+       "intim.py:trigger_words"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ไม่มีสิ่งที่ดับ"
+     },
+     "pace": {
+      "used_by": [
+       "intim.py:pace_words"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "จังหวะปกติ"
+     },
+     "contra": {
+      "used_by": [
+       "intim.py:_protected"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ไม่ป้องกันเสมอ"
+     },
+     "size": {
+      "used_by": [
+       "intim.py:size_of"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ขนาดกลาง"
+     },
+     "form": {
+      "used_by": [
+       "intim.py:size_of"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ร่างตามเผ่า"
+     },
+     "refractory_min": {
+      "used_by": [
+       "intim.py:refractory_len"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ค่าตาราง refractory pc_min/npc_min (C4: อยู่ intim.json · การ์ดก่อน C4 อ่านจาก identity.json ต่อ)"
+     },
+     "notes": {
+      "used_by": [
+       "prompt/build.py:card"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "—"
+     },
+     "cum_vol": {
+      "used_by": [
+       "depth.py:cum_card"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ตามขนาด"
+     },
+     "cum_force": {
+      "used_by": [
+       "depth.py:cum_card"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ตามขนาด (ใหญ่มากขึ้นไป = พุ่งแรง)"
+     },
+     "cum_len": {
+      "used_by": [
+       "depth.py:cum_card"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "จบในเทิร์นที่เสร็จ"
+     }
+    }
+   }
+  }
+ }
+}

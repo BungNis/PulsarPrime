@@ -1,0 +1,120 @@
+{
+ "schema": "v2.rulebook.1",
+ "about": "6D.1 · สมุดกฎของโลก — ชนิดของกฎที่เครื่องรู้จัก (แผนมาตรฐานโลก 1.2: เครื่องรู้จักชนิด ไม่รู้จักตัวกฎ) · ค่าตั้งต้นอยู่ใน `default` · โลกเขียนทับที่ World/rules/<kind>.json · ทุกคีย์ที่โลก/ผู้เขียน/การเล่นตั้งจดที่มาใน `_src` · ลำดับ: ผู้เขียน (ล็อก) > วิงแมนเสนอ > เจอครั้งแรกแล้วล็อก > ค่าตั้งต้น · `use`: used = เครื่องอ่านแล้ว · stored = เก็บพร้อมที่มา แต่เครื่องยังไม่ใช้ (บอกตรง ๆ ใน check)",
+ "order": [
+  "author",
+  "wingman",
+  "play",
+  "default"
+ ],
+ "kinds": {
+  "travel": {
+   "th": "การเดินทาง",
+   "default": "world/travel.json",
+   "read_by": "atlas.table",
+   "use": "used"
+  },
+  "schedule": {
+   "th": "ตารางนัดหมาย",
+   "default": "world/schedule.json",
+   "read_by": "schedule.table",
+   "use": "used"
+  },
+  "skip": {
+   "th": "ข้ามเวลา",
+   "default": "world/skip.json",
+   "read_by": "skipper.table",
+   "use": "used"
+  },
+  "tiers": {
+   "th": "ระดับความสำคัญ NPC",
+   "default": "npc/tiers.json",
+   "read_by": "tiers.table",
+   "use": "used"
+  },
+  "traits": {
+   "th": "นิสัยที่โลกเพิ่ม",
+   "default": "npc/persona.json",
+   "read_by": "persona",
+   "use": "used"
+  },
+  "world": {
+   "th": "กฎของโลก (โลกนิ่ง·กลาง·เดือด)",
+   "default": null,
+   "read_by": "gate.pace",
+   "use": "used"
+  },
+  "economy": {
+   "th": "เศรษฐกิจ",
+   "default": "items/economy.json",
+   "read_by": "items.economy (+ World/currency.json)",
+   "use": "used"
+  },
+  "faction": {
+   "th": "ฝ่าย · ชื่อเสียง",
+   "default": "world/factions.json",
+   "read_by": "factions.table",
+   "use": "used"
+  },
+  "law": {
+   "th": "กฎหมาย · ความผิด",
+   "default": "world/law.json",
+   "read_by": "law.table",
+   "use": "used"
+  },
+  "realm": {
+   "th": "ค่าของฝ่าย/สถานที่/โลก",
+   "default": "world/realm.json",
+   "read_by": "realm.table",
+   "use": "used"
+  },
+  "population": {
+   "th": "ประชากร",
+   "default": "presets/settlements.json",
+   "read_by": "population.table",
+   "use": "used"
+  },
+  "powers": {
+   "th": "พลังพิเศษ (ชิ้นส่วน · แหล่งพลัง · สวิตช์)",
+   "default": "world/powers.json",
+   "read_by": "powers.table",
+   "use": "used"
+  },
+  "day": {
+   "th": "ความยาววันของดาว",
+   "default": "world/day.json",
+   "read_by": null,
+   "use": "stored"
+  },
+  "physics": {
+   "th": "ฟิสิกส์/เวท",
+   "default": null,
+   "read_by": null,
+   "use": "stored"
+  },
+  "environment": {
+   "th": "สิ่งแวดล้อม",
+   "default": null,
+   "read_by": null,
+   "use": "stored"
+  },
+  "society": {
+   "th": "สังคม",
+   "default": null,
+   "read_by": null,
+   "use": "stored"
+  },
+  "hearts": {
+   "th": "สถานะหัวใจ (คนรัก · คู่หมั้น · …)",
+   "default": "npc/hearts.json",
+   "read_by": "rel.hearts",
+   "use": "used"
+  },
+  "grow": {
+   "th": "การ์ดโตตามเรื่อง",
+   "default": "npc/grow.json",
+   "read_by": "grow.table",
+   "use": "used"
+  }
+ }
+}

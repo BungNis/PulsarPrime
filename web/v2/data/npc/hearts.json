@@ -1,0 +1,29 @@
+{
+ "schema": "v2.hearts.1",
+ "about": "GROW B (10-17) · สถานะหัวใจของคู่ — แยกจากช่องบทบาท (label: ลูกน้อง · เจ้านาย …) เพื่อให้เป็นทั้งลูกน้องและคนรักพร้อมกัน · เก็บที่ Actors/<a>/rel/<b>.json heart {id, words, since_day, turn, by} · NPC→PC ฝั่งเดียว (ใจผู้เล่นเป็นของผู้เล่น) · NPC↔NPC เขียนสองฝั่ง · โลกเพิ่ม/แก้แถวได้ที่ World/rules/hearts.json (rulebook kind hearts) · ตัวเลขทุกตัวในไฟล์นี้",
+ "slack": 20,
+ "slack_about": "เจ้านายเคาะ 10-17 · ค่าแกนต่ำกว่า gate ได้ไม่เกินเท่านี้เมื่อผู้ตรวจให้เหตุผล (why) ว่าเรื่องพาไปเอง · 0 = เข้มงวด · 100 = เชื่อเรื่องเสมอ",
+ "start": ["กำลังดูใจ", "คนรัก", "คู่หมั้น", "คู่ครอง", "คู่ขา", "ชู้รัก"],
+ "start_about": "สถานะที่ตั้งได้จากไม่มีสถานะ (คู่ที่ยังไม่มีหัวใจ) · ด่าน gate ยังใช้ ⇒ คนแปลกหน้ากลายเป็นคู่ครองในเทิร์นเดียวไม่ได้",
+ "hearts": {
+  "กำลังดูใจ": {"en": "dating", "jealous_x": 0.5, "close": false, "tier_floor": null, "mature": false,
+               "gate": {"like": 45, "bond": 25}, "base": {"like": 50}, "to": ["คนรัก", "คู่ขา"], "exit": "none"},
+  "คนรัก": {"en": "lover", "jealous_x": 1, "close": true, "tier_floor": "main", "mature": false,
+           "gate": {"like": 55, "bond": 40}, "base": {"like": 60}, "to": ["คู่หมั้น", "คู่ครอง", "แฟนเก่า"], "exit": "แฟนเก่า"},
+  "คู่หมั้น": {"en": "fiancé(e)", "jealous_x": 1, "close": true, "tier_floor": "main", "mature": false,
+             "gate": {"like": 60, "bond": 55, "trust": 45}, "base": {"like": 65}, "to": ["คู่ครอง", "แฟนเก่า"], "exit": "แฟนเก่า"},
+  "คู่ครอง": {"en": "spouse", "jealous_x": 1, "close": true, "tier_floor": "main", "mature": false,
+             "gate": {"like": 60, "bond": 60, "trust": 50}, "base": {"like": 65}, "to": ["อดีตคู่ครอง"], "exit": "อดีตคู่ครอง"},
+  "คู่ขา": {"en": "friends with benefits", "jealous_x": 0.4, "close": false, "tier_floor": null, "mature": true,
+           "gate": {"like": 35, "bond": 15}, "base": {}, "to": ["คนรัก", "กำลังดูใจ"], "exit": "none"},
+  "ชู้รัก": {"en": "secret lover (one of them is married)", "jealous_x": 1, "close": false, "tier_floor": "main", "mature": true,
+            "gate": {"like": 55, "bond": 30}, "base": {"like": 55}, "to": ["คนรัก", "แฟนเก่า"], "exit": "แฟนเก่า"},
+  "แฟนเก่า": {"en": "ex", "jealous_x": 0.3, "close": false, "tier_floor": null, "mature": false,
+             "gate": {}, "base": {}, "to": ["คนรัก", "กำลังดูใจ", "คู่ขา"], "exit": "none"},
+  "อดีตคู่ครอง": {"en": "former spouse", "jealous_x": 0.3, "close": true, "tier_floor": null, "mature": false,
+                "gate": {}, "base": {}, "to": ["คู่ครอง"], "exit": "none"}
+ },
+ "hearts_about": "jealous_x = คูณความหึงเมื่อรู้ว่า PC ใกล้ชิดคนอื่น (intim.jealousy · มีหัวใจ = หึงได้แม้ยังไม่ถึงขั้นจูบ) · close = PC รู้ภูมิหลัง+บ้าน (reveal) · tier_floor = ขึ้นระดับทันทีและไม่ตกต่ำกว่านี้ · mature = โหมดผู้ใหญ่ + ผู้ใหญ่ทั้งคู่ · gate = ค่าแกนขั้นต่ำ (ฝั่งนี้ต่ออีกฝั่ง) · base = ความชอบตั้งต้นขั้นต่ำเมื่อได้สถานะนี้ (ความชอบไม่ไหลกลับต่ำกว่านี้) · to = ไปสถานะไหนต่อได้ · exit = เลิก/จบ (heart none) แล้วกลายเป็นอะไร (none = ลบช่อง)",
+ "ask_words": ["เป็นแฟน", "คบกัน", "คบกับ", "ขอคบ", "เป็นคนรัก", "รักเธอ", "รักคุณ", "รักนาย", "รักพี่", "รักน้อง", "สารภาพรัก", "สารภาพ", "ขอแต่งงาน", "แต่งงานกัน", "แต่งงานกับ", "หมั้น", "ขอหมั้น", "เลิกกัน", "บอกเลิก", "ขอเลิก", "หย่า", "คืนดี", "ดูใจ", "คู่ขา", "เป็นของผม", "เป็นของฉัน", "marry", "girlfriend", "boyfriend", "break up", "love you"],
+ "ask_words_about": "คำของผู้เล่นที่ชี้ว่าสถานะหัวใจอาจเปลี่ยนเทิร์นนี้ → แผนไม่มีป้าย status = ถามผู้ตรวจซ้ำ 1 ครั้ง (กับดัก: ป้ายใหม่ต้องมีถามซ้ำ) · ผู้ตรวจตัดสินเองว่าเปลี่ยนจริงไหม (ปฏิเสธได้)"
+}

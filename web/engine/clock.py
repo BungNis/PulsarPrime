@@ -32,8 +32,13 @@ COLLAPSE_HOURS  = 12      # blackout length when the PC collapses at hp 0 (wake 
 # representation in whole hours, so it rounded to 0 and the world froze. The engine now OWNS the
 # rate and the Auditor only supplies a CATEGORY (categorical labels are far more stable than
 # numbers across models). Defaults are cfg keys → tunable live, no restart.
-BASE_ACTION_MIN  = 8      # time_base_action_min  — an ordinary action/conversation turn ("beat")
-ACTION_FLOOR_MIN = 3      # time_action_floor_min — floor when an action turn's cost comes in low/0
+# 2026-11-09 NODETIME · the director now names the minutes (`act.min`) and the ladder is only the fallback.
+# Measured on a real save (ห้องเหงาๆ, 84 turns): 67 of them cost exactly the old beat rate (8 min) — a
+# head-pat, a thrust and a whole conversation all priced the same, and ten small beats added up to an
+# hour and a half. The six rungs below are the numbers the director falls back to when it sends no min:
+# none 0 · touch 1 · beat 5 · scene 10 · task 20 · long 60.
+BASE_ACTION_MIN  = 5      # time_base_action_min  — an ordinary action/conversation turn ("beat")
+ACTION_FLOOR_MIN = 1      # time_action_floor_min — a one-minute beat must be able to cost one minute
 ACTION_CAP_MIN   = 120    # time_action_cap_min   — cap on an over-eager action cost
 SKIP_GAP_HOURS   = 3      # fallback: this much elapsed time (or more) reads as a deliberate skip
 
@@ -49,16 +54,22 @@ SKIP_GAP_HOURS   = 3      # fallback: this much elapsed time (or more) reads as 
 MONTH_DAYS = 30
 YEAR_DAYS  = 365
 
-# ─── Categorical action cost (2026-07-28) ────────────────────────────────────────────────────────
+# ─── Categorical action cost (2026-07-28 · widened 2026-11-09) ───────────────────────────────────
 # The first cut asked the Auditor for `action_minutes` — a NUMBER — for turns that plausibly run
 # long. It came back 0 on all 22 live turns, including a turn deliberately baited with "repair the
-# whole cooling system": the clamp was right, nothing ever fed it. That is the same lesson the
-# pacing label taught (labels 22/22, numbers 0/22), so the cost hint is categorical too: the model
-# names the SIZE of the action and the engine prices it. `action_minutes` is still honoured when a
-# model does send one — it just is not what we ask for any more.
-SCALE_TASK_MIN = 30       # time_scale_task_min — one sustained piece of work (a meal, a repair)
-SCALE_LONG_MIN = 90       # time_scale_long_min — an absorbing stretch (overhaul, a long march)
-SCALE_ALIASES = {"beat": "beat", "short": "beat", "quick": "beat", "normal": "beat",
+# whole cooling system": the clamp was right, nothing ever fed it. The cost hint therefore became
+# categorical: the model names the SIZE of the action and the engine prices it. 2026-11-09 kept that
+# ladder but widened it to six rungs AND asked for the number again (`act.min`, 0-120), because a
+# four-rung ladder priced every small beat the same and real play drifted fast. The number wins when
+# present (action_minutes_of below); the rung is the fallback when the model sends none.
+SCALE_TOUCH_MIN = 1       # time_scale_touch_min — one small move (a touch, a kiss, a single thrust)
+SCALE_SCENE_MIN = 10      # time_scale_scene_min — a small scene
+SCALE_TASK_MIN  = 20      # time_scale_task_min  — one sustained piece of work (a meal, a repair)
+SCALE_LONG_MIN  = 60      # time_scale_long_min  — an absorbing stretch (overhaul, a long march)
+SCALE_ALIASES = {"none": "none", "nothing": "none", "observe": "none", "observation": "none",
+                 "touch": "touch", "tap": "touch", "instant": "touch", "moment": "touch", "tiny": "touch",
+                 "beat": "beat", "short": "beat", "quick": "beat", "normal": "beat",
+                 "scene": "scene", "exchange": "scene", "conversation": "scene",
                  "task": "task", "medium": "task", "work": "task",
                  "long": "long", "extended": "long", "major": "long"}
 
@@ -80,7 +91,14 @@ ANCHOR_ALIASES = {"sunrise": "dawn", "daybreak": "dawn", "sunup": "dawn", "ร�
                   "เย็น": "evening", "ค่ำ": "evening", "บ่าย": "afternoon",
                   "late night": "night", "bedtime": "night", "กลางคืน": "night",
                   "ดึก": "night", "กลางดึก": "night",
-                  "เที่ยงคืน": "midnight"}
+                  "เที่ยงคืน": "midnight",
+                  # TSKIP 10-19 · the words a narrating player lands a jump on (real saves: "จนมืดค่ำ" · "ฟ้าสว่าง")
+                  "เช้ามืด": "dawn", "ย่ำรุ่ง": "dawn", "ฟ้าสว่าง": "dawn", "พระอาทิตย์ขึ้น": "dawn",
+                  "มืดค่ำ": "evening", "พลบค่ำ": "evening", "โพล้เพล้": "evening", "ฟ้ามืด": "evening",
+                  "พระอาทิตย์ตกดิน": "evening", "พระอาทิตย์ตก": "evening", "ตะวันตกดิน": "evening",
+                  "ตกเย็น": "evening", "ตกค่ำ": "evening", "ตกดึก": "night", "คืนนั้น": "night",
+                  "morning": "morning", "afternoon": "afternoon", "evening": "evening", "night": "night",
+                  "dawn": "dawn", "noon": "noon", "midnight": "midnight"}
 
 # ─── ช่วงเวลาของวัน — ตัวแปลงกลับด้านของ TIME_ANCHORS (2026-08-28-daypart · P5a) ─────────────
 # 💥 นาฬิกาบอกได้แค่ `0812` ตอนเล่น. คำว่า "เช้า" มีอยู่ในเครื่องนี้ **เทิร์นเดียว** — ตอนตั้งฉากเปิด
@@ -788,23 +806,25 @@ def pacing_of(auditor_out: dict, cfg: dict) -> str:
     return lab if lab in ("observation", "action", "skip") else "action"
 
 def scale_minutes_of(scale, cfg: dict) -> int:
-    """An action turn's size label → minutes, or 0 when there is no usable label. beat = the base
-    rate (an ordinary exchange), task = one sustained piece of work, long = an absorbing stretch."""
+    """An action turn's size label → minutes, or 0 when there is no usable label. Six rungs since
+    2026-11-09: none 0 · touch 1 · beat 5 · scene 10 · task 20 · long 60 (each cfg-tunable)."""
     key = SCALE_ALIASES.get(str(scale or "").strip().lower(), "")
     if not key:
         return 0
-    table = {"beat": ("time_base_action_min", BASE_ACTION_MIN),
-             "task": ("time_scale_task_min",  SCALE_TASK_MIN),
-             "long": ("time_scale_long_min",  SCALE_LONG_MIN)}[key]
+    table = {"none":  ("time_scale_none_min",  0),
+             "touch": ("time_scale_touch_min", SCALE_TOUCH_MIN),
+             "beat":  ("time_base_action_min", BASE_ACTION_MIN),
+             "scene": ("time_scale_scene_min", SCALE_SCENE_MIN),
+             "task":  ("time_scale_task_min",  SCALE_TASK_MIN),
+             "long":  ("time_scale_long_min",  SCALE_LONG_MIN)}[key]
     try:    return max(0, int(cfg.get(table[0], table[1]) or 0))
     except (TypeError, ValueError): return table[1]
 
 def action_minutes_of(auditor_out: dict, cfg: dict) -> int:
-    """Minutes an ACTION turn costs: the size label priced by the engine, clamped to [floor..cap].
-    `action_scale` (beat/task/long) is what we ask for; a legacy numeric `action_minutes` still
-    wins when a model sends one. No label at all means "ordinary turn" → the base rate. NEVER
-    returns 0: an action turn always moves the clock, the property the old design could not
-    guarantee (a whole campaign of scene-scale turns rounded to nothing)."""
+    """Minutes an ACTION turn costs: the director's own `action_minutes` when it sent one, else the
+    size label priced by the engine — clamped to [floor..cap]. No label at all means "ordinary turn"
+    → the base rate. NEVER returns 0: an action turn always moves the clock, the property the old
+    design could not guarantee (a whole campaign of scene-scale turns rounded to nothing)."""
     base  = max(0, int(cfg.get("time_base_action_min",  BASE_ACTION_MIN)  or 0))
     floor = max(0, int(cfg.get("time_action_floor_min", ACTION_FLOOR_MIN) or 0))
     cap   = max(1, int(cfg.get("time_action_cap_min",   ACTION_CAP_MIN)   or 1))
@@ -927,8 +947,8 @@ _SKIP_TRAIL = re.compile(
     rf"(?:ต่อมา|ถัดมา|ถัดไป|ให้หลัง|ผ่านไป|ผ่านมา|later|afterwards?|after\s+that)", re.I)
 # (B) elapsed-time marker BEFORE the quantity:  "เวลาผ่านไป 40 นาที" · "ผ่านไปอีกวัน" · "after 3 months"
 _SKIP_LEAD = re.compile(
-    rf"(?:เวลา\s*)?(?:ผ่านไป|ผ่านมา|ล่วงเลยไป|ล่วงเลยผ่านไป|ข้ามเวลาไป|ข้ามเวลา|ข้ามไป|"
-    rf"time\s+pass(?:es|ed)?|after|skip(?:\s+ahead)?)\s*(?:อีก\s*)?"
+    rf"(?:เวลา\s*(?:ก็|ได้|จะ|ไป)?\s*)?(?:ผ่านไป|ผ่านมา|ล่วงเลยไป|ล่วงเลยผ่านไป|ล่วงเลย|ข้ามเวลาไป|ข้ามเวลา|ข้ามไป|"
+    rf"ใช้เวลา(?:ไป|อยู่)?|time\s+pass(?:es|ed)?|after|skip(?:\s+ahead)?)\s*(?:อีก\s*)?(?:ประมาณ|ราว|เกือบ|กว่า)?\s*"
     rf"(?P<vague>{_VAGUE_RE})?\s*(?P<num>{_NUM_RE})?\s*(?P<unit>{_UNIT_RE})", re.I)
 # fixed phrases that mean exactly one day and carry no number of their own
 _NEXT_DAY = re.compile(r"วันรุ่งขึ้น|รุ่งขึ้นวันใหม่|the\s+next\s+day|the\s+following\s+day", re.I)
@@ -946,7 +966,8 @@ _NEXT_DAY = re.compile(r"วันรุ่งขึ้น|รุ่งขึ้
 # bare "นับวัน" is the idiom "as the days go by".
 _VAGUE_SKIP = re.compile(
     r"(?:นับ\s*)?(?P<vq>หลาย|ไม่กี่)\s*ๆ?\s*(?P<vu>นาที|ชั่วโมง|ชม\.?|วัน|สัปดาห์|อาทิตย์|เดือน|ปี)"
-    r"|เวลา\s*(?:ผ่านไป|ผ่านมา|ล่วงเลย|ไหลผ่าน)"
+    r"|เวลา\s*(?:ก็|ได้|จะ|ไป)?\s*(?:ผ่านไป|ผ่านมา|ล่วงเลย|ไหลผ่าน)"
+    r"|(?:ไป|อยู่)\s*(?:อีก\s*)?(?P<vq2>เป็น)\s*(?P<vu2>ชั่วโมง|ชม\.?|วัน|สัปดาห์|อาทิตย์|เดือน|ปี)"
     r"|(?:several|many|a\s+few)\s+(?:minutes?|hours?|days?|weeks?|months?|years?)"
     r"|(?:a\s+while|some\s+time)\s+(?:later|passed)", re.I)
 # A unit followed immediately by "ก่อน" is the past ("ต่างไปจากที่เห็นหลายวันก่อน" — a comparison
@@ -971,21 +992,38 @@ _ENGINE_BLOCK = re.compile(r"\[[A-Z][A-Z_]{2,}\][^\n]*")
 # five-minute step because "หลายนาที" means a quarter hour, not three minutes; every larger unit
 # steps by one because three hours/days/months/years is what the phrase already means.
 _VAGUE_QTY  = {"หลาย": 3, "several": 3, "many": 3,
-               "ไม่กี่": 2, "few": 2, "couple": 2, "สัก": 1, "บาง": 1}
+               "ไม่กี่": 2, "few": 2, "couple": 2, "สัก": 1, "บาง": 1,
+               # TSKIP 10-19 · "ไปอีกเป็นชั่วโมง" = one (on end) · "ผ่านไปนับวัน" = several ("นับ" stays out of _VAGUE_SKIP:
+               # bare "นับวัน" is the idiom "as the days go by" — only after a marker does it get here)
+               "เป็น": 1, "นับ": 3}
 _VAGUE_STEP = {"minutes": 5, "hours": 1, "days": 1, "months": 1, "years": 1}
 # A skip with no unit named at all ("เวลาผ่านไป", "สักพัก") — half an hour, the length of a pause
 # in a scene. It cannot be derived from anything the player wrote, so it is a stated default.
 BARE_SKIP_MIN = 30        # cfg key time_bare_skip_min
+# v2 6C ⑤ · "เวลาผ่านไปนาน" — a skip that says it was LONG but names no unit. Was the 30-minute pause above. Three days
+# (= "หลายวัน"), on purpose past a day: v2 then stops for the pre-skip window, which shows the number before
+# anything moves — a wrong guess is one tap on cancel, not a day that cannot be taken back.
+LONG_SKIP_MIN = 4320      # cfg key time_long_skip_min
+# "ผ่านมา" only after "เวลา": bare, "…ที่เคยผ่านมานานแล้ว" is what someone has been THROUGH (real logs 10-03: the one hit
+# of 2,084 player lines was exactly that), while "ผ่านไปนาน…" on its own is the story moving on.
+_LONG_BARE = re.compile(r"(?:เวลา\s*(?:ก็|ได้|จะ|ไป)?\s*(?:ผ่านไป|ผ่านมา|ล่วงเลย(?:ไป)?|ไหลผ่าน(?:ไป)?)|(?<!เคย)(?:ผ่านไป|ล่วงเลยไป))\s*(?:อีก\s*)?(?:แสน)?(?:นาน|เนิ่นนาน|ยาวนาน)"
+                        r"|a\s+long\s+time\s+(?:later|passed)|long\s+after", re.I)
+# …and only when it is the story moving, not someone saying or feeling it ("เขาบอกว่าเวลาผ่านไปนานแล้ว" · "รู้สึกเหมือน
+# เวลาผ่านไปนาน"): a false three days is worse than the old false half hour, so this reading alone carries the guard.
+_LONG_SAID = re.compile(r"(?:บอก|พูด|ถาม|เล่า|ว่า|รู้สึก|เหมือน|ราวกับ|คิด|said|says|feels?|felt|seems?|as\s+if|like)\s*$", re.I)
 
 # (C) the player names where the jump LANDS: "เวลาผ่านไปจนถึงช่วงค่ำ" · "จนเกือบบ่าย".
 # This is the safest group in the whole feature — "จนถึงค่ำ" can only mean evening, so there is
 # nothing to estimate: skip_anchor_of already walks to a named time of day, and the Thai anchor
 # words were already in ANCHOR_ALIASES. The engine simply never read them off the player's line.
 # Longest-first alternation, or "เที่ยงคืน" would match as "เที่ยง" and land twelve hours early.
-_LAND_WORDS = (r"รุ่งเช้า|รุ่งสาง|เช้าตรู่|ฟ้าสาง|เที่ยงคืน|เที่ยงวัน|เที่ยง|เช้า|สาย|บ่าย|"
+_LAND_WORDS = (r"พระอาทิตย์ตกดิน|พระอาทิตย์ตก|พระอาทิตย์ขึ้น|ตะวันตกดิน|รุ่งเช้า|รุ่งสาง|เช้าตรู่|เช้ามืด|ย่ำรุ่ง|"
+               r"ฟ้าสาง|ฟ้าสว่าง|ฟ้ามืด|มืดค่ำ|พลบค่ำ|โพล้เพล้|ตกเย็น|ตกค่ำ|ตกดึก|เที่ยงคืน|เที่ยงวัน|เที่ยง|เช้า|สาย|บ่าย|"
                r"เย็น|ค่ำ|กลางดึก|กลางคืน|ดึก")
-_LANDING = re.compile(rf"(?:จนถึง|จนกระทั่ง|จนเกือบ|ไปจนถึง|ไปจน|จนกว่าจะ|ถึงช่วง|จน)\s*"
+_LANDING = re.compile(rf"(?:จนถึง|จนกระทั่ง|จนกระทั้ง|จนเกือบ|ไปจนถึง|จนมาถึง|มาจนถึง|ไปจน|จนกว่าจะ|ถึงช่วง|จน)\s*"
                       rf"(?:ช่วง|เวลา|ตอน)?\s*(?P<land>{_LAND_WORDS})")
+_LANDING_EN = re.compile(r"\b(?:until|till|by)\s+(?:the\s+)?(?P<land>morning|noon|afternoon|evening|night|dawn|midnight|"
+                         r"sunrise|sunset|dusk|nightfall|daybreak)\b", re.I)
 # A looser reading, consulted ONLY once the line is already known to be a skip: "ช่วงค่ำ"/"ตอนเช้า"
 # names the hour on its own, without needing the "จน…" that _LANDING keys on. Real logs need it
 # twice over — «ปล่อยเวลาไหลผ่านไปขนช่วงค่ำ» (a typo for "จน" that no marker list will ever cover)
@@ -1013,12 +1051,12 @@ _QUOTED  = re.compile(r'"[^"]*"|“[^”]*”|「[^」]*」')
 # «เวลาผ่านไป เมื่อเสร็จกิจ…» it means "once that was done", which is a skip, not a memory. And
 # "เข้ามา" ("เดินกลับเข้ามาในห้อง จนเวลาผ่านไป") is about walking through a door, not time at all.
 # 🔑 a word that carries the meaning only in ONE of its senses cannot be a guard by itself.
-_PAST_REF = re.compile(r"ที่ผ่านมา|มานี้|ที่แล้ว|ก่อนหน้า|มาแล้ว|มานาน|ago|last\s|past\s")
+_PAST_REF = re.compile(r"ที่ผ่านมา|มานี้|ที่แล้ว|ก่อนหน้า|มาแล้ว|มานาน|ครั้งก่อน|คราวก่อน|เมื่อวาน|เมื่อคืน|ago|last\s|past\s")
 # "เมื่อ" only reads as the past when the span is BRACKETED by it — "เมื่อ…ก่อน" ("…ago"). Either
 # word alone is ordinary Thai; the pair is unambiguous.
 _PAST_OPEN  = re.compile(r"เมื่อ")
 _PAST_CLOSE = re.compile(r"^\s*ก่อน")
-_HYPO_REF = re.compile(r"อาจ|คง|น่าจะ|กว่าจะ|ถ้า|หาก|จะใช้|ต้องใช้|ใช้เวลา|นานไหม|กี่|"
+_HYPO_REF = re.compile(r"อาจ|คง|น่าจะ|กว่าจะ|ถ้า|หาก|จะใช้|ต้องใช้|ยังคง|นานไหม|กี่|"
                        r"maybe|might|would|takes?\s+about")
 # "…อยู่ได้หลายวัน" — how long supplies LAST, a capacity, not a span anyone lives through. Pinned
 # to the specific verbs of endurance and to the end of the window, because a bare "ได้" also sits
@@ -1062,21 +1100,28 @@ def _is_reference(body: str, start: int, end: int) -> bool:
     sentence will contain one of these words somewhere almost every time."""
     before = body[max(0, start - 24):start]
     after  = body[end:end + 14]
+    # TSKIP · "ใช้เวลา X" is time spent only when told as done: "…ที่ต้องใช้เวลาหลายเดือน" / "จะใช้เวลา" is how long a thing TAKES
+    if body[start:end].lstrip().startswith("ใช้เวลา") and re.search(r"(?:ต้อง|จะ|อาจ|คง|ที่|ซึ่ง|มัก|ควร)\s*$", before):
+        return True
     if _HYPO_REF.search(before) or _PAST_REF.search(before) or _PAST_REF.search(after):
         return True
     if _CAPACITY.search(before):                                          # "อยู่ได้หลายวัน"
         return True
     if _UNIT_AGO.match(after):                                            # "…หลายวันก่อน" = ago
         return True
+    if re.match(r"\s*ที่\S{0,12}?(?:ครั้งก่อน|คราวก่อน)", body[end:end + 24]):   # TSKIP · "…ที่ทำไปครั้งก่อน" = then
+        return True
     return bool(_PAST_OPEN.search(before) and _PAST_CLOSE.search(after))   # "เมื่อ …ก่อน" = ago
 
-def _vague_span(qty_word: str, unit_word: str):
+def _vague_span(qty_word: str, unit_word: str, cfg: dict = None):
     """A vague quantifier + a unit → the engine's own time_passed dict, or None when the pair is
     not one this table prices. "หลาย" is three of the unit; minutes step by five so "หลายนาที" is
-    a quarter of an hour rather than three minutes."""
+    a quarter of an hour rather than three minutes. cfg `time_vague_qty` (v2: the world's rule book,
+    data/world/skip.json → vague.qty) overrides a quantifier's number; the words stay this table's."""
     field, mult = _unit_field(unit_word)
     step = _VAGUE_STEP.get(field or "")
-    qty  = _VAGUE_QTY.get(str(qty_word or "").strip().lower())
+    q    = str(qty_word or "").strip().lower()
+    qty  = ((cfg or {}).get("time_vague_qty") or {}).get(q, _VAGUE_QTY.get(q))
     if not field or not step or not qty:
         return None
     return {field: qty * step * (mult or 1)}
@@ -1089,8 +1134,201 @@ def parse_player_timeskip(text: str, cfg: dict = None):
     return parse_player_timeskip_ex(text, cfg)[:3]
 
 
-def parse_player_timeskip_ex(text: str, cfg: dict = None):
-    """The player's own words → (time_passed dict or None, landing time str, this-turn-is-a-skip).
+# ─── TSKIP (2026-10-19) · the player who narrates ─────────────────────────────────────────────────
+# เจ้านาย: "ปรับปรุงให้แม่นขึ้น ยืดหยุ่นขึ้น เพื่อให้รองรับกับผู้เล่นหลายแบบที่ชอบพิมพ์ชิงบรรยาย". Measured on the real saves
+# (1,613 player lines, v1 + v2): a narrating player names the HOUR far more than a span — "6 โมงเช้าวันต่อมา" (หาทำ T23) ·
+# "ห้าโมงเย็นวันต่อมา" · "บ่ายโมง ผมนั่งอยู่ที่ห้องทำงาน" · "จนถึงช่วง 1.00 น." — and the table read none of it (the
+# first two as a flat +24 h). v2 has no time judge and no narration debt behind the table, so a miss here is a miss.
+#   hard  a clock time / part of day bound to a next-day marker ("เช้าวันต่อมา") or to "จน…" → the landing, as before
+#   soft  a scene header or a state with no marker ("พอตกเย็น" · "ตอนนี้ก็ค่ำแล้ว" · "บ่ายโมง ผม…") → walk forward to it
+#         ONLY when it is near (time_soft_max_min, 16 h): "บ่ายโมง" said at two in the afternoon is the scene, not a
+#         jump of 23 hours — so it needs the clock (now_clock), and without one it is not read at all
+#   wake  "ตื่นมาอีกที" · "หลับ…จนกระทั่ง…ตื่น" with no hour → the night ends at time_wake_at, a day sleep is a nap
+_TH_N = r"\d{1,2}|สิบเอ็ด|สิบสอง|สิบ|หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า"
+_EN_N = r"\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
+_CLOCK = re.compile(
+    rf"(?P<hm>(?<![\d.])(?P<h1>\d{{1,2}})\s*(?P<sep>[:.])\s*(?P<m1>\d{{2}})(?!\d)\s*(?P<u1>น\.|นาฬิกา)?)"
+    rf"|(?P<nf>(?P<h2>{_TH_N})\s*นาฬิกา(?:\s*(?P<m2>\d{{1,2}})\s*นาที)?)"
+    rf"|(?P<ti>ตี\s*(?P<h3>{_TH_N})(?!\s*(?:กัน|ตัว|หน้า|ราคา|ลูก|อก)))"
+    rf"|(?P<tm>(?P<h4>{_TH_N})\s*ทุ่ม)"
+    rf"|(?P<ba>บ่าย\s*(?P<h5>{_TH_N})?\s*โมง)"
+    rf"|(?P<mo>(?P<h6>{_TH_N})\s*โมง\s*(?P<p6>เช้า|เย็น)?)"
+    rf"|(?P<en>(?<![\d.])(?P<h7>\d{{1,2}})(?::(?P<m7>\d{{2}}))?\s*(?P<ap>[ap])\.?m\b\.?)"
+    rf"|(?P<oc>\b(?P<h8>{_EN_N})\s*o'?\s*clock)", re.I)
+_HALF = re.compile(r"^\s*(?:ครึ่ง|and\s+a\s+half)")
+_CLOCK_LEAD = re.compile(r"(?:เวลา|ตอน|ช่วง|ถึง|ราว|ประมาณ|เกือบ)\s*$")
+
+
+def _th_int(raw):
+    w = str(raw or "").strip().lower()
+    if w.isdigit():
+        return int(w)
+    if w in _EN_DIGIT:
+        return int(_EN_DIGIT[w])
+    return int(_read_number(w))
+
+
+def _clock_of(m, body: str, now=None):
+    """One _CLOCK match → minutes since midnight, or None. Thai counts the day in four watches (ตี · โมงเช้า · บ่าย/โมง
+    เย็น · ทุ่ม); a bare "หกโมง" / "7 o'clock" could be either half of the day → the next one forward from now_clock."""
+    g = m.groupdict()
+    cands = []
+    if g["hm"]:
+        if g["sep"] == "." and not g["u1"] and not _CLOCK_LEAD.search(body[max(0, m.start() - 8):m.start()]):
+            return None                                 # "5.30" alone is a number, "5.30 น." / "ตอน 5.30" is a time
+        h, mi = int(g["h1"]), int(g["m1"])
+        cands = [h * 60 + mi] if h < 24 and mi < 60 else []
+    elif g["nf"]:
+        h, mi = _th_int(g["h2"]), int(g["m2"] or 0)
+        cands = [h % 24 * 60 + mi] if h <= 24 and mi < 60 else []
+    elif g["ti"]:
+        h = _th_int(g["h3"])
+        cands = [h * 60] if 1 <= h <= 6 else []
+    elif g["tm"]:
+        h = _th_int(g["h4"])
+        cands = [(18 + h) % 24 * 60] if 1 <= h <= 6 else []
+    elif g["ba"]:
+        h = _th_int(g["h5"]) if g["h5"] else 1
+        cands = [(12 + h) * 60] if 1 <= h <= 5 else []
+    elif g["mo"]:
+        h, part = _th_int(g["h6"]), g["p6"]
+        if part == "เช้า":
+            cands = [h * 60] if 5 <= h <= 11 else []
+        elif part == "เย็น":
+            cands = [(12 + h) * 60] if 1 <= h <= 7 else ([h * 60] if 13 <= h <= 19 else [])
+        elif 7 <= h <= 11:
+            cands = [h * 60]
+        elif 1 <= h <= 5:
+            cands = [(12 + h) * 60]
+        elif h == 6:
+            cands = [360, 1080]
+        elif 12 <= h <= 23:
+            cands = [h * 60]
+    elif g["en"]:
+        h, mi = int(g["h7"]), int(g["m7"] or 0)
+        if 1 <= h <= 12 and mi < 60:
+            cands = [(h % 12 + (12 if g["ap"].lower() == "p" else 0)) * 60 + mi]
+    elif g["oc"]:
+        h = _th_int(g["h8"])
+        cands = [h % 12 * 60, (h % 12 + 12) * 60] if 1 <= h <= 12 else []
+    if not cands:
+        return None
+    if _HALF.match(body[m.end():]):
+        cands = [c + 30 for c in cands]
+    if len(cands) > 1 and now is not None:
+        return min(cands, key=lambda c: (c - now) % 1440 or 1440)
+    return cands[0] % 1440
+
+
+def _hhmm(minutes: int) -> str:
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def _clocks(body: str, now=None) -> list:
+    """[(start, end, "HH:MM")] — every clock time named in the line."""
+    out = []
+    for m in _CLOCK.finditer(body):
+        v = _clock_of(m, body, now)
+        if v is not None:
+            out.append((m.start(), m.end(), _hhmm(v)))
+    return out
+
+
+# a part of day (or a clock time) bound to the next day: "เช้าวันต่อมา" · "ช่วงเย็นของวันต่อมา" · "6 โมงเช้าวันต่อมา" ·
+# "ช่วงเที่ยงของอีกวันหนึ่ง" · "วันต่อมาตอนหกโมง" — one night and the hour it lands on, not +24 h
+_DAY_NEXT = re.compile(r"(?:ของ\s*)?(?:(?:อีก\s*)?วัน\s*(?:ต่อมา|ถัดมา|ถัดไป|รุ่งขึ้น)|อีก\s*วัน(?:\s*หนึ่ง)?|รุ่งขึ้น)"
+                       r"|the\s+(?:next|following)\s+(?P<en>morning|afternoon|evening|night|day)", re.I)
+_LAND_RX = re.compile(rf"(?P<land>{_LAND_WORDS})")
+# a scene header / a state, no marker (SOFT) — the start of the line after a connective, or a few fixed shapes anywhere
+_SOFT_HEAD = re.compile(r"^\s*(?:(?:และ\s*)?แล้ว|พอ|ครั้น|จน|เมื่อ|ถึง|at|by|around)?\s*(?:ก็)?\s*(?:ตก|เข้า)?\s*(?:ช่วง|ตอน|เวลา|ยาม)?\s*$", re.I)
+_SOFT_ANY = re.compile(
+    rf"(?:พอ|ครั้น|เมื่อ|และแล้ว|แล้ว|ก็)\s*(?P<a>ตก(?:เย็น|ค่ำ|ดึก))"
+    rf"|ตอนนี้\s*(?:ก็)?\s*(?:เป็น)?\s*(?:เวลา|ช่วง)?\s*(?P<b>{_LAND_WORDS})\s*(?:กว่า)?\s*แล้ว"
+    rf"|(?P<c>{_LAND_WORDS})\s*วัน\s*ใหม่"
+    rf"|วัน\s*ใหม่\s*(?:ก็)?\s*(?:ได้)?\s*มาถึง"
+    rf"|(?P<d>รุ่งเช้า|รุ่งสาง|ย่ำรุ่ง|ฟ้าสาง)"
+    rf"|(?:^|\n)\s*(?P<e>คืนนั้น|(?:{_LAND_WORDS})\s*วัน\s*นั้น)"
+    rf"|(?:ก็|ก็เป็น)\s*(?:ช่วง|เวลา)?\s*(?P<f>{_LAND_WORDS})\s*(?:กว่า)?\s*แล้ว", re.I)
+_SOFT_NOW = re.compile(r"ตอนนี้\s*(?:ก็)?\s*(?:เป็น)?\s*(?:เวลา)?\s*$")
+_SOFT_GUARD = re.compile(r"ทุก|เมื่อ(?=\s*(?:เช้า|คืน|วาน|บ่าย|เย็น|ตอน|กี้|สาย))|พรุ่งนี้|จะ|นัด|ไว้|ค่อย|ถ้า|หาก|ตั้งแต่|อยาก|ต้อง")
+_SOFT_AFTER = re.compile(r"^\s*(?:นี้|นี่|พรุ่งนี้|ของทุกวัน|ทุกวัน)")
+_WAKE = re.compile(r"ตื่น(?:ขึ้น)?มาอีก\s*(?:ที|ครั้ง)"
+                   r"|หลับ[^\n]{0,40}?จน(?:กระทั่ง|กระทั้ง|ถึง|เมื่อ)?[^\n]{0,40}?(?<!ไม่)(?:ตื่น|รู้สึกตัว|ลืมตา)"
+                   r"|(?:woke|wake)\s+up\s+(?:later|again|hours\s+later)|slept\s+(?:until|till|through)", re.I)
+
+
+def _land_name(word: str) -> str:
+    name = ANCHOR_ALIASES.get(str(word or "").lower(), str(word or "").lower())
+    return name if name in TIME_ANCHORS else ""
+
+
+def _day_landing(body: str, now=None) -> str:
+    """The hour a next-day marker lands on — a part of day or a clock time right before it ("เช้าวันต่อมา") or right
+    after ("วันต่อมาตอนหกโมง"), or the English part ("the next morning"). '' = the marker names no hour."""
+    clocks = _clocks(body, now)
+    for m in _DAY_NEXT.finditer(body):
+        if m.group("en"):
+            nm = _land_name(m.group("en"))
+            if nm:
+                return nm
+            continue
+        before, after = body[max(0, m.start() - 14):m.start()], body[m.end():m.end() + 16]
+        for st, en, hh in clocks:                         # a clock time touching the marker
+            if m.start() - 12 <= en <= m.start() + 1 or m.end() - 1 <= st <= m.end() + 10:
+                return hh
+        lb = list(_LAND_RX.finditer(before))
+        if lb and re.fullmatch(r"\s*(?:ช่วง|ตอน|ใน|ของ)?\s*", before[lb[-1].end():]):
+            nm = _land_name(lb[-1].group("land"))
+            if nm:
+                return nm
+        la = re.match(rf"\s*(?:ตอน|ช่วง|ใน|เวลา|ราว|ยาม)?\s*(?P<land>{_LAND_WORDS})", after)
+        if la:
+            nm = _land_name(la.group("land"))
+            if nm:
+                return nm
+    return ""
+
+
+def _clock_landing(body: str, now=None) -> str:
+    """"จนถึงช่วง 1.00 น." · "จนมาถึงแปดโมง" — a clock time after the "จน…" that _LANDING keys on."""
+    for st, en, hh in _clocks(body, now):
+        if re.search(r"(?:จนถึง|จนกระทั่ง|จนกระทั้ง|จนเกือบ|ไปจนถึง|จนมาถึง|มาจนถึง|ไปจน|ถึงช่วง|จน|until|till|by)\s*"
+                     r"(?:ช่วง|เวลา|ตอน)?\s*$", body[max(0, st - 16):st], re.I):
+            return hh
+    return ""
+
+
+def _soft_landing(body: str, now=None) -> str:
+    """SOFT · a scene header or a state that names an hour with no marker — '' when it is a habit, the past, a plan,
+    or "this morning" (นี้)."""
+    def ok(st, en):                                   # the word itself is in the window: "เมื่อ(?=เช้า)" must see the เช้า
+        return not _SOFT_GUARD.search(body[max(0, st - 12):en]) and not _SOFT_AFTER.match(body[en:])
+    for m in _SOFT_ANY.finditer(body):
+        word = next((m.group(k) for k in "abcdef" if m.group(k)), None) or "เช้า"
+        if not ok(m.start(), m.end()):
+            continue
+        nm = _land_name(word.replace("วัน", "").replace("นั้น", "").strip()) or _land_name(word)
+        if nm:
+            return nm
+    for st, en, hh in _clocks(body, now):
+        if _SOFT_HEAD.match(body[:st]) or _SOFT_NOW.search(body[max(0, st - 14):st]):
+            if ok(st, en):
+                return hh
+    lm = _LAND_RX.search(body)
+    # a connective first ("พอตกเย็น" · "ครั้นค่ำ"), never a bare noun ("เย็นนี้…") — the "ตก…" words are verbs of their own
+    if lm and _SOFT_HEAD.match(body[:lm.start()]) and (body[:lm.start()].strip() or lm.group("land").startswith("ตก")) \
+            and ok(lm.start(), lm.end()):
+        return _land_name(lm.group("land"))               # "พอตกเย็น…" · "ครั้นค่ำ…" — a connective first, never a bare noun
+    return ""
+
+
+def _forward(landing: str, now: int, cfg: dict = None) -> int:
+    t = time_label_min(landing, cfg)
+    return None if t is None else ((t - now) % 1440 or 1440)
+
+
+def parse_player_timeskip_ex(text: str, cfg: dict = None, now_clock: int = None):
+    """The player's own words → (time_passed dict or None, landing time str, this-turn-is-a-skip, kind).
 
     Everything returned is authoritative and overrides whatever the model reported, because the
     player stated it outright. cfg key `player_timeskip` (default on) turns the whole thing off.
@@ -1103,6 +1341,10 @@ def parse_player_timeskip_ex(text: str, cfg: dict = None):
                 engine prices it from _VAGUE_QTY/_VAGUE_STEP. This is the case that used to come
                 back empty and get charged as an ordinary 8-minute turn: 87% of this player's
                 skips. A jump they can predict is worth more than one the engine refuses to guess.
+    TSKIP (10-19) adds two that need the clock (now_clock = minutes since midnight, keyword only):
+      soft      a scene header / a state with no marker ("พอตกเย็น" · "ตอนนี้ก็ค่ำแล้ว") — only when near
+      wake      "ตื่นมาอีกที" — to the morning at night, a nap by day
+    A landing may now be a clock reading ("06:00") as well as a named part of the day.
 
     The refusal side is where the care goes, and it got STRICTER when the vague form started
     costing time. Under the old behaviour a false vague match was free — the turn advanced by the
@@ -1123,28 +1365,44 @@ def parse_player_timeskip_ex(text: str, cfg: dict = None):
     body = _QUOTED.sub(" ", body)
     if not body.strip():
         return None, "", False, ""
+    cfg = cfg or {}
+    now = None if now_clock is None else int(now_clock) % 1440
 
     def _land(rx):
         for m in rx.finditer(body):
             if _is_reference(body, m.start(), m.end()):
                 continue
-            name = ANCHOR_ALIASES.get(m.group("land"), "")
-            if name in TIME_ANCHORS:
+            name = _land_name(m.group("land"))
+            if name:
                 return name
         return ""
 
-    landing = _land(_LANDING)
-    # Once a skip is established, the looser reading of the landing hour is allowed to fill in.
+    landing = _land(_LANDING) or _land(_LANDING_EN) or _clock_landing(body, now)
+    # Once a skip is established, the looser readings of the landing hour are allowed to fill in: the hour bound to the
+    # next-day marker first (TSKIP), then "ช่วง/ตอน…", then a clock time or a header anywhere in the line.
     def _out(span, land=None, kind="measured"):
-        return span, (land if land is not None else (landing or _land(_LANDING_LOOSE))), True, kind
+        if land is None:
+            land = _day_landing(body, now) or landing or _land(_LANDING_LOOSE) or _soft_landing(body, now)
+            if not land:
+                cl = _clocks(body, now)
+                land = cl[0][2] if cl else ""
+        return span, land, True, kind
 
+    if landing and now is not None and _forward(landing, now, cfg) == 1440 and not _DAY_NEXT.search(body):
+        landing = ""                                   # "…จนมาถึงแปดโมง" said AT eight: the hour the scene is in, not +24 h
     for rx in (_SKIP_TRAIL, _SKIP_LEAD):
         for m in rx.finditer(body):
             if _is_reference(body, m.start(), m.end()):
                 continue
             vague = m.group("vague")
+            if vague and m.group("num"):               # "หลายสิบนาที" — tens of the unit, not one step of it
+                field, mult = _unit_field(m.group("unit"))
+                qty = (cfg.get("time_vague_qty") or {}).get(vague, _VAGUE_QTY.get(vague))
+                if field and qty:
+                    return _out({field: qty * _read_number(m.group("num")) * mult}, kind="vague")
+                continue
             if vague:                              # "หลายวันต่อมา" — the engine owns this number too
-                span = _vague_span(vague, m.group("unit"))
+                span = _vague_span(vague, m.group("unit"), cfg)
                 if span:
                     return _out(span, kind="vague")
                 continue
@@ -1155,7 +1413,7 @@ def parse_player_timeskip_ex(text: str, cfg: dict = None):
             if val <= 0:
                 continue
             return _out({field: val})
-    if _NEXT_DAY.search(body):
+    if _NEXT_DAY.search(body) or _day_landing(body, now):
         return _out({"days": 1})
     # A landing time alone IS the whole instruction ("เวลาผ่านไปจนถึงช่วงค่ำ"): no span is needed
     # because walking to that hour is the entire jump.
@@ -1171,16 +1429,42 @@ def parse_player_timeskip_ex(text: str, cfg: dict = None):
     for m in _VAGUE_SKIP.finditer(body):
         if _is_reference(body, m.start(), m.end()):
             continue
-        span = _vague_span(m.group("vq"), m.group("vu")) if m.group("vq") else None
+        q, u = (m.group("vq"), m.group("vu")) if m.group("vq") else (m.group("vq2"), m.group("vu2"))
+        span = _vague_span(q, u, cfg) if q else None
         if span:
             return _out(span, kind="vague")
         hit = hit or m
+    for m in _LONG_BARE.finditer(body):           # "เวลาผ่านไปนาน" — said long, no unit (v2 6C ⑤)
+        if not _is_reference(body, m.start(), m.end()) and not _LONG_SAID.search(body[max(0, m.start() - 12):m.start()]):
+            long_ = max(1, int(cfg.get("time_long_skip_min", LONG_SKIP_MIN) or LONG_SKIP_MIN))
+            return _out({"minutes": long_}, kind="vague")
     if hit:
         # 🩸🩸 **นี่คือกองที่ตัวคุมเวลาเกิดมาเพื่อ**: เครื่อง *รู้* ว่าผู้เล่นสั่งข้ามเวลา แต่ในประโยค
         #    ไม่มีอะไรให้วัดเลย ⇒ ทุกใบโดน 30 นาทีเท่ากันหมด ไม่ว่าจะเป็น "จนกว่างานจะเสร็จ" หรือ
         #    "จนถึงเวลาที่ผมจะได้ออกเดินทาง". วัดจริง: 108 ใบใน 1,806 เทิร์น = 6.0%
-        bare = max(1, int((cfg or {}).get("time_bare_skip_min", BARE_SKIP_MIN) or BARE_SKIP_MIN))
+        bare = max(1, int(cfg.get("time_bare_skip_min", BARE_SKIP_MIN) or BARE_SKIP_MIN))
         return _out({"minutes": bare}, kind="bare")
+    # TSKIP · slept and woke ("ตื่นมาอีกที") — the hour it names, else the night ends in the morning / a day sleep is a nap
+    wm = next((m for m in _WAKE.finditer(body) if not _is_reference(body, m.start(), m.end())), None)
+    if wm:
+        land = _land(_LANDING_LOOSE) or _soft_landing(body, now) or next((c[2] for c in _clocks(body, now)), "")
+        if land and now is not None and _forward(land, now, cfg) == 1440:
+            land = ""
+        if land:
+            return None, land, True, "wake"
+        nap = int(cfg.get("time_nap_min", 90) or 90)
+        if now is None:
+            return {"minutes": nap}, "", True, "wake"
+        nf, nt = int(cfg.get("time_night_from", 1200)), int(cfg.get("time_night_to", 300))
+        night = now >= nf or now < nt
+        return ({"minutes": _forward(_hhmm(int(cfg.get("time_wake_at", 420))), now)} if night else {"minutes": nap}), "", True, "wake"
+    # TSKIP · SOFT — a header/state naming an hour: walk to it only when it is near, and only with the clock in hand
+    if now is not None:
+        land = _soft_landing(body, now)
+        if land:
+            fw = _forward(land, now, cfg)
+            if fw is not None and fw <= int(cfg.get("time_soft_max_min", 960) or 960):
+                return None, land, True, "soft"
     return None, "", False, ""
 
 # ─── The span the NARRATION committed to (2026-08-24) ────────────────────────────────────────────
@@ -1247,7 +1531,7 @@ def apply_pacing(auditor_out: dict, index: dict, cfg: dict, frozen: bool = False
         # The player's own words come FIRST and outrank the label. A span the engine can read
         # replaces the model's number outright; a skip it can only recognise (not measure) still
         # forces the label, so the jump can no longer be priced as an ordinary 8-minute beat.
-        forced, landing, saw_skip, _kind = parse_player_timeskip_ex(player_input, cfg)
+        forced, landing, saw_skip, _kind = parse_player_timeskip_ex(player_input, cfg, now_clock=clock_minutes(index))
         # ⏳ กอง `bare` = "รู้ว่าข้ามเวลา แต่ในประโยคไม่มีอะไรให้วัด" ⇒ เลข 30 นาทีที่คืนมาไม่ใช่
         #    *คำของผู้เล่น* มันคือค่าที่ตารางยอมแพ้แล้วเดาให้. เมื่อตัวคุมเวลาตอบมาพร้อมใบเสร็จ
         #    (วลีที่มีอยู่จริงในบรรทัดผู้เล่น) คำตอบนั้นแน่กว่า ⇒ อย่าทับ

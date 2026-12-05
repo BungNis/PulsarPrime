@@ -9,8 +9,11 @@ import re
 import random
 import copy
 import difflib
+import contextvars
 import queue
 import threading
+import contextlib
+import functools
 import uuid
 import html as _htmlmod
 import requests as http
@@ -65,6 +68,17 @@ def compute_chk(payload: str) -> str:
 app = Flask(__name__)
 app.secret_key = "echo_v8_secret_key"
 
+def _bind_timing_to_stream(resp):
+    """A streamed body runs AFTER the request context is gone (no route here uses
+    stream_with_context), so every model call inside it would log `campaign: null`. Read the labels
+    now, while the request is still readable, and re-bind them as the body starts iterating.
+    `yield from` forwards close() — a Stop mid-turn still reaches the route's own finally."""
+    ctx, body = timing_snapshot(), resp.response
+    def _bound():
+        timing_bind(ctx)
+        yield from body
+    resp.response = _bound()
+
 @app.after_request
 def _no_store_api(resp):
     """Never let a browser cache an /api/* answer (2026-07-29).
@@ -78,6 +92,8 @@ def _no_store_api(resp):
     if request.path.startswith("/api/"):
         resp.headers["Cache-Control"] = "no-store, must-revalidate"
         resp.headers["Pragma"] = "no-cache"
+        if resp.is_streamed and resp.mimetype == "text/event-stream":   # not send_file bodies
+            _bind_timing_to_stream(resp)
     return resp
 
 # ─── Provider Detection ──────────────────────────────────────────────────────
@@ -113,9 +129,11 @@ def load_cfg() -> dict:
         return json.load(f)
 
 def save_cfg(data: dict):
+    # atomic (temp + replace): the in-place truncate let a reader between the truncate and the write see an empty or
+    # half file — 2026-10-02 the play page's /api/ai/health poll 500'd on JSONDecodeError while Settings were saved
+    # (caught by pc_tab_ui_live), and a crash in that window is how a Settings.json gets broken
     CFG_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with open(CFG_PATH, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+    _atomic_write_json(CFG_PATH, data)
 
 # ─── Setup Flags & Commands ──────────────────────────────────────────────────
 
@@ -148,10 +166,12 @@ def load_flags(db: Path) -> dict:
     return dict(_FLAGS_DEFAULT)
 
 def save_flags(db: Path, flags: dict):
-    fp = flags_path(db)
-    fp.parent.mkdir(parents=True, exist_ok=True)
-    with open(fp, "w", encoding="utf-8") as f:
-        json.dump(flags, f, ensure_ascii=False, indent=2)
+    # atomic like every other campaign write (snapdisk 2026-09-07): an in-place truncate here would
+    # rewrite this file inside every hardlinked checkpoint that shares its inode.
+    # _atomic_write_json, NOT save_json: this must stay WRITE-THROUGH. load_flags() above reads the
+    # file directly rather than via load_json, so it cannot see the per-turn write-set — routing this
+    # through save_json would defer the write to turn end and hand a mid-turn load_flags a stale value.
+    _atomic_write_json(flags_path(db), flags)
 
 def detect_command(player_input: str, flags: dict) -> str | None:
     """The [start]/[pause]/[resume] commands are retired: the game now begins from the Play tab's
@@ -253,7 +273,9 @@ def get_model_info(cfg: dict) -> tuple:
 # _turn_cache_* lifecycle used by _apply_turn) keeps resolving the SAME objects (one shared _turn_io).
 from web.engine.storage import (
     _swallow, _turn_io, _turn_writeset, _turn_cache_begin, _turn_cache_commit, _turn_cache_end,
-    load_json, _atomic_write_json, save_json, save_json_atomic, clamp, read_prompt, read_prompt_dir, _PROMPT_CACHE,
+    load_json, _atomic_write_json, _atomic_write_path, save_json, save_json_atomic,
+    save_text, save_bytes, save_stream,   # atomic text/binary — REQUIRED inside a campaign
+    clamp, read_prompt, read_prompt_dir, _PROMPT_CACHE,
 )
 
 
@@ -363,6 +385,7 @@ def card_lane_live(cfg: dict, flags: dict) -> bool:
 # _chat_json / _chat_stream, re-imported here. To stub the network in tests, patch web.engine.llm._SESSION.
 from web.engine.llm import _SESSION, _BACKOFF_BASE, _extract_json, _chat_json, _chat_stream
 import web.engine.llm as _llm            # for set_usage_sink (installed once budgets are defined)
+from web.v2 import net as _v2net        # v2 ⑦ · the Tagger's "first seen, then locked" net
 
 
 def _as_text(v) -> str:
@@ -1033,7 +1056,8 @@ def _backup_campaign(db: Path, from_v: int) -> Path:
     Same guarantee, 7 MB instead of 1.1 GB. Missing parts are skipped rather than raising: a
     campaign without one of them is a campaign with nothing there to lose."""
     import shutil
-    dest = BASE / "Backups" / "migrations" / f"{db.name}-v{from_v}-{datetime.now():%Y%m%d-%H%M%S}"
+    root = BASE / "Backups" / "migrations"
+    dest = root / f"{db.name}-v{from_v}-{datetime.now():%Y%m%d-%H%M%S}"
     dest.mkdir(parents=True, exist_ok=True)
     for part in _BACKUP_PARTS:
         src = db / part
@@ -1043,7 +1067,31 @@ def _backup_campaign(db: Path, from_v: int) -> Path:
             shutil.copytree(src, dest / part)
         else:
             shutil.copy2(src, dest / part)
+    _prune_migration_backups(root, db.name)
     return dest
+
+
+MIG_BACKUP_KEEP = 3   # per campaign. Insurance against a bad migration is only useful for the
+                      # schema you just left, so a handful is plenty — and this pile had never
+                      # been pruned at all: measured 2026-09-07 it held 2,668 folders / 6.64 GB,
+                      # of which 2,653 (5.62 GB) backed up THROWAWAY TEST FIXTURES that the suite
+                      # creates and deletes seconds later. One suite run added ~23 more.
+                      # tools/prune_backups.py clears what accumulated before this ring existed.
+
+
+def _prune_migration_backups(root: Path, name: str, keep: int = MIG_BACKUP_KEEP):
+    """Keep only the newest `keep` backups of THIS campaign. Folder names end in
+    <name>-v<N>-YYYYMMDD-HHMMSS, so a plain sort is chronological. Never touches another
+    campaign's backups, and never raises — a failed cleanup must not fail the migration."""
+    import re, shutil
+    try:
+        pat = re.compile(r"^" + re.escape(name) + r"-v\d+-\d{8}-\d{6}$")
+        mine = sorted((p for p in root.iterdir() if p.is_dir() and pat.match(p.name)),
+                      key=lambda p: p.name)
+        for old in mine[:-keep] if keep > 0 else []:
+            shutil.rmtree(old, ignore_errors=True)
+    except Exception as _e:
+        _swallow("migration.prune", _e)
 
 def migrate_on_load(db: Path) -> None:
     """Bring a campaign up to SCHEMA_VERSION. Idempotent and safe to call every turn: returns
@@ -1824,7 +1872,8 @@ def rerank_recall(db: Path, query_text: str, candidate_ids: list, cfg: dict,
 def recall_block(db: Path, q_terms, q_npcs, q_loc, budget_chars: int,
                  exclude: set, k: int, snippet_chars: int = 420,
                  query_text: str = "", cfg: dict = None, q_tags=None,
-                 rerank: bool = False, stats: dict = None) -> tuple:
+                 rerank: bool = False, stats: dict = None,
+                 short_turns=None, short_chars: int = 0) -> tuple:
     """Top relevant older turns (excluding `exclude`), chronological, within budget.
     Returns (text_block, set_of_turn_ids).
 
@@ -1839,6 +1888,7 @@ def recall_block(db: Path, q_terms, q_npcs, q_loc, budget_chars: int,
     if stats is not None:
         stats.update({"budget": int(budget_chars), "k": int(k or 0), "ran": False, "lex": 0,
                       "sem": 0, "candidates": 0, "picked": [], "chars": 0, "reranked": False})
+    short_chars = int(short_chars or SHORT_RECALL_CHARS)      # COSTCUT P1 (the constant lives further down this file)
     if budget_chars < 200:
         return "", set()
     if stats is not None:
@@ -1901,16 +1951,23 @@ def recall_block(db: Path, q_terms, q_npcs, q_loc, budget_chars: int,
     # only the digest would leave this lane as the open door (see the knowledge-wall note in §14).
     _unseen = unwitnessed_turns(db)
     for t in (ranked[:k] if k else ranked):
-        snip = _recall_snippet(db, t["turn"], snippet_chars, q_tokens, slice_w)  # tail-aware window
+        # COSTCUT P1 · a turn the spine already shows line-by-line gets a SHORT snippet (not dropped): the detail is
+        # already in the cached spine, so 400 characters carry what recall needs to point at it.
+        _snip = short_chars if (short_turns and t["turn"] in short_turns) else snippet_chars
+        snip = _recall_snippet(db, t["turn"], _snip, q_tokens, slice_w)  # tail-aware window
         if not snip:
             continue
         tag   = f" {t['game_date']}" if t.get("game_date") else ""
         if t["turn"] in _unseen:
             tag += " " + UNSEEN_TAG
         block = f"[T{t['turn']}{tag}] {snip}\n"
-        if used + len(block) > budget_chars and picked:
+        # COSTCUT P1 · the budget is charged at the FULL snippet price while the short rule is on, so the lane keeps
+        # exactly the turns and the count it would have shipped before — the saving must come from the text, not from
+        # the picker quietly fitting two more items into the room the shorter snippets freed.
+        cost = len(block) if not short_turns else (len(f"[T{t['turn']}{tag}] ") + snippet_chars + 1)
+        if used + cost > budget_chars and picked:
             break
-        picked.append((t["turn"], block)); used += len(block)
+        picked.append((t["turn"], block)); used += cost
     if not picked:
         return "", set()
     picked.sort(key=lambda x: x[0])
@@ -2064,12 +2121,16 @@ def _known_concepts(db: Path, cap: int = 60) -> list:
     items = sorted(post.items(), key=lambda kv: -(len(kv[1]) if isinstance(kv[1], list) else 0))
     return [k for k, _ in items[:cap]]
 
-def call_tagger(player_input: str, narrator_out: str, known: list, sec: dict, cfg: dict):
+def call_tagger(player_input: str, narrator_out: str, known: list, sec: dict, cfg: dict,
+                extra_system: str = ""):
     """Tiny single-purpose LLM pass (the 'Indexer'): concept tags + surface aliases for
     recall. Mirrors call_auditor's transport (secondary model, JSON object, temp 0).
     Returns {'tags':[...], 'aliases':{...}} or None. Never raises. The generous HTTP
     timeout is a transport guard against a wedged socket — not a per-turn deadline
-    (there is no time budget that abandons tagging; see firewall note above)."""
+    (there is no time budget that abandons tagging; see firewall note above).
+
+    `extra_system` (v2 ⑦, appended last so the v1 call is byte-for-byte unchanged without it) rides
+    as a second system message AFTER the core — the core stays the cached prefix."""
     sec = sec or {}
     if not sec.get("url") or not sec.get("api_key") or str(sec["api_key"]).startswith("YOUR_"):
         return None
@@ -2087,6 +2148,8 @@ def call_tagger(player_input: str, narrator_out: str, known: list, sec: dict, cf
         ],
         "response_format": {"type": "json_object"}, "stream": False,
     }
+    if extra_system:
+        payload["messages"].insert(1, {"role": "system", "content": extra_system})
     headers = {"Authorization": f"Bearer {sec['api_key']}"}
     out = _chat_json(sec["url"], payload, headers, timeout=60, retries=0, tag="tagger")
     if isinstance(out, dict) and ("tags" in out or "aliases" in out):
@@ -2217,12 +2280,34 @@ def _tag_worker():
     while True:
         job = _tag_queue.get()
         try:
+            timing_bind(job.get("_tctx") or {"campaign": Path(job["db"]).name})   # 0-a: this job's labels, not the last one's
             db, turn = job["db"], job["turn"]
             tags, aliases = harvest_auditor_tags(job["auditor_out"])   # always available (no network)
             taken = {t.split(":", 1)[1] for t in tags}   # concepts the authoritative Auditor lane already claimed
             turn_text = (job["player_input"] or "") + "\n" + (job["narrator_out"] or "")
+            _net = job.get("v2_net") or None
+            _sp = (_net or {}).get("speech") or None          # v2 5B · who said each quoted line (fourth job)
             llm = call_tagger(job["player_input"], job["narrator_out"],
-                              _known_concepts(db), job["sec"], job["cfg"])
+                              _known_concepts(db), job["sec"], job["cfg"],
+                              extra_system="\n".join(x for x in ((_v2net.prompt(_net["open"]) if _net else ""),
+                                                                   (_v2net.speakers_prompt(_sp["quotes"], _sp["cast"]) if _sp else "")) if x))
+            if llm and _sp:
+                try:
+                    from web.v2 import speech as _v2sp
+                    from web.v2.scene import Save as _V2Save
+                    _who = _v2net.take_speakers(llm, _sp["quotes"], _sp["cast"])
+                    _res = _v2sp.check_lines(_V2Save(db), _sp["quotes"], _who, _sp["speakers"])
+                    record_call_timing({"tag": "v2_speech", "turn": turn, "quotes": len(_sp["quotes"]),
+                                        "attributed": sum(1 for w in _who if w), "lines": _res["lines"], "miss": _res["miss"]})
+                except Exception as _e:
+                    _swallow("v2.speech", _e)
+            if llm and _net and _net.get("open"):
+                # v2 ⑦ · the last net of "first seen, then locked" — a STATE write from a background
+                # thread, so it goes through the epoch guard (a turn undone meanwhile drops it, loudly)
+                _got = bg_write_guard(db, _net["ticket"],
+                                      lambda: _v2net.take(db, llm.get("fills"), _net["open"], turn))
+                record_call_timing({"tag": "v2_net", "turn": turn, "fills": _got,
+                                    "asked": sum(len(v) for v in _net["open"].values())})
             if llm:
                 # The span the NARRATION committed to, minus what the turn already charged for its
                 # own action → what is still owed. Nara is the half that speaks to the player, so
@@ -2238,10 +2323,11 @@ def _tag_worker():
                 # 🔒 **ห้าม**แก้ให้ `apply_pacing` เขียนคีย์นี้บนเทิร์นที่เวลาไม่เดิน — นั่นเป็น
                 #    invariant จริง (clock.py: "นาฬิกาไม่ขยับ" กับ "ไม่มีอะไรถูกเขียน" คือคำสัญญา
                 #    เดียวกันต่อทุกคนที่อ่านต่อจากนี้)
-                _owed = narration_debt(time_span_min(llm.get("elapsed")),
-                                       int(job.get("own_min") or 0))
-                if _owed:
-                    record_clock_debt(db, _owed)
+                # v2 6C: a time-skip turn's span is the machine's (the window · a stop at a card) — prose that says
+                # the player's "two weeks" after a skip that stopped at day five is no debt (live 6C b: +3 days)
+                _machine_span = bool((((job.get("auditor_out") or {}).get("v2") or {}).get("skip")))
+                _owed = 0 if _machine_span else narration_debt(time_span_min(llm.get("elapsed")),
+                                                               int(job.get("own_min") or 0))
                 lt, la = _faithful_tags(llm.get("tags"), llm.get("aliases"), turn_text)
                 for tg in lt:                            # keep an LLM tag only if its concept isn't already
                     c = tg.split(":", 1)[1]              # tagged by the Auditor (Auditor's category wins → no
@@ -2253,12 +2339,27 @@ def _tag_worker():
             aliases = {k: concept_tag[v.split(":", 1)[1]]              # remap alias to the surviving same-concept
                        for k, v in aliases.items()                     # tag (so a deduped category is followed)
                        if v.split(":", 1)[1] in concept_tag}
-            _apply_tags_to_index(db, turn, tags, aliases)
+            # 🩸 10-03 · these two writes ran OUTSIDE the epoch guard. Undo/reset wipe the folder and copy the checkpoint
+            #    back under campaign_lock; a write landing between the wipe and the copy re-created Index/ ⇒ copytree hit
+            #    FileExistsError ⇒ the undo answered 500 with Turn_Index.json gone (current_turn 0 — skipper_test P0, seen
+            #    under load 10-03). And without a crash it still wrote an UNDONE turn's tags/debt onto the present.
+            #    Through bg_write_guard: never mid-restore (same lock), dropped loudly when the turn was rewound.
+            def _commit():
+                if llm and _owed:
+                    record_clock_debt(db, _owed)
+                _apply_tags_to_index(db, turn, tags, aliases)
+                return True
+            if not bg_write_guard(db, job.get("ticket") or bg_ticket(db, turn), _commit):
+                continue
             # Auto-reference: hand this turn's named entities to the background fetcher
             # (concepts only; categories like topic/emotion aren't worth a source lookup).
             concepts = sorted({tg.split(":", 1)[1] for tg in tags
                                if tg.split(":", 1)[0] in REF_LOOKUP_CATS})
-            enqueue_ref_lookup(db, concepts, job["cfg"])
+            # v2 turns never feed the reference lane: the v2 prompt does not read the reference cache,
+            # so a fetch there is a web call (Wikipedia) whose result nobody reads — whatever the stored
+            # reference_lookup says. (plan: v2 เฟส 7d · รายการแผงตั้งค่าเรื่อง · decided 2026-10-03)
+            if not _net:
+                enqueue_ref_lookup(db, concepts, job["cfg"])
         except Exception as _e:
             _swallow("tagger.job", _e)                   # a failed tag job must affect nothing else
         finally:
@@ -2272,7 +2373,7 @@ def _ensure_tag_worker():
                 threading.Thread(target=_tag_worker, daemon=True, name="tagger").start()
                 _tag_worker_started = True
 
-def enqueue_tag_job(db, turn, player_input, narrator_out, auditor_out, sec, cfg):
+def enqueue_tag_job(db, turn, player_input, narrator_out, auditor_out, sec, cfg, v2_net=None):
     """Hand one finished turn to the background Tagger and return immediately. Off by
     cfg['semantic_tags']=False. If the queue is full (worker far behind) the job is
     dropped instead of blocking the response — that turn just keeps the lexical
@@ -2282,12 +2383,16 @@ def enqueue_tag_job(db, turn, player_input, narrator_out, auditor_out, sec, cfg)
     _ensure_tag_worker()
     try:
         _tag_queue.put_nowait({
+            "_tctx": {**timing_snapshot(db), "turn": turn},
             "db": db, "turn": turn, "player_input": player_input,
             "narrator_out": narrator_out, "auditor_out": auditor_out,
             "sec": sec, "cfg": cfg,
             # ต้นทุนเวลา *ของเทิร์นใบนี้* — อ่าน ณ ตอนที่เทิร์นนี้จบ ไม่ใช่ตอนที่ worker ว่าง
             # (ดู R6 ใน `_tag_worker`) · 0 บนเทิร์นที่นาฬิกาไม่เดิน ซึ่งถูกต้องตาม invariant
             "own_min": int((load_index(db) or {}).get("last_turn_own_min", 0) or 0),
+            "v2_net": v2_net,          # v2 ⑦ · None on a v1 turn
+            # 10-03 · taken NOW (the turn just ended): every write this job makes goes through bg_write_guard on it
+            "ticket": (v2_net or {}).get("ticket") or bg_ticket(db, turn),
         })
     except queue.Full:
         pass
@@ -2433,6 +2538,7 @@ def _ref_worker():
     while True:
         job = _ref_queue.get()
         try:
+            timing_bind(job.get("_tctx") or {"campaign": Path(job["db"]).name})   # 0-a: this job's labels, not the last one's
             db = job["db"]; cfg = job.get("cfg") or {}
             if not reference_enabled(cfg):        # re-checked here, not only at enqueue: a job that
                 continue                          # was already queued when the switch flipped must
@@ -2461,6 +2567,8 @@ def _ensure_ref_worker():
                 _ref_worker_started = True
 
 def enqueue_ref_lookup(db, concepts, cfg):
+    # 8G · never on a v2 save: the author's /นำเข้า (wingman/importer.py) replaces it — nothing fetched behind the
+    # author's back, whatever an older test save's Meta.reference_lookup says
     """Hand a turn's new lookup-worthy entities to the background fetcher and return at once.
     OFF unless this campaign asked for it (reference_enabled): a newly-named entity is grounded
     against the campaign's resolved fan-source, with the Wikipedia fallback behind it. Drops on a
@@ -2470,11 +2578,12 @@ def enqueue_ref_lookup(db, concepts, cfg):
     OC campaign — where by definition none of the names exist off the page — spent the whole
     session filing unrelated real-world articles as its own source canon."""
     cfg = cfg or {}
-    if not concepts or not reference_enabled(cfg):
+    if not concepts or not reference_enabled(cfg) or is_v2_save(db):
         return
     _ensure_ref_worker()
     try:
-        _ref_queue.put_nowait({"db": db, "concepts": list(concepts), "cfg": cfg})
+        _ref_queue.put_nowait({"db": db, "concepts": list(concepts), "cfg": cfg,
+                                "_tctx": timing_snapshot(db)})
     except queue.Full:
         pass
 
@@ -3813,7 +3922,6 @@ def backfill_spine_days(db: Path) -> dict:
     # A row that already HELD a day is skipped by the loop above — which is exactly the gap the
     # stale copies lived in. This closes it for the rows the spine owns.
     sync_live_spine_days(db, index)
-    mirror_spine_to_baseline(db)          # so a later reset-play keeps the dates, not the blanks
     # How many of the dates we just filled in are ALREADY behind the story's clock. They stay on the
     # queue and fire at the next turn, which is the honest reading of "it was due" — but the author
     # is told, for the same reason /api/schedule/save reports it: a date written for day 3 lands very
@@ -4924,24 +5032,29 @@ def _showrunner_worker():
     while True:
         job = _showrunner_queue.get()
         try:
+            timing_bind(job.get("_tctx") or {"campaign": Path(job["db"]).name})   # 0-a: this job's labels, not the last one's
             db, sec, cfg = job["db"], job["sec"], job["cfg"]
             index = load_index(db)
             plot  = load_plot(db)
             seen_turn, seen_gen = int(index.get("current_turn", 0) or 0), plot_generation(db)
             out   = call_showrunner(db, index, sec, cfg, plot)
-            if out and _plot_still_current(db, seen_turn, seen_gen):
-                evu = out.pop("event_updates", None)      # one-shot: apply to the live countdown, don't persist in arcs.json
-                if evu:
-                    apply_showrunner_events(db, evu, clock_day(index), seen_turn)
-                vds = out.pop("verdicts", None)           # one-shot too — see _sanitize_plot
-                if vds:
-                    _rep = apply_verdicts(db, vds, seen_turn, cfg)
-                    # A major the player just pushed into dormancy hands the world its fallback.
-                    # Kept out of apply_verdicts so that function stays "move pressure, say why":
-                    # this one writes the spine and the live clock, which is a different authority.
-                    wake_latent_beats(db, _rep.get("asleep") or [], seen_turn)
-                out["updated_turn"] = seen_turn
-                save_plot(db, out)
+            # 🩸 10-03 · check-then-write under the campaign lock restore_snapshot holds: before, an undo could wipe the
+            #    folder BETWEEN _plot_still_current and save_plot (same race as the Tagger's — see _tag_worker). The model
+            #    call above stays outside the lock, so an undo never waits on it.
+            with campaign_lock(db):
+                if out and _plot_still_current(db, seen_turn, seen_gen):
+                    evu = out.pop("event_updates", None)      # one-shot: apply to the live countdown, don't persist in arcs.json
+                    if evu:
+                        apply_showrunner_events(db, evu, clock_day(index), seen_turn)
+                    vds = out.pop("verdicts", None)           # one-shot too — see _sanitize_plot
+                    if vds:
+                        _rep = apply_verdicts(db, vds, seen_turn, cfg)
+                        # A major the player just pushed into dormancy hands the world its fallback.
+                        # Kept out of apply_verdicts so that function stays "move pressure, say why":
+                        # this one writes the spine and the live clock, which is a different authority.
+                        wake_latent_beats(db, _rep.get("asleep") or [], seen_turn)
+                    out["updated_turn"] = seen_turn
+                    save_plot(db, out)
         except Exception as _e:
             _swallow("showrunner.job", _e)            # a failed plan pass must affect nothing else
         finally:
@@ -4970,7 +5083,7 @@ def enqueue_showrunner_job(db, sec, cfg):
         return
     _ensure_showrunner_worker()
     try:
-        _showrunner_queue.put_nowait({"db": db, "sec": sec, "cfg": cfg})
+        _showrunner_queue.put_nowait({"db": db, "sec": sec, "cfg": cfg, "_tctx": timing_snapshot(db)})
     except queue.Full:
         pass
 
@@ -5073,10 +5186,53 @@ _llm.set_usage_sink(record_model_usage)   # every non-streaming call now reports
 # read it with tools/turn_latency_report.py. One short line per call — cheaper than the call itself.
 TIMING_PATH = BASE / "Database" / "Events" / "llm_timing.jsonl"
 
+# v2 เฟส 0-a · ป้ายของทุกบรรทัด (campaign · turn · engine · run)
+# 💥 เคยมี 66,883 บรรทัด ป้ายแคมเปญ 0 บรรทัด ⇒ เทส/soak/เล่นจริงปนกันในไฟล์เดียว แยกต้นทุนรายแคมเปญไม่ได้.
+# ป้ายถูกเติมที่ sink ตัวนี้ตัวเดียว ไม่ใช่ให้ผู้เรียกส่ง — ผู้เรียกมีหลายสิบจุด (ทุกคอลใน llm.py ไหลมาที่นี่)
+# ลืมจุดเดียว = ช่องบอด. ที่มาของป้าย: ตัวแปรบริบทต่อคำขอ/ต่องาน → ถ้าไม่มี แต่อยู่ในคำขอ ก็อ่านจากคำขอเอง
+# → ถ้าไม่มีทั้งคู่ ได้ `campaign: null` (มองเห็นได้ ไม่ใช่หายเงียบ).
+# ⚠️ ร้อยแก้ว SSE และงานเบื้องหลังวิ่ง *นอก* คำขอ ⇒ ต้องพกบริบทไปเอง: สตรีมผ่าน _bind_timing_to_stream ·
+#    คิวผ่าน `"_tctx": timing_snapshot(db)` ตอน enqueue · เธรดผ่าน timing_carry.
+ENGINE_GEN = "v1"                       # ใครผลิตบรรทัดนี้ — เฟส 1 เซฟ `schema: v2` จะพลิกเป็น "v2" ต่อแคมเปญ
+TIMING_RUN_HEADER = "X-PP-Run"          # สคริปต์วัดติดป้ายรอบของมันเอง · ว่าง = เล่นจริง
+_TIMING_CTX = contextvars.ContextVar("pp_timing_ctx", default=None)
+
+def timing_snapshot(db=None) -> dict:
+    """The labels a line written *now* should carry. Call it inside the request (or a bound job) and
+    hand the dict to whatever runs later — outside the request there is nothing left to read."""
+    ctx = dict(_TIMING_CTX.get() or {})
+    if has_request_context():
+        if "run" not in ctx:
+            ctx["run"] = (request.headers.get(TIMING_RUN_HEADER) or "").strip() or None
+        if not ctx.get("campaign"):
+            try:
+                ctx["campaign"] = get_db().name
+            except Exception:
+                pass                             # CampaignNotFound → the route itself answers 404
+    if db is not None:
+        ctx["campaign"] = Path(db).name          # the job's own campaign beats whatever was ambient
+    return ctx
+
+def timing_bind(ctx: dict):
+    """Replace (never merge) this thread's labels — a worker must not inherit the previous job's."""
+    _TIMING_CTX.set(dict(ctx or {}))
+
+def timing_carry(fn, db=None):
+    """Wrap a thread target so the thread writes its lines under the labels of whoever started it."""
+    ctx = timing_snapshot(db)
+    def _run(*a, **kw):
+        timing_bind(ctx)
+        return fn(*a, **kw)
+    return _run
+
 def record_call_timing(rec: dict):
     """Append one call's latency record. Best-effort: accounting must never cost a turn."""
     try:
-        rec = {"ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), **rec}
+        ctx = timing_snapshot()
+        rec = {"ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+               "campaign": ctx.get("campaign"), "turn": ctx.get("turn"),
+               "engine": ctx.get("engine") or ENGINE_GEN,   # a v2 turn binds "v2" (v2_send)
+               "run": ctx.get("run"), **rec}   # caller's own fields win
         TIMING_PATH.parent.mkdir(parents=True, exist_ok=True)
         with TIMING_PATH.open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
@@ -5372,6 +5528,9 @@ def recall_k_for(budget_chars: int, snippet_chars: int, cfg: dict = None) -> int
     return max(RECALL_K_MIN, min(RECALL_K_MAX, budget_chars // max(1, snippet_chars)))
 
 HISTORY_LIVE_FILL_DEFAULT = 0.5   # see recency_budget_chars: 0 = old flat split, 1 = live window takes all
+SHORT_RECALL_CHARS = 400          # COSTCUT P1 · a recalled turn the spine already shows line-by-line (data/core/spine.json:
+                                  # the newest full_chapters complete chapters before the prose window) gets this many
+                                  # characters instead of recall_snippet_chars — shorter, never dropped.
 
 def recall_ceiling_chars(snippet_chars: int, cfg: dict = None) -> int:
     """The MOST the recall lane can ever ship in one turn: its slot count × the snippet size.
@@ -5494,7 +5653,11 @@ def history_prose_turns(cfg: dict) -> int:
 # per send. Measured in Firefox on this campaign's real text: 100 turns = 278 ms, 249 = 1,029 ms.
 # So 300 is a deliberate ceiling, not an oversight — it is roughly where a rebuild stays near one
 # second. Past that the fix is to make render() incremental, not to raise this number.
-HISTORY_SHOW_DEFAULT = 300             # 0 (or negative) = no limit, same convention as the constant above
+#
+# 300 → 100 on 2026-10-18 (เจ้านาย: "โหลดทีละ 100 เทิร์น"): nothing past the edge is unreachable any
+# more — the top of the log carries a "load the 100 before" button (/api/history?before=) that pages
+# back to turn 1, and a reload starts from the newest 100 again. The same 100 is the page size.
+HISTORY_SHOW_DEFAULT = 100             # 0 (or negative) = no limit, same convention as the constant above
 
 def history_show(cfg: dict) -> int:
     """How many trailing turns /api/history returns to the play screen. One reader so the two call
@@ -5505,14 +5668,37 @@ def history_show(cfg: dict) -> int:
     except (TypeError, ValueError):
         return HISTORY_SHOW_DEFAULT
 
-def recent_turns_for_screen(db: Path, cfg: dict) -> list:
-    """The transcript slice both /api/history and /api/undo hand back, in wire shape."""
+def recent_turns_for_screen(db: Path, cfg: dict, before: int = None, since: int = None) -> list:
+    """The transcript slice both /api/history and /api/undo hand back, in wire shape.
+    10-18 older: `before` = the page of `history_show` turns older than that turn id (the "load the
+    100 before" button) · `since` = every turn from that id on (the screen re-reading what it already
+    paged back to, so a send/undo does not drop the pages the player opened)."""
+    return _screen_rows(_screen_slice(db, cfg, before, since)[0])
+
+def _screen_slice(db: Path, cfg: dict, before: int = None, since: int = None) -> tuple:
+    """(turns, more): the raw turns the screen shows · whether older turns exist above the first one."""
     n     = history_show(cfg)
     turns = all_logged_turns(db)
-    turns = turns[-n:] if n > 0 else turns            # 0/negative = the whole campaign
+    total = turns
+    if since is not None:
+        turns = [t for t in turns if t.get("turn_id", 0) >= since]
+    else:
+        if before is not None:
+            turns = [t for t in turns if t.get("turn_id", 0) < before]
+        turns = turns[-n:] if n > 0 else turns        # 0/negative = the whole campaign
+    more  = bool(turns) and total[0].get("turn_id", 0) < turns[0].get("turn_id", 0)   # total is sorted oldest first
+    return turns, more
+
+def _screen_rows(turns: list) -> list:
+    # v2 3.7.2: the automatic turn after the death question has a player line the machine wrote
+    # ("(ฟื้นขึ้นมา)"/"(สิ้นใจ)") — the model still reads it, the screen does not show it as the player's.
     return [{"turn":     t.get("turn_id", 0),
              "player":   t.get("player_input", ""),
-             "narrator": t.get("narrator_output", "")} for t in turns]
+             "narrator": t.get("narrator_output", ""),
+             **({"auto": True} if ((t.get("auditor_output") or {}).get("v2") or {}).get("auto") else {}),
+             # v2 6C.4: the news card of a time skip — shown above that turn's prose, kept with the turn (undo drops it)
+             **({"skip": _v2s} if (_v2s := ((t.get("auditor_output") or {}).get("v2") or {}).get("skip")) else {})}
+            for t in turns]
 
 def build_history_messages(db: Path, budget_chars: int, query: tuple = None, cfg: dict = None,
                            stats: dict = None):
@@ -5936,6 +6122,7 @@ def _fold_worker():
     while True:
         job = _fold_queue.get()
         try:
+            timing_bind(job.get("_tctx") or {"campaign": Path(job["db"]).name})   # 0-a: this job's labels, not the last one's
             fold_story_summary(job["db"], job["sec"], job["cfg"])
             if job.get("npc_ids"):                         # bonds of whoever was just on screen
                 update_bonds(job["db"], job["npc_ids"], job.get("pc_name", ""),
@@ -5962,7 +6149,8 @@ def enqueue_fold_job(db, sec, cfg, npc_ids=None, pc_name=""):
     _ensure_fold_worker()
     try:
         _fold_queue.put_nowait({"db": db, "sec": sec, "cfg": cfg,
-                                "npc_ids": list(npc_ids or []), "pc_name": pc_name})
+                                "npc_ids": list(npc_ids or []), "pc_name": pc_name,
+                                "_tctx": timing_snapshot(db)})
     except queue.Full:
         pass
 
@@ -6543,9 +6731,83 @@ def _plan_step_of(n: dict) -> str:
     except (TypeError, ValueError): i = 0
     return str(pl[i]) if 0 <= i < len(pl) else str(pl[0])
 
-def encode_most(state: dict, index: dict, cfg: dict = None) -> str:
+# ════════════════════════════════════════════════════════════════════════════
+#  เคาน์ดาวน์ในแทรกเกอร์ — [X:] (2026-09-07-cdtracker)
+# ════════════════════════════════════════════════════════════════════════════
+# 💥💥 ผู้บรรยายไม่เคยได้รับเคาน์ดาวน์เลยสักช่องจนถึงวันนี้. พรอมต์ `Prompts/Narrator/Core/`
+#    ทั้ง 14 ไฟล์ไม่มีคำว่า deadline/countdown/days_left แม้แต่คำเดียว และป้ายอีเวนต์เพียงสองตัว
+#    ที่ส่งถึงมัน (`EVENT_DUE` · `EVENT_PASSED` — ดู event_due_cues) **ยิงหลังเกิดแล้วทั้งคู่**
+#    ⇒ แหล่งเวลาเดียวของมันคือ [T:] ซึ่งบอกแค่ "ตอนนี้กี่โมง" ไม่ได้บอก "อีกนานแค่ไหน"
+#    ⇒ ถูกถามเมื่อไหร่ก็เดาสด ๆ. วัดบนเซฟจริง `ไปๆ (copy)` บีต p1 จากสแนปช็อต:
+#         T107 (d7 13:30) เหลือจริง **13 ชม.** → เขียนว่า "เหลือไม่ถึงชั่วโมง"
+#         T154 (d7 21:04) เหลือจริง **2 ชม. 56 น.** → เขียนว่า "อีกไม่ถึงสิบชั่วโมง"
+#       วันเดียวกัน เวลาเดินไป 7 ชม. ครึ่ง แต่เคาน์ดาวน์ที่มันพูด *เพิ่มขึ้น* 10 เท่า
+#    🔑 รูปเดียวกับ pulsarprime_narr_time: **"รู้ว่าตอนนี้กี่โมง" ≠ "รู้ว่าอีกนานแค่ไหน"**
+#
+# 🔑🔑 ความละเอียดหยาบลงตามระยะ **โดยตั้งใจ** (เจ้านายถามเองว่าเคาน์ดาวน์ระดับพลอตควรทำยังไง
+#    "เพราะเป็นตัวที่นานมากอยู่แล้ว"). วัดของจริง 9 แคมเปญ 23 อีเวนต์: **61% เหลือเกิน 30 วัน**
+#    และใบไกลสุด **996 วัน**. ถ้าส่งเลขดิบ `279d` เข้าไป กำแพงของ [T:] ("เมื่อพูดเวลา ต้องตรง
+#    แทรกเกอร์เป๊ะ") จะทำให้ผู้บรรยาย *พูดมันออกมาจริง* ⇒ ตัวละครกลายเป็นคนรู้อนาคต และพลอต
+#    สปอยล์ตัวเอง — ซึ่งเป็นเหตุผลเดียวกับที่ event_due_cues ไม่ยอมอ้างเนื้อ codex spine.
+#    ⇒ ส่ง **ทุกใบ** ตามที่เจ้านายสั่ง แต่ใบที่ไกลได้ป้าย `far` แทนตัวเลข: ผู้บรรยายรู้ว่า
+#      *มีอะไรรออยู่และยังอีกนาน* ซึ่งคือสิ่งเดียวที่มันใช้จริงในการวางน้ำหนักฉาก.
+#    หลักการแม่เดิม (pulsarprime_gameclock): เครื่องเป็นเจ้าของ*อัตรา* โมเดลได้แค่*ป้าย* —
+#    ที่นี่คือ เครื่องเป็นเจ้าของ *ความละเอียด* โมเดลได้เท่าที่ตัวละครควรรู้.
+CD_FAR_DAYS   = 60     # เกินนี้ = `far` (ไม่ให้ตัวเลข) · ปรับได้ที่ Config/Settings.json
+CD_MAX_ROWS   = 5      # ของจริงมากสุด 5 ใบต่อแคมเปญ (Spider Man 1) ⇒ เพดานนี้ไม่เคยตัดใครวันนี้
+CD_LABEL_CH   = 28     # ชื่อบีตในแถบ — สั้นพอให้ทั้งกลุ่มอยู่ราว 120-200 ch
+
+
+def countdown_far_days(cfg: dict = None) -> int:
+    try:    return max(1, int((cfg or {}).get("countdown_far_days", CD_FAR_DAYS)))
+    except (TypeError, ValueError): return CD_FAR_DAYS
+
+
+def countdown_span(left_min, far_days: int = CD_FAR_DAYS) -> str:
+    """นาทีที่เหลือ → ป้ายที่ผู้บรรยายจะได้เห็น. "" = ไม่ต้องแสดง (ถึงกำหนดแล้ว/ไม่มีนาฬิกา).
+
+    ⛔ **ห้ามปัดลงเป็น 0** — "0h" อ่านว่า "ถึงแล้ว" ซึ่งเป็นคนละความหมาย และเป็นรอยเดียวกับที่
+       Auditor เคยปัด due_in ที่สั้นกว่าหนึ่งวันลงเป็น 0 แล้วปิดเคาน์ดาวน์ทันทีที่เพิ่งเปิด
+       (ดูกำแพงใน Prompts/Auditor/Core/70_events_time.txt)."""
+    if not isinstance(left_min, int) or isinstance(left_min, bool) or left_min <= 0:
+        return ""
+    if left_min >= far_days * EVENT_MIN_PER_DAY:
+        return "far"
+    if left_min < 90:                       return f"{left_min}m"
+    if left_min < EVENT_MIN_PER_DAY:        return f"{max(1, round(left_min / 60))}h"
+    if left_min < 7 * EVENT_MIN_PER_DAY:    return f"{max(1, round(left_min / EVENT_MIN_PER_DAY))}d"
+    return f"{max(1, round(left_min / (7 * EVENT_MIN_PER_DAY)))}w"
+
+
+def countdown_rows(db: Path, index: dict, cfg: dict = None) -> list:
+    """แถว `<id>:<ชื่อย่อ>/<span>` ของเคาน์ดาวน์ที่ *ยังไม่ถึงกำหนด* — ใกล้สุดก่อน.
+
+    ⛔ **ไม่คิดเลขเอง** — ยืม `upcoming_events()` ทั้งดุ้น ซึ่งเป็นตัวเดียวกับที่แผง "Still to
+       come" บนจอใช้. จอกับพรอมต์ต้องไม่มีวันบอกคนละเลข (pulsarprime_spine_day_derive:
+       กฎเดียวกันที่เขียนสองฝั่ง ต้องแก้พร้อมกัน — และวิธีที่ไม่ต้องแก้พร้อมกันคืออย่ามีสองฝั่ง).
+       มันยังพก overlay ของ spine (normalize_spine_days) มาให้ฟรีด้วย.
+
+    ⛔ ใบที่ถึงกำหนดแล้ว (`left_min <= 0`) **ไม่อยู่ที่นี่** — `EVENT_DUE` ดูแลมันด้วยคำสั่งที่
+       ชัดกว่า และการพูดถึงมันสองทางคือวิธีที่ฉากหนึ่งถูกเล่นซ้ำสองรอบ.
+    READ-ONLY เหมือน upcoming_events — ไม่เปิดไฟล์เขียน ไม่ขยับนาฬิกา."""
+    far = countdown_far_days(cfg)
+    out = []
+    for r in upcoming_events(db, index, CD_MAX_ROWS):
+        span = countdown_span(r.get("left_min"), far)
+        if not span:
+            continue
+        label = re.sub(r"[\[\]\|\s]+", " ", str(r.get("text") or "")).strip()[:CD_LABEL_CH]
+        out.append(f"{r.get('id','?')}:{label}/{span}" if label else f"{r.get('id','?')}/{span}")
+    return out
+
+
+def encode_most(state: dict, index: dict, cfg: dict = None, db: Path = None) -> str:
     """(cfg added 2026-08-08 for status_mode. Optional and defaulting to None so every existing
-    caller keeps working — with no cfg the switch reads its own default, which is ON.)"""
+    caller keeps working — with no cfg the switch reads its own default, which is ON.)
+
+    `db` เพิ่ม 2026-09-07-cdtracker และวางไว้ **ท้าย signature** โดยตั้งใจ: การเพิ่มพารามิเตอร์
+    *ตรงกลาง* คือสิ่งที่ทำให้ผู้เรียกแบบ positional พังเงียบในรอบ cardlane. ผู้เรียกที่ไม่ส่ง
+    `db` มาได้แถบ **ไบต์เดิมเป๊ะ** — ไม่มี [X:] และไม่มีอะไรเปลี่ยน."""
     geo  = state["geography"]
     phys = state["physical"]
     mn   = state["mental"]
@@ -6669,6 +6931,29 @@ def encode_most(state: dict, index: dict, cfg: dict = None) -> str:
             # เปล่า ต่างจาก [N:] ที่ `none` มีความหมายจริง ("ไม่มีใครอยู่กับคุณ")
             + (f"[A:{' '.join(_away_row)}]" if _away_row else "")
             + f"[L:{','.join(law_ids) or 'none'}]")
+    # ⏱️ [X:] เคาน์ดาวน์ที่กำลังนับ — **ท้ายสุด ก่อน [Chk:]** (เจ้านายสั่ง 2026-09-07:
+    #    "จัดลำดับไว้ท้ายเลยเพราะเปลี่ยนแปลงตลอดเวลา").
+    #    · ท้ายสุดถูกแล้วและ **ไม่มีค่าแคชเพิ่ม**: แถบนี้เดินทางใน `final_user` ซึ่งเป็นข้อความ
+    #      สุดท้ายของพรอมต์และขยับทุกเทิร์นอยู่แล้ว (มี `_n` nonce). กติกาที่ narrate() ตั้งไว้เอง
+    #      คือ "nothing **large** may sit after the history" — 5 แถว ≈ 120-200 ch ไม่ใช่ large.
+    #    · **ต้องอยู่ก่อน [Chk:]** ไม่งั้นเช็คซัมไม่ครอบมัน (compute_chk เซ็นทุกอย่างข้างหน้า)
+    #      ⇒ แถบที่ถูกแก้กลางทางจะตรวจไม่พบ.
+    #    · **เงียบทั้งกลุ่มเมื่อไม่มีอะไรนับ** — แบบเดียวกับ [A:] (กลุ่มที่พิมพ์ `none` ทุกเทิร์น
+    #      คือค่าใช้จ่ายเปล่า) และแบบเดียวกับที่ทำให้เซฟที่ไม่มีอีเวนต์ได้แถบไบต์เดิมเป๊ะ.
+    #    · ตัว `X` เป็นของ Echo V7 เดิม (`[X:T:name/5d]` — คอมเมนต์ใน tick_events และ
+    #      upcoming_events อ้างถึงอยู่แล้ว) จึงไม่ชนกับกลุ่มไหนในแถบนี้.
+    #    · 🩸 `except` ตรงนี้เคยกว้างเป็น `Exception` เฉย ๆ — มิวเทนต์ M9 พิสูจน์ว่ามันกลืน
+    #      ยาม `db is not None` ไว้ทั้งตัว: เปลี่ยนยามเป็น `if True` แล้ว **ไม่มีเทสใบไหนตาย**
+    #      เพราะ db=None ไปตายข้างในแล้วถูกจับเงียบ ⇒ "ผู้เรียกเก่าไม่กระทบ" ถูกค้ำด้วยตัวจับ
+    #      ข้อผิดพลาด ไม่ใช่ด้วยยาม. 🔑 **ยามที่ถูกยามอีกตัวบังไว้ ≠ ยามที่ไม่จำเป็น** — และ
+    #      `except Exception` กว้าง ๆ คือวิธีที่บั๊กของโปรแกรมกลายเป็น "ไม่มีอะไรเกิดขึ้น".
+    if db is not None:
+        try:
+            _cd = countdown_rows(db, index, cfg)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            _cd = []                          # ข้อมูลบนดิสก์พัง — แถบต้องออก เทิร์นห้ามล้ม
+        if _cd:
+            base += f"[X:{' '.join(_cd)}]"
     # Signed checksum over everything before it — verifiable + tamper-evident.
     return base + f"[Chk:{compute_chk(base)}]"
 
@@ -6714,6 +6999,10 @@ def decode_most(s: str) -> dict:
         # P6 · "" ทั้งบนแถบที่ยังไม่มีกลุ่มนี้ (ทุกเทิร์นก่อน 2026-08-28) และบนเทิร์นที่ไม่มีใครอยู่
         # นอกฉาก — สองอย่างนี้อ่านออกมาเหมือนกันโดยตั้งใจ: ผู้อ่านแถบไม่มีเรื่องต้องทำต่างกัน
         "away_cast": groups.get("A", ""),
+        # ⏱️ "" ทั้งบนแถบที่ยังไม่มีกลุ่มนี้ (ทุกเทิร์นก่อน 2026-09-07) และบนเทิร์นที่ไม่มีอะไร
+        # นับถอยหลัง — เหตุผลเดียวกับ [A:]. ต้องอยู่ในตัวอ่านด้วย ไม่งั้นหน้าต่างแทรกเกอร์บนจอ
+        # กลืนกลุ่มนี้เงียบ ๆ และเจ้านายตรวจด้วยตาไม่ได้ว่ามันถูกส่งจริง.
+        "countdowns": groups.get("X", ""),
         "chk":       groups.get("Chk", ""), "error": groups.get("E", ""),
     }
 
@@ -8184,6 +8473,26 @@ def npc_label_pass(db: Path, sec: dict, cfg: dict, briefing: dict, player_input:
                 "that identifies one specific person counts as a personal name, a role word for "
                 "whoever happens to fill it (the mother, the old man, the child) does not.")
     ask["turn_directive"] = (ask["turn_directive"] + " " + _nd) if ask.get("turn_directive") else _nd
+    # ── ความเสื่อม · หมุดประจำเทิร์น (2026-09-26) ────────────────────────────────────────────
+    # 💥 **ครั้งที่ 10 ของรอย `[TURN_DIRECTIVE]`** และรอบนี้มี A/B ยืนยันว่าพรอมต์อย่างเดียวไม่พอ:
+    #    บทจริง 24 เทิร์น 12 แคมเปญ ยิงสองแขนบนบทชุดเดียวกัน — ถ้อยคำเดิม **0/24** · ถ้อยคำใหม่
+    #    ที่เขียนบันได `ขึ้น`/`ขึ้นมาก`/`ลง` ครบแล้ว **1/24**. แก้พรอมต์แล้วยังแทบไม่ขยับ ⇒
+    #    ปัญหาไม่ได้อยู่ที่ *คำสอน* แต่อยู่ที่ฟิลด์นี้ไม่เคยถูก **ถาม** ในเทิร์นนั้นจริง ๆ
+    #    (`tests/corruption_prompt_ab_live.py` รันซ้ำได้)
+    # 🔑 บอก **สถานะของข้อมูล** ไม่ใช่แค่ขอข้อมูล — "เครื่องไม่มีทางอื่นรู้เรื่องนี้เลย" คือครึ่งที่
+    #    ทำให้ครั้งที่ 8 ได้ผล (`pulsarprime_turn_directive`)
+    # ⛔ **ปิดปากตัวเองด้วยสิ่งที่มันขอ**: ประโยคสุดท้ายทำให้ `คงที่` เป็นคำตอบที่ถูกและง่าย ⇒
+    #    directive ที่ดันให้เฟ้อจะถูกตัวมันเองห้ามไว้ (บทเรียน directive ที่ใช้ไม่ได้ไม่ฟรี)
+    # 📌 เงียบสนิทเมื่อไม่มีใครให้ตัดสิน และเงียบทั้งใบเมื่อปิดโหมดผู้ใหญ่ ⇒ แคมเปญที่ไม่เกี่ยว
+    #    จ่าย 0 ตัวอักษร เหมือน `_gated` ข้างบน
+    if _mature and rows:
+        ask["turn_directive"] += (
+            " ALSO REQUIRED THIS TURN: decide corruption_move for each character above. This is the "
+            "one axis the engine cannot infer from anything else it holds — desire, arousal, shame "
+            "and submission each move on their own evidence, and not one of them records that a "
+            "person's own line has moved. If you do not report it, nothing else ever will. Answer "
+            "คงที่ when the turn genuinely did not move it: that is the correct answer on most "
+            "turns and reporting it costs nothing.")
     payload = {"model": sec["model"], "temperature": 0.1,
                "messages": [{"role": "system", "content": npc_labels_prompt(_mature)},
                             {"role": "user",   "content": json.dumps(ask, ensure_ascii=False)}],
@@ -9982,8 +10291,33 @@ SUBMIT_MOVES = {"ขึ้นมาก": 10, "ขึ้น": 5, "คงที่
 # bond axes: what a person is willing to want shifts by inches and comes back by less. Raana's
 # Corruption spans ten named bands across a whole playthrough; nothing here should cross one in an
 # evening.
-CORRUPT_MOVES = {"ขึ้นมาก": 6, "ขึ้น": 3, "คงที่": 0, "ลง": -2, "ลงมาก": -4,
-                 "up_strong": 6, "up": 3, "hold": 0, "down": -2, "down_strong": -4}
+#
+# 🔑🔑 ขาขึ้นเป็นสองเท่าเมื่อ 2026-09-26 (เจ้านายสั่ง: *"ปรับให้ความเสื่อมขึ้นง่ายขึ้นด้วย"*) และ
+# นี่คือ **รูปเดียวกับ FEAR_MOVES เป๊ะ** — ก้าวที่เล็กเกินไปทำให้ทั้งคอลัมน์บนของตารางเอื้อมไม่ถึง
+# ในการเล่นจริง. วัดแล้วก่อนเปลี่ยน (`tests/corruption_lane_measure.py`, 2026-09-26):
+#   · 11 แคมเปญโหมดผู้ใหญ่ · >1,700 เทิร์น · **ไม่มีใครเคยแตะ 60 เลยสักตัว** สูงสุดทั้งเครื่อง = 42
+#   · อัตรา `ขึ้น` ที่ดีที่สุดที่เคยวัดได้ = **11.0% ของเทิร์น** (`ไปไหนดี (copy)`) ⇒ 200 เทิร์น
+#     ผลิตป้ายได้ ~21 ครั้ง ซึ่งที่ก้าว 3 พาไปได้ถึง 43 — ตรงกับ 42 ที่อยู่บนดิสก์จริง
+#   · ที่ก้าว 4 ป้ายจำนวนเท่าเดิมพาไปถึง 53 · ที่อัตรา 15% พาไปถึง **61**
+#
+# 🔑🔑 ทำไม 4 ไม่ใช่ 6 — **เพดานนี้ไม่ได้ตั้งเอง มันมีเทสเฝ้าอยู่**: `npc_axes_test` D5b บังคับว่า
+# ก้าวของความเสื่อมต้องน้อยกว่า `SUBMIT_MOVES["ขึ้น"]` (5) เสมอ เพราะเจตนาที่เคาะไว้คือ
+# *"คนเปลี่ยนช้ากว่าคนตอบสนอง"*. ร่างแรกของรอบนี้ตั้ง 6 แล้วล้มข้อนั้น — และการแก้เทสให้ผ่าน
+# คือการล้มเจตนาที่เคยถูกเคาะแล้วโดยไม่มีใครเคาะใหม่ ⇒ 4 คือค่าที่ *สูงที่สุด* ที่ยังเคารพมัน
+# ⇒ ความสำเร็จของรอบนี้จึงขึ้นกับ **ตัวป้อน** (พรอมต์ที่แก้พร้อมกัน) ไม่ใช่ราคาอย่างเดียว ซึ่ง
+#   ตรงกับที่ย่อหน้าข้างล่างเตือนไว้เองว่า *"เพิ่มทีละหนึ่ง และวัดจากล็อกจริง"*
+# 📌 ถ้าเล่นจริงแล้วอัตราป้ายยังไม่ถึง ~15% ของเทิร์น ให้กลับมาคุยเรื่องเลขนี้ — อย่าขยับเงียบ ๆ
+#
+# 🩸🩸 ขาลง **คงเดิม** ไม่ใช่เพราะลืม — และเหตุผลคือสิ่งที่เพิ่งวัดเจอ: ความอสมมาตรที่คอมเมนต์
+# ข้างบนประกาศไว้ (*"comes back by less"*) **ไม่เคยเป็นจริงในเลขคณิตเลย** เพราะขาขึ้นเดินผ่าน
+# `pool_gain` (จ่ายราคาต่อแต้ม) แต่ขาลงไม่ผ่าน — `pool_gain` คืน `cur + delta` เต็มก้าวทันที
+# แล้วล้างกระปุกทิ้ง. ที่ค่า 50-74 แต้มหนึ่งราคา 4 ⇒ `ขึ้น` +3 เคยได้ไม่ถึงแต้ม ขณะที่ `ลง` −2
+# ได้ −2 แต้มเต็ม ⇒ **ขาลงแรงกว่าขาขึ้นราวสามเท่า ตรงข้ามกับที่เขียนไว้**. ไม่มีใครเห็นมาก่อน
+# เพราะโมเดลไม่เคยส่ง `ลง` เลยสักครั้งใน 1,700 เทิร์น (มันเพิ่งมีนิยามในพรอมต์วันนี้).
+# ⇒ การขยับขาขึ้นอย่างเดียวจึงไม่ใช่การทำให้อสมมาตรแรงขึ้น แต่เป็นการทำให้มันกลับมา *ใกล้*
+#   สิ่งที่บรรทัดบนสุดอ้างว่าทำอยู่ · ⚠️ ถ้าวันหนึ่งขาลงถูกพาเข้ากระปุกด้วย ต้องกลับมาอ่านย่อหน้านี้
+CORRUPT_MOVES = {"ขึ้นมาก": 8, "ขึ้น": 4, "คงที่": 0, "ลง": -2, "ลงมาก": -4,
+                 "up_strong": 8, "up": 4, "hold": 0, "down": -2, "down_strong": -4}
 # ใจแตก — rare, heavy, and hard to walk back. Both reference systems treat this not as its own
 # meter but as the far end of one (Raana's Willpower bottoming out at "Drone", DoL's Trauma ≥400
 # turning controlled traits uncontrolled), and both leave a way back. So: big steps up, small steps
@@ -10221,7 +10555,14 @@ STATUS_COMBOS = (
     #   · `mindbreak` has NEVER EXCEEDED 1 and `corruption` has never exceeded 9 in the history of
     #     every campaign — all eight band names on those two axes have fired zero times. The reason
     #     is not that the numbers are unreachable: the intake filter that dropped these fields was
-    #     only repaired on 2026-08-14, and nobody has played since. So the rows below that read
+    #     only repaired on 2026-08-14, and nobody has played since.
+    #     🔄 **ล้าสมัยแล้ว — วัดใหม่ 2026-09-26**: `corruption` ขึ้นถึง **42** (`ไปไหนดี (copy)`)
+    #        และแถบ `tempted`/`slipping` จุดติดแล้วจริง ๆ ⇒ ประโยค "ยังไม่มีแถบไหนเคยยิง" ใช้ได้
+    #        เฉพาะกับสองแถบบน (60 `corrupted` · 85 `depraved`) ซึ่งยังไม่มีใครเคยแตะ.
+    #        🩸 เก็บบรรทัดเดิมไว้ให้อ่าน เพราะตัวเลขที่ล้าสมัยของแกนนี้เคยถูกจดเป็น *เหตุผล* ไม่ให้
+    #        ใครไปแตะมันอีก (ดู `REL_LABEL_FIELDS` ที่ `corruption` ถูกกันออกเมื่อ 08-08) —
+    #        ไม้บรรทัดที่รันได้คือคำตอบที่ถูก ไม่ใช่เลขที่ใครพิมพ์ทิ้งไว้:
+    #        `tests/corruption_lane_measure.py` So the rows below that read
     #     those axes are REACHABLE-BUT-UNPROVEN, which is a different thing from the 2026-08-09
     #     failure — those two gated on `liking`, a key no save carried at all, so the default was
     #     measured against the floor forever and no amount of play could have fired them.
@@ -11970,7 +12311,10 @@ def fold_body_into(now: dict, body: dict) -> dict:
 # than reasoned. STATUS_COMBOS rows are conjunctions, and a conjunction here would have been dead on
 # arrival: swept all 920 relationship rows on disk (16 live + 904 in snapshots) and `mindbreak` has
 # NEVER EXCEEDED 1 while `corruption` has never exceeded 9 — every band name on both axes has fired
-# zero times in the history of every campaign. Gating ahegao on `mindbreak >= 55` (the first draft)
+# zero times in the history of every campaign.
+# 🔄 วัดใหม่ 2026-09-26: `corruption` ถึง 42 แล้ว (แถบล่างสองแถบจุดติด · สองแถบบนยังไม่เคย) ⇒
+#    ข้อสรุป ANY-OF ยังถูกและยิ่งถูกกว่าเดิม แต่ตัวเลขในประโยคข้างบนอย่าเอาไปใช้ซ้ำ —
+#    `tests/corruption_lane_measure.py` คือที่ที่อ่านค่าปัจจุบันได้ Gating ahegao on `mindbreak >= 55` (the first draft)
 # would have reproduced the `liking` failure exactly: a rule no save can satisfy is not a strict
 # rule, it is a disabled one, and it fails SILENTLY because a cue that never fires produces no wrong
 # output. The three axes are alternative EVIDENCE of one thing — how far past herself she is — so
@@ -12721,6 +13065,9 @@ def _apply_rel_deep(rel: dict, n: dict, turn: int, mature: bool = False, cfg: di
                 # both arrive with the same label, which the model does on most turns it sends any.
                 if d > 0:
                     d *= BOND_FIELD_SCALE.get(field, 1.0)
+                    # …และความเสื่อมทำให้ความชอบไต่ง่ายขึ้น (เจ้านายสั่ง 2026-09-26). อยู่ตรงนี้
+                    # เพราะเป็น *ก้าว* ไม่ใช่ *ราคา* — ดู corrupt_liking_scale
+                    d *= corrupt_liking_scale(rel, field, mature)
                 rel[field] = pool_gain(pools_of(rel), field, cur, d, POOL_LANES[field])
             elif field in BOND_BRAKED:
                 # trust/affection climb on a curve, and affection on the slowest one of all — see
@@ -12751,6 +13098,10 @@ def _apply_rel_deep(rel: dict, n: dict, turn: int, mature: bool = False, cfg: di
         if b and b not in rel["boundaries"]:
             rel["boundaries"].append(b)
     del rel["boundaries"][8:]                    # bounded register, oldest limits kept
+    # ผลพวงของความเสื่อม — **หลัง** ป้ายของเทิร์นนี้ถูกพับครบแล้ว. ลำดับคือทั้งหมด: วางไว้ก่อน
+    # ลูปข้างบน เพดานจะคิดจากความเสื่อมของ *เมื่อวาน* และตัวละครที่เพิ่งข้ามเส้นในเทิร์นนี้จะต้อง
+    # รออีกหนึ่งเทิร์นเสมอ — รอยเดียวกับที่ spine_day เคยเจ็บมาแล้ว
+    corruption_effects(rel, mature)
     # Written even when empty, so "nothing moved" is a recorded fact rather than a stale arrow from
     # three turns ago pointing at a scene nobody remembers.
     rel["mv"] = mv
@@ -12887,6 +13238,10 @@ def tick_bonds(db: Path, index: dict, adv_min: int, cfg: dict, turn: int = None)
                 rel["resentment"] = max(0, min(RESENT_MAX, int(rel.get("resentment", 0))
                                                + (step if compliance_of(rel) in COMPLY_COSTLY else -step)))
                 save_json(rp, rel)
+        # คนที่อยู่ในฉากแต่เทิร์นนี้ไม่มีใครพูดถึง ไม่ได้ผ่าน `_apply_rel_deep` เลย ⇒ เพดานต้อง
+        # มาถึงเขาที่นี่ ไม่งั้นได้รูปเดิมของบั๊กที่ฟังก์ชันนี้เขียนเตือนตัวเองไว้ข้างบน
+        if corruption_effects(rel, mature_on(cfg)):
+            save_json(rp, rel)
         comply = compliance_of(rel)
         nid = d.name
         if comply == COMPLY_REFUSED:
@@ -12905,29 +13260,117 @@ def tick_bonds(db: Path, index: dict, adv_min: int, cfg: dict, turn: int = None)
             cues.append(f"NPC_RESENTMENT[{nid}] — this has been building for a while under the "
                         "surface: it leaks out sideways (a cold obedience, a small sabotage, a "
                         "door closed harder than it needed to be), never as a stated grievance.")
-        # ความเสื่อม — ค่าที่เก็บไว้เฉย ๆ ไม่เปลี่ยนอะไรเลย ต้องมีคิวถึงจะกลายเป็นพฤติกรรม
-        # (เจ้านาย 2026-08-14: *"ค่าที่จะทำให้ตัวละครเริ่มแสดงตัณหาออกมาแบบไม่สนใจ อาจหาทางทำ
-        #  ตลอดเวลา หรือแม้แต่ลอบทำในที่สาธารณะ"*)
-        # 🔑 เกณฑ์ยืมขอบแถบของ STATUS_BANDS["corruption"] มาตรง ๆ (60 = corrupted · 85 = depraved)
-        # ไม่ใช่เลขใหม่ที่ตั้งเอง — คำที่โมเดลอ่านกับพฤติกรรมที่เครื่องสั่ง จะได้เปลี่ยนเทิร์นเดียวกัน
-        # แทนที่จะเหลื่อมกันไม่กี่แต้ม ซึ่งเป็นบทเรียนจากรอบตั้งชื่อแถบ
-        try:    _cor = int(rel.get("corruption", 0) or 0)
-        except (TypeError, ValueError): _cor = 0
-        if _cor >= CORRUPT_OPENLY_AT:
-            cues.append(f"NPC_UNGUARDED[{nid}] — what they want has stopped being something they "
-                        "hide. They reach for it themselves, early and without being led there, "
-                        "and they say so plainly instead of waiting to be asked. This is APPETITE "
-                        "showing through the manners, not a mood and not a performance for the PC: "
-                        "play it as a person whose own line moved, who no longer thinks this needs "
-                        "an excuse.")
-        if _cor >= CORRUPT_PUBLIC_AT:
-            cues.append(f"NPC_HEEDLESS[{nid}] — the risk of being seen has stopped being a reason "
-                        "to stop, and has become part of the draw: they will start something where "
-                        "someone could walk in, in a room that is not private, with people a wall "
-                        "away. They still prefer not to be caught — this is recklessness, never "
-                        "exhibition for its own sake — and being interrupted embarrasses them "
-                        "without stopping them wanting it again.")
+        cues.extend(corruption_cues(rel, nid))
     return cues
+
+def corruption_of(rel: dict) -> int:
+    """ความเสื่อมของใบนี้ เป็น int เสมอ — ตัวอ่านตัวเดียวของทั้งเครื่อง.
+
+    มีอยู่เพราะแกนนี้ถูกอ่านจากหลายที่ (คิว · เพดานความกลัว · ราคาของความชอบ) และทุกที่เคย
+    ต้อง try/except เองเหมือนกันหมด. ตัวอ่านที่ถูกก๊อปไปวางคือตัวอ่านที่วันหนึ่งจะไม่ตรงกัน."""
+    try:    return int((rel or {}).get("corruption", 0) or 0)
+    except (TypeError, ValueError): return 0
+
+def corruption_cues(rel: dict, nid: str) -> list:
+    """ความเสื่อม — ค่าที่เก็บไว้เฉย ๆ ไม่เปลี่ยนอะไรเลย ต้องมีคิวถึงจะกลายเป็นพฤติกรรม.
+
+    (เจ้านาย 2026-08-14: *"ค่าที่จะทำให้ตัวละครเริ่มแสดงตัณหาออกมาแบบไม่สนใจ อาจหาทางทำ
+     ตลอดเวลา หรือแม้แต่ลอบทำในที่สาธารณะ"*)
+    🔑 เกณฑ์ยืมขอบแถบของ STATUS_BANDS["corruption"] มาตรง ๆ (60 = corrupted · 85 = depraved)
+    ไม่ใช่เลขใหม่ที่ตั้งเอง — คำที่โมเดลอ่านกับพฤติกรรมที่เครื่องสั่ง จะได้เปลี่ยนเทิร์นเดียวกัน
+    แทนที่จะเหลื่อมกันไม่กี่แต้ม ซึ่งเป็นบทเรียนจากรอบตั้งชื่อแถบ
+
+    🔑🔑 ผ่าออกมาจาก `tick_bonds` (2026-09-26) เพราะ **ไม้บรรทัดวัดมันไม่ได้**: คิวพวกนี้เกิดกลาง
+    ลูปของฟังก์ชันที่ *เขียนไฟล์* ⇒ ใบที่อ่านอย่างเดียวจะเรียกมันไม่ได้เลย และทางเดียวที่เหลือคือ
+    เขียนเงื่อนไขชุดที่สองขึ้นมาเทียบ ซึ่งคือไม้บรรทัดที่ไม่ตามโค้ดที่มันวัด — รอยที่บ้านนี้จดไว้
+    แล้วใน `feedback_ruler_must_track_code`. ผ่าออกมาแล้วทั้งเครื่องกับไม้บรรทัดถามตัวเดียวกัน.
+    พฤติกรรมเดิมทุกไบต์: เกณฑ์เดิม ข้อความเดิม ลำดับเดิม."""
+    out = []
+    cor = corruption_of(rel)
+    if cor >= CORRUPT_OPENLY_AT:
+        out.append(f"NPC_UNGUARDED[{nid}] — what they want has stopped being something they "
+                   "hide. They reach for it themselves, early and without being led there, "
+                   "and they say so plainly instead of waiting to be asked. This is APPETITE "
+                   "showing through the manners, not a mood and not a performance for the PC: "
+                   "play it as a person whose own line moved, who no longer thinks this needs "
+                   "an excuse.")
+    if cor >= CORRUPT_PUBLIC_AT:
+        out.append(f"NPC_HEEDLESS[{nid}] — the risk of being seen has stopped being a reason "
+                   "to stop, and has become part of the draw: they will start something where "
+                   "someone could walk in, in a room that is not private, with people a wall "
+                   "away. They still prefer not to be caught — this is recklessness, never "
+                   "exhibition for its own sake — and being interrupted embarrasses them "
+                   "without stopping them wanting it again.")
+    return out
+
+# ── ผลพวงของความเสื่อม (เจ้านายสั่ง 2026-09-26) ──────────────────────────────────────────────
+# เจ้านาย: *"เมื่อความเสื่อมถึงค่าหนึ่ง มันจะปลดล็อคความชอบโดยอัตโนมัติและเพิ่มขึ้นได้ และทำให้
+#  ค่าความหวาดกลัวลดลงหรือน้อยไปเลย **แค่ไม่ได้มีผลต่อค่ายอมจำนน**"*
+#
+# 🔑 เกณฑ์ใช้ `CORRUPT_OPENLY_AT` ตัวเดิม ไม่ใช่เลขใหม่ — วันที่แถบขยับ ทุกอย่างขยับพร้อมกัน
+#    (เหตุผลเดียวกับที่ `corruption_cues` ยืมขอบแถบมาใช้)
+CORRUPT_LIKING_BOOST = 2.0   # ความชอบขึ้นง่ายขึ้นกี่เท่าเมื่อเจ้าตัวเสื่อมพอ
+# ⤴ คูณที่ *ก้าว* ไม่ใช่ที่ *ราคา*: `pool_cost` เป็นของกลางของเจ็ดลู่ แตะแล้วกระทบทุกลู่พร้อมกัน
+#   ส่วนก้าวเป็นของแกนใครแกนมัน ⇒ ส่วนลดนี้จึงมองไม่เห็นจากลู่อื่นเลย
+
+def corrupt_liking_scale(rel: dict, field: str, mature: bool) -> float:
+    """ตัวคูณก้าว *ขาขึ้น* ของความชอบ เมื่อเจ้าตัวเสื่อมถึงเกณฑ์ — คืน 1.0 เสมอในกรณีอื่น.
+
+    ทำไมเป็น "ขึ้นง่ายขึ้น" ไม่ใช่ "บวกให้เอง": ค่าที่เครื่องบวกเองคือเรื่องที่ผู้เล่นไม่ได้เล่น
+    ส่วนก้าวที่ใหญ่ขึ้นยังต้องมีฉากมาป้อนอยู่ดี — เครื่องเปลี่ยน *น้ำหนัก* ไม่ใช่สั่งทับ
+    (บทเรียน `pulsarprime_routine_lane`)."""
+    if field != "liking" or not mature:
+        return 1.0
+    return CORRUPT_LIKING_BOOST if corruption_of(rel) >= CORRUPT_OPENLY_AT else 1.0
+
+def fear_cap_of(rel: dict, mature: bool) -> int:
+    """เพดานความกลัวของใบนี้ — **คำนวณสดทุกครั้ง ไม่เก็บเป็นเลขคู่ขนาน**.
+
+    เจ้านายเคาะ "เพดานลดลงตามความเสื่อม" (ไม่ใช่ตัดเป็น 0): คนที่เสื่อมแล้วยังกลัวเป็น แต่
+    เพดานของความกลัวเตี้ยลงเรื่อย ๆ จนสุดท้ายแทบไม่เหลือ.
+
+    เส้นผูกกับค่าคงที่ที่มีอยู่แล้วทั้งสองปลาย ไม่ใช่เลขที่ตั้งลอย ๆ:
+      · เริ่มที่ `REL_HI_FEAR` (60) — เส้นที่ตารางความยินยอมเริ่มคิดราคาของการบังคับ
+      · ลด 5 ทุกความเสื่อม 4 แต้ม ⇒ ที่ `CORRUPT_PUBLIC_AT` (85) เพดาน = 28 ซึ่งอยู่ **ใต้**
+        `REL_LO_FEAR` (30) พอดี — แถบ `depraved` กับ "แทบไม่กลัวอะไรแล้ว" จึงมาถึงพร้อมกัน
+      · ที่ความเสื่อมเต็ม 100 เพดาน = 10
+
+    ⚠️ **ราคาที่จดไว้ให้คนอ่านรอบหน้า**: `fear` เป็นหนึ่งในสองแกนของ `compliance_of` การกดมัน
+    ย้ายเซลล์ด้วย. ที่ affection สูง ยอมเพราะกลัว → ยอมเต็มใจ (ตรงเจตนา) แต่ที่ affection ต่ำ
+    ยอมเพราะกลัว → **ท้าทาย** ซึ่งกลับด้านกับเจตนา. ตัวที่กันข้อนี้คือ `corrupt_liking_scale`
+    ที่ดันความชอบขึ้นพร้อมกัน ⇒ สองตัวนี้ต้องอยู่ด้วยกันเสมอ แยกลงเมื่อไหร่ได้บั๊กทันที."""
+    if not mature:
+        return 100
+    cor = corruption_of(rel)
+    if cor < CORRUPT_OPENLY_AT:
+        return 100
+    return max(0, REL_HI_FEAR - (cor - CORRUPT_OPENLY_AT) * 5 // 4)
+
+def corruption_effects(rel: dict, mature: bool) -> list:
+    """ผลพวงทั้งหมดของความเสื่อมที่ *เขียนค่า* — จุดเดียวของทั้งเครื่อง. คืนสิ่งที่เปลี่ยนจริง.
+
+    🔑🔑 ต้องถูกเรียกจากทั้ง `_apply_rel_deep` และ `tick_bonds` เพราะสองตัวนั้นเห็นคนละกลุ่ม:
+    ตัวแรกเห็นเฉพาะคนที่โมเดลส่งป้ายมา ตัวหลังเดินทุกคนที่อยู่ในฉาก. คนที่อยู่ในฉากแต่เทิร์นนี้
+    ไม่มีใครพูดถึง ต้องโดนเพดานเหมือนกัน — ไม่งั้นได้รูปเดิมของบั๊กที่ `tick_bonds` เขียนไว้เอง
+    ("a meter that only decays when its owner happens to be mentioned is not decaying at all").
+
+    ⛔ **ไม่แตะ `submission` เลยแม้แต่ทางอ้อม** — เจ้านายสั่งไว้ตรง ๆ และ
+    `tests/corruption_effects_test.py` เป็นยามที่เฝ้าข้อนี้ ไม่ใช่แค่ "โค้ดไม่ได้เขียนไปแตะ"
+    (บทเรียน `pulsarprime_dead_state`: *"ลู่นี้ไม่หยิบเขา" ≠ "มียามกัน"*)."""
+    changed = []
+    if not mature:
+        return changed
+    if corruption_of(rel) >= CORRUPT_OPENLY_AT and gate_open(rel, "liking"):
+        # ประตูของผู้เขียนที่เคยมีผู้เปิดคนเดียว (โมเดล) ⇒ เครื่องเป็นผู้เปิดคนที่สอง.
+        # เงียบสนิทบนใบที่ไม่มีบรรทัด `unlock` — `gate_open` คืน False เอง ไม่ต้องเช็คซ้ำที่นี่
+        changed.append("gate:liking")
+    cap = fear_cap_of(rel, mature)
+    try:    cur_fear = int(rel.get("fear", 0) or 0)
+    except (TypeError, ValueError): cur_fear = 0
+    if cur_fear > cap:
+        rel["fear"] = cap
+        changed.append(f"fear:{cur_fear}->{cap}")
+    return changed
 
 def mature_on(cfg: dict) -> bool:
     """Is the mature layer live for this turn's campaign? (effective_cfg injects the meta flag.)"""
@@ -18105,6 +18548,9 @@ WORN_SEED_CHARS   = 30    # detection window. Long enough that ordinary Thai con
                           # do not qualify — the failure being treated is whole recycled sentences.
 WORN_MIN_TURNS    = 4     # a phrase must span this many SEPARATE turns. Twice is an echo; four times
                           # in twenty turns is a template.
+V2_WORN_MIN_TURNS = 3     # W15 (10-10) · v2 shows the narrator only 4-7 turns of its own prose, and on DeepSeek a
+                          # whole sentence came back in 3 of 10 turns (the NPC asking the same question three
+                          # times) while nothing reached 4 — v1's 4-in-20 never fired in a v2 conversation.
 WORN_WINDOW       = 20    # how far back to look, matching the window the metric was measured on.
 WORN_MAX_PHRASES  = 8     # cost ceiling. Sent only when grooves exist, so a fresh campaign pays 0.
 WORN_MAX_LEN      = 160   # per phrase, after expansion
@@ -18172,14 +18618,14 @@ def _expand_groove(seed: str, flats: list) -> str:
             s = cand
     return s
 
-def worn_phrases(history_messages: list) -> list:
+def worn_phrases(history_messages: list, min_turns: int = WORN_MIN_TURNS) -> list:
     """Phrases this narrator has already reused across several of its own recent turns.
 
     Only assistant turns are read — the player's own wording is theirs to repeat, and penalising it
     would be both wrong and a way to leak the player's voice into the ban list."""
     texts = [(m.get("content") or "") for m in (history_messages or [])
              if m.get("role") == "assistant"][-WORN_WINDOW:]
-    if len(texts) < WORN_MIN_TURNS:
+    if len(texts) < min_turns:
         return []
     flats, maps = [], []
     for t in texts:
@@ -18195,7 +18641,7 @@ def worn_phrases(history_messages: list) -> list:
     # it on seeds (which is what the measurement script did) emits the same line four times.
     out, taken = [], []
     for seed, turns in sorted(seen.items(), key=lambda kv: (-len(kv[1]), kv[0])):
-        if len(turns) < WORN_MIN_TURNS:
+        if len(turns) < min_turns:
             break
         if any(seed in t for t in taken):              # already inside a phrase we kept
             continue
@@ -18220,7 +18666,7 @@ def worn_phrases(history_messages: list) -> list:
             break
     return out
 
-def worn_ban_block(history_messages: list) -> str:
+def worn_ban_block(history_messages: list, min_turns: int = WORN_MIN_TURNS) -> str:
     """The worn-phrasing block, or "" when the narrator is not repeating itself yet.
 
     The wording carries two hard-won caveats, and the second one cost a shipped round.
@@ -18244,7 +18690,7 @@ def worn_ban_block(history_messages: list) -> str:
     only as far as every turn agrees, and Thai has no word spaces, so entries routinely start or end
     mid-word ("งคุกเข่าอยู่ระหว่างขา..."). A model told to avoid an exact string it cannot even parse
     as a unit can honour the letter by swapping one word and keep the habit untouched."""
-    ph = worn_phrases(history_messages)
+    ph = worn_phrases(history_messages, min_turns)
     if not ph:
         return ""
     lines = "\n".join(f'- "{p}"' for p in ph)
@@ -18279,7 +18725,7 @@ def narrate_freq_penalty(cfg: dict) -> float:
 
 def narrate(auditor_out: dict, player_input: str, history_messages: list, recalled: str,
             pri: dict, flags: dict, turn: int, tracker: str = "", canon: str = "", extra_system: str = "", lang: str = "", pc_name: str = "",
-            digest: str = "", pc_profile: str = "", mature: bool = False, cfg: dict = None):
+            digest: str = "", pc_profile: str = "", mature: bool = False, cfg: dict = None, db: Path = None):
     """Yield narrator text deltas (plain strings). Caller wraps into SSE.
     Story-so-far is sent as real user/assistant turns (history_messages); the model then replies to the
     final user message (the current input + this turn's directives) as the NEXT turn — no transcript-continuation lag."""
@@ -18402,7 +18848,15 @@ def narrate(auditor_out: dict, player_input: str, history_messages: list, recall
         except Exception as e:
             _swallow("narrate.dump", e)
 
-    yield from _chat_stream(pri["url"], payload, headers, timeout=60, tag="narrate")
+    _bench = bench_capture_path(db, turn)          # v2 0.2.5 · test saves only, off by default
+    if _bench is None:
+        yield from _chat_stream(pri["url"], payload, headers, timeout=60, tag="narrate")
+        return
+    _prose = []
+    for _d in _chat_stream(pri["url"], payload, headers, timeout=60, tag="narrate"):
+        _prose.append(_d)
+        yield _d
+    bench_capture_write(_bench, payload, "".join(_prose))
 
 # ─── Logger ──────────────────────────────────────────────────────────────────
 
@@ -18460,7 +18914,7 @@ def write_turn_txt(turn: int, player_input: str, narrator_out: str, db: Path, er
     # relative would be a measurement script reading a mode the campaign never ran in. What gets
     # written down has to match what was SENT.
     tracker = encode_most(load_state(db), load_index(db),   # end-of-turn state (apply_* already ran)
-                          load_campaign_meta(db))
+                          load_campaign_meta(db), db)         # ⏱️ พก [X:] ด้วย — "สิ่งที่จดต้องตรงกับสิ่งที่ส่ง"
     if error_code:
         tracker += f"[E:{error_code}]"
     if play_tracker:
@@ -18471,7 +18925,7 @@ def write_turn_txt(turn: int, player_input: str, narrator_out: str, db: Path, er
         f"[NARRATOR]\n{narrator_out}\n\n"
         f"[TRACKER]\n{tracker}\n"
     )
-    (txt_dir / f"T{turn}.txt").write_text(body, encoding="utf-8")
+    save_text(txt_dir / f"T{turn}.txt", body)
 
 def log_turn(turn: int, player_input: str, most: str,
              auditor_out: dict, narrator_out: str, index: dict, db: Path, error_code: str = ""):
@@ -18487,7 +18941,9 @@ def log_turn(turn: int, player_input: str, most: str,
         # end-of-turn tracker (post-apply) — consistent with the .txt log and the narration's date,
         # not the pre-turn `most` (which lagged a turn behind on day-skips)
         "player_input": player_input,
-        "most_snapshot": encode_most(_state, index, load_campaign_meta(db)),   # log, not prompt
+        # ⏱️ `db` ⇒ [X:] ติดมาด้วย: /api/tracker อ่านช่องนี้ไปวาดหน้าต่างแทรกเกอร์ ⇒ เจ้านาย
+        #    ตรวจด้วยตาได้ว่าเคาน์ดาวน์ถูกส่งจริง (log, not prompt — ไม่มีต้นทุนพรอมต์)
+        "most_snapshot": encode_most(_state, index, load_campaign_meta(db), db),   # log, not prompt
         "play_tracker": play_tr,                            # cross-zone index-ledger for LANE-1 recall
         "auditor_output": auditor_out, "narrator_output": narrator_out,
         "laws_changed": [auditor_out["new_law"]] if auditor_out.get("new_law") else [],
@@ -18650,7 +19106,7 @@ def _write_build_txt(db: Path, mode: str, turn: int, author_msg: str, narr: str,
     label = _BUILD_LOG_LABEL.get(mode, "CHARACTER BUILD")
     body = (f"[{label} — T{turn}]\n[AUTHOR]\n{author_msg}\n\n"
             f"[NARRATOR]\n{narr}\n\n[TRACKER]\n{tracker}\n")
-    (txt_dir / f"T{turn}.txt").write_text(body, encoding="utf-8")
+    save_text(txt_dir / f"T{turn}.txt", body)
 
 def recent_build(db: Path, mode: str, n: int = 6) -> list:
     return load_build_history(db, mode).get("turns", [])[-n:]
@@ -19622,7 +20078,8 @@ def _pc_wall_upserts(rows, db: Path, ledger: dict) -> list:
 
     ⭐ It lives INSIDE apply_char_build rather than at its call sites on purpose. Two callers write
     through this function — the live canon (`api_build_send`) and the pre-game baseline
-    (`refresh_play_baseline`) — and the baseline call runs AFTER `_turn_cache_end()`, so it writes
+    (`refresh_play_baseline`, removed in v2 0.6 — author edits now reach reset through author_write's
+    log) — and the baseline call ran AFTER `_turn_cache_end()`, so it wrote
     straight to disk while the live batch can still be rolled back. That asymmetry is how the ghost
     card came to exist in `Play_Baseline/` with no build-log and no history entry to explain it.
     A guard at one call site would have left the other open; a guard here closes both.
@@ -20022,74 +20479,76 @@ def api_build_send():
             # Canon apply + history append are ONE all-or-nothing write-set (G-D): an exception mid-way
             # drops the whole batch, so the worldbook is never left updated while the tracker/history
             # that indexes it is missing (or vice-versa) — mirrors the Play tab's _apply_turn.
-            _turn_cache_begin()
+            # v2 0.6.2 · the whole harvest commit is ONE author edit: canon + readiness flags are
+            # diffed and logged, so they survive an undo or a reset without a second write.
             try:
-                if isinstance(out, dict):
-                    oos = out.get("out_of_scope") or ""
-                    summary = ((out.get("briefing") or {}).get("summary")) or ""
-                    if mode == "world":
-                        ledger  = apply_world_build(db, out, turn)
-                        applied = len(ledger["created"]) + len(ledger["updated"]) + len(ledger["removed"])
-                        tracker = encode_world_tracker(ledger, bturn, summary)
-                    elif mode == "plot":
-                        ledger  = apply_plot_build(db, out, turn)
-                        applied = len(ledger["created"]) + len(ledger["updated"]) + len(ledger["removed"])
-                        # What was REFUSED rides back on the same summary line the screen already
-                        # shows, so the author sees it the turn it happens rather than never.
-                        # 🩸 It now leads instead of trailing. Appended, it landed after the model's
-                        # own ~300-character recap of what it had just saved — and a warning at the
-                        # tail of a toast is a warning nobody reads. `Spider Man But-` proved it
-                        # five turns running.
-                        _note   = spine_report_note(ledger)
-                        if _note:
-                            summary = _note + (" · " + summary if summary else "")
-                        tracker = encode_plot_tracker(ledger, bturn, summary)
-                    else:
-                        scope   = "pc" if mode == "maincharacter" else "npc"   # split the two write targets
-                        ledger  = apply_char_build(db, out, turn, scope=scope)
-                        applied = (1 if ledger.get("pc") else 0) if mode == "maincharacter" \
-                                  else len(ledger["touched"]) + len(ledger["removed"])
-                        tracker = encode_char_tracker(ledger, bturn, summary)
-                append_build_turn(db, mode, msg, narr, summary, tracker=tracker, build_turn=bturn)
-                _turn_cache_commit()
-            except Exception as e:
-                yield sse({"type": "warn", "text": f"harvest write failed: {e}"})
-            finally:
-                _turn_cache_end()
-            if ledger is not None:                          # raw .txt mirror (best-effort, after commit)
-                try:
-                    _write_build_txt(db, mode, bturn, msg, narr, tracker)
-                except Exception as e:
-                    _swallow("build.raw_txt", e)
-            # Last, and only after append_build_turn: the message this turn just stored is the one
-            # being voted on, so the vote reads the same history the next turn will. Never allowed to
-            # take the build turn down — the canon is already written by the time we get here and a
-            # language setting is not worth losing it over (same shape as the Play feeder in
-            # log_turn, which is the other half of this pair).
-            try:
-                _lang_pinned = auto_pin_lang_build(db)
-            except Exception as e:
-                _swallow("lang.autopin_build", e)
-            # Cross-mode bridge: a committed build flips the Play tab's `[start]` readiness flags so a
-            # world/PC built through these tabs is recognized (previously those flags were only settable
-            # from an in-Play setup turn → build-then-play was unstartable). World → world_created once
-            # canon exists; Main Character → pc_created once the author has given their PC a name.
-            try:
-                _f = load_flags(db); _changed = False
-                if mode == "world" and load_worldbook(db).get("entries") and not _f.get("world_created"):
-                    _f["world_created"] = True; _changed = True
-                if mode == "maincharacter" and not _f.get("pc_created") \
-                        and (load_json(db / "PC" / "02_Mental.json").get("profile") or {}).get("name"):
-                    _f["pc_created"] = True; _changed = True
-                if _changed:
-                    save_flags(db, _f)
-            except Exception as e:
-                _swallow("build.readiness_flag", e)
+                with author_recording(db, op="build." + mode, by="wingman"):
+                    _turn_cache_begin()
+                    try:
+                        if isinstance(out, dict):
+                            oos = out.get("out_of_scope") or ""
+                            summary = ((out.get("briefing") or {}).get("summary")) or ""
+                            if mode == "world":
+                                ledger  = apply_world_build(db, out, turn)
+                                applied = len(ledger["created"]) + len(ledger["updated"]) + len(ledger["removed"])
+                                tracker = encode_world_tracker(ledger, bturn, summary)
+                            elif mode == "plot":
+                                ledger  = apply_plot_build(db, out, turn)
+                                applied = len(ledger["created"]) + len(ledger["updated"]) + len(ledger["removed"])
+                                # What was REFUSED rides back on the same summary line the screen already
+                                # shows, so the author sees it the turn it happens rather than never.
+                                # 🩸 It now leads instead of trailing. Appended, it landed after the model's
+                                # own ~300-character recap of what it had just saved — and a warning at the
+                                # tail of a toast is a warning nobody reads. `Spider Man But-` proved it
+                                # five turns running.
+                                _note   = spine_report_note(ledger)
+                                if _note:
+                                    summary = _note + (" · " + summary if summary else "")
+                                tracker = encode_plot_tracker(ledger, bturn, summary)
+                            else:
+                                scope   = "pc" if mode == "maincharacter" else "npc"   # split the two write targets
+                                ledger  = apply_char_build(db, out, turn, scope=scope)
+                                applied = (1 if ledger.get("pc") else 0) if mode == "maincharacter" \
+                                          else len(ledger["touched"]) + len(ledger["removed"])
+                                tracker = encode_char_tracker(ledger, bturn, summary)
+                        append_build_turn(db, mode, msg, narr, summary, tracker=tracker, build_turn=bturn)
+                        _turn_cache_commit()
+                    except Exception as e:
+                        yield sse({"type": "warn", "text": f"harvest write failed: {e}"})
+                    finally:
+                        _turn_cache_end()
+                    if ledger is not None:                          # raw .txt mirror (best-effort, after commit)
+                        try:
+                            _write_build_txt(db, mode, bturn, msg, narr, tracker)
+                        except Exception as e:
+                            _swallow("build.raw_txt", e)
+                    # Last, and only after append_build_turn: the message this turn just stored is the one
+                    # being voted on, so the vote reads the same history the next turn will. Never allowed to
+                    # take the build turn down — the canon is already written by the time we get here and a
+                    # language setting is not worth losing it over (same shape as the Play feeder in
+                    # log_turn, which is the other half of this pair).
+                    try:
+                        _lang_pinned = auto_pin_lang_build(db)
+                    except Exception as e:
+                        _swallow("lang.autopin_build", e)
+                    # Cross-mode bridge: a committed build flips the Play tab's `[start]` readiness flags so a
+                    # world/PC built through these tabs is recognized (previously those flags were only settable
+                    # from an in-Play setup turn → build-then-play was unstartable). World → world_created once
+                    # canon exists; Main Character → pc_created once the author has given their PC a name.
+                    try:
+                        _f = load_flags(db); _changed = False
+                        if mode == "world" and load_worldbook(db).get("entries") and not _f.get("world_created"):
+                            _f["world_created"] = True; _changed = True
+                        if mode == "maincharacter" and not _f.get("pc_created") \
+                                and (load_json(db / "PC" / "02_Mental.json").get("profile") or {}).get("name"):
+                            _f["pc_created"] = True; _changed = True
+                        if _changed:
+                            save_flags(db, _f)
+                    except Exception as e:
+                        _swallow("build.readiness_flag", e)
+            except AuthorTurnInFlight:
+                yield sse({"type": "warn", "text": "a play turn is running on this campaign — canon not saved, send again when it finishes"})
 
-            # Decision A: keep the pre-game baseline in sync with author edits made mid-play, so a later
-            # "reset play" preserves them (no-op until a baseline exists — i.e. once the game has begun).
-            if ledger is not None:
-                refresh_play_baseline(db, mode, out, turn)
 
         _h = {"type": "harvest", "applied": applied, "summary": summary,
               "out_of_scope": oos, "totals": _build_totals(db), "committed": committed,
@@ -20102,7 +20561,26 @@ def api_build_send():
     return Response(generate(), mimetype="text/event-stream",
                     headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
+def author_endpoint(op: str, db_of=None):
+    """Flask view decorator: the whole view is one author edit (author_recording). `db_of` names the
+    campaign when the view does not use get_db (the menu's reset-character targets a name in the body).
+    Only for views that do NOT call author_write themselves — one claim per request."""
+    def deco(fn):
+        @functools.wraps(fn)
+        def inner(*a, **k):
+            # 🩸 no try/except here: get_db caches None on g BEFORE raising CampaignNotFound, so a view
+            # called after catching it would resolve to the shared pointer and write into the WRONG
+            # campaign (campaign_target_test caught exactly that). Let the 404 happen.
+            db = db_of() if db_of else get_db(load_cfg())
+            if not db or not Path(db).is_dir():
+                return fn(*a, **k)
+            with author_recording(db, op=op):
+                return fn(*a, **k)
+        return inner
+    return deco
+
 @app.route("/api/build/undo", methods=["POST"])
+@author_endpoint("build.undo")
 def api_build_undo():
     body = request.get_json(force=True, silent=True) or {}
     mode = body.get("mode", "world")
@@ -20193,6 +20671,17 @@ def api_narration_mode():
 def api_detect():
     url = request.get_json(force=True).get("url","")
     return jsonify(detect_provider(url))
+
+@app.route("/api/version")
+def api_version():
+    """WINGAGENT §16 — the app's version name (one line in VERSION at the project root = the git
+    tag this code was cut from), shown as small text on the settings page. Missing file → "".
+    Rolling back = check out an older tag (its own VERSION comes with it)."""
+    try:
+        v = (BASE / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        v = ""
+    return jsonify({"version": v})
 
 @app.route("/api/settings")
 def api_settings():
@@ -20311,12 +20800,16 @@ def _is_test_campaign(folder: Path) -> bool:
 
 def list_campaign_folders(root: Path, active: Path = None, show_test: bool = False) -> list:
     """Campaign dirs for the picker, sorted. Hides .test_campaign fixtures unless show_test is set,
-    but never hides the currently-active campaign (so the selected one always shows)."""
+    but never hides the currently-active campaign (so the selected one always shows). A BRANCH
+    campaign (`.branch`, BRANCH 11-13) is always hidden: it belongs to its trunk's tab bar on the
+    play screen, not to this grid — otherwise every fork would add a card nobody asked for."""
     folders = sorted(f for f in root.iterdir() if f.is_dir())
-    if show_test:
-        return folders
-    act = active.resolve() if active else None
-    return [f for f in folders if not _is_test_campaign(f) or (act is not None and f.resolve() == act)]
+    if not show_test:
+        act = active.resolve() if active else None
+        folders = [f for f in folders
+                   if not _is_branch_folder(f)
+                   and (not _is_test_campaign(f) or (act is not None and f.resolve() == act))]
+    return folders
 
 # ─── Campaign size cache — what keeps the menu instant ───────────────────────
 # Summing a campaign's file sizes was BY FAR the most expensive thing /api/campaigns did.
@@ -20410,6 +20903,8 @@ def _campaign_stats(folder: Path, active_db: Path, size_cache: dict = None) -> d
         "has_cover": bool(cover),
         "cover_ver": cover_ver,
         "campaign_type": load_campaign_meta(folder).get("campaign_type", "oc"),
+        "engine": load_campaign_meta(folder).get("engine") or "v1",   # UIPASS A11 · the menu names v2's editor "Wingman"
+        "world_lock": (folder / DURABLE_DIR / "worldlock.json").is_file(),  # SHAREKIT ① · the menu offers "reset to world"
     }
 
 # ─── Campaign meta: the oc|fanfic mode flag (B2) ─────────────────────────────
@@ -20670,12 +21165,94 @@ def _init_campaign(path: Path, campaign_type: str = "oc", source: str = ""):
 
 # ─── Turn snapshots (undo / rewind) ──────────────────────────────────────────
 SNAP_DIR = "Snapshots"
-SNAP_MAX = 100  # how many turns back the player can rewind. Each checkpoint is a full copy of the
-                # campaign (~10 MB on a 54-turn story), so the ring costs disk, not tokens — nothing
-                # here is ever sent to a model. At 100 that is ~1 GB for a long campaign.
+SNAP_MAX = 100  # how many turns back the player can rewind — the boss's stated floor, do not lower.
+                # A checkpoint is a full VIEW of the campaign but shares storage with the turns
+                # before it (hardlinks, see _snap_copy), so the ring costs disk roughly once, not
+                # once per turn. Nothing here is ever sent to a model.
+
+# v2 0.5.1 · _Durable/ holds what was made OUTSIDE the story (bench captures now; the author's edit
+# log, the epoch and the frozen start later) and so must outlive a rewind: never copied into a
+# checkpoint, never wiped by a restore — exactly like Snapshots/ itself. A campaign without the
+# folder behaves byte-for-byte as before.
+DURABLE_DIR = "_Durable"
+SNAP_KEEP_OUT = (SNAP_DIR, DURABLE_DIR)
+# Everything that may live in _Durable/ — fixed on purpose (plan 0.5.1): a room that outlives every
+# rewind must not become the place things get dropped. Nothing in it is story state, except Start/,
+# which is a frozen copy nobody writes. storage_rules_test fails on any other name.
+DURABLE_ALLOWED = ("author_log.jsonl", "epoch.json", "start.json", "Start", "Start.partial", "Bench",
+                   "pending_turn.json", "branch.json",
+                   "WorldLock", "WorldLock.partial", "worldlock.json")   # SHAREKIT ① the locked world (web/v2/worldlock.py)      # v2 3.7: the near-death turn waiting for an answer (plan 0.5.1)
 
 def _snap_root(db: Path) -> Path:
     return db / SNAP_DIR
+
+# v2 0.5.3 · epoch — which timeline a background job was started in. +1 on every restore (undo, a
+# failed turn rolling itself back) and every reset-play. A job takes a ticket when it is enqueued and
+# may write only while the epoch still matches: after a rewind, a job still running is describing a
+# story that no longer exists (the in-memory plot_generation answers the same question for the
+# Showrunner alone, and forgets it on restart). Lives in _Durable/ so a restore cannot rewind it.
+EPOCH_FILE = "epoch.json"
+_CAMP_LOCKS: dict = {}
+_CAMP_LOCKS_LOCK = threading.Lock()
+
+def campaign_lock(db) -> "threading.RLock":
+    """One re-entrant lock per campaign folder, held by restore_snapshot and bg_write_guard, so a
+    rewind can never land between a job's epoch check and its write."""
+    with _CAMP_LOCKS_LOCK:
+        return _CAMP_LOCKS.setdefault(str(db), threading.RLock())
+
+def read_epoch(db) -> int:
+    d = load_json(Path(db) / DURABLE_DIR / EPOCH_FILE)
+    return int(d.get("epoch", 0) or 0) if isinstance(d, dict) else 0
+
+def bump_epoch(db) -> int:
+    with campaign_lock(db):
+        n = read_epoch(db) + 1
+        _atomic_write_json(Path(db) / DURABLE_DIR / EPOCH_FILE, {"schema": "v2.durable.1", "epoch": n})
+        return n
+
+def bg_ticket(db, turn=None) -> dict:
+    """Take at enqueue time; hand to bg_write_guard at write time."""
+    return {"campaign": Path(db).name, "epoch": read_epoch(db), "turn": turn}
+
+def bg_write_guard(db, ticket: dict, write_fn):
+    """Run write_fn() only if no restore/reset happened since the ticket was taken. Otherwise drop
+    the write and say so in llm_timing.jsonl (`stale_job_dropped`) — visible, never silent."""
+    with campaign_lock(db):
+        now = read_epoch(db)
+        if now != int((ticket or {}).get("epoch", -1)):
+            record_call_timing({"tag": "stale_job_dropped", "turn": (ticket or {}).get("turn"),
+                                "ticket_epoch": (ticket or {}).get("epoch"), "epoch": now})
+            return None
+        return write_fn()
+
+def bench_capture_path(db, turn: int):
+    """v2 0.2.5 · where to keep what the Narrator was SENT this turn, or None when capture is off.
+
+    The over-invention judge must read the prompt that went out, never the state on disk — a fact on
+    disk that was not sent and still came out right was guessed, not known (feedback_measure_what_is_sent).
+    On only with BOTH `"bench_capture": true` in Meta.json AND the .test_campaign marker: a capture is
+    ~130k ch per turn, so a real campaign must be unable to switch it on by a stray key. Read straight
+    off the file, no setdefault — a default written into every Meta is how a flag stops meaning
+    anything (pulsarprime_cal_gate)."""
+    if db is None:
+        return None
+    try:
+        if not (db / TEST_CAMPAIGN_MARKER).exists() or load_json(campaign_meta_path(db)).get("bench_capture") is not True:
+            return None
+    except Exception:
+        return None
+    return db / DURABLE_DIR / "Bench" / f"T{turn}.json"
+
+def bench_capture_write(fp: Path, payload: dict, prose: str):
+    """One turn's capture. The retry of a rejected attempt writes again, so the file ends up holding
+    the attempt that was kept."""
+    try:
+        fp.parent.mkdir(parents=True, exist_ok=True)
+        _atomic_write_json(fp, {"schema": "v2.bench.1", "model": payload.get("model"),
+                                "messages": payload.get("messages") or [], "prose": prose})
+    except Exception as e:
+        _swallow("bench.capture", e)
 
 def list_snapshots(db: Path) -> list:
     """Turn numbers that currently have a checkpoint, ascending."""
@@ -20685,8 +21262,87 @@ def list_snapshots(db: Path) -> list:
     return sorted(int(p.name[1:]) for p in root.iterdir()
                   if p.is_dir() and p.name.startswith("T") and p.name[1:].isdigit())
 
+def _snap_ignore_tmp(src, names):
+    """copytree `ignore`: an atomic writer's temp (<name>.tmp<pid>.<tid>) is a write in flight, not
+    state — a background job (the Tagger of the previous turn) can be mid-write when a checkpoint is
+    taken, and since v2 0.5.2 the checkpoint comes first thing in the next turn, so that is not rare."""
+    return {n for n in names if ".tmp" in n}
+
+def _snap_copy(src, dst):
+    """Put `src` into a checkpoint. Hardlinks when the filesystem allows it, copies when it doesn't.
+
+    A checkpoint is read-only by construction: nothing writes into Snapshots/ except this function,
+    and every writer inside a campaign folder replaces atomically (temp + os.replace, see
+    engine/storage.py) rather than truncating in place — so a later turn always gets a NEW inode and
+    can never reach back through a link to alter a checkpoint that was already taken.
+
+    That invariant is what makes this safe, and it is not self-evident, so it is tested twice:
+    tests/atomic_save_test.py refuses any new in-place writer, and tests/snapshot_fidelity_test.py
+    group H proves a taken checkpoint stays byte-identical while the live campaign is rewritten.
+
+    The fallback is not decorative — os.link fails with EXDEV/EPERM on FAT32 and exFAT, which is
+    exactly where the Windows pack lands when someone runs it from a USB stick. shutil is imported
+    inside the except branch on purpose: this module has no top-level shutil (every user imports it
+    locally), so naming it here would raise NameError on exactly the filesystems the fallback exists
+    for — a bug that no test on ext4 could ever reach."""
+    try:
+        os.link(src, dst)
+    except FileNotFoundError:
+        return                                  # replaced/removed between listing and linking — skip it
+    except OSError:
+        import shutil
+        try:
+            shutil.copy2(src, dst)
+        except FileNotFoundError:
+            return
+
+
+# ─── Derived recall sidecars: rebuilt by trimming, never copied (snapdisk P4, 2026-09-07) ────
+# Index/Recall_Index.json is {"turns":[…]} and Index/Recall_Vectors.json is {"vecs":{turn:…}} —
+# both are keyed BY TURN and only ever gain this turn's entry, but each is rewritten WHOLE every
+# turn. Copying them into the ring therefore stores 100 copies of a file that grows every turn:
+# cost O(turns²), and hardlinks cannot help because no two copies are ever identical. Measured
+# 2026-09-07 they were 3.583 GB = 80% of everything left after deduplication.
+#
+# Since they are keyed by turn, the state "as it stood before turn T" is exactly "the entries with
+# turn < T" — reconstructible from the LIVE file, so the checkpoint needs to carry nothing.
+#
+# ⚠️ ONE behavioural difference, deliberate: if the async Tagger attaches tags to an OLD turn's
+# entry after turn T has passed, rewinding to T no longer removes those tags. Tags are retrieval
+# hints, not story state, so this is accepted — but it is a difference, not zero.
+SNAP_DERIVED = ("Recall_Index.json", "Recall_Vectors.json")
+
+
+def _trim_recall(name: str, data: dict, turn: int) -> dict | None:
+    """`data` as it stood before `turn` ran. None → the file should not exist at that point
+    (nothing had been indexed yet), which is how a fresh campaign genuinely looked."""
+    if name == "Recall_Index.json":
+        kept = [e for e in (data.get("turns") or []) if isinstance(e, dict) and e.get("turn", 0) < turn]
+        return {**data, "turns": kept} if kept else None
+    vecs = {k: v for k, v in (data.get("vecs") or {}).items() if str(k).isdigit() and int(k) < turn}
+    return {**data, "vecs": vecs} if vecs else None
+
+
+def _snap_skip_derived(item: Path):
+    """copytree `ignore` that drops the derived sidecars — but ONLY at this Index/ folder itself,
+    never at some nested directory that happens to share a filename."""
+    root = os.path.abspath(item)
+    def _ig(src, names):
+        if os.path.abspath(src) != root:
+            return set()
+        return {n for n in names if n in SNAP_DERIVED}
+    return _ig
+
+
 def snapshot_turn(db: Path, turn: int, keep: int = SNAP_MAX):
-    """Full checkpoint of the campaign BEFORE `turn` mutates anything — the undo target. Copies every state item except the Snapshots folder itself, then prunes to the last `keep` checkpoints (ring buffer)."""
+    """Full checkpoint of the campaign BEFORE `turn` mutates anything — the undo target. Takes in every state item except the Snapshots folder itself, then prunes to the last `keep` checkpoints (ring buffer).
+
+    Storage is shared with the previous checkpoints (see _snap_copy), which is why the ring can be
+    100 turns deep without costing 100 copies: measured 2026-09-07, Snapshots/ was 97.6% of all
+    campaign data (12.34 GB) because every turn duplicated the whole campaign — 99.1% of the Build/
+    bytes were byte-identical across checkpoints. The VIEW each checkpoint presents is unchanged;
+    only the bytes behind it are shared.
+    """
     import shutil
     root = _snap_root(db); root.mkdir(parents=True, exist_ok=True)
     dest = root / f"T{turn}"
@@ -20694,29 +21350,67 @@ def snapshot_turn(db: Path, turn: int, keep: int = SNAP_MAX):
         shutil.rmtree(dest, ignore_errors=True)
     dest.mkdir(parents=True, exist_ok=True)
     for item in db.iterdir():
-        if item.name == SNAP_DIR:
+        if item.name in SNAP_KEEP_OUT:
             continue
         tgt = dest / item.name
-        shutil.copytree(item, tgt) if item.is_dir() else shutil.copy2(item, tgt)
+        if item.is_dir():
+            _skip = _snap_skip_derived(item) if item.name == "Index" else None
+            shutil.copytree(item, tgt, copy_function=_snap_copy,
+                            ignore=(lambda d, n, _s=_skip: _snap_ignore_tmp(d, n) | (_s(d, n) if _s else set())))
+        elif ".tmp" not in item.name:
+            _snap_copy(item, tgt)
+    # 10-18 GHOST · the author-log seq this checkpoint already holds — a restore replays only what came after
+    # it (by seq, not by after_turn: turn numbers start over after reset-play, an old row's after_turn 17
+    # looked "after" a new checkpoint T3 and brought a deleted NPC back as a schema-less shell → every turn 500)
+    (root / f"T{turn}.seq").write_text(str(author_seq_now(db)), encoding="utf-8")
+    # Pruning stays a plain rmtree: it unlinks NAMES, and an inode with links left in other
+    # checkpoints survives — so dropping the oldest turn frees only what nothing else still shows.
     for old in list_snapshots(db)[:-keep] if keep > 0 else []:
         shutil.rmtree(root / f"T{old}", ignore_errors=True)
+        (root / f"T{old}.seq").unlink(missing_ok=True)
 
 def restore_snapshot(db: Path, turn: int) -> bool:
     """Restore the campaign to the checkpoint taken before `turn`, discarding that turn and any later ones — like loading a save. Returns True on success."""
+    with campaign_lock(db):                         # v2 0.5.3: no background write lands mid-restore
+        cut = snapshot_author_cut(db, turn)         # read BEFORE the restore drops this checkpoint
+        ok = _restore_snapshot_locked(db, turn)
+        if ok:
+            # v2 0.6.3: the author's edits made after this checkpoint · 10-18 GHOST: "after" = by seq (or, for a
+            # checkpoint older than the seq file, by the time it was taken) — never by after_turn
+            replay_author_log(db, after_seq=cut["seq"]) if cut.get("seq") is not None else \
+                replay_author_log(db, since_at=cut.get("at"))
+            (Path(db) / DURABLE_DIR / "pending_turn.json").unlink(missing_ok=True)   # v2 3.7: its turn is gone
+            bump_epoch(db)                          # every job started before this now writes to a dead timeline
+        return ok
+
+def _restore_snapshot_locked(db: Path, turn: int) -> bool:
     import shutil
     src = _snap_root(db) / f"T{turn}"
     if not src.is_dir():
         return False
+    # Read the derived sidecars off the LIVE campaign before the wipe — they are rebuilt by
+    # trimming rather than copied (SNAP_DERIVED). A checkpoint taken before 2026-09-07 still
+    # carries its own copies; those win, so old rings keep restoring exactly as they always did.
+    rebuild = {n: load_json(db / "Index" / n)
+               for n in SNAP_DERIVED if not (src / "Index" / n).exists()}
     for item in db.iterdir():                       # wipe current state (keep the Snapshots folder)
-        if item.name == SNAP_DIR:
+        if item.name in SNAP_KEEP_OUT:
             continue
         shutil.rmtree(item, ignore_errors=True) if item.is_dir() else item.unlink(missing_ok=True)
     for item in src.iterdir():                      # copy the checkpoint back
         tgt = db / item.name
         shutil.copytree(item, tgt) if item.is_dir() else shutil.copy2(item, tgt)
+    for name, data in rebuild.items():
+        fp = db / "Index" / name
+        trimmed = _trim_recall(name, data or {}, turn)
+        if trimmed is None:
+            fp.unlink(missing_ok=True)              # nothing was indexed yet at that point
+        else:
+            _atomic_write_json(fp, trimmed)         # write-through: restore runs outside a turn
     for t in list_snapshots(db):                    # drop this checkpoint and any newer (no redo)
         if t >= turn:
             shutil.rmtree(_snap_root(db) / f"T{t}", ignore_errors=True)
+            (_snap_root(db) / f"T{t}.seq").unlink(missing_ok=True)
     return True
 
 # ─── Play baseline: pre-game canon backup that powers "reset play" ────────────
@@ -20738,7 +21432,8 @@ def baseline_exists(db: Path) -> bool:
 
 def capture_play_baseline(db: Path):
     """Snapshot the authored canon (World/PC/NPCs) as it stands right before play starts. Called once
-    at game begin (only when no baseline exists yet); thereafter kept current by refresh_play_baseline."""
+    at game begin (only when no baseline exists yet). LEGACY since v2 0.6: ▶ now freezes _Durable/Start/
+    (capture_start); this remains for campaigns that began before, and for their tests."""
     import shutil
     root = _baseline_root(db); root.mkdir(parents=True, exist_ok=True)
     for layer in CANON_LAYERS:
@@ -20748,79 +21443,1376 @@ def capture_play_baseline(db: Path):
         if src.exists():
             shutil.copytree(src, dst)
 
-def refresh_play_baseline(db: Path, mode: str, out: dict, turn: int):
-    """Decision A: edits made through the Build tabs mid-play must SURVIVE a play reset. We replay the
-    same Build harvest that just wrote live canon onto the baseline copy — so the author's addition
-    lands in the baseline WITHOUT absorbing play-driven mutations (play never runs these appliers on
-    the baseline dir). No-op until a baseline exists (begin captures the current canon first)."""
-    if not isinstance(out, dict) or not baseline_exists(db):
-        return
-    root = _baseline_root(db)
-    try:
-        if mode == "world":
-            apply_world_build(root, out, turn)
-        elif mode in ("character", "maincharacter"):
-            apply_char_build(root, out, turn, scope=("pc" if mode == "maincharacter" else "npc"))
-        elif mode == "plot":
-            mirror_spine_to_baseline(db)
-    except Exception as _e:
-        _swallow("baseline.refresh", _e)
-
-def mirror_spine_to_baseline(db: Path) -> bool:
-    """🩸 Copy the spine onto the pre-game baseline so author edits made MID-PLAY survive a reset.
-
-    The spine is World/07_Timeline.json, and World/ IS a canon layer — reset-play rmtrees it and
-    copies the baseline back over it. Without this, a spine built through the Plot lane while a
-    story is running is silently REVERTED by the next reset, with nothing to say it happened.
-
-    It mirrors the FILE rather than replaying the harvest the way the world/character lanes do,
-    because replaying would mint ids from the baseline's own counter: the same beat would be p7
-    live and p3 in the baseline, and every `feeds` edge pointing at it would dangle after a reset.
-    The spine is author canon end to end, so copying it whole is both exact and simpler.
-    No-op (False) until a baseline exists — i.e. before the story has begun."""
-    if not baseline_exists(db):
-        return False
-    src = timeline_path(db)
-    if not src.exists():
-        return False
-    dst = timeline_path(_baseline_root(db))
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    save_json(dst, load_json(src))
-    return True
-
 class _AuthorWriteUnreadable(Exception):
-    """ไฟล์ปลายทางอ่านไม่ออก — แยกจาก Exception ทั่วไปเพราะรอบ *ของจริง* ต้องตอบ 500 ให้คนเห็น
-    ส่วนรอบ *สำเนา baseline* ต้องกลืนแล้วเดินต่อ (ของจริงเขียนสำเร็จไปแล้ว)"""
+    """ไฟล์ปลายทางอ่านไม่ออก — ตอบ 500 ให้คนเห็น (ไม่มีอะไรถูกจดลงล็อก เพราะตัวเขียนไม่สำเร็จ)"""
 
-def replay_author_write_on_baseline(db: Path, guard_rel: str, apply_fn) -> bool:
-    """🩸 เล่นซ้ำการเขียนของ *ผู้เขียน* ลงบนสำเนา `Play_Baseline` เพื่อให้ `reset-play` ย้อนมันไม่ได้
+# ─── v2 0.6 · the author's edits: one door, one log, replayed — never copied ─────────────────────
+# v1 kept an author edit alive by running the same writer twice: once on the live campaign, once on
+# the Play_Baseline copy (Decision A / statbaseline). That survived a reset and nothing else: an undo
+# restored a checkpoint that predated the edit, and every new write path had to remember the second
+# call (it took until 2026-09-04 to find the four panels that forgot).
+#
+# author_write(db, apply_fn) is now the one door. It reads the AUTHOR_SCOPE files, runs the same
+# root-parametrised writer on the live campaign, reads them again and appends the difference to
+# _Durable/author_log.jsonl as FINAL VALUES at leaf level (idempotent: replaying twice lands the same
+# bytes). restore_snapshot replays every line from after the checkpoint; reset-play replays them all.
+#
+# Order differs from plan 0.6.2 on purpose: the log is written AFTER the writer succeeds, not before
+# (with the line removed on failure). Same guarantee — no edit in the log that did not happen — and
+# writers that also touch the play layer (a calendar switch syncs live countdown rows) keep doing so
+# on the live campaign instead of into a copy that would lose it.
+AUTHOR_LOG   = "author_log.jsonl"
+AUTHOR_SCOPE = ("World", "PC", "NPCs", "PP_Page", "Meta.json", "Setup_Flags.json")
+# 8A · a v2 save keeps its people under Actors/ and its appointments under Schedule/ — not PC/ NPCs/.
+# 🩸 With the v1 tuple an edit of Actors/pc/identity.json on a v2 save was never diffed ⇒ never
+#    logged ⇒ an undo or a reset-play took it away. v1 saves keep AUTHOR_SCOPE byte for byte.
+AUTHOR_SCOPE_V2 = ("World", "Actors", "Schedule", "PP_Page", "Meta.json", "Setup_Flags.json")
+AUTHOR_EXTS  = (".json", ".md", ".txt")
 
-    รอยที่ตัวนี้ปิด (พบ 2026-09-04 · เจ้านายรายงาน *"รีเซ็ตแล้วค่าสถานะกลับไป 50"*):
-    ระบบมีกลไก "ของผู้เขียนต้องรอดจากรีเซ็ต" อยู่แล้ว คือ `refresh_play_baseline` (Decision A)
-    แต่มัน **ถูกเรียกจากที่เดียวคือ `api_build_send`** = ท่อคุยวิงแมน ⇒ แผงที่ผู้เขียน
-    **เขียนตรง ไม่ผ่านโมเดล** (`/stats` `/sex` `/timbre` ทั้ง NPC และ PC) เขียนแต่ของจริง
-    ชั้นเดียว · `reset-play` rmtree ชั้นแคนนอนแล้วก๊อป baseline ทับ ⇒ ของทั้งชุดหาย
-    🔑 รอย "กลไกครบ แต่ไม่มีตัวป้อน" อีกรูปหนึ่ง — กลไกมี ตัวเรียกมีที่เดียว
+def author_scope(root) -> tuple:
+    """The top-level names an author edit may touch in this save (contract 8A §5)."""
+    return AUTHOR_SCOPE_V2 if is_v2_save(root) else AUTHOR_SCOPE
 
-    `guard_rel` = ไฟล์ (พาธจากรากแคนนอน) ที่ **ต้องมีอยู่ใน baseline อยู่แล้ว** ถึงจะสะท้อน
-    ⛔ จงใจ *ไม่* สร้างของใหม่ใน baseline: ตัวละครที่เกิดกลางเรื่องไม่มีอยู่ในนั้น และ `reset-play`
-       มีหน้าที่ลบเขาทิ้ง — การสะท้อนค่าลงไปจะทำให้เขา *รอด* จากรีเซ็ต ซึ่งเป็นคนละเรื่องกับที่ขอ
-       (ตั้งค่าให้คนที่เกิดกลางเรื่อง = ค่าหายไปพร้อมตัวเขาตอนรีเซ็ต ซึ่งสอดคล้องกันอยู่แล้ว)
-
-    `apply_fn(root)` คือ *ตัวเขียนใบเดียวกัน* ที่เพิ่งเขียนของจริง — เรียกซ้ำ ไม่ใช่ก๊อปไฟล์
-    ด้วยเหตุผลเดียวกับ `refresh_play_baseline`: ไฟล์ปลายทางมีของ *การเล่น* ปนอยู่ด้วย
-    คืน True เมื่อสะท้อนจริง · False เมื่อยังไม่มี baseline / ไม่มีของให้ทับ / เขียนไม่สำเร็จ"""
-    if not baseline_exists(db):
-        return False                       # ยังไม่เคยเริ่มเล่น — begin จะเก็บของจริงทั้งชุดเองอยู่แล้ว
-    root = _baseline_root(db)
-    if not (root / guard_rel).exists():
-        return False
+def is_v2_save(db) -> bool:
+    """v2 1-i · the one door between the engines: a save written by the v2 test-save maker (or,
+    later, by the v2 Wingman) says so in Meta.json. Since phase 2 such a save plays through the v2
+    turn (v2_send); routes the v2 turn does not replace yet still answer a clear "not yet" instead of
+    feeding it to v1 code it was never shaped for."""
     try:
-        apply_fn(root)
-    except Exception as _e:
-        _swallow("baseline.author_write", _e)
+        return (load_json(Path(db) / "Meta.json") or {}).get("engine") == "v2"
+    except Exception:
         return False
+
+def _v2_not_yet():
+    return jsonify({"ok": False, "error_code": "v2_not_yet",
+                    "error": "this save is v2 — the v2 turn is not wired in yet (phase 2)"}), 409
+
+# ─── v2 phase 2 · the host the v2 turn runs against (web/v2/turn.py never imports this file) ──────
+# Every v1 service the new turn reuses — snapshot/undo, the clock gate, the recall finder, the model
+# transport, log_turn, the Tagger — is handed over here as one small object, so web/v2 stays free of
+# Flask and of app.py (phase 1 rule), and a test drives the whole turn with a stub host.
+V2_AUDITOR_TIMEOUT = 78        # same ceiling as the v1 Auditor (slow providers take 30-70s) — an IDLE guard only
+V2_AUDITOR_BUDGET  = 90        # wall clock for ALL Auditor calls of one turn (first + repair) → then the fallback plan.
+                               # 2026-10-02 03:12: DeepSeek trickled keep-alive for 13+ min under timeout=78 and the turn
+                               # never ended — the v1 lesson (2026-08-07-hangguard, 526s) the v2 host had not carried over.
+V2_NARR_FIRST      = 90        # wall clock until the Narrator's first word; the stream is cut and retried once after
+V2_RECALL_CHARS    = 7200      # plan 2.6.2: measured 2026-09-30 — at 3,600 a real snippet (~1,000 ch) filled
+                               # the kept block in about one turn → it reset on 22/30 turns and layer B changed
+                               # every turn. 7,200 lets it grow append-only through a scene (cached ≈ 2% price).
+
+class V2Host:
+    def __init__(self, db: Path, cfg: dict):
+        self.db, self.cfg = Path(db), dict(cfg)
+        self.pri, self.sec = get_model_info(cfg)
+        # 6C ⑤ · the vague-skip numbers come from the world's rule book (skip.json → vague), read by the v1 parser
+        # through cfg — every reader (parse_skip · peek_skip · advance_clock) gets the same numbers
+        from web.v2 import skipper as _skip
+        _vg = _skip.table(self.db).get("vague") or {}
+        self.cfg.update({k: v for k, v in (("time_vague_qty", _vg.get("qty")), ("time_bare_skip_min", _vg.get("bare_min")),
+                                            ("time_long_skip_min", _vg.get("long_min"))) if v is not None})
+        _rd = _skip.table(self.db).get("read") or {}            # TSKIP · the narrating player's numbers (soft · wake · nap)
+        self.cfg.update({f"time_{k}": v for k, v in _rd.items() if not k.startswith("_") and k != "about" and v is not None})
+        # 2.9 A/B: which [TURN_DIRECTIVE] variant this save runs (none | short | short_forbid). Read off
+        # the save's own Meta so a bench run can pin it per test save; unset = none (plan: A/B before on).
+        _meta = load_campaign_meta(self.db)
+        _d = _meta.get("v2_directive")
+        if _d:
+            self.cfg["v2_directive"] = _d
+        # 2.6.4 cache A/B: "recall_b" (recall in layer B, sliding history window) | "anchored" (history
+        # window anchored in steps of N so its head stays put for N turns; recall rides at the tail)
+        _l = _meta.get("v2_layout")
+        if _l:
+            self.cfg["v2_layout"] = _l
+
+    # bookkeeping
+    def record(self, rec: dict):
+        record_call_timing(rec)
+
+    def record_blocks(self, who: str, turn: int, msgs: list, blocks: dict):
+        """2.6.4 · `v2_blocks`: size per layer + the prefix hash after each system block — A, A+B —
+        which is the only number that says whether the provider could serve the cache."""
+        run, pfx = hashlib.sha1(), {}
+        for i, m in enumerate(msgs):
+            run.update((m.get("role", "") + "\x00" + (m.get("content") or "") + "\x01").encode("utf-8"))
+            if i < 2:
+                pfx["A" if i == 0 else "AB"] = run.hexdigest()[:12]
+        record_call_timing({"tag": "v2_blocks", "who": who, "turn": turn, "blocks": blocks,
+                            "total_chars": sum(len(m.get("content") or "") for m in msgs), "prefix_hash": pfx})
+
+    def save_reasons(self, turn: int, folded: dict):
+        from web.v2 import reasons as _rs
+        try:
+            _rs.save(self.db, turn, folded)
+        except Exception as _e:
+            _swallow("v2.reasons", _e)
+
+    # turn ledger + clock (Index/Turn_Index.json stays the one turn counter and clock)
+    def load_index(self) -> dict:
+        return load_index(self.db)
+
+    def save_index(self, index: dict):
+        save_json(self.db / "Index" / "Turn_Index.json", index)
+
+    def abs_min(self, index: dict) -> int:
+        return absolute_minutes(index)
+
+    def parse_skip(self, text: str, now_clock: int = None):
+        return parse_player_timeskip_ex(text, self.cfg, now_clock=now_clock)   # TSKIP · the hour reads soft/wake lines
+
+    def jump_clock(self, index: dict, ev: dict) -> int:
+        """TSKIP T6 · the Auditor's `time` label (receipt-checked) → the same gate a stated skip goes through: the hour it
+        lands on (+ the next day), or a length. Returns the minutes moved."""
+        tp = {"days": 1} if ev.get("days") else ({"minutes": int(ev["min"])} if ev.get("min") else {})
+        return int(apply_date({"pacing": "skip", "time_passed": tp, "skip_to": ev.get("to") or ""}, index, self.cfg,
+                              player_input="", debt_min=clock_debt(self.db)) or 0)
+
+    def advance_clock(self, index: dict, pace: str, size: str, player_input: str, minutes=None) -> int:
+        """THE clock gate, once per turn: v1's apply_pacing (the player's stated skip outranks the
+        label; `minutes` — the director's own act.min — outranks the size rung; the engine prices
+        the ladder only when no number came; last turn's narration debt rides along on a turn that
+        spends time — and is cleared only when it was really paid)."""
+        payload = {"pacing": pace, "action_scale": size}
+        if minutes is not None:                          # NODETIME · an explicit 0 belongs to an observation turn
+            payload["action_minutes"] = int(minutes)
+        m = apply_date(payload, index, self.cfg,
+                       player_input=player_input, debt_min=clock_debt(self.db))
+        if int(index.get("last_debt_paid_min", 0) or 0) > 0:
+            clear_clock_debt(self.db)
+        return int(m or 0)
+
+    def peek_skip(self, index: dict, player_input: str) -> int:
+        """6C · the minutes advance_clock WOULD move for this line — on a copy of the index, nothing written (the size
+        decides whether the turn stops for the pre-skip window first)."""
+        import copy
+        return int(apply_date({"pacing": "skip", "action_scale": "none"}, copy.deepcopy(index), self.cfg,
+                              player_input=player_input, debt_min=clock_debt(self.db)) or 0)
+
+    def add_minutes(self, index: dict, minutes: int):
+        """6A.2 · the machine's travel minutes, through the same gate (midnight carries into the day, the calendar
+        moves with it) — never a second clock."""
+        from web.engine.clock import clock_advance
+        clock_advance(index, minutes=int(minutes), calendar=True)
+
+    def snapshot(self, turn: int):
+        snapshot_turn(self.db, turn)
+
+    def restore(self, turn: int):
+        restore_snapshot(self.db, turn)      # replays the author log + bumps the epoch (phase 0)
+        bump_plot_generation(self.db)
+
+    # history + recall
+    def recent_turns(self, n: int = 3) -> list:
+        from web.v2.turn import end_waits                     # CLARITY5 C5 · the same ruler the engine logs `end_wait` with
+        return [{"turn": t.get("turn_id", 0), "player": t.get("player_input", ""),
+                 "narrator": t.get("narrator_output", ""),
+                 # CLARITY5 C5 · how the plan said the turn would end (the last turn's stop is what this turn answers)
+                 "end": str((((t.get("auditor_output") or {}).get("v2") or {}).get("plan") or {})
+                            .get("beats", {}).get("end") or "").strip(),
+                 "end_wait": end_waits(str((((t.get("auditor_output") or {}).get("v2") or {}).get("plan") or {})
+                                           .get("beats", {}).get("end") or "")),
+                 # วรรค guard (10-12) · each person's posture the plan gave that turn — an unchanged one is not re-told
+                 "pos": {**{c["id"]: c["pos"] for c in ((((t.get("auditor_output") or {}).get("v2") or {}).get("plan") or {})
+                                                     .get("cast") or []) if isinstance(c, dict) and c.get("id") and c.get("pos")},
+                         # 10-16 DRESS ข้อ B · the PC's own posture the plan wrote (pc_pos)
+                         **({"pc": _pp} if (_pp := (((t.get("auditor_output") or {}).get("v2") or {}).get("plan") or {}).get("pc_pos")) else {})},
+                 # 10-13 SAID · each person's planned lines that turn (a line the machine dropped keeps its words in `was`)
+                 "said": {c["id"]: [str(x.get("was") or x.get("gist") or "") for x in (c.get("say") if isinstance(c.get("say"), list)
+                                    else [c.get("say")] if isinstance(c.get("say"), dict) else []) if isinstance(x, dict)
+                                    and (x.get("was") or x.get("gist"))]
+                          for c in ((((t.get("auditor_output") or {}).get("v2") or {}).get("plan") or {}).get("cast") or [])
+                          if isinstance(c, dict) and c.get("id")}}
+                for t in all_logged_turns(self.db)[-n:]]
+
+    def story_log(self) -> list:
+        """V1IN A5 · every logged turn (the spine is sorted from it)."""
+        return all_logged_turns(self.db)
+
+    def window_start(self) -> int:
+        """V1IN A5 · the first turn id history_messages shows as prose (the spine covers what comes before it)."""
+        n = history_prose_turns(self.cfg)
+        turns = all_logged_turns(self.db)
+        if not turns or n <= 0:
+            return 0
+        last = int(turns[-1].get("turn_id", 0) or 0)
+        if self.cfg.get("v2_layout", "anchored") == "anchored":
+            return max(0, ((last + 1 - n) // n) * n)
+        return int(turns[-n:][0].get("turn_id", 0) or 0)
+
+    def history_messages(self) -> list:
+        n = history_prose_turns(self.cfg)
+        turns = all_logged_turns(self.db)
+        if n > 0 and self.cfg.get("v2_layout", "anchored") == "anchored" and turns:
+            # The window's first turn moves in steps of n, not every turn: it grows n → 2n-1 turns and then
+            # jumps, so for n turns in a row everything before the newest prose is the same bytes (cacheable).
+            last = int(turns[-1].get("turn_id", 0) or 0)
+            anchor = max(0, ((last + 1 - n) // n) * n)
+            turns = [t for t in turns if int(t.get("turn_id", 0) or 0) >= anchor]
+        else:
+            turns = turns[-n:] if n > 0 else turns
+        out = []
+        from web.v2 import cutaway as _cut               # 10-19 CUTAWAY 7ก · a turn told away from the PC says so
+        cuts = _cut.turns_map(self.db)
+        pc = (load_json(self.db / "Actors" / "pc" / "identity.json") or {}).get("name") or "PC"
+        for t in turns:
+            p = (t.get("player_input") or "").strip()
+            a = (t.get("narrator_output") or "").strip()
+            c = cuts.get(int(t.get("turn_id", -1) or -1))
+            if c and p:
+                cn = (load_json(self.db / "Actors" / c / "identity.json") or {}).get("name") or c
+                p = f"(cut-away to {cn} — {pc} was not there and does not know it) {p}"
+            if p: out.append({"role": "user", "content": p})
+            if a: out.append({"role": "assistant", "content": a})
+        return self.history_guard(out)
+
+    def pov_name(self) -> str:
+        """The PC's short third-person referent for the POV guard — v1's pov_short_name (a 'ชื่อเล่น X' in the
+        about wins, else the name), read off the v2 card instead of v1's PC/02_Mental.json."""
+        idt = load_json(self.db / "Actors" / "pc" / "identity.json") or {}
+        return pov_short_name({"name": idt.get("name") or "", "profile": {"description": idt.get("about") or ""}})
+
+    def history_guard(self, msgs: list) -> list:
+        """V1IN A4 · v1's five history guards (_build_narrator_context), same functions, same order — on the COPY
+        sent to the Narrator; the log and the player's view are never rewritten (v1's close_guard-at-save is not
+        carried: v2 does not rewrite stored prose). Pure text in → text out, no clock, no dice: the same log gives
+        the same bytes every turn, so the anchored window stays cacheable. No switch — v2's [VOICE] is always
+        third person with no closing question, so there is no campaign where 'คุณ' or a next-move poll is wanted."""
+        name = self.pov_name()
+        if name:
+            msgs = neutralize_pov_history(msgs, name)
+        msgs = neutralize_closing_poll_history(msgs)
+        msgs = strip_dialogue_polls_history(msgs)
+        msgs = normalize_dash_history(msgs)
+        return dedupe_repeated_closers(msgs)     # last: compares what the Narrator will really read (v1 note)
+
+    def recall_guard(self, text: str) -> str:
+        """The same guards on one recalled snippet — all but the closer de-dupe, which needs a run of turns
+        (v1 left recall out of it for that reason)."""
+        name = self.pov_name()
+        if name:
+            text = neutralize_pov_prose(text, name)
+        return normalize_dash_prose(strip_dialogue_polls(neutralize_closing_poll_prose(text)))
+
+    def worn_block(self) -> str:
+        """W15 · v1's [WORN_PHRASING] for the v2 Narrator: lines this narrator reused across ≥4 of its own last 20
+        turns (memory pulsarprime_repetition_lock). Read off the log, not the 4-7 turn prose window — a groove is
+        measured over 20. No switch: v2 always sends it when a groove exists (a fresh story pays nothing)."""
+        turns = all_logged_turns(self.db)[-WORN_WINDOW:]
+        return worn_ban_block([{"role": "assistant", "content": t.get("narrator_output") or ""} for t in turns],
+                              V2_WORN_MIN_TURNS)
+
+    def recall_budget(self) -> int:
+        return int(self.cfg.get("v2_recall_chars", V2_RECALL_CHARS))
+
+    def recall_query(self, text: str, save, here: str) -> str:
+        """AUDIT 11-14 · the text the recall finder searches with.
+
+        A line that carries content is its own query. A line that adds nothing — `/เล่นต่อ`, an empty line, a
+        bare command — must NOT be the query: it tokenises to ~5 words and no tags, so the lane returns the same
+        opening scene every turn (measured T41 `ไซไฟอวกาศต้นฉบับ`: T5,6,8,13,15,21). Those lines search with the
+        scene they are continuing instead: the last two turns' narrator prose, the last line the player actually
+        wrote, and the open threads (a stated intent · a short plan's aim · a card about to come due).
+        This text is a private retrieval key — it is never sent to either model and never becomes a fact, so it
+        cannot force the player character to do anything."""
+        raw = (text or "").strip()
+        from web.v2 import sneak as _snk
+        carry = (not raw) or _snk.is_carry_on(raw)
+        if raw and not carry and raw.startswith("/"):
+            # a command that names its own subject (/มุมมอง คุโรเอะ ยูจิ · /กลับ): search on that subject, not on the
+            # scene the camera is leaving — the last two turns belong to the old viewpoint.
+            _bits = raw.split(None, 1)
+            arg = _bits[1].strip() if len(_bits) > 1 else ""
+            return arg[:600] if arg and not _snk.is_carry_on(arg) else self._scene_query(save, here)
+        if not carry:
+            return raw
+        return self._scene_query(save, here)
+
+    def _scene_query(self, save, here: str) -> str:
+        """The scene a continue (or a bare command) is carrying: the last two turns' prose + the last real player
+        line + the open threads. Retrieval key only — never sent to a model, never a fact."""
+        parts = []
+        from web.v2 import sneak as _snk
+        turns = all_logged_turns(self.db)
+        for t in turns[-2:]:
+            n = (t.get("narrator_output") or "").strip()
+            if n:
+                parts.append(n[-1200:])
+        for t in reversed(turns[-8:]):                # the last line the player actually wrote (a run of
+            p = (t.get("player_input") or "").strip()  # /เล่นต่อ carries the scene, not the player's words)
+            if p and not _snk.is_carry_on(p):
+                parts.append(p[:300])
+                break
+        try:                                             # open threads — words the scene is still carrying
+            from web.v2 import brain as _BR, shortplan as _SP, schedule as _SCH
+            now = absolute_minutes(self.load_index())
+            for a in save.present(here):
+                st = _BR.state(self.db, a) or {}
+                it = st.get("intent") or {}
+                if it.get("act") and int(it.get("until") or 0) > now and it.get("why"):
+                    parts.append(f"{save.name(a)} ตั้งใจไว้: {it['why']}")
+                p = _SP.state(self.db, a) or {}
+                g = (p.get("goal") or {}).get("act") if isinstance(p.get("goal"), dict) else ""
+                if g:
+                    parts.append(f"{save.name(a)} กำลังทำ: {g}")
+            for r in _SCH.upcoming(save, now, "player"):
+                if r.get("status") in ("near", "due") and r.get("what"):
+                    parts.append(f"ใกล้ถึง: {r['what']}")
+        except Exception:
+            pass
+        return "\n".join(x for x in parts if x).strip() or ""
+
+    def recall_covered(self) -> set:
+        """COSTCUT P1 · the turns the spine already shows line-by-line: the newest `full_chapters` COMPLETE chapters
+        before the prose window. Computed fresh every turn (window_start moves in anchored steps)."""
+        try:
+            from web.v2 import spine as SP
+            tb = SP.table()
+            n, full = max(1, int(tb["chapter_turns"])), max(0, int(tb["full_chapters"]))
+        except Exception:
+            return set()
+        ws = self.window_start()
+        done = (ws - 1) // n                                 # chapters 1..done are complete and before the window
+        if done <= 0 or full <= 0:
+            return set()
+        start = max(1, (done - full) * n + 1)
+        return set(range(start, done * n + 1))
+
+    def recall_keep_max(self) -> int:
+        """COSTCUT P1 · the append lane may not grow past the same k the picker uses — shorter snippets would otherwise
+        let the kept list swell. The cap is sized from the LONG snippet, i.e. the lane's old shape."""
+        return recall_k_for(self.recall_budget(), int(self.cfg.get("recall_snippet_chars", 1200)), self.cfg)
+
+    def recall(self, text: str, save, here: str) -> list:
+        """The v1 finder, unchanged (plan: ไม่แก้ตัวค้น) — only its query is built from the v2 scene
+        (names of who is here, the place's name) instead of the v1 state that a v2 save does not have."""
+        from web.v2.prompt import recall as _rk
+        if not self.cfg.get("recall", True):
+            return []
+        qtxt = self.recall_query(text, save, here)
+        q = build_query(qtxt, {"npcs": [], "geography": {}}, self.db)
+        names = [save.name(a) for a in save.present(here)]
+        # AUDIT 11-14 · exclude the WHOLE anchored prose window (4–7 turns), not just the last n: with the old
+        # `turns[-n:]` recall sent turns the Narrator was already reading (9/39 snapshots on ไซไฟอวกาศ).
+        ws = self.window_start()
+        recent = {int(t.get("turn_id") or 0) for t in all_logged_turns(self.db)
+                  if int(t.get("turn_id") or 0) >= ws}
+        snip = int(self.cfg.get("recall_snippet_chars", 1200))
+        budget = self.recall_budget()
+        block, _ids = recall_block(self.db, q[0], names, save.place_name(here), budget, recent,
+                                   recall_k_for(budget, snip, self.cfg), snip,
+                                   query_text=qtxt, cfg=self.cfg, q_tags=(q[4] if len(q) > 4 else None),
+                                   short_turns=self.recall_covered())
+        return [(t, self.recall_guard(ln)) for t, ln in _rk.split_block(block)]   # V1IN A4 · copy only
+
+    def prev_scene(self) -> str:
+        return get_last_scene(self.db, 4000)
+
+    def lang(self) -> str:
+        return narration_lang(self.cfg) or "Thai"
+
+    # the two model calls
+    def auditor_json(self, msgs: list, attempt: int):
+        payload = {"model": self.sec["model"], "temperature": 0.1, "messages": msgs,
+                   "response_format": {"type": "json_object"}, "stream": False}
+        if attempt == 1:
+            self._aud_t0 = time.perf_counter()
+        budget = float(self.cfg.get("v2_auditor_budget", V2_AUDITOR_BUDGET) or 0)
+        left = budget - (time.perf_counter() - getattr(self, "_aud_t0", time.perf_counter())) if budget else None
+        if attempt > 1 and left is not None and left < 5:   # no time left for a repair → keep what we have / fallback
+            self.record({"tag": "v2_auditor_budget", "attempt": attempt, "left": round(left, 1)})
+            return None
+        return _chat_json(self.sec["url"], payload, {"Authorization": f"Bearer {self.sec['api_key']}"},
+                          timeout=V2_AUDITOR_TIMEOUT, retries=0, tag="v2_auditor", deadline=left)
+
+    def narrate_stream(self, msgs: list, turn: int):
+        payload = {"model": self.pri["model"], "temperature": 0.8, "messages": msgs, "stream": True}
+        headers = {"Authorization": f"Bearer {self.pri['api_key']}"}
+        bench = bench_capture_path(self.db, turn)
+        if bench is None:
+            yield from _chat_stream(self.pri["url"], payload, headers, timeout=60, tag="narrate",
+                                      first_deadline=float(self.cfg.get("v2_narr_first", V2_NARR_FIRST) or 0) or None)
+            return
+        prose = []
+        for d in _chat_stream(self.pri["url"], payload, headers, timeout=60, tag="narrate",
+                                      first_deadline=float(self.cfg.get("v2_narr_first", V2_NARR_FIRST) or 0) or None):
+            prose.append(d)
+            yield d
+        bench_capture_write(bench, payload, "".join(prose))
+
+    # end of turn
+    def log_turn(self, turn, player_input, auditor_out, narration, index):
+        log_turn(turn, player_input, "", auditor_out, narration, index, self.db, "")
+
+    def after_turn(self, turn, player_input, narration, auditor_out, open_slots: dict, speech: dict = None):
+        enqueue_tag_job(self.db, turn, player_input, narration, auditor_out, self.sec, self.cfg,
+                        v2_net={"ticket": bg_ticket(self.db, turn), "open": open_slots, "speech": speech})
+        # 8G · v1's Showrunner never runs on a v2 save: the plot room (web/v2/plot.py · 8E) is the story's director —
+        # left on, it spent extra calls every few turns writing a v1-shape Plot/ the v2 engine never reads.
+
+    def stats(self) -> dict:
+        return get_stats(self.db)
+
+    def gate_call(self, msgs):
+        """The gate's one JSON call (5E.2) — in the background after a turn, in line through a time skip (6C: one a day
+        mid, one a chunk long)."""
+        payload = {"model": self.sec["model"], "temperature": 0.2, "messages": msgs,
+                   "response_format": {"type": "json_object"}, "stream": False}
+        return _chat_json(self.sec["url"], payload, {"Authorization": f"Bearer {self.sec['api_key']}"},
+                          timeout=V2_AUDITOR_TIMEOUT, retries=1, tag="v2_gate",
+                          deadline=float(self.cfg.get("v2_auditor_budget", V2_AUDITOR_BUDGET) or 0) or None)
+
+    def gate_day(self, save, now_min: int, turn: int):
+        """v2 5E.2 · the day's ONE off-scene call (web/v2/gate.py), after the turn and in the background: the player never
+        waits, and what comes back after an undo/reset is dropped by the epoch guard (phase 0) — visible as
+        stale_job_dropped. `gate_sync` (tests) runs it in line."""
+        from web.v2 import gate as GT
+        ticket = bg_ticket(self.db, turn)
+        tctx = dict(timing_snapshot(self.db), turn=turn, engine="v2")
+
+        def job():
+            timing_bind(tctx)
+            try:
+                GT.run_day(save, self.gate_call, now_min, turn, record=self.record,
+                           guard=lambda fn: bg_write_guard(self.db, ticket, fn))
+            except Exception as e:
+                _swallow("v2.gate", e)
+        if getattr(self, "gate_sync", False):
+            job()
+            return
+        threading.Thread(target=job, daemon=True, name="v2-gate").start()
+
+
+    def grow_jobs(self, save, ids, now_min: int, turn: int):
+        """GROW A (10-17) · a card that grows with the story (web/v2/grow.py): who is due now → their sheet + the Wingman's
+        skills, after the turn and in the background behind the epoch guard (an undo meanwhile drops the writes, loudly).
+        A test save never spends a call unless the test hands its own model (`grow_llm`); `grow_sync` runs it in line."""
+        from web.v2 import grow as GR
+        llm = getattr(self, "grow_llm", None)
+        if llm is None:
+            if (self.db / TEST_CAMPAIGN_MARKER).exists():
+                return []
+            from web.v2.wingman import orchestrator as WO
+            llm = WO.real_llm
+        jobs = GR.due(save, ids, now_min, turn)
+        if not jobs:
+            return []
+        ticket = bg_ticket(self.db, turn)
+        tctx = dict(timing_snapshot(self.db), turn=turn, engine="v2")
+
+        def job():
+            timing_bind(tctx)
+            for j in jobs:
+                try:
+                    GR.run(self.db, j, llm=llm, now_min=now_min, turn=turn, record=self.record,
+                           guard=lambda fn: bg_write_guard(self.db, ticket, fn))
+                except Exception as e:
+                    _swallow("v2.grow", e)
+        if getattr(self, "grow_sync", False):
+            job()
+            return jobs
+        threading.Thread(target=job, daemon=True, name="v2-grow").start()
+        return jobs
+
+
+def v2_stream(db: Path, cfg: dict, t_turn: float, make_gen, after=None):
+    """One claim · one SSE wire · the v2 labels — shared by /api/send and the two death routes (3.7)."""
+    key, held = _claim_turn(str(db))
+    if key is None:
+        return jsonify({"error_code": "turn_in_flight", "error": "a turn is already running for this campaign",
+                        "elapsed": round(time.time() - held["since"], 1)}), 409
+    g._turn_claim = (str(db), key)
+    cfg = effective_cfg(cfg, db)
+    host = V2Host(db, cfg)
+    tctx = {**timing_snapshot(db), "turn": load_index(db).get("current_turn", 0), "engine": "v2"}
+    timing_bind(tctx)                  # the Tagger's job takes its labels from here → it says v2 too
+    first = {"secs": None}
+
+    def stream():
+        timing_bind(tctx)
+        gen = make_gen(host)
+        try:
+            for ev in gen:
+                if ev.get("type") == "narrator_chunk" and first["secs"] is None:
+                    first["secs"] = round(time.perf_counter() - t_turn, 3)
+                yield f"data: {json.dumps(ev, ensure_ascii=False)}\n\n"
+            if after:
+                after(host)
+            record_call_timing({"tag": "TURN", "turn": tctx["turn"],
+                                "secs": time.perf_counter() - t_turn, "first_chunk_secs": first["secs"]})
+        finally:
+            gen.close()
+            _release_turn(str(db), key)
+
+    g._turn_claim_streaming = True
+    return Response(stream(), mimetype="text/event-stream",
+                    headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+def v2_blocked(db: Path):
+    """A paused near-death turn or an ended story refuses new player turns (3.7)."""
+    from web.v2 import death as _death
+    p = _death.pending(db)
+    if p:
+        return jsonify({"error_code": "death_pending", "turn": p.get("turn"), "stage": p.get("stage"),
+                        "reason_th": p.get("reason_th"), "error": "answer the near-death question first"}), 409
+    from web.v2 import skipper as _skip
+    sp = _skip.pending(db)
+    if sp:
+        return jsonify({"error_code": "skip_pending", "turn": sp.get("turn"), "window": sp.get("window"),
+                        "error": "answer the time-skip window first (or cancel it)"}), 409
+    from web.v2 import sneak as _sneak
+    snp = _sneak.pending(db)
+    if snp:                                                  # 10-18 SNEAK · the watch/skip warning waits for an answer
+        return jsonify({"error_code": "sneak_pending", "turn": snp.get("turn"), "name": snp.get("name"), "tname": snp.get("tname"),
+                        "error": "answer the sleep warning first (watch or skip)"}), 409
+    if (db / "Turn" / "ended.json").exists():
+        return jsonify({"error_code": "ended", "error": "the story has ended — undo to go back before the death"}), 409
+    return None
+
+
+def v2_send(db: Path, cfg: dict, player_input: str, t_turn: float):
+    """/api/send for a v2 save: same turn claim, same SSE wire, the v2 turn behind it."""
+    from web.v2 import turn as _v2turn
+    blocked = v2_blocked(db)
+    if blocked:
+        return blocked
+    return v2_stream(db, cfg, t_turn, lambda host: _v2turn.run_turn(host, player_input))
+
+
+@app.route("/api/v2/death_choice", methods=["POST"])
+def api_v2_death_choice():
+    """3.7.2 · the answer to "อยากมีชีวิตอยู่ต่อไหม?" — writes the collapse as THIS turn, then leaves the
+    automatic next turn for /api/v2/continue. A turn that is not the one waiting → 409 (double/stale click)."""
+    from web.v2 import death as _death
+    b = request.get_json(force=True, silent=True) or {}
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error": "not a v2 save"}), 400
+    p = _death.pending(db)
+    try:
+        asked = int(b.get("turn"))
+    except (TypeError, ValueError):
+        asked = None
+    if not p or p.get("stage") != "ask" or asked != int(p["turn"]):
+        return jsonify({"ok": False, "error_code": "death_turn_mismatch", "pending": bool(p)}), 409
+    choice = b.get("choice")
+    if choice not in ("live", "die"):
+        return jsonify({"ok": False, "error": "choice must be live|die"}), 400
+
+    def gen(host):
+        text, shown = "", False
+        for d in host.narrate_stream(p["narr_msgs"], p["turn"]):
+            if d.lstrip().startswith("[Error:"):
+                continue
+            text += d
+            shown = True
+            yield {"type": "narrator_chunk", "text": d}
+        if not text.strip():
+            yield {"type": "narrator_chunk", "text": "⚠️ ผู้เล่าไม่ตอบ — ลองกดตอบใหม่อีกครั้ง"}
+            yield {"type": "done", "stats": host.stats(), "retry": True}
+            return
+        ao = dict(p["auditor_out"])
+        ao["v2"] = dict(ao.get("v2") or {}, death={"reason": p["reason"], "choice": choice})
+        host.log_turn(p["turn"], p["player_input"], ao, text, load_index(db))
+        _death.set_pending(db, {**p, "stage": "auto", "auto": "wake" if choice == "live" else "death", "narr_msgs": None})
+        host.record({"tag": "v2_death_choice", "turn": p["turn"], "choice": choice})
+        if choice == "live":                                 # 10-18 SNEAK · a faint is a sleep too (เจ้านาย ④: รวมหมด)
+            from web.v2 import turn as _v2turn
+            from web.v2.scene import Save as _Save
+            sp = _v2turn.sneak_prompt(host, _Save(db), absolute_minutes(load_index(db)), int(p["turn"]), "faint")
+            if sp:
+                yield sp                                     # the screen asks first; the wake turn comes after the answer
+        yield {"type": "done", "stats": host.stats(), "auto_next": True}
+    return v2_stream(db, cfg, time.perf_counter(), gen)
+
+
+@app.route("/api/v2/sneak_held", methods=["GET"])
+def api_v2_sneak_held():
+    """10-19 SNEAKOUT SO3 · {held: {pc, npc} | null} — the held sleep's note over the play input (read-only)."""
+    from web.v2 import sneak as _sneak
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": True, "held": None})
+    return jsonify({"ok": True, "held": _sneak.held(db)})
+
+
+@app.route("/api/v2/modes", methods=["GET"])
+def api_v2_modes():
+    """10-19 CUTAWAY CV8/CV10 · the play screen's strip over the input + its / menu (read-only):
+    {modes: [{id: cutaway|held|asleep|intimate|dying, …}], commands: [{id, icon, words, pick}], people: [{id, name, place}],
+    people_why: ""|nobody|with_you|not_ready (CUTPEND · why the list is empty)}"""
+    from web.v2 import cutaway as _cut
+    from web.v2.scene import Save
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": True, "modes": [], "commands": [], "people": [], "people_why": ""})
+    modes = _cut.modes(db)
+    try:
+        from web.v2 import death as _death
+        if (_death.pending(db) or {}).get("stage"):
+            modes.append({"id": "dying"})
+    except Exception:
+        pass
+    on = any(m["id"] == "cutaway" for m in modes)
+    save = Save(db)
+    cmds = _cut.commands("cutaway" if on else "")
+    voice_style = None
+    try:                                       # VOXSTYLE 11-09 · Thai + mature only; the command hides elsewhere
+        from web.v2 import vox as _vox, intim as _intim
+        if _intim.mature(save) and _vox.thai(save):
+            voice_style = {"id": _vox.style_of(save), "options": _vox.styles()}
+    except Exception:
+        voice_style = None
+    if voice_style is None:
+        cmds = [c for c in cmds if c.get("id") != "voice_style"]
+    return jsonify({"ok": True, "modes": modes, "commands": cmds, "voice_style": voice_style,
+                    "people": _cut.pickable(save), "people_why": _cut.why_empty(save)})
+
+
+@app.route("/api/v2/voice_style", methods=["POST"])
+def api_v2_voice_style():
+    """VOXSTYLE 11-09 · /สไตล์เสียง — set the campaign's moan style. Instant: no turn is played.
+    {style: normal|doujin} → {ok, style, options}. Thai + mature only; anything else is refused."""
+    from web.v2 import vox as _vox, intim as _intim
+    from web.v2.scene import Save
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error": "not_v2"}), 400
+    save = Save(db)
+    if not (_intim.mature(save) and _vox.thai(save)):
+        return jsonify({"ok": False, "error": "not_available"}), 400
+    body = request.get_json(silent=True) or {}
+    style = str(body.get("style") or "").strip().lower()
+    if not _vox.set_style(save, style):
+        return jsonify({"ok": False, "error": "unknown_style", "options": _vox.styles()}), 400
+    save_campaign_meta(db, {"voice_style": style})
+    return jsonify({"ok": True, "style": style, "options": _vox.styles()})
+
+
+@app.route("/api/v2/sneak_choice", methods=["POST"])
+def api_v2_sneak_choice():
+    """10-18 SNEAK SN4 · the answer to "⚠️ ฉากลักหลับ": {turn, choice: skip|watch}. skip → nothing happened (no value
+    moves, this sleep is not rolled again) · watch → the machine's next turn: the PC still asleep ("(หลับอยู่)", hidden
+    like the death's auto line), the NPC comes in to them — the Narrator tells it from the sleeper's side and the PC
+    stays asleep until the player's own line wakes them (SN5). A turn that is not the one waiting → 409."""
+    from web.v2 import sneak as _sneak, turn as _v2turn
+    from web.v2.scene import Save
+    b = request.get_json(force=True, silent=True) or {}
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error": "not a v2 save"}), 400
+    p = _sneak.pending(db)
+    try:
+        asked = int(b.get("turn"))
+    except (TypeError, ValueError):
+        asked = None
+    if not p or p.get("stage") != "ask" or asked != int(p["turn"]):
+        return jsonify({"ok": False, "error_code": "sneak_turn_mismatch", "pending": bool(p)}), 409
+    choice = b.get("choice")
+    if choice not in ("watch", "skip"):
+        return jsonify({"ok": False, "error": "choice must be watch|skip"}), 400
+    _sneak.clear_pending(db)
+    tgt = p.get("target") or "pc"
+    if tgt != "pc":                                       # WANT W5 · the one they came for sleeps beside the PC
+        save = Save(db)
+        now = absolute_minutes(load_index(db))
+        e = _sneak.npc_open(save, p["npc"], tgt, now, int(p["turn"]), "pc_asleep")
+        if choice == "skip":                              # it really happens — the PC just does not see it
+            r = _sneak.apply_npc(save, e, now, save.seed(), int(p["turn"]), record=record_call_timing)
+            return jsonify({"ok": True, "choice": "skip", "pc_woke": bool(r.get("pc_woke"))})
+        from web.v2 import cutaway as _cut               # watch = the view cuts to the one doing it (CUTAWAY)
+        _sneak.npc_mark(db, e["id"], watched=True)
+        if save.where(p["npc"]) != save.where(tgt):
+            save.set_where(p["npc"], save.where(tgt))
+        _cut.start(db, p["npc"], int(p["turn"]), doing=f"ย่องเข้าหา{save.name(tgt)}ที่หลับอยู่")
+        forced = [("sneak_npc", f"{save.name(p['npc'])}ย่องเข้าหา{save.name(tgt)}ที่หลับอยู่ข้าง{save.name('pc')} (ที่ยังหลับ ไม่รู้ตัว) "
+                                f"และลงมือกับ{save.name(tgt)}ที่ยังหลับ (ป้าย sex who={p['npc']} with={tgt} consent=asleep)",
+                   ("หลับ", save.name(p["npc"])))]
+
+        def gen_npc(host):
+            host.inject_events, host.inject_forced = [], forced
+            host.auto_turn = "sneak"
+            yield from _v2turn.run_turn(host, _sneak.AUTO_LINE)
+        return v2_stream(db, cfg, time.perf_counter(), gen_npc)
+    if choice == "skip":
+        return jsonify({"ok": True, "choice": "skip"})
+    _sneak.set_watching(db, True, npc=p["npc"], turn=int(p["turn"]))   # SN5 · asleep until woken · SNEAKOUT: or they leave
+    save = Save(db)
+    npc, pc = p["npc"], save.name("pc")
+    if save.where(npc) != save.here():
+        save.set_where(npc, save.here())                     # they came to where the PC sleeps
+    forced = [("sneak", f"{save.name(npc)}เข้ามาหา{pc}ที่กำลังหลับอยู่ ด้วยความต้องการทางกาย และลงมือกับ{pc}ที่ยังหลับ "
+                         f"(ป้าย sex consent=asleep · {pc}ไม่ตื่นในเทิร์นนี้)", ("หลับ", save.name(npc)))]
+    if p.get("kind") == "morning":                       # FB8 Q9 · the skip stopped for this visit: dawn, the PC half-wakes to it
+        forced = [("sneak", f"ใกล้รุ่งสาง {save.name(npc)}เข้ามาหา{pc}ที่ยังหลับอยู่ ด้วยความต้องการทางกาย และลงมือกับ{pc}ที่ยังหลับ "
+                             f"— {pc}เริ่มรู้สึกตัวครึ่งหลับครึ่งตื่นขณะ{save.name(npc)}กำลังทำ (ป้าย sex consent=asleep · "
+                             f"{pc}ยังไม่ตื่นเต็มที่ · ปฏิกิริยาของ{pc}เป็นของผู้เล่น)", ("หลับ", save.name(npc), "รู้สึกตัว"))]
+
+    if p.get("kind") == "faint":                         # unconscious: asleep for the turn, and death's door is not asked again
+        from web.v2 import store as _store, bodies as _bodies, brain as _brain
+        st = _store.load(db, "actor", "pc")
+        if st and not _brain.is_asleep(st.get("values")):
+            _bodies.apply(db, st, _brain.table()["asleep"]["start_event"], save.seed())
+
+    def gen(host):
+        host.inject_events, host.inject_forced = [], forced
+        host.no_death_check = p.get("kind") == "faint"
+        host.auto_turn = "sneak"            # logged under v2.auto → the screen hides the machine's line
+        yield from _v2turn.run_turn(host, _sneak.AUTO_LINE)
+    return v2_stream(db, cfg, time.perf_counter(), gen)
+
+
+@app.route("/api/v2/skip_choice", methods=["POST"])
+def api_v2_skip_choice():
+    """6C.3 · the answer to the pre-skip window: {turn, choice: {acts: [{id, share, skill|place|who}], stop}} runs the
+    paused turn with the skip · {turn, cancel: true} drops it and hands the player's line back (nothing was written).
+    A turn that is not the one waiting → 409 (a double/stale click)."""
+    from web.v2 import skipper as _skip, death as _death, turn as _v2turn
+    from web.v2.scene import Save
+    b = request.get_json(force=True, silent=True) or {}
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error": "not a v2 save"}), 400
+    p = _skip.pending(db)
+    try:
+        asked = int(b.get("turn"))
+    except (TypeError, ValueError):
+        asked = None
+    if not p or asked != int(p["turn"]):
+        return jsonify({"ok": False, "error_code": "skip_turn_mismatch", "pending": bool(p)}), 409
+    if b.get("cancel"):
+        _death.clear_pending(db)
+        record_call_timing({"tag": "v2_skip_choice", "turn": p["turn"], "cancel": True})
+        return jsonify({"ok": True, "cancelled": True, "text": p["player_input"]})
+    choice = _skip.check_choice(Save(db), b.get("choice") or {}, p["window"])
+
+    def gen(host):
+        if not _skip.pending(db):            # a second click that got the claim after the first finished
+            yield {"type": "done", "stats": host.stats(), "stale": True}
+            return
+        _death.clear_pending(db)
+        host.record({"tag": "v2_skip_choice", "turn": p["turn"], "choice": choice})
+        host.skip_choice = choice
+        yield from _v2turn.run_turn(host, p["player_input"])
+    return v2_stream(db, cfg, time.perf_counter(), gen)
+
+
+@app.route("/api/v2/continue", methods=["POST"])
+def api_v2_continue():
+    """3.7.2 · the automatic turn after the answer: waking up (time lost · someone stopped the bleeding ·
+    a scar) or the death (the story ends; undo = "ย้อนก่อนตาย")."""
+    from web.v2 import death as _death, turn as _v2turn, bodies as _bodies, body as _body, store as _store
+    from web.v2.scene import Save, write as _vw
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error": "not a v2 save"}), 400
+    p = _death.pending(db)
+    if not p or p.get("stage") != "auto":
+        return jsonify({"ok": False, "error_code": "nothing_to_continue"}), 409
+    from web.v2 import sneak as _sneak
+    if (_sneak.pending(db) or {}).get("kind") == "faint":
+        _sneak.clear_pending(db)                             # 10-18 SNEAK · waking up answers a faint's warning left open (= skip)
+    save = Save(db)
+    pc = save.name("pc")
+    if p["auto"] == "wake":
+        seed = save.seed()
+        index = load_index(db)
+        bd = _body.load(db, "pc")
+        st = _bodies.load(db, "pc", "human", absolute_minutes(index))
+        cost = _death.survival_cost(bd, seed, int(p["turn"]))
+        _death.apply_survival(db, "pc", st, bd, cost, absolute_minutes(index))
+        _store.save(db, st)
+        clock_advance(index, hours=cost["hours"])
+        save_json(db / "Index" / "Turn_Index.json", index)
+        # Walk the lost hours NOW, then the rescuer's care lands on the result: 🩸 without it the PC lay
+        # 2-3 days with no water and dehydration walked them straight back to the question (death_test C6).
+        _bodies.walk_all(db, save.actors, ["pc"], absolute_minutes(index), seed)
+        st = _store.load(db, "actor", "pc")
+        _death.cared_for(st)
+        _store.save(db, st)
+        events = [{"label": "survived", "who": "pc",
+                   "text": f"{pc}รอดมาได้ — หมดสติไปราว {cost['hours']} ชม. · มีคนห้ามเลือดและพันแผลให้แล้วแต่แผลยังไม่หาย · "
+                           f"ได้แผลเป็นถาวร · ผู้ที่อาจเป็นคนช่วย (เลือกหนึ่ง): {', '.join(p.get('helpers') or [])}"}]
+        forced = [("wake", f"{pc}ฟื้นขึ้นมาหลังหมดสติไปราว {cost['hours']} ชม.", ("ฟื้น", "ลืมตา", "รู้สึกตัว"))]
+        text, after = _death.AUTO_WAKE, None
+    else:
+        events = [{"label": "died", "who": "pc", "text": f"{pc}ไม่ขอสู้ต่อ — ร่างกายหมดแรงและสิ้นใจ ({p.get('reason_th')})"}]
+        forced = [("death", f"{pc}สิ้นใจ", ("สิ้นใจ", "ตาย", "ลมหายใจสุดท้าย"))]
+        text = _death.AUTO_DEATH
+
+        def after(host):
+            _vw(db / "Turn" / "ended.json", {"turn": int(p["turn"]) + 1, "reason": p.get("reason")})
+    _death.clear_pending(db)
+
+    def gen(host):
+        host.inject_events, host.inject_forced = events, forced
+        host.no_death_check = p["auto"] == "death"
+        host.auto_turn = p["auto"]          # logged under v2.auto → the screen hides this line (not the player's)
+        yield from _v2turn.run_turn(host, text)
+    return v2_stream(db, cfg, time.perf_counter(), gen, after=after)
+
+
+@app.route("/api/v2/pc_body", methods=["GET"])
+def api_v2_pc_body():
+    """3.10 · the PC tab: wounds · lost parts · scars · bars · needs, already computed (web/v2/screen.py).
+    Read-only — no clock is walked. ?view=player (default: hidden wounds only as "something is wrong in
+    <region>") | author (everything)."""
+    from web.v2 import screen as _screen, death as _death
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    view = "author" if request.args.get("view") == "author" else "player"
+    out = _screen.pc_body(db, absolute_minutes(load_index(db)), view)
+    p = _death.pending(db)
+    out["pending_death"] = {"turn": p.get("turn"), "stage": p.get("stage"), "reason_th": p.get("reason_th")} if p else None
+    from web.v2 import skipper as _skip
+    sp = _skip.pending(db)
+    out["pending_skip"] = {"turn": sp.get("turn"), "window": sp.get("window")} if sp else None
+    from web.v2 import sneak as _sneak
+    snp = _sneak.pending(db)                                 # 10-18 SNEAK · a reload asks the warning again
+    out["pending_sneak"] = {"turn": snp.get("turn"), "name": snp.get("name"), "kind": snp.get("kind"),
+                            "tname": snp.get("tname")} if snp else None
+    out["ended"] = (db / "Turn" / "ended.json").exists()
+    out["turn"] = load_index(db).get("current_turn", 0)
+    return jsonify(out)
+
+
+@app.route("/api/v2/npcs", methods=["GET"])
+def api_v2_npcs():
+    """5.9 · the 👥 tab: people by presence (talking · here · nearby · met). Read-only. ?view=player|author."""
+    from web.v2 import people as _people
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    view = "author" if request.args.get("view") == "author" else "player"
+    return jsonify(_people.people(db, absolute_minutes(load_index(db)), view))
+
+
+@app.route("/api/v2/map", methods=["GET"])
+def api_v2_map():
+    """6A.6 · the 🌍 pane's map: the place tree + roads as the PC knows them (?view=author: all, hidden ways marked).
+    Read-only — never walks a clock, never writes the fog."""
+    from web.v2 import atlas as _atlas
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    view = "author" if request.args.get("view") == "author" else "player"
+    return jsonify(_atlas.screen(db, absolute_minutes(load_index(db)), view))
+
+
+@app.route("/api/v2/clock", methods=["GET"])
+def api_v2_clock():
+    """6B.6 · the clock on the top edge + the 🌍 pane's clock/plot tabs: time · the world's date · the table (only what
+    the PC knows; ?view=author: all). Read-only — never walks a clock or a card."""
+    from web.v2 import schedule as _sched
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    view = "author" if request.args.get("view") == "author" else "player"
+    return jsonify(_sched.screen(db, absolute_minutes(load_index(db)), view))
+
+
+@app.route("/api/v2/rail", methods=["GET"])
+def api_v2_rail():
+    """7-a · the marks on the three right-edge buttons — the people count and THE one rule for the orange "!"
+    (web/v2/rail.py). ?news_seen=<turn>: the newest time-skip news this viewer has looked at (the screen keeps it).
+    Read-only."""
+    from web.v2 import rail as _rail
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    ns = request.args.get("news_seen")
+    return jsonify(_rail.rail(db, absolute_minutes(load_index(db)), int(ns) if (ns or "").lstrip("-").isdigit() else None))
+
+
+@app.route("/api/v2/rules", methods=["GET", "POST"])
+def api_v2_rules():
+    """6D.1 · the world's rule book. GET: the kinds the machine knows · every rule a world/author/play set with its
+    source · the rules born in play (for the author to review) · warnings. POST {kind, key, value} (value null = drop):
+    the AUTHOR sets/changes/drops one rule through author_write (survives undo/reset · counts from the next turn · 4.4)."""
+    from web.v2 import rulebook as _rb
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    if request.method == "GET":
+        return jsonify({"ok": True, "kinds": _rb.kinds(), "sources": _rb.sources(db), "born": _rb.born_during_play(db),
+                        "warnings": _rb.check(db)})
+    b = request.get_json(force=True, silent=True) or {}
+    kind, key = str(b.get("kind") or ""), str(b.get("key") or "")
+    if kind not in _rb.kinds() or not key or any(not p for p in key.split(".")):
+        return jsonify({"ok": False, "error": "kind (a known rule kind) and key (dotted) are required"}), 400
+    try:
+        author_write(db, lambda root: _rb.lock(root, kind, key, b.get("value"), by="author"), op=f"rules.{kind}")
+    except AuthorTurnInFlight:
+        return jsonify({"ok": False, "error_code": "turn_in_flight", "error": "a play turn is running"}), 409
+    except _rb.RuleError as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+    return jsonify({"ok": True, "kind": kind, "key": key, "source": _rb.source_of(db, kind, key)})
+
+
+@app.route("/api/v2/realm", methods=["GET"])
+def api_v2_realm():
+    """6D · factions (standing · bounty · values) and towns (people · how they read) — words for the player, numbers for
+    the author (?view=author). Read-only: never walks the realm."""
+    from web.v2.scene import Save as _Save
+    from web.v2 import factions as _F, realm as _RM, population as _POP, atlas as _atlas
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    author = request.args.get("view") == "author"
+    s = _Save(db)
+    facs = [{"id": f, "name": c.get("name", f), "kind": c.get("kind", ""), "standing": _F.rep_word(db, f),
+             **({"rep": float(_F.rep(db, f)), "bounty": _F.bounty(db, f)} if author else {}),
+             "values": _RM.words(s, "faction", f, exact=author)} for f, c in _F.all_(db).items()]
+    towns = [{"id": p, "name": s.place_name(p), "words": _POP.words(s, p, _RM.bands(s, "place", p)),
+              **({"people": _POP.total(_POP.load(db, p)), "values": _RM.words(s, "place", p, exact=True),
+                  "balance": _POP.balance(db, _POP.load(db, p))} if author else {})}
+             for p in _POP.settlements(s) if author or _atlas.pc_knows_place(s, p)]
+    return jsonify({"ok": True, "factions": facs, "towns": towns})
+
+
+@app.route("/api/v2/npc", methods=["GET"])
+def api_v2_npc():
+    """5.9 · one person's file (two views — only what the PC knows / everything). Read-only."""
+    from web.v2 import people as _people
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    view = "author" if request.args.get("view") == "author" else "player"
+    out = _people.person(db, absolute_minutes(load_index(db)), str(request.args.get("id") or ""), view)
+    return jsonify(out), (200 if out.get("ok") else 404)
+
+
+@app.route("/api/v2/inner_voice", methods=["GET"])
+def api_v2_inner_voice_get():
+    db = get_db(load_cfg())
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    return jsonify({"ok": True, "inner_voice": load_campaign_meta(db).get("inner_voice") is True})
+
+
+@app.route("/api/v2/inner_voice", methods=["POST"])
+@author_endpoint("meta.inner_voice")
+def api_v2_inner_voice():
+    """W12 (10-10 · เจ้านาย "ถ้าติ๊ก ต่อไปจะแสดงความคิดในใจตัวละครฝั่งตรงข้าม ยกเว้นผู้เล่น") · the per-story box: Meta.inner_voice.
+    Read live by prompt/build.narrator_core (+ its turn directive) — the very next turn changes, no restart. On or off with
+    the mature layer either way. The PC's head is never opened ([WALL] — not a setting)."""
+    db = get_db(load_cfg())
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    b = request.get_json(force=True, silent=True) or {}
+    if "inner_voice" not in b:
+        return jsonify({"ok": False, "error": "nothing to set"}), 400
+    save_campaign_meta(db, {"inner_voice": bool(b.get("inner_voice"))})
+    return jsonify({"ok": True, "inner_voice": load_campaign_meta(db).get("inner_voice") is True})
+
+
+@app.route("/api/v2/mature", methods=["POST"])
+@author_endpoint("meta.mature")
+def api_v2_mature():
+    """W5 (10-10 · เจ้านาย "คนใช้ครั้งแรกเจอแบบนี้จะไม่รอ ควรเห็นใน UI") · the Wingman panel's mature row flips Meta.mature in
+    one press, no confirm — the same field /ภาพรวม writes. The age wall (intim.adult) still guards every scene: not a setting."""
+    db = get_db(load_cfg())
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    b = request.get_json(force=True, silent=True) or {}
+    if not isinstance(b.get("mature"), bool):
+        return jsonify({"ok": False, "error": "mature: true|false"}), 400
+    save_campaign_meta(db, {"mature": b["mature"]})
+    return jsonify({"ok": True, "mature": load_campaign_meta(db).get("mature") is True})
+
+
+from web.v2.wingman.routes import bp as _wingman_v2_bp; app.register_blueprint(_wingman_v2_bp)   # 8A · /api/v2/wingman/*
+
+
+def v2_begin(db: Path):
+    """/api/play/begin for a v2 save: the authored opening becomes turn 0's narration, verbatim —
+    no model call (same promise as v1's ▶). Idempotent."""
+    from web.v2.scene import Save
+    index = load_index(db)
+    if all_logged_turns(db):
+        return jsonify({"ok": True, "already": True})
+    from web.v2.wingman import gate as _gate            # 8A · the start gate: a red item refuses ▶ before Start is captured
+    g = _gate.evaluate(db)
+    if g["level"] == "red":
+        return jsonify({"ok": False, "error_code": "gate_red",
+                        "missing": [i["id"] for i in g["items"] if i["level"] == "red" and i["missing"]]}), 409
+    text = (Save(db).opening or {}).get("text") or ""
+    if not text:
+        return jsonify({"ok": False, "missing": ["opening"]})
+    # W8 (10-10) · v1's ▶ ran the Auditor once to put the opening's people in the scene; v2 had only their routines (the
+    # mother in the galley was luck). The opening's `who` (the ids its text names) stands at the opening place now —
+    # before the start is captured, so a reset of play puts them back there too. The turn's off-screen walk skips
+    # whoever is with the PC, so they are still there for turn 1.
+    _s = Save(db)
+    _op = _s.opening or {}
+    _here = _op.get("place") or ""
+    if _here in _s.places:
+        for _who in _op.get("who") or []:
+            if _who != "pc" and _who in _s.npcs():
+                _s.set_where(_who, _here)
+    capture_start(db)
+    snapshot_turn(db, 0)
+    # 10-03 · the author's `when` (World/opening.json) — set at turn 0 through v1's two doors, so after ▶ the clock is the
+    # one truth again. The gate already refused an unreadable one (red), so this only meets values gate.opening_when read.
+    _w = _gate.opening_when(Save(db).opening or {}, load_cfg())
+    if _w["time_min"] is not None:
+        set_story_clock(index, f"{_w['time_min'] // 60:02d}:{_w['time_min'] % 60:02d}", cfg=load_cfg(), authored=True)
+    if _w["date"]:
+        set_story_start(index, _w["date"])
+    log_turn(0, "", "", {"turn_summary": {"player_action": "(opening)"}, "v2": {"opening": True}},
+             text, index, db, "")
+    return jsonify({"ok": True})
+
+
+def v2_status(db: Path) -> dict:
+    from web.v2.scene import Save
+    from web.v2 import death as _death, skipper as _skip
+    started = bool(all_logged_turns(db))
+    try:
+        has_opening = bool((Save(db).opening or {}).get("text"))
+    except Exception as ex:                           # 10-18 GHOST · one bad file must not turn a v2 save into "v1" on screen
+        return {"started": started, "ready": False, "missing": [], "engine": "v2", "broken": str(ex)[-300:],
+                "world_created": True, "pc_created": True, "opening_created": False, "pending_death": None,
+                "pending_skip": None, "pending_sneak": None, "ended": False}
+    p = _death.pending(db)
+    from web.v2.wingman import gate as _gate            # 8A · ▶ is ready unless a red gate item is missing
+    g = _gate.evaluate(db)
+    red = [i["id"] for i in g["items"] if i["level"] == "red" and i["missing"]]
+    return {"started": started, "ready": g["level"] != "red", "missing": red, "gate": g,
+            "engine": "v2", "world_created": True, "pc_created": True, "opening_created": has_opening,
+            "pending_death": {"turn": p.get("turn"), "stage": p.get("stage"), "reason_th": p.get("reason_th")} if p else None,
+            "pending_skip": (lambda sp: {"turn": sp.get("turn"), "window": sp.get("window")} if sp else None)(_skip.pending(db)),
+            "pending_sneak": (lambda sn: {"turn": sn.get("turn"), "name": sn.get("name"), "kind": sn.get("kind"), "tname": sn.get("tname")} if sn else None)(
+                __import__("web.v2.sneak", fromlist=["x"]).pending(db)),           # 10-18 SNEAK · a reload asks again
+            "ended": (db / "Turn" / "ended.json").exists()}
+
+class AuthorTurnInFlight(Exception):
+    """An author write refused because a turn is running on this campaign: the diff around the
+    writer would otherwise swallow the turn's own writes and replay them as the author's forever."""
+
+def _author_files(root: Path) -> dict:
+    """{rel: content} for every author-scope file — parsed JSON, or text. Unparseable JSON is kept
+    as its text so a later write is still seen as a change."""
+    out = {}
+    for top in author_scope(root):
+        base = root / top
+        paths = [base] if base.is_file() else (sorted(base.rglob("*")) if base.is_dir() else [])
+        for fp in paths:
+            if not fp.is_file() or fp.suffix not in AUTHOR_EXTS or fp.name.endswith(".tmp"):
+                continue
+            rel = fp.relative_to(root).as_posix()
+            try:
+                txt = fp.read_text(encoding="utf-8")
+            except Exception:
+                continue
+            if fp.suffix == ".json":
+                try:
+                    out[rel] = ("json", json.loads(txt))
+                    continue
+                except Exception:
+                    pass
+            out[rel] = ("text", txt)
+    return out
+
+def _leaf_diff(a, b, path=()):
+    """(sets, dels) turning a into b. Dicts recurse; anything else (lists, scalars) is one leaf."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        sets, dels = [], []
+        for k, v in b.items():
+            if k not in a:
+                sets.append([list(path + (k,)), v])
+            else:
+                s2, d2 = _leaf_diff(a[k], v, path + (k,))
+                sets += s2; dels += d2
+        dels += [list(path + (k,)) for k in a if k not in b]
+        return sets, dels
+    return ([], []) if a == b else ([[list(path), b]], [])
+
+def _author_dirs(root: Path) -> set:
+    """Every directory under AUTHOR_SCOPE — whether an ENTITY (an NPC folder) existed before an edit
+    decides how the edit replays at a point in the story where that folder may not exist."""
+    out = set()
+    for top in author_scope(root):
+        base = root / top
+        if base.is_dir():
+            out.add(top)
+            out |= {p.relative_to(root).as_posix() for p in base.rglob("*") if p.is_dir()}
+    return out
+
+def _author_entries(before: dict, after: dict, dirs_before: set = frozenset()) -> list:
+    ents = []
+    for rel in sorted(set(before) | set(after)):
+        b, a = before.get(rel), after.get(rel)
+        if a == b:
+            continue
+        if a is None:
+            ents.append({"op": "rm", "target": rel})
+        elif b is None or b[0] != a[0] or a[0] == "text" or not isinstance(b[1], dict) or not isinstance(a[1], dict):
+            parent = rel.rsplit("/", 1)[0] if "/" in rel else ""
+            ents.append({"op": "put", "target": rel, "kind": a[0], "value": a[1], "created": b is None,
+                         # the author made the folder too (a new NPC) — it comes back after a rewind
+                         "new_entity": bool(parent) and parent not in dirs_before})
+        else:
+            sets, dels = _leaf_diff(b[1], a[1])
+            ents.append({"op": "set", "target": rel, "set": sets, "del": dels})
+    return ents
+
+def _author_apply_entry(root: Path, e: dict) -> bool:
+    """Apply one logged edit to `root`. The question is whether the ENTITY exists at this point of the
+    story — its folder — not whether this one file does (the 09-04 bug: Relationships.json is born in
+    play, so a reset takes the file away while the NPC stays, and the author's trust went back to 50).
+      · folder there, file missing → the file is created holding the author's values
+      · folder missing (an NPC born at turn 45, edited at 50, rewound to 40) → skipped, False —
+        unless the author created that folder (new_entity): the author made it, not the story."""
+    fp = root / e["target"]
+    if e["op"] == "rm":
+        fp.unlink(missing_ok=True)
+        return True
+    here = fp.parent.is_dir()
+    if e["op"] == "put":
+        if not here and not e.get("new_entity"):
+            return False
+        if e.get("kind") == "json":
+            _atomic_write_json(fp, e["value"])
+        else:
+            save_text(fp, e["value"])
+        return True
+    if not here:
+        return False
+    if not fp.exists() and fp.parent.parent.name == "Actors" and not (fp.parent / "identity.json").exists():
+        return False        # 10-18 GHOST · a person with no card (deleted) is not brought back as a shell
+    obj = load_json(fp) if fp.exists() else {}
+    if not isinstance(obj, dict):
+        return False
+    if not fp.exists() and fp.suffix == ".json" and is_v2_save(root):
+        obj = {"schema": "v2.0"}                       # 10-18 GHOST · a v2 file is never born without its schema
+    for path, val in e.get("set") or []:
+        if not path:
+            obj = val
+            continue
+        cur = obj
+        for k in path[:-1]:
+            if not isinstance(cur.get(k), dict):
+                cur[k] = {}
+            cur = cur[k]
+        cur[path[-1]] = val
+    for path in e.get("del") or []:
+        cur = obj
+        for k in path[:-1]:
+            cur = cur.get(k) if isinstance(cur, dict) else None
+        if isinstance(cur, dict):
+            cur.pop(path[-1], None)
+    _atomic_write_json(fp, obj)
     return True
+
+def author_log_path(db: Path) -> Path:
+    return Path(db) / DURABLE_DIR / AUTHOR_LOG
+
+def read_author_log(db: Path) -> list:
+    fp = author_log_path(db)
+    if not fp.exists():
+        return []
+    out = []
+    for line in fp.read_text(encoding="utf-8").splitlines():
+        try:
+            out.append(json.loads(line))
+        except Exception:
+            pass
+    return out
+
+@contextlib.contextmanager
+def author_recording(db: Path, *, op: str, by: str = "manual", extra: dict = None):
+    """Everything written to AUTHOR_SCOPE inside the block is one author edit: claimed like a turn
+    (so no play turn interleaves its own writes), diffed on the way out, logged only if the block
+    finished. For writers that cannot be one apply_fn — the Wingman harvest commits canon, history
+    and readiness flags as one block and yields progress in between.
+    `extra` (8A · the Wingman's skill/room/confirmed_by/read_back_ok/cards/before) is merged into the
+    log row — it never replaces seq/at/op/by/edits/after_turn."""
+    db = Path(db)
+    key = str(db)
+    token, _held = _claim_turn(key)
+    if token is None:
+        raise AuthorTurnInFlight(key)
+    try:
+        with campaign_lock(db):
+            before, dirs0 = _author_files(db), _author_dirs(db)
+            yield
+            ents = _author_entries(before, _author_files(db), dirs0)
+            if ents:
+                log = read_author_log(db)
+                seq = (max((l.get("seq", 0) for l in log), default=0)) + 1
+                row = {"seq": seq, "after_turn": int(load_index(db).get("current_turn", 0) or 0) - 1,
+                       "at": datetime.now().isoformat(timespec="seconds"), "op": op, "by": by,
+                       "edits": ents}
+                if extra:
+                    row.update({k: v for k, v in dict(extra).items() if k not in row})
+                fp = author_log_path(db)
+                fp.parent.mkdir(parents=True, exist_ok=True)
+                with fp.open("a", encoding="utf-8") as f:     # append-only; replay reads it in seq order
+                    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+                    f.flush(); os.fsync(f.fileno())
+    finally:
+        _release_turn(key, token)
+
+def author_write(db: Path, apply_fn, *, op: str, by: str = "manual", extra: dict = None):
+    """THE way an author edit reaches story state: apply_fn(db) inside author_recording.
+    Returns apply_fn's own return value. Raises AuthorTurnInFlight while a turn runs."""
+    with author_recording(db, op=op, by=by, extra=extra):
+        return apply_fn(Path(db))
+
+# v2 0.6.4 · reset-play, way ก: the campaign as it stood when ▶ was pressed, frozen once in
+# _Durable/Start/ (hardlinked, like a checkpoint — nothing writes into it and every writer replaces
+# atomically, so it cannot drift), plus the author log replayed on top. One mechanism for undo and
+# reset; Play_Baseline + the second write per panel are gone for every campaign that begins from now.
+START_DIR  = "Start"
+START_META = "start.json"                   # {"seq": last author-log seq already inside Start/}
+START_KEEP = (SNAP_DIR, DURABLE_DIR, "Build")   # a reset leaves these live: undo ring (wiped on its
+                                                # own), this room, and the Wingman threads v1 kept too
+
+def start_root(db: Path) -> Path:
+    return Path(db) / DURABLE_DIR / START_DIR
+
+def capture_start(db: Path) -> bool:
+    """Freeze the pre-play campaign — once. False when it already exists (a reset-play → ▶ again
+    must keep the ORIGINAL start, or the second playthrough would begin where the first ended)."""
+    import shutil
+    root = start_root(db)
+    if root.is_dir():
+        return False
+    tmp = root.with_name(START_DIR + ".partial")
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    for item in Path(db).iterdir():
+        if item.name in START_KEEP:
+            continue
+        if item.is_dir():
+            shutil.copytree(item, tmp / item.name, copy_function=_snap_copy, ignore=_snap_ignore_tmp)
+        elif ".tmp" not in item.name:
+            _snap_copy(item, tmp / item.name)
+    seq = max((r.get("seq", 0) for r in read_author_log(db)), default=0)
+    _atomic_write_json(Path(db) / DURABLE_DIR / START_META,
+                       {"schema": "v2.durable.1", "seq": seq, "at": datetime.now().isoformat(timespec="seconds")})
+    os.replace(tmp, root)                   # appears whole or not at all
+    return True
+
+def _cover_take(db: Path):
+    """W23 10-13 (เจ้านาย: "รีเซ็ทการเล่น ตัวละครหลัก หรือตัวละคร ทำให้รูปหน้าปกหาย") · a reset rebuilds the save from a
+    copy frozen at ▶ — a cover set after ▶ is not in it, and the author log replays only text (AUTHOR_EXTS). → (name,
+    bytes, portraits) of the live cover (name None when there is none) + SHAREKIT ③ the card pictures
+    (PP_Page/portraits/, same reason), or None when there is neither."""
+    d = Path(db) / "PP_Page"
+    cov = None
+    for ext in PP_PAGE_COVER_EXTS:
+        fp = d / f"cover.{ext}"
+        if fp.is_file():
+            try:
+                cov = (fp.name, fp.read_bytes())
+            except Exception as ex:
+                _swallow("pp.cover_take", ex)
+            break
+    pics = {}
+    pd = d / "portraits"
+    if pd.is_dir():
+        for fp in pd.iterdir():
+            if fp.is_file() and not fp.name.startswith("."):
+                try:
+                    pics[fp.name] = fp.read_bytes()
+                except Exception as ex:
+                    _swallow("pp.portrait_take", ex)
+    if not cov and not pics:
+        return None
+    return (cov[0] if cov else None, cov[1] if cov else b"", pics)
+
+
+def _cover_put(db: Path, cover):
+    """Put the cover (and the card pictures) taken by _cover_take back — the author's, never older ones from the frozen copy."""
+    if not cover:
+        return
+    d = Path(db) / "PP_Page"
+    d.mkdir(parents=True, exist_ok=True)
+    if cover[0]:
+        for ext in PP_PAGE_COVER_EXTS:
+            (d / f"cover.{ext}").unlink(missing_ok=True)
+        (d / cover[0]).write_bytes(cover[1])
+    pics = cover[2] if len(cover) > 2 else {}
+    if pics:
+        import shutil as _sh
+        pd = d / "portraits"
+        _sh.rmtree(pd, ignore_errors=True)
+        pd.mkdir(parents=True, exist_ok=True)
+        for n, b in pics.items():
+            (pd / n).write_bytes(b)
+
+
+def restore_start(db: Path) -> bool:
+    """Put the frozen start back (hardlinks — Start/ itself is never written) and replay every author
+    edit made since ▶. The undo ring is dropped and the epoch moves on."""
+    import shutil
+    root = start_root(db)
+    if not root.is_dir():
+        return False
+    with campaign_lock(db):
+        cover = _cover_take(db)                   # W23 10-13 · the cover is the author's, not the playthrough's
+        for item in list(Path(db).iterdir()):
+            if item.name in START_KEEP:
+                continue
+            shutil.rmtree(item, ignore_errors=True) if item.is_dir() else item.unlink(missing_ok=True)
+        for item in root.iterdir():
+            tgt = Path(db) / item.name
+            if item.is_dir():
+                shutil.copytree(item, tgt, copy_function=_snap_copy)
+            else:
+                _snap_copy(item, tgt)
+        since = int((load_json(Path(db) / DURABLE_DIR / START_META) or {}).get("seq", 0) or 0)
+        replay_author_log(db, after_seq=since)
+        _cover_put(db, cover)
+        shutil.rmtree(Path(db) / SNAP_DIR, ignore_errors=True)
+        bump_epoch(db)
+    return True
+
+def author_seq_now(db: Path) -> int:
+    return max((int(l.get("seq", 0) or 0) for l in read_author_log(db)), default=0)
+
+
+def snapshot_author_cut(db: Path, turn: int) -> dict:
+    """10-18 GHOST · what checkpoint T{turn} already holds of the author log: {"seq": n} from its .seq file ·
+    a checkpoint from before the file → {"at": the time it was taken} (the folder's mtime) · none → {}."""
+    root = _snap_root(db)
+    try:
+        return {"seq": int((root / f"T{turn}.seq").read_text(encoding="utf-8").strip())}
+    except (OSError, ValueError):
+        pass
+    d = root / f"T{turn}"
+    if d.is_dir():
+        return {"at": datetime.fromtimestamp(d.stat().st_mtime).isoformat(timespec="seconds")}
+    return {}
+
+
+def replay_author_log(db: Path, from_turn=None, after_seq: int = 0, since_at: str = None) -> dict:
+    """Re-apply logged author edits in seq order: all of them (reset), or only those after `after_seq`, or
+    (a checkpoint with no seq file) those logged at/after `since_at`. `from_turn` (after_turn >= from_turn) is
+    the old rule, kept for callers outside the restore — 10-18 GHOST: never use it for a restore, turn numbers
+    start over after reset-play."""
+    done = skipped = 0
+    for row in sorted(read_author_log(db), key=lambda r: r.get("seq", 0)):
+        if from_turn is not None and int(row.get("after_turn", -1)) < int(from_turn):
+            continue
+        if since_at is not None and str(row.get("at") or "") < str(since_at):
+            continue
+        if int(row.get("seq", 0)) <= after_seq:
+            continue                          # already inside the frozen start
+        for e in row.get("edits") or []:
+            try:
+                ok = _author_apply_entry(Path(db), e)
+            except Exception as ex:
+                _swallow("author.replay", ex)
+                ok = False
+            if ok:
+                done += 1
+            else:
+                skipped += 1
+                record_call_timing({"tag": "author_replay_skip", "seq": row.get("seq"), "target": e.get("target")})
+    return {"applied": done, "skipped": skipped}
 
 def _present_ids_last_turn(db: Path) -> list:
     """ใครอยู่ในห้องในเทิร์นล่าสุดที่ *ตอบคำถามนั้นได้* — อ่านจากพาสสอง (`npc_label_pass`)
@@ -20879,11 +22871,9 @@ def seed_secret_to_present(db: Path, sid: str) -> list:
                 save_json(_pp, prof)
             got.append(pid)
         return {}
-    _apply(db)
-    out = list(got)
-    # 🩸 ประตูที่ 6 (ต่อ) — ของที่เครื่องแจกตอนผู้เขียนกดสร้าง ก็เป็นของผู้เขียนเหมือนกัน
-    replay_author_write_on_baseline(db, "World/" + SECRETS_FILE, _apply)
-    return out
+    # 🩸 ประตูที่ 6 (ต่อ) — ของที่เครื่องแจกตอนผู้เขียนกดสร้าง ก็เป็นของผู้เขียนเหมือนกัน ⇒ ประตูเดียวกัน
+    author_write(db, _apply, op="secret.seed")
+    return list(got)
 
 def restore_play_baseline(db: Path) -> bool:
     """Roll the canon layers (World/PC/NPCs) back to the pre-game baseline, discarding everything play
@@ -21003,13 +22993,16 @@ def api_campaigns_create():
     ctype  = body.get("campaign_type", "oc")
     ctype  = ctype if ctype in ("oc", "fanfic") else "oc"
     source = (body.get("source") or "").strip()      # fanfic: the source work being played in
-    path = _campaign_path(name)
-    if path is None:
-        return jsonify({"ok":False,"error":"Bad name"}), 400
-    if path.exists():
-        return jsonify({"ok":False,"error":"Already exists"}), 400
-    _init_campaign(path, campaign_type=ctype, source=source)
-    return jsonify({"ok":True, "campaign_type": ctype})
+    # 10-09 (เจ้านาย: "V1 ตอนนี้ปิดไปเลยไม่ใช้ ทำให้ทั้งแอปเป็นของ V2") — every new campaign is a v2 save, whichever
+    # door made it (the menu's create box, an old script): the Wingman's own maker, never v1's _init_campaign.
+    from web.v2.wingman import newsave as _ns
+    try:
+        d = _ns.create(name, ctype, source)
+    except _ns.NewSaveError as e:
+        if e.code == "exists":
+            return jsonify({"ok":False,"error":"Already exists","code":"exists"}), 400
+        return jsonify({"ok":False,"error":"Bad name","code":e.code}), 400
+    return jsonify({"ok":True, "campaign_type": ctype, "engine": "v2", "name": d.name})
 
 # Codex job registry — lets a running build/deepen be stopped mid-way. Each SSE run mints a token,
 # emits it as the first event, and checks the token's Event between characters (run_codex_* already
@@ -21080,7 +23073,7 @@ def api_codex_build():
                 done["error"] = f"{type(e).__name__}: {e}"
             finally:
                 evq.put(None)                           # sentinel: worker finished
-        threading.Thread(target=worker, daemon=True, name="codex").start()
+        threading.Thread(target=timing_carry(worker, db), daemon=True, name="codex").start()
         try:
             yield sse({"type": "codex", "phase": "start", "source": source, "token": token})
             while True:
@@ -21135,7 +23128,7 @@ def api_codex_deepen():
                 done["error"] = f"{type(e).__name__}: {e}"
             finally:
                 evq.put(None)
-        threading.Thread(target=worker, daemon=True, name="codex-deepen").start()
+        threading.Thread(target=timing_carry(worker, db), daemon=True, name="codex-deepen").start()
         try:
             yield sse({"type": "codex", "phase": "start", "mode": "deepen", "token": token})
             while True:
@@ -21196,6 +23189,9 @@ def api_campaigns_delete():
         return jsonify({"ok":False,"error":"Bad name"}), 400
     if not path.exists():
         return jsonify({"ok":False,"error":"Not found"}), 404
+    if _is_branch_trunk(name):                 # BRANCH 11-13 · the tab bar would lose its anchor
+        return jsonify({"ok":False,"code":"has_branches",
+                        "error":"แคมเปญนี้มีกิ่งอยู่ — ลบกิ่งก่อนจึงจะลบต้นหลักได้"}), 400
     shutil.rmtree(str(path))
     campaign_size_forget(name)
     cfg = load_cfg()
@@ -21218,6 +23214,7 @@ def api_campaigns_rename():
     if new_p.exists():     return jsonify({"ok":False,"error":"Name taken"}), 400
     old_p.rename(new_p)
     campaign_size_rekey(old, new)
+    _rekey_branch_tree(old, new)               # BRANCH 11-13 · trunk/parent pointers follow the name
     cfg = load_cfg()
     if cfg.get("db_path","") == str(old_p):
         cfg["db_path"] = str(new_p)
@@ -21265,6 +23262,349 @@ def api_campaigns_duplicate():
     shutil.copytree(str(src), str(dst))
     campaign_size_copy(name, new_name)
     return jsonify({"ok":True, "name": new_name})
+
+# ─── BRANCH · แตกกิ่งเส้นเรื่อง (2026-11-13) ─────────────────────────────────
+# A branch is a REAL campaign folder beside its trunk, seeded from one turn checkpoint of the
+# source campaign. Nothing in the engine learns about it: undo, reset-play, the Wingman, the Book
+# and recall all work unchanged because a branch IS a campaign. The play screen's tab bar is only
+# a view over the `branch` block in each folder's Meta.json.
+#
+# The fork rule (เจ้านายเคาะ Q1): branching at turn T keeps T — exactly what "rewind to this turn"
+# leaves on screen — and the two timelines diverge from T+1. A fork at the newest turn needs no
+# checkpoint (the live state already IS "after the last turn"), so it is allowed even at the tip.
+#
+# Copy semantics: state files are plain copies, never hardlinks. Checkpoints may be hardlinked
+# safely, but `_Durable/author_log.jsonl` is append-only IN PLACE — a shared inode would let one
+# branch's author edit appear in another's log (and the checkpoint ring is cheap enough at ~200
+# files per fork to just copy).
+#
+# WHERE the identity lives: `_Durable/branch.json`, NOT Meta.json. Meta is story state and a
+# checkpoint restores it — the first draft put the branch block there and an undo inside a branch
+# silently erased it (caught by B14: the folder stopped being a branch mid-test). `_Durable/` is
+# the room both restore_snapshot and restore_start leave alone, exactly like epoch.json.
+BRANCH_FILE = "branch.json"
+
+def branch_entry_path(db) -> Path:
+    return Path(db) / DURABLE_DIR / BRANCH_FILE
+
+def _branch_entry(db) -> dict | None:
+    b = load_json(branch_entry_path(db))
+    if not isinstance(b, dict) or not b.get("root"):
+        # pre-durable branches (the first afternoon of this feature) kept it in Meta
+        m = load_json(campaign_meta_path(Path(db)))
+        b = m.get("branch") if isinstance(m, dict) else None
+    return b if isinstance(b, dict) and b.get("root") else None
+
+def _is_branch_folder(f: Path) -> bool:
+    """Cheap-enough "is this a branch?" for the grid: the durable file is the normal answer, but a
+    branch made in the first version of this feature has `.branch`/Meta.branch and no durable file
+    yet — it must stay hidden (and deletable) exactly like a new one."""
+    return branch_entry_path(f).exists() or (f / ".branch").exists() or bool(_branch_entry(f))
+
+def _migrate_branch_entry(db) -> dict | None:
+    """Bring a legacy branch's identity into _Durable/ once, then drop the Meta copy. Idempotent;
+    never fails a read — the caller already has the entry either way."""
+    db = Path(db)
+    b = _branch_entry(db)
+    if not b:
+        return None
+    if not branch_entry_path(db).exists():
+        b.setdefault("schema", "v2.branch.1")
+        b.setdefault("created", datetime.now().isoformat(timespec="seconds"))
+        try:
+            branch_entry_path(db).parent.mkdir(parents=True, exist_ok=True)
+            save_json(branch_entry_path(db), b)
+        except Exception as e:
+            _swallow("branch.migrate", e)
+    meta = load_json(campaign_meta_path(db))
+    if isinstance(meta, dict) and "branch" in meta:
+        meta.pop("branch", None)
+        try:    save_json(campaign_meta_path(db), meta)
+        except Exception as e: _swallow("branch.migrate.meta", e)
+    return b
+
+def branch_root_name(db) -> str:
+    """The trunk this campaign belongs to — its own name when it is not a branch."""
+    b = _branch_entry(db)
+    return str(b["root"]) if b else Path(db).name
+
+def _branch_order(root_name: str) -> int:
+    n = 0
+    root = campaigns_root()
+    if root.is_dir():
+        for f in root.iterdir():
+            if f.is_dir():
+                b = _branch_entry(f)
+                if b and str(b.get("root")) == root_name:
+                    n = max(n, int(b.get("order") or 0))
+    return n + 1
+
+def _write_branch_meta(dst: Path, *, root_name: str, parent: str, fork_turn: int, order: int):
+    """The branch's identity, written into _Durable/ so no undo/reset can take it away."""
+    fp = branch_entry_path(dst)
+    fp.parent.mkdir(parents=True, exist_ok=True)
+    save_json(fp, {"schema": "v2.branch.1", "root": root_name, "parent": parent,
+                   "fork_turn": int(fork_turn), "order": int(order),
+                   "created": datetime.now().isoformat(timespec="seconds")})
+    meta = load_json(campaign_meta_path(dst))
+    if isinstance(meta, dict) and "branch" in meta:   # the first draft's home — never both
+        meta.pop("branch", None)
+        save_json(campaign_meta_path(dst), meta)
+
+def _unique_branch_name(name: str) -> str:
+    """`name`, or `name (2)`, `name (3)`… until free — folder-safe whenever `name` is (the suffix
+    is ours, so it is the suffix that gets trimmed to stay under CAMPAIGN_NAME_MAX)."""
+    name = (name or "").strip()
+    root = campaigns_root()
+    if not (root / name).exists():
+        return name
+    def _mk(i: int) -> str:
+        suffix = f" ({i})"
+        return name[:max(1, CAMPAIGN_NAME_MAX - len(suffix))].rstrip(". ") + suffix
+    i = 2
+    while (root / _mk(i)).exists():
+        i += 1
+    return _mk(i)
+
+def _copy_state(src: Path, dst: Path):
+    """Every state item from a checkpoint (or a live campaign) into a fresh branch folder.
+    Snapshots/ and _Durable/ are the caller's own steps; temp files are writes in flight."""
+    import shutil
+    for item in src.iterdir():
+        if item.name in (SNAP_DIR, DURABLE_DIR) or ".tmp" in item.name:
+            continue
+        if item.name == "Index":
+            # Recall_Index/Recall_Vectors are rebuilt by trimming the LIVE files (SNAP_DERIVED);
+            # the checkpoint may carry an old copy, so keep only the non-derived index files here.
+            (dst / "Index").mkdir(parents=True, exist_ok=True)
+            for f in item.iterdir():
+                if f.name in SNAP_DERIVED or ".tmp" in f.name:
+                    continue
+                shutil.copytree(f, dst / "Index" / f.name, copy_function=shutil.copy2) if f.is_dir() \
+                    else shutil.copy2(f, dst / "Index" / f.name)
+        elif item.is_dir():
+            shutil.copytree(item, dst / item.name, copy_function=shutil.copy2)
+        else:
+            shutil.copy2(item, dst / item.name)
+
+def _copy_recall_trimmed(src_live: Path, dst: Path, turn: int):
+    """The recall sidecars as they stood before `turn` — same rule restore_snapshot uses. If the
+    live campaign has no such file (a very old save), the checkpoint's own copy, if any, stands."""
+    for name in SNAP_DERIVED:
+        data = load_json(src_live / "Index" / name)
+        if not data:
+            continue
+        fp = dst / "Index" / name
+        fp.parent.mkdir(parents=True, exist_ok=True)
+        trimmed = _trim_recall(name, data, turn)
+        if trimmed is None:
+            fp.unlink(missing_ok=True)
+        else:
+            _atomic_write_json(fp, trimmed)
+
+def create_branch(db, name: str, keep_turn=None) -> dict:
+    """Create one branch of `db` at `keep_turn` (default: its newest turn). Pure storage work —
+    no model call — and the source campaign is never mutated. Returns the endpoint's payload."""
+    import shutil
+    db = Path(db)
+    name = (name or "").strip()
+    bad = campaign_name_reason(name)
+    if bad:
+        return {"ok": False, "error": "Bad name", "code": bad}
+    turns = [int(t.get("turn_id", 0) or 0) for t in all_logged_turns(db)]
+    last = max(turns) if turns else 0
+    try:
+        keep = int(keep_turn) if keep_turn is not None else last
+    except (TypeError, ValueError):
+        return {"ok": False, "error": "keep_turn ต้องเป็นเลขเทิร์น", "code": "bad_turn"}
+    if keep < 0 or keep > last:
+        return {"ok": False, "error": "ไม่มีเทิร์นนี้ในเรื่อง", "code": "bad_turn"}
+    # The checkpoint that leaves `keep` as the newest turn is the one taken before the turn
+    # after it — the same target /api/undo {keep_turn} restores (10-16 rewindto).
+    succ = None
+    if keep < last:
+        succ = min(t for t in turns if t > keep)
+        if succ not in set(list_snapshots(db)):
+            return {"ok": False, "code": "too_old",
+                    "error": f"ย้อนได้ไกลสุด {SNAP_MAX} เทิร์น"}
+    # Refuse mid-turn: the live state (or a checkpoint being taken) is not a consistent fork point.
+    token, _held = _claim_turn(str(db))
+    if token is None:
+        return {"ok": False, "code": "turn_in_flight",
+                "error": "เทิร์นกำลังทำงานอยู่ — รอให้จบก่อนแล้วค่อยแตกกิ่ง"}
+    dst = None
+    try:
+        with campaign_lock(db):
+            new_name = _unique_branch_name(name)
+            dst = _campaign_path(new_name)
+            if dst is None:
+                return {"ok": False, "error": "Bad name", "code": "bad-chars"}
+            if dst.exists():
+                return {"ok": False, "error": "Name taken", "code": "exists"}
+            root_name = branch_root_name(db)
+            order = _branch_order(root_name)
+            src = (_snap_root(db) / f"T{succ}") if succ is not None else db
+            if not src.is_dir():
+                return {"ok": False, "code": "too_old",
+                        "error": f"ย้อนได้ไกลสุด {SNAP_MAX} เทิร์น"}
+            dst.mkdir(parents=True)
+            _copy_state(src, dst)
+            if succ is not None:
+                _copy_recall_trimmed(db, dst, succ)
+            # _Durable is made OUTSIDE the story (author canon, the frozen start), so a branch
+            # inherits the CURRENT one, not the fork-time one. Bench captures are test-only.
+            if (db / DURABLE_DIR).is_dir():
+                shutil.copytree(db / DURABLE_DIR, dst / DURABLE_DIR, copy_function=shutil.copy2,
+                                ignore=lambda d, names: {n for n in names
+                                                         if ".tmp" in n or n == "Bench"})
+                (dst / DURABLE_DIR / "pending_turn.json").unlink(missing_ok=True)
+            # One checkpoint: the first press of undo inside the branch. For a fork at the tip it
+            # is the checkpoint of the last turn (state before it); for an older fork it is the
+            # fork checkpoint itself, which is already "state after keep".
+            snap_turn = succ if succ is not None else last
+            snap_src = _snap_root(db) / f"T{snap_turn}"
+            if snap_turn and snap_src.is_dir():
+                snap_dst = _snap_root(dst) / f"T{snap_turn}"
+                shutil.copytree(snap_src, snap_dst, copy_function=shutil.copy2)
+                seq = _snap_root(db) / f"T{snap_turn}.seq"
+                if seq.exists():
+                    shutil.copy2(seq, _snap_root(dst) / f"T{snap_turn}.seq")
+            _write_branch_meta(dst, root_name=root_name, parent=db.name, fork_turn=keep, order=order)
+            if (db / TEST_CAMPAIGN_MARKER).exists():
+                (dst / TEST_CAMPAIGN_MARKER).write_text("", encoding="utf-8")
+            campaign_size_refresh(dst)
+            return {"ok": True, "name": new_name, "root": root_name, "fork_turn": keep}
+    except Exception as e:
+        if dst is not None and dst.exists():        # never leave a half-written campaign behind
+            shutil.rmtree(dst, ignore_errors=True)
+        return {"ok": False, "code": "create_failed", "error": str(e)}
+    finally:
+        _release_turn(str(db), token)
+
+def _rekey_branch_tree(old: str, new: str):
+    """A rename must follow the trunk/parent pointers, or the tab bar would list a campaign that
+    no longer exists. `old`/`new` are folder names."""
+    root = campaigns_root()
+    if not root.is_dir():
+        return
+    for f in root.iterdir():
+        b = _branch_entry(f) if f.is_dir() else None
+        if not b:
+            continue
+        changed = False
+        if str(b.get("root")) == old:
+            b["root"] = new; changed = True
+        if str(b.get("parent")) == old:
+            b["parent"] = new; changed = True
+        if changed:
+            b.setdefault("schema", "v2.branch.1")
+            save_json(branch_entry_path(f), b)
+
+def _is_branch_trunk(name: str) -> bool:
+    root = campaigns_root()
+    if not root.is_dir():
+        return False
+    for f in root.iterdir():
+        if not f.is_dir() or f.name == name:
+            continue
+        b = _branch_entry(f)
+        if b and str(b.get("root")) == name:
+            return True
+    return False
+
+def _reparent_branch_children(old_parent: str, new_parent: str):
+    """A deleted branch's children keep their timeline; their parent pointer moves up one level
+    (or to the trunk), so the tree never points at a folder that no longer exists."""
+    root = campaigns_root()
+    if not root.is_dir():
+        return
+    for f in root.iterdir():
+        b = _branch_entry(f) if f.is_dir() else None
+        if not b or str(b.get("parent")) != old_parent:
+            continue
+        b["parent"] = new_parent
+        b.setdefault("schema", "v2.branch.1")
+        save_json(branch_entry_path(f), b)
+
+def delete_branch(db, name: str) -> dict:
+    """Delete ONE branch of `db`'s tree. The trunk and ordinary campaigns are never deletable from
+    here — the endpoint only knows how to remove a folder that says `.branch` and belongs to this
+    trunk. A branch's own children survive with their parent moved up; their story is theirs."""
+    import shutil
+    name = (name or "").strip()
+    target = _campaign_path(name)
+    if target is None:
+        return {"ok": False, "error": "Bad name", "code": "bad-name"}
+    if not target.is_dir():
+        return {"ok": False, "error": "Not found", "code": "not_found"}
+    entry = _branch_entry(target)
+    if not entry:
+        return {"ok": False, "code": "not_a_branch",
+                "error": "ลบได้เฉพาะกิ่ง — ต้นหลักลบจากเมนูหลัก"}
+    root_name = branch_root_name(db)
+    if str(entry.get("root")) != root_name:
+        return {"ok": False, "code": "wrong_tree",
+                "error": "กิ่งนี้ไม่ได้อยู่ในต้นไม้ของแคมเปญนี้"}
+    token, _held = _claim_turn(str(target))
+    if token is None:
+        return {"ok": False, "code": "turn_in_flight",
+                "error": "กิ่งนี้กำลังเล่นอยู่ — รอเทิร์นให้จบก่อน"}
+    try:
+        with campaign_lock(target):
+            parent = str(entry.get("parent") or root_name)
+            shutil.rmtree(target)
+            campaign_size_forget(name)
+            _reparent_branch_children(name, parent)
+            cfg = load_cfg()
+            if cfg.get("db_path", "") == str(target):
+                cfg["db_path"] = str(campaigns_root() / root_name) if (campaigns_root() / root_name).is_dir() else ""
+                save_cfg(cfg)
+        return {"ok": True, "name": name, "root": root_name}
+    finally:
+        _release_turn(str(target), token)
+
+@app.route("/api/branches")
+def api_branches():
+    """The tab bar's data: this campaign's trunk first, then every branch of it in creation order."""
+    db = get_db(load_cfg())
+    root_name = branch_root_name(db)
+    root_dir = campaigns_root() / root_name
+    tabs = []
+    if root_dir.is_dir():
+        tabs.append({"name": root_name, "root": True, "fork_turn": None,
+                     "active": root_dir.resolve() == db.resolve()})
+    branches = []
+    root = campaigns_root()
+    if root.is_dir():
+        for f in root.iterdir():
+            b = _branch_entry(f) if f.is_dir() else None
+            if b and str(b.get("root")) == root_name:
+                _migrate_branch_entry(f)          # legacy Meta.branch → _Durable, once
+                b = _branch_entry(f) or b
+                branches.append((int(b.get("order") or 0), str(b.get("created") or ""), f))
+    for _order, _created, f in sorted(branches, key=lambda x: (x[0], x[1], x[2].name)):
+        b = _branch_entry(f)
+        tabs.append({"name": f.name, "root": False, "fork_turn": b.get("fork_turn"),
+                     "active": f.resolve() == db.resolve()})
+    if not root_dir.is_dir() and tabs:   # the trunk is gone: the oldest branch anchors the tree
+        tabs[0]["root"] = True
+    return jsonify({"ok": True, "root": root_name, "active": db.name, "tabs": tabs})
+
+@app.route("/api/branch/create", methods=["POST"])
+def api_branch_create():
+    body = request.get_json(silent=True) or {}
+    res = create_branch(get_db(load_cfg()), body.get("name"), body.get("keep_turn"))
+    if res.get("ok"):
+        return jsonify(res)
+    return jsonify(res), (409 if res.get("code") == "turn_in_flight" else 400)
+
+@app.route("/api/branch/delete", methods=["POST"])
+def api_branch_delete():
+    body = request.get_json(silent=True) or {}
+    res = delete_branch(get_db(load_cfg()), body.get("name"))
+    if res.get("ok"):
+        return jsonify(res)
+    return jsonify(res), (409 if res.get("code") == "turn_in_flight" else 400)
 
 @app.route("/api/campaigns/select", methods=["POST"])
 def api_campaigns_select():
@@ -21325,13 +23665,14 @@ def api_campaign_meta():
                     "has_cover": bool(_pp_cover_name(db))})
 
 @app.route("/api/campaigns/meta", methods=["POST"])
+@author_endpoint("meta")
 def api_campaign_meta_save():
     b = request.get_json(force=True, silent=True) or {}
     field = b.get("field")
     if field not in ("world", "character"):
         return jsonify({"ok": False, "error": "bad field"}), 400
     db = get_db(load_cfg())
-    (_pp_page_dir(db) / f"{field}.txt").write_text(b.get("text", "") or "", encoding="utf-8")
+    save_text(_pp_page_dir(db) / f"{field}.txt", b.get("text", "") or "")
     return jsonify({"ok": True})
 
 @app.route("/api/campaigns/mature")
@@ -21344,6 +23685,7 @@ def api_campaign_mature():
                     "levels": list(MATURE_FORCE_LEVELS)})
 
 @app.route("/api/campaigns/mature", methods=["POST"])
+@author_endpoint("meta.mature")
 def api_campaign_mature_save():
     """Set the campaign switch and/or its force rung. The rung rides in the campaign's own
     cfg_overrides (whitelisted in CAMPAIGN_CFG_KEYS) so it is read live every turn — retuning how
@@ -21407,6 +23749,7 @@ def api_campaign_reference():
                     "source": (ref.get("source_ctx") or {}).get("name") or meta.get("source") or ""})
 
 @app.route("/api/campaigns/reference", methods=["POST"])
+@author_endpoint("meta.reference")
 def api_campaign_reference_save():
     """Set the switch. Accepts ONLY a real boolean: `{"reference_lookup": null}` is a 400, not a
     silent off. That exact shape is how the mature layer was found switching itself off — `"x" in b`
@@ -21457,6 +23800,7 @@ def api_campaign_showrunner():
                     "ledger":     (pres.get("ledger") or [])[-12:]})
 
 @app.route("/api/campaigns/showrunner", methods=["POST"])
+@author_endpoint("meta.showrunner")
 def api_campaign_showrunner_save():
     """Set the switch. Booleans only — a null is a 400, not a silent off (the door the mature layer
     once fell through). A fanfic campaign runs it regardless and says so rather than pretending."""
@@ -21504,6 +23848,7 @@ def api_campaign_narrator_audit():
                     "last_error": str(load_index(db).get("last_error") or "")})
 
 @app.route("/api/campaigns/narrator-audit", methods=["POST"])
+@author_endpoint("meta.narrator_audit")
 def api_campaign_narrator_audit_save():
     """Set the switch. Booleans only — a null is a 400, never a silent off."""
     b = request.get_json(force=True, silent=True) or {}
@@ -21609,6 +23954,7 @@ def _climate_view(db: Path, idx: dict) -> dict:
             "date_source": date_source(idx)}
 
 @app.route("/api/campaigns/climate", methods=["POST"])
+@author_endpoint("meta.climate")
 def api_campaign_climate():
     """Set this world's climate by hand — the door for the 19 campaigns that were built before the
     field existed, and for any world whose author disagrees with what the Auditor picked.
@@ -21652,6 +23998,7 @@ def api_campaign_calendar():
                     "upcoming":    upcoming_events(db, idx)})
 
 @app.route("/api/campaigns/calendar", methods=["POST"])
+@author_endpoint("meta.calendar")
 def api_campaign_calendar_save():
     """Set the switch. Booleans only — `{"ingame_date": null}` is a 400, not a silent off (the
     same door the mature layer once fell through)."""
@@ -22152,6 +24499,7 @@ def api_campaign_language():
                     "turns": turns, "job": job})
 
 @app.route("/api/campaigns/language", methods=["POST"])
+@author_endpoint("meta.language")
 def api_campaign_language_save():
     """Set the narration directive alone (no data is touched). "" = follow the content, the default."""
     b  = request.get_json(force=True, silent=True) or {}
@@ -22166,6 +24514,7 @@ def api_campaign_language_save():
     return jsonify({"ok": True, "lang": lv})
 
 @app.route("/api/campaigns/translate", methods=["POST"])
+@author_endpoint("canon.translate")
 def api_campaign_translate():
     """Start the one-shot canon translation for THIS campaign. Returns immediately; poll
     /api/campaigns/language for progress. Runs in a thread because a full canon is minutes of model
@@ -22185,7 +24534,7 @@ def api_campaign_translate():
             return jsonify({"ok": False, "error": "a translation is already running"}), 409
         _TRANSLATE_JOBS[db.name] = {"state": "running", "lang": target, "done": 0, "total": 1,
                                     "strings": 0, "error": "", "backup": ""}
-    threading.Thread(target=_translate_run, args=(db.name, db, target, cfg, sec),
+    threading.Thread(target=timing_carry(_translate_run, db), args=(db.name, db, target, cfg, sec),
                      daemon=True, name=f"translate:{db.name}").start()
     return jsonify({"ok": True, "started": True, "lang": target})
 
@@ -22206,10 +24555,11 @@ def api_world_setting():
     return jsonify({"text": text})
 
 @app.route("/api/campaigns/world-setting", methods=["POST"])
+@author_endpoint("draft.world")
 def api_world_setting_save():
     b  = request.get_json(force=True, silent=True) or {}
     db = get_db(load_cfg())
-    (_pp_page_dir(db) / "world_setting.md").write_text(b.get("text", "") or "", encoding="utf-8")
+    save_text(_pp_page_dir(db) / "world_setting.md", b.get("text", "") or "")
     return jsonify({"ok": True})
 
 @app.route("/api/campaigns/character-setting")
@@ -22225,10 +24575,11 @@ def api_character_setting():
     return jsonify({"text": text})
 
 @app.route("/api/campaigns/character-setting", methods=["POST"])
+@author_endpoint("draft.character")
 def api_character_setting_save():
     b  = request.get_json(force=True, silent=True) or {}
     db = get_db(load_cfg())
-    (_pp_page_dir(db) / "character_setting.md").write_text(b.get("text", "") or "", encoding="utf-8")
+    save_text(_pp_page_dir(db) / "character_setting.md", b.get("text", "") or "")
     return jsonify({"ok": True})
 
 @app.route("/api/recall-status")
@@ -22554,6 +24905,8 @@ def api_npc_sex_save(npc_id):
     จะเดาทับของที่คนเลือกไว้ · ส่งค่าว่างมาได้ แปลว่า "กลับไปเป็นไม่ระบุ" และก็ยังล็อกเหมือนกัน"""
     b  = request.get_json(force=True, silent=True) or {}
     db = get_db(load_cfg())
+    if is_v2_save(db):          # 8G · a v1 lane: on a v2 save say so (it 404'd on NPCs/ — a silent dead end)
+        return jsonify({"ok": False, "error_code": "not_v1", "error": "v2 save: set this in the Wingman's NPC room"}), 400
     d  = db / "NPCs" / _safe_name(npc_id)
     pp = d / "Profile.json"
     if not pp.exists():
@@ -22562,7 +24915,7 @@ def api_npc_sex_save(npc_id):
     val = sex_of({"sex": raw})
     if raw and not val:
         return jsonify({"ok": False, "error": "bad sex (want f / m / empty)"}), 400
-    # เขียนสองรอบ — ของจริง แล้วสำเนา `Play_Baseline` · ดู `replay_author_write_on_baseline`
+    # ผ่านประตูเดียวของผู้เขียน — `author_write` จดลง _Durable/author_log.jsonl ให้รอดทั้งย้อนและรีเซ็ต
     def _apply(root: Path) -> dict:
         _pp  = root / "NPCs" / _safe_name(npc_id) / "Profile.json"
         prof = load_json(_pp)
@@ -22573,13 +24926,10 @@ def api_npc_sex_save(npc_id):
         save_json(_pp, prof)
         return {}
     try:
-        _apply(db)
+        author_write(db, _apply, op="npc.sex")
     except _AuthorWriteUnreadable:
         return jsonify({"ok": False, "error": "unreadable profile"}), 500
-    mirrored = replay_author_write_on_baseline(
-        db, f"NPCs/{_safe_name(npc_id)}/Profile.json", _apply)
-    return jsonify({"ok": True, "npc_id": npc_id, "sex": val, "sex_src": "manual",
-                    "baseline": mirrored})
+    return jsonify({"ok": True, "npc_id": npc_id, "sex": val, "sex_src": "manual", "durable": True})
 
 # ── แผงตั้งค่าสถานะในวิงแมน · เฟส A (เจ้านายสั่ง 2026-08-30) ──────────────────────────────────
 # เจ้านาย: *"ตัวละครที่ฉันสร้างให้มีสถานะตาย ในระบบยังถือว่ามีชีวิตอยู่ เพราะวิงแมนกำหนดสถานะไม่ได้
@@ -22633,7 +24983,10 @@ def api_npc_stats_save(npc_id):
     คือสองนิยามที่รอวันเถียงกัน · เงื่อนไข +/- เป็นของเฟส B: รับมาแล้ว **บอกตรง ๆ ว่ายังไม่ได้ลง**
     แทนที่จะกลืนเงียบ"""
     b  = request.get_json(force=True, silent=True) or {}
-    db = get_db(load_cfg())                # ?campaign= ถูกจัดการใน _requested_campaign แล้ว
+    db = get_db(load_cfg())
+    if is_v2_save(db):          # 8G · a v1 lane: on a v2 save say so (it 404'd on NPCs/ — a silent dead end)
+        return jsonify({"ok": False, "error_code": "not_v1", "error": "v2 save: set this in the Wingman's NPC room"}), 400
+               # ?campaign= ถูกจัดการใน _requested_campaign แล้ว
     nid = _safe_name(npc_id)
     d   = db / "NPCs" / nid
     pp, rp = d / "Profile.json", d / "Relationships.json"
@@ -22713,7 +25066,7 @@ def api_npc_stats_save(npc_id):
     #    `Relationships.json` สักใบ (ไม่มีใครเขียนให้) ⇒ **ไฟล์หายทั้งใบ** แล้ว `REL_DEEP_INIT`
     #    คืน trust/affection/liking = `REL_NEUTRAL` (50) มาแทน — คืออาการที่เจ้านายรายงานเป๊ะ
     #    ยืนยันจากเซฟจริงก่อนแก้: 5 ใบ / 2 แคมเปญ · โฟลเดอร์ใน baseline มีแต่ `Profile.json`
-    # 🔑🔑 **replay การเขียน ไม่ใช่ก๊อปไฟล์** — เหตุผลเดียวกับ `refresh_play_baseline` เป๊ะ ๆ:
+    # 🔑🔑 **replay การเขียน ไม่ใช่ก๊อปไฟล์** — เหตุผลที่ author_log (v2 0.6) จดเป็นค่าสุดท้าย *ระดับใบ*:
     #    ไฟล์นี้มีของ*การเล่น*ปนอยู่ (`encounters` `first_turn` `resentment` `pools` `stage`)
     #    ก๊อปทั้งใบ = ยกความคืบหน้าของรอบนี้ไปเป็นจุดเริ่มต้นของรอบหน้า ⇒ รีเซ็ตแล้วไม่ได้เริ่มใหม่จริง
     def _apply(root: Path) -> dict:
@@ -22822,13 +25175,12 @@ def api_npc_stats_save(npc_id):
             save_json(pp, prof)
         return wrote
     try:
-        wrote = _apply(db)
+        wrote = author_write(db, _apply, op="npc.stats")
     except _AuthorWriteUnreadable:
         return jsonify({"ok": False, "error": "unreadable profile"}), 500
     if not wrote:
         return jsonify({"ok": False, "error": "nothing to write"}), 400
-    mirrored = replay_author_write_on_baseline(db, f"NPCs/{nid}/Profile.json", _apply)
-    return jsonify({"ok": True, "npc_id": nid, "wrote": wrote, "baseline": mirrored})
+    return jsonify({"ok": True, "npc_id": nid, "wrote": wrote, "durable": True})
 
 @app.route("/api/npcs/<npc_id>/timbre", methods=["POST"])
 def api_npc_timbre_save(npc_id):
@@ -22850,7 +25202,7 @@ def api_npc_timbre_save(npc_id):
     if raw and raw not in VOX_TIMBRE:
         return jsonify({"ok": False,
                         "error": f"bad timbre (want {'/'.join(VOX_TIMBRE_ORDER)} or empty)"}), 400
-    # เขียนสองรอบ — ของจริง แล้วสำเนา `Play_Baseline` · ดู `replay_author_write_on_baseline`
+    # ผ่านประตูเดียวของผู้เขียน — `author_write` จดลง _Durable/author_log.jsonl ให้รอดทั้งย้อนและรีเซ็ต
     # (ก่อน 09-04 ป้ายนี้ถูก `reset-play` ย้อนกลับเงียบ ๆ เหมือนค่าสถานะในแผงข้าง ๆ)
     def _apply(root: Path) -> dict:
         _pp  = root / "NPCs" / _safe_name(npc_id) / "Profile.json"
@@ -22870,13 +25222,11 @@ def api_npc_timbre_save(npc_id):
         save_json(_pp, prof)
         return {"melodic": bool(vo.get("melodic"))}
     try:
-        got = _apply(db)
+        got = author_write(db, _apply, op="npc.timbre")
     except _AuthorWriteUnreadable:
         return jsonify({"ok": False, "error": "unreadable profile"}), 500
-    mirrored = replay_author_write_on_baseline(
-        db, f"NPCs/{_safe_name(npc_id)}/Profile.json", _apply)
     return jsonify({"ok": True, "npc_id": npc_id, "timbre": raw,
-                    "melodic": got["melodic"], "baseline": mirrored})
+                    "melodic": got["melodic"], "durable": True})
 
 @app.route("/api/npcs/<npc_id>/life", methods=["POST"])
 def api_npc_life_save(npc_id):
@@ -22932,12 +25282,10 @@ def api_npc_life_save(npc_id):
         save_json(_pp, prof)
         return {"life_state": prof.get("life_state", "")}
     try:
-        got = _apply(db)
+        got = author_write(db, _apply, op="npc.life")
     except _AuthorWriteUnreadable:
         return jsonify({"ok": False, "error": "unreadable profile"}), 500
-    mirrored = replay_author_write_on_baseline(db, f"NPCs/{nid}/Profile.json", _apply)
-    return jsonify({"ok": True, "npc_id": npc_id, "life_state": got["life_state"],
-                    "baseline": mirrored})
+    return jsonify({"ok": True, "npc_id": npc_id, "life_state": got["life_state"], "durable": True})
 
 @app.route("/api/secrets", methods=["GET"])
 def api_secrets_list():
@@ -22979,7 +25327,7 @@ def api_secrets_save():
                           (รหัสที่ลบแล้วเกิดใหม่เป็นความลับคนละเรื่อง = การ์ดที่ยังถือรหัสนั้น
                            ได้ความลับใบใหม่ฟรีโดยไม่มีใครสั่ง) · และล้างรหัสออกจากการ์ดทุกใบ
 
-    🩸 ประตูที่ 6 ของ `replay_author_write_on_baseline` — ไม่งั้นกดรีเซ็ตแล้ว **ความลับรั่ว**
+    🩸 ประตูที่ 6 (ตอนนี้ผ่าน `author_write` ประตูเดียว) — ไม่งั้นกดรีเซ็ตแล้ว **ความลับรั่ว**
        (ทะเบียนอยู่ชั้น World ซึ่ง reset-play ก๊อป baseline ทับ ⇒ ของที่ผู้เขียนเพิ่งเขียนหายไป
         พร้อมกับรหัสบนการ์ด แต่ *เนื้อเรื่อง* ที่ผู้เล่าเคยเขียนไปแล้วไม่หาย)"""
     b   = request.get_json(force=True, silent=True) or {}
@@ -23049,13 +25397,12 @@ def api_secrets_save():
         save_json(secrets_path(root), reg)
         return {"id": new_id["v"]}
 
-    got = _apply(db)
+    got = author_write(db, _apply, op="secret." + op)
     # ตัวป้อนของเครื่อง ทางที่ ① — คนที่อยู่ในห้องตอนความลับเกิด ได้รหัสอัตโนมัติ (ฟรี ไม่มีคอลโมเดล)
     seeded = []
     if op == "add" and b.get("present") is not False:
         seeded = seed_secret_to_present(db, got["id"])
-    mirrored = replay_author_write_on_baseline(db, "World/" + SECRETS_FILE, _apply)
-    return jsonify({"ok": True, "id": got["id"], "seeded": seeded, "baseline": mirrored})
+    return jsonify({"ok": True, "id": got["id"], "seeded": seeded, "durable": True})
 
 @app.route("/api/npcs/<npc_id>/secrets", methods=["POST"])
 def api_npc_secrets_save(npc_id):
@@ -23100,12 +25447,10 @@ def api_npc_secrets_save(npc_id):
         save_json(f, doc)
         return {"secrets_known": cur}
     try:
-        got = _apply(db)
+        got = author_write(db, _apply, op="npc.secrets")
     except _AuthorWriteUnreadable:
         return jsonify({"ok": False, "error": "unreadable profile"}), 500
-    mirrored = replay_author_write_on_baseline(db, rel, _apply)
-    return jsonify({"ok": True, "npc_id": npc_id, "secrets_known": got["secrets_known"],
-                    "baseline": mirrored})
+    return jsonify({"ok": True, "npc_id": npc_id, "secrets_known": got["secrets_known"], "durable": True})
 
 @app.route("/api/npcs/<npc_id>")
 def api_npc_sheet(npc_id):
@@ -23618,10 +25963,11 @@ def api_maincharacter_setting():
     return jsonify({"text": text})
 
 @app.route("/api/campaigns/maincharacter-setting", methods=["POST"])
+@author_endpoint("draft.maincharacter")
 def api_maincharacter_setting_save():
     b  = request.get_json(force=True, silent=True) or {}
     db = get_db(load_cfg())
-    (_pp_page_dir(db) / "maincharacter_setting.md").write_text(b.get("text", "") or "", encoding="utf-8")
+    save_text(_pp_page_dir(db) / "maincharacter_setting.md", b.get("text", "") or "")
     return jsonify({"ok": True})
 
 @app.route("/api/campaigns/opening-setting")
@@ -23637,10 +25983,11 @@ def api_opening_setting():
     return jsonify({"text": text})
 
 @app.route("/api/campaigns/opening-setting", methods=["POST"])
+@author_endpoint("draft.opening")
 def api_opening_setting_save():
     b  = request.get_json(force=True, silent=True) or {}
     db = get_db(load_cfg())
-    (_pp_page_dir(db) / "opening_setting.md").write_text(b.get("text", "") or "", encoding="utf-8")
+    save_text(_pp_page_dir(db) / "opening_setting.md", b.get("text", "") or "")
     return jsonify({"ok": True})
 
 def _dominant_lang(text: str) -> str:
@@ -23677,6 +26024,7 @@ def _lang_directive(text: str, pinned: str = "") -> str:
             "you are given, not the labels.")
 
 @app.route("/api/campaigns/opening-generate", methods=["POST"])
+@author_endpoint("draft.opening_generate")
 def api_opening_generate():
     """AI-assist for the Opening Setting: draft a starting scene grounded on the campaign's REAL canon
     (worldbook + player-character + supporting cast). body: {hint, auto}. When a hint is given, follow that
@@ -23738,6 +26086,7 @@ def api_opening_generate():
     return jsonify({"ok": True, "text": text})
 
 @app.route("/api/campaigns/summarize", methods=["POST"])
+@author_endpoint("draft.summarize")
 def api_campaign_summarize():
     """Ask the model to distill the campaign's EXISTING canon (worldbook for world, cast roster for
     character) into a readable blurb, then save it to the launcher card. Grounded on real data only."""
@@ -23785,7 +26134,7 @@ def api_campaign_summarize():
     text = "".join(_chat_stream(m.get("url", ""), payload, headers, timeout=90, tag=f"pp_summary_{field}")).strip()
     if not text or text.startswith("[Error:"):
         return jsonify({"ok": False, "error": "สรุปไม่สำเร็จ (โมเดลไม่ตอบ)"}), 502
-    (_pp_page_dir(db) / f"{field}.txt").write_text(text, encoding="utf-8")
+    save_text(_pp_page_dir(db) / f"{field}.txt", text)
     return jsonify({"ok": True, "text": text})
 
 @app.route("/api/campaigns/cover")
@@ -23818,7 +26167,7 @@ def api_campaign_cover_save():
         if p.exists():
             try: p.unlink()
             except Exception as ex: _swallow("pp.cover_unlink", ex)
-    file.save(str(d / f"cover.{ext}"))
+    save_stream(d / f"cover.{ext}", file.stream)   # atomic: file.save() truncates in place
     return jsonify({"ok": True})
 
 # ─── Key Vault ───────────────────────────────────────────────────────────────
@@ -23932,11 +26281,15 @@ def api_campaigns_reset():
     path = campaigns_root() / name
     if not path.exists():
         return jsonify({"ok":False,"error":"Not found"}), 404
+    if is_v2_save(path):                             # R1 12-04 (เคาะ Q3) · _init_campaign lays out a v1 save — on a v2 save
+        return jsonify({"ok": False, "error": "v1_only"}), 400   # this would leave a half-v1 folder; no button calls it
+    cover = _cover_take(path)                        # W23 10-13 · the cover stays (เจ้านาย 10-13: "แก้ให้ด้วย")
     for item in list(path.iterdir()):
         if item.name == TEST_CAMPAIGN_MARKER:        # keep the hide-marker so a soak reset stays hidden (F4)
             continue
         shutil.rmtree(str(item)) if item.is_dir() else item.unlink()
     _init_campaign(path)
+    _cover_put(path, cover)
     return jsonify({"ok":True})
 
 @app.route("/api/campaigns/reset-play", methods=["POST"])
@@ -23957,11 +26310,19 @@ def api_campaigns_reset_play():
     db = campaigns_root() / name
     if not db.exists():
         return jsonify({"ok": False, "error": "Not found"}), 404
-    had_baseline = restore_play_baseline(db)     # True → canon rolled back to the pre-game snapshot
+    if is_v2_save(db):                            # 10-18 · the playthrough it wipes is kept once (_Durable/reset_backup/)
+        from web.v2 import reset_cast as _rc
+        _rc.backup(db, "play", slot="reset_backup_play")
+    if restore_start(db):                         # v2 0.6.4 way ก: frozen start + author log (epoch moves inside)
+        bump_plot_generation(db)
+        return jsonify({"ok": True, "baseline": True, "start": True})
+    had_baseline = restore_play_baseline(db)     # legacy (began before v2): canon ← pre-game baseline
     if not had_baseline:
         _reset_vitals_besteffort(db)             # legacy: no baseline → best-effort vitals/state reset
     _wipe_play_layer(db)                          # Build/ is deliberately NOT touched — see the docstring
+    replay_author_log(db)                         # v2 0.6: every author edit logged since → back on top
     bump_plot_generation(db)                      # any in-flight Showrunner plan is about a story that no longer exists
+    bump_epoch(db)                                # v2 0.5.3: …and so is every other background job
     flags = load_flags(db)                        # back to 'ready to play' — keep readiness + setup payloads
     for k in ("game_started", "game_paused", "start_created", "worldbook_compiled"):
         flags[k] = False
@@ -23973,8 +26334,9 @@ def api_campaigns_reset_character():
     """Targeted reset from the campaign menu: empty ONE character category to a blank slate so the author
     can rebuild it, while the OTHER canon (World + the untouched character layer) is kept. scope='pc'
     clears the Main Character (PC/), scope='npc' clears the whole cast (NPCs/). The same layer is also
-    blanked in the Play_Baseline so a later 'reset play' won't resurrect the old content (a rebuild via
-    the Build tabs re-syncs the baseline through refresh_play_baseline). Because a blanked PC/cast leaves
+    blanked in the Play_Baseline so a later 'reset play' won't resurrect the old content (legacy saves);
+    since v2 0.6 the whole reset is also one author edit, so a frozen Start/ + author-log replay removes
+    the same layer again on reset-play. Because a blanked PC/cast leaves
     the transcript referencing characters that no longer exist, the play layer is wiped too and the
     campaign returns to a 'ready to build/play' state. Targets the named campaign, not necessarily the
     active one. See reset-play for the full-canon variant."""
@@ -23988,6 +26350,101 @@ def api_campaigns_reset_character():
     db = campaigns_root() / name
     if not db.exists():
         return jsonify({"ok": False, "error": "Not found"}), 404
+    if is_v2_save(db):
+        return _reset_character_v2(db, scope)
+    with author_recording(db, op="reset.character"):   # was @author_endpoint — v2 needs its rollback OUTSIDE the block
+        return _reset_character_v1(db, scope)
+
+@app.route("/api/campaigns/reset-plot", methods=["POST"])
+def api_campaigns_reset_plot():
+    """RSET 10-13 · the menu's "reset plot" (เจ้านาย: "เพิ่มปุ่มรีเซ็ตพล็อต"): the plot the author built goes — arcs,
+    premise, beats, their schedule cards, the plot room — while the world, the people and the cover stay. Same lane as
+    reset-character v2: one backup → a played save goes back to ▶ and Start is dropped (a later reset-play must not bring
+    the old plot back from the frozen copy) → the removal inside ONE author block. v2 saves only (v1 has no plot layer)."""
+    import shutil
+    from web.v2 import reset_cast as _rc
+    name = ((request.get_json(force=True, silent=True) or {}).get("name") or "").strip()
+    if not name:
+        return jsonify({"ok": False, "error": "no name"}), 400
+    db = campaigns_root() / name
+    if not db.exists():
+        return jsonify({"ok": False, "error": "Not found"}), 404
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error": "v2_only"}), 400
+    bk = _rc.backup(db, "plot")
+    played = restore_start(db)
+    if played:
+        shutil.rmtree(start_root(db), ignore_errors=True)
+        (Path(db) / DURABLE_DIR / START_META).unlink(missing_ok=True)
+    elif all_logged_turns(db):
+        _wipe_play_layer(db)
+        bump_epoch(db)
+    with author_recording(db, op="reset.plot"):
+        out = _rc.blank_plot(db)
+    bump_plot_generation(db)
+    return jsonify({"ok": True, "engine": "v2", "played": played, "backup": bk.relative_to(db).as_posix(), **out})
+
+def _reset_character_v2(db: Path, scope: str):
+    """10-10 · a v2 save keeps its people in Actors/, not PC/ NPCs/ — the v1 body below blanked folders v2 never reads
+    and said ok (เจ้านาย: "ปุ่มรีเซ็ทตัวละครหลัก และตัวละครไม่ทำงาน"). Here: one backup → a played save goes back to
+    ▶ (Start + the author log, as reset-play does) and Start is dropped, so the next ▶ freezes the NEW cast — kept, a
+    later reset-play would bring the old one back → the layer removed inside ONE author block (logged like any edit)."""
+    import shutil
+    from web.v2 import reset_cast as _rc
+    bk = _rc.backup(db, scope)
+    played = restore_start(db)                    # epoch moves inside
+    if played:
+        shutil.rmtree(start_root(db), ignore_errors=True)
+        (Path(db) / DURABLE_DIR / START_META).unlink(missing_ok=True)
+    elif all_logged_turns(db):                    # played before Start existed — no frozen start to go back to
+        _wipe_play_layer(db)
+        bump_epoch(db)
+    with author_recording(db, op="reset.character", extra={"scope": scope}):
+        out = _rc.blank(db, scope)
+    bump_plot_generation(db)                      # an in-flight Showrunner plan is about the old cast
+    return jsonify({"ok": True, "engine": "v2", "played": played, "backup": bk.relative_to(db).as_posix(), **out})
+
+# ─── SHAREKIT ① world lock: freeze the world, come back to it with everything else gone (web/v2/worldlock.py) ───
+@app.route("/api/campaigns/world-lock")
+def api_world_lock_info():
+    db = _campaign_path(request.args.get("name", ""))
+    if db is None or not db.exists():
+        return jsonify({"ok": False, "error": "Not found"}), 404
+    from web.v2 import worldlock as _wl
+    return jsonify({"ok": True, "lock": _wl.info(db)})
+
+@app.route("/api/campaigns/world-lock", methods=["POST"])
+def api_world_lock():
+    db = _campaign_path(((request.get_json(force=True, silent=True) or {}).get("name") or "").strip())
+    if db is None or not db.exists():
+        return jsonify({"ok": False, "error": "Not found"}), 404
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error": "v2_only"}), 400
+    from web.v2 import worldlock as _wl
+    try:
+        return jsonify({"ok": True, "lock": _wl.lock(db)})
+    except AuthorTurnInFlight:
+        return jsonify({"ok": False, "error": "turn_in_flight"}), 409
+
+@app.route("/api/campaigns/reset-world", methods=["POST"])
+def api_campaigns_reset_world():
+    """SHAREKIT ① · the menu's "reset to the world": the world back as it was locked, everyone and the plot and the
+    playthrough gone, the Wingman thread back to the lock's run. v2 saves with a lock only."""
+    db = _campaign_path(((request.get_json(force=True, silent=True) or {}).get("name") or "").strip())
+    if db is None or not db.exists():
+        return jsonify({"ok": False, "error": "Not found"}), 404
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error": "v2_only"}), 400
+    from web.v2 import worldlock as _wl
+    try:
+        out = _wl.reset(db)
+    except _wl.NoLock:
+        return jsonify({"ok": False, "error": "no_lock"}), 400
+    except AuthorTurnInFlight:
+        return jsonify({"ok": False, "error": "turn_in_flight"}), 409
+    return jsonify({"ok": True, "engine": "v2", **out})
+
+def _reset_character_v1(db: Path, scope: str):
     layer = "PC" if scope == "pc" else "NPCs"
     blank = _blank_pc_layer if scope == "pc" else _blank_npc_layer
     blank(db)                                     # empty the live layer
@@ -24235,6 +26692,9 @@ def api_share_preview():
         return jsonify({"ok": False, "error": "Bad name"}), 400
     if not db.exists():
         return jsonify({"ok": False, "error": "Not found"}), 404
+    if is_v2_save(db):                                   # SHAREKIT ② · the v2 share (web/v2/share.py)
+        from web.v2 import share as _sh
+        return jsonify({"ok": True, **_sh.preview(db)})
     return jsonify({"ok": True, **share_preview(db)})
 
 @app.route("/api/campaigns/share/export", methods=["POST"])
@@ -24246,6 +26706,22 @@ def api_share_export():
         return jsonify({"ok": False, "error": "Bad name"}), 400
     if not db.exists():
         return jsonify({"ok": False, "error": "Not found"}), 404
+    if is_v2_save(db):                                   # SHAREKIT ② · body {name, kind: world|campaign, from: lock|now, wing}
+        from web.v2 import share as _sh
+        try:
+            blob, manifest = _sh.build(db, (d.get("kind") or "").strip(), (d.get("from") or "now").strip(),
+                                       bool(d.get("wing")), d.get("note", ""))
+        except _sh.ShareError as e:
+            return jsonify({"ok": False, "error": str(e), "code": str(e)}), 400
+        except AuthorTurnInFlight:
+            return jsonify({"ok": False, "error": "turn_in_flight", "code": "turn_in_flight"}), 409
+        from urllib.parse import quote
+        tag = {"world": "โลก", "campaign": "แคมเปญ"}.get(manifest["kind"], "")
+        fname = _share_folder_name(f"{db.name} ({tag})") + _sh.EXT
+        ascii_fallback = "".join(c if 32 < ord(c) < 127 and c != '"' else "_" for c in fname)
+        return Response(blob, mimetype="application/zip", headers={
+            "Content-Disposition": f"attachment; filename=\"{ascii_fallback}\"; filename*=UTF-8''{quote(fname)}",
+            "Content-Length": str(len(blob)), "X-PP-Kind": manifest["kind"]})
     sel = [p for p in (d.get("parts") or []) if p in SHARE_PARTS]
     if not sel:
         return jsonify({"ok": False, "error": "Nothing selected"}), 400
@@ -24260,16 +26736,45 @@ def api_share_export():
         "X-PP-Parts":     ",".join(manifest["parts"]),   # lets the UI report what it just packed
     })
 
+@app.route("/api/campaigns/import/peek", methods=["POST"])
+def api_campaigns_import_peek():
+    """SHAREKIT ② · read a bundle's manifest only (multipart 'file') — the import dialog asks "with the Wingman chat or
+    fresh" only when the bundle carries one. Nothing is written."""
+    file = request.files.get("file")
+    if not file or not file.filename:
+        return jsonify({"ok": False, "error": "no file", "code": "no-file"}), 400
+    from web.v2 import share as _sh
+    try:
+        m = _sh.read_manifest(file.read(SHARE_MAX_BYTES + 1))
+    except _sh.ShareError as e:
+        return jsonify({"ok": False, "error": str(e), "code": str(e)}), 400
+    return jsonify({"ok": True, "kind": m.get("kind"), "wing": bool(m.get("wing")), "from": m.get("from"),
+                    "campaign": m.get("campaign") or {}, "counts": m.get("counts") or {}, "note": m.get("note", "")})
+
 @app.route("/api/campaigns/import", methods=["POST"])
 def api_campaigns_import():
     """Install a .ppcamp bundle a friend sent (multipart 'file', optional 'name' override) as a new
     campaign. The import is inert: it is NOT made active and never touches an existing campaign."""
+    # SHAREKIT ② (12-05) · the v2 bundle (format 2 · web/v2/share.py). A v1 bundle (format 1) is refused with
+    # old-format: the app is v2 only and installing one would make a v1 campaign again (10-09).
+    # Form: file · name (optional) · chat ("0" = leave the Wingman thread behind, start the Wingman at round 1).
     file = request.files.get("file")
     if not file or not file.filename:
         return jsonify({"ok": False, "error": "no file", "code": "no-file"}), 400
     data = file.read(SHARE_MAX_BYTES + 1)
     if len(data) > SHARE_MAX_BYTES:
         return jsonify({"ok": False, "error": "bundle too large", "code": "too-big"}), 413
+    from web.v2 import share as _sh
+    try:
+        res = _sh.install(data, (request.form.get("name") or "").strip(), (request.form.get("chat") or "1") != "0")
+    except _sh.ShareError as e:
+        return jsonify({"ok": False, "error": str(e), "code": str(e)}), 400
+    except Exception as e:
+        _swallow("share.import.v2", e)
+        return jsonify({"ok": False, "error": "import failed", "code": "failed"}), 500
+    m = res["manifest"] or {}
+    return jsonify({"ok": True, "name": res["name"], "kind": m.get("kind"), "chat": res["chat"],
+                    "counts": m.get("counts", {}), "note": m.get("note", "")})
     try:
         res = install_share_bundle(data, (request.form.get("name") or "").strip())
     except ValueError as e:
@@ -24756,7 +27261,9 @@ def _build_narrator_context(auditor_out, flags, db, index, query, cfg, pri, prio
                                   key=f"{bud['digest'] // 4000}:"
                                       f"{hashlib.sha1(repr(sorted(_unseen)).encode()).hexdigest()[:8]}")
     _state    = load_state(db)
-    tracker   = encode_most(_state, index, cfg)      # fresh (post-apply) so [T:] carries THIS turn's clock
+    # ⏱️ `db` ⇒ แถบนี้พก [X:] เคาน์ดาวน์ไปด้วย. **นี่คือแถบใบเดียวที่ผู้บรรยายได้เห็น** — ทุกใบ
+    #    อื่นข้างล่างเป็นล็อก ไม่ใช่พรอมต์ (2026-09-07-cdtracker)
+    tracker   = encode_most(_state, index, cfg, db)  # fresh (post-apply) so [T:] carries THIS turn's clock
     pc_name   = pov_short_name(_state.get("mental") or {})   # POV anchor: short 3rd-person referent for the PC
     pc_profile = format_pc_profile(db, int(cfg.get("pc_profile_budget", 1500)),
                                    mature=mature_on(cfg))   # full identity/appearance anchor
@@ -24898,6 +27405,12 @@ def _release_turn(key: str, token: str) -> None:
         if cur and cur.get("token") == token:
             _turn_inflight.pop(key, None)
 
+@app.errorhandler(AuthorTurnInFlight)
+def _author_turn_in_flight(_e):
+    """An author edit arrived while a turn runs on this campaign — same answer /api/send gives."""
+    return jsonify({"ok": False, "error_code": "turn_in_flight",
+                    "error": "a turn is running for this campaign — try again when it finishes"}), 409
+
 @app.teardown_request
 def _release_unhandled_turn_claim(exc):
     """Free a claim whose stream never got built — i.e. the setup between claiming and returning the
@@ -24923,6 +27436,13 @@ def api_send():
     if len(player_input) > cap:                               # clamp at the edge so one giant input
         player_input = player_input[:cap]                     # can't blow the token/context budget downstream
     db       = get_db(cfg)
+    if is_v2_save(db):                                    # v2 1-i: the v1 turn never touches a v2 save
+        from web.v2.wingman import jobs as _wm_jobs        # 8A §9 · a Wingman long job owns the save until it pauses
+        _jid = _wm_jobs.busy(db)
+        if _jid:
+            return jsonify({"error_code": "wingman_job", "job": _jid,
+                            "error": "a Wingman long job is running on this campaign"}), 409
+        return v2_send(db, cfg, player_input, _t_turn)    # v2 phase 2: it plays the v2 turn instead
 
     # Claimed HERE: before migrate/snapshot/PREP, i.e. before this request writes its first byte to
     # disk or spends its first satang on a model call.
@@ -24936,10 +27456,18 @@ def api_send():
     cfg      = effective_cfg(cfg, db)                     # B2: fanfic campaigns force the Showrunner fan-canon layer ON
     pri, sec = get_model_info(cfg)
 
+    # v2 0.5.2 · the undo checkpoint is taken FIRST — before migrate_on_load, which can stamp and
+    # rewrite the index, and before any later stage of this turn writes. A checkpoint is a hardlinked
+    # view, so a file written before it would land INSIDE it and the undo target would already hold
+    # this turn. load_index only reads (it heals in memory), so it can name the turn without writing.
+    snapshot_turn(db, load_index(db).get("current_turn", 0))
     migrate_on_load(db)                                  # K2: stamp/upgrade old saves before reading them
     state    = load_state(db)
     index    = load_index(db)
     turn     = index.get("current_turn", 0)
+    _tctx    = {**timing_snapshot(db), "turn": turn}     # 0-a: every line of this turn says which campaign/turn
+    timing_bind(_tctx)                                   #      (PREP's own calls run here, in the request)
+    _first   = {"secs": None}                            # 0-a: filled by guarded() when prose first leaves
     prior_error = index.get("last_error", "")            # V7-style: last turn's flag, fed back for correction
     _all_npcs = state["npcs"]
     state["npcs"] = relevant_npcs(_all_npcs, turn)       # curated in-scene window (full set stays on disk)
@@ -24976,8 +27504,6 @@ def api_send():
     state["npc_away"] = {n.get("npc_id"): _away_minutes(n, _away_now)
                          for n in (state.get("npcs") or [])
                          if isinstance(n, dict) and n.get("npc_id") and not in_scene_now(n, turn)}
-
-    snapshot_turn(db, turn)     # checkpoint BEFORE this turn mutates anything → the undo target
 
     record_call_timing({"tag": "PREP", "turn": turn, "secs": time.perf_counter() - _t_turn})  # state+recall, pre-LLM
 
@@ -25185,7 +27711,7 @@ def api_send():
                     """Stream one narration attempt as SSE frames; returns the text it produced."""
                     full_extra = mode_extra if not extra else (f"{mode_extra}\n{extra}" if mode_extra else extra)
                     b = ""
-                    for d in narrate(auditor_out, player_input, narr_msgs, recalled, pri, flags, turn, tracker, canon, full_extra, lang=narration_lang(cfg), pc_name=pc_name, digest=digest, pc_profile=pc_profile, mature=mature_on(cfg), cfg=cfg):
+                    for d in narrate(auditor_out, player_input, narr_msgs, recalled, pri, flags, turn, tracker, canon, full_extra, lang=narration_lang(cfg), pc_name=pc_name, digest=digest, pc_profile=pc_profile, mature=mature_on(cfg), cfg=cfg, db=db):
                         b += d
                         yield f"data: {json.dumps({'type':'narrator_chunk','text':d})}\n\n"
                     return b
@@ -25200,7 +27726,7 @@ def api_send():
                 if cfg.get("close_guard", True):          # stored text only — the stream stays live
                     narrator_full = neutralize_closing_poll_prose(narrator_full)
             else:
-                for delta in narrate(auditor_out, player_input, narr_msgs, recalled, pri, flags, turn, tracker, canon, mode_extra, lang=narration_lang(cfg), pc_name=pc_name, digest=digest, pc_profile=pc_profile, mature=mature_on(cfg), cfg=cfg):
+                for delta in narrate(auditor_out, player_input, narr_msgs, recalled, pri, flags, turn, tracker, canon, mode_extra, lang=narration_lang(cfg), pc_name=pc_name, digest=digest, pc_profile=pc_profile, mature=mature_on(cfg), cfg=cfg, db=db):
                     narrator_full += delta
                     yield f"data: {json.dumps({'type':'narrator_chunk','text':delta})}\n\n"
                 # Stream stays fully live (word-by-word). Trim a trailing next-move poll from the STORED text
@@ -25269,7 +27795,8 @@ def api_send():
                 if showrunner_should_run(load_plot(db), turn, cfg):   # hidden third core (default OFF)
                     enqueue_showrunner_job(db, sec, cfg)
             completed = True
-            record_call_timing({"tag": "TURN", "turn": turn, "secs": time.perf_counter() - _t_turn})
+            record_call_timing({"tag": "TURN", "turn": turn, "secs": time.perf_counter() - _t_turn,
+                                "first_chunk_secs": _first["secs"]})   # null = no prose ever reached the player
             _done = {'type': 'done', 'stats': get_stats(db)}
             if _cal_declared:
                 _done['calendar'] = _cal_declared      # the screen says what date it just adopted
@@ -25292,21 +27819,56 @@ def api_send():
     def guarded():
         """Owns the campaign's turn claim for the whole stream. Wrapping instead of editing
         generate() keeps the release outside every `return` and `raise` inside it — including the
-        early exits (world not built yet) that never reach generate's own finally."""
+        early exits (world not built yet) that never reach generate's own finally.
+
+        0-a `first_chunk_secs`: request in → the first prose chunk HANDED OFF to the socket — what the
+        player actually waits for (PREP + Auditor + … + the Narrator's ttft), unlike `narrate.ttft`,
+        which starts at the Narrator call. Stamped when the server asks for the NEXT chunk, i.e. after
+        the first one was written out. Explicit loop instead of `yield from` so each chunk can be seen;
+        gen.close() in finally keeps the old order: generate's rollback runs BEFORE the claim is freed."""
+        timing_bind(_tctx)                     # the body runs outside the request — carry the labels in
+        gen = generate()
         try:
-            yield from generate()
+            for chunk in gen:
+                yield chunk
+                if _first["secs"] is None and '"narrator_chunk"' in chunk:
+                    _first["secs"] = round(time.perf_counter() - _t_turn, 3)
         finally:
+            gen.close()
             _release_turn(str(db), _turn_key)
 
     g._turn_claim_streaming = True            # ownership moves to guarded(); teardown steps back
     return Response(guarded(), mimetype="text/event-stream",
                     headers={"Cache-Control":"no-cache","X-Accel-Buffering":"no"})
 
+def rewind_keepable(db: Path, turns: list) -> list:
+    """Which of the on-screen turns "ย้อนกลับมาเทิร์นนี้" can keep (10-16 rewindto): T qualifies when the
+    turn logged right after it still has its checkpoint — restoring that one leaves T as the newest turn.
+    Read off the screen slice the caller already has, so it costs no second pass over the logs. A turn
+    whose successor fell out of the SNAP_MAX ring is left out rather than kept-to approximately."""
+    snaps = set(list_snapshots(db))
+    return [a["turn"] for a, b in zip(turns, turns[1:]) if b["turn"] in snaps]
+
+def _int_arg(name: str):
+    v = request.args.get(name)
+    try:
+        return int(v) if v not in (None, "") else None
+    except ValueError:
+        return None
+
 @app.route("/api/history")
 def api_history():
+    """?before=<turn> → the page older than that turn (10-18 older) · ?since=<turn> → from that turn to
+    the newest · neither → the newest history_show turns. `more` = older turns exist above this page."""
     cfg = load_cfg()
     db  = get_db(cfg)
-    return jsonify({"turns": recent_turns_for_screen(db, cfg)})
+    raw, more = _screen_slice(db, cfg, _int_arg("before"), _int_arg("since"))
+    turns = _screen_rows(raw)
+    # an older page's last turn can be kept only if its successor (the first turn already on screen)
+    # still has its checkpoint — so judge the page with that successor appended, then drop it
+    nxt = [] if _int_arg("before") is None else _screen_rows(
+        [t for t in all_logged_turns(db) if t.get("turn_id", 0) >= _int_arg("before")][:1])
+    return jsonify({"turns": turns, "more": more, "rewind": rewind_keepable(db, turns + nxt)})
 
 def _rewrite_turn_txt(db: Path, tid: int, player_input: str, narrator_out: str):
     """Rewrite the [PLAYER]/[NARRATOR] blocks of a turn's permanent .txt after a transcript edit,
@@ -25319,8 +27881,7 @@ def _rewrite_turn_txt(db: Path, tid: int, player_input: str, narrator_out: str):
     old    = f.read_text(encoding="utf-8")
     header = old.split("\n", 1)[0]                                    # === TURN N | ts ===
     trk    = old.split("\n[TRACKER]\n", 1)[1].rstrip("\n") if "\n[TRACKER]\n" in old else ""
-    f.write_text(f"{header}\n[PLAYER]\n{player_input}\n\n[NARRATOR]\n{narrator_out}\n\n[TRACKER]\n{trk}\n",
-                 encoding="utf-8")
+    save_text(f, f"{header}\n[PLAYER]\n{player_input}\n\n[NARRATOR]\n{narrator_out}\n\n[TRACKER]\n{trk}\n")
 
 def _propagate_text_edit(db: Path, tid: int, entry: dict):
     """After a transcript edit lands in Eternal_Logs, carry the new text into every OTHER store that
@@ -25398,6 +27959,8 @@ def api_play_status():
     The opening is authored in Edit → Opening now, so a saved opening_setting.md is required too."""
     cfg   = load_cfg()
     db    = get_db(cfg)
+    if is_v2_save(db):                 # v2: the v2 turn plays it (phase 2) — ready once it has an opening
+        return jsonify(v2_status(db))
     flags = load_flags(db)
     started = bool(flags.get("game_started")) or bool(all_logged_turns(db))
     missing = [m for m, k in (("world", "world_created"), ("character", "pc_created")) if not flags.get(k)]
@@ -25427,6 +27990,8 @@ def api_schedule_get():
     `origin` says who wrote it: "author" = read from the build notes (editable here), "codex" =
     a researched fanfic spine (this panel must leave it alone), "" = nothing yet."""
     db = get_db(load_cfg())
+    if is_v2_save(db):                 # v2: the central schedule is phase 6 — ▶ skips this step
+        return jsonify({"ok": False, "code": "v2_not_yet"})
     tl = load_timeline(db)
     wc = load_json(db / "Events" / "World_Chronicles.json")
     return jsonify({"ok": True, "origin": tl.get("origin", ""),
@@ -25542,6 +28107,7 @@ def api_plot_spine_get():
                     "edges": graph["edges"], "majors": graph["majors"], "dropped": graph["dropped"]})
 
 @app.route("/api/plot/spine", methods=["POST"])
+@author_endpoint("spine.upsert")
 def api_plot_spine_post():
     """body {events:[row,…], remove:[id,…]} — amend the spine WITHOUT replacing it. Same fanfic
     guard as the author-schedule door: a researched Codex spine carries canon this cannot rebuild.
@@ -25563,7 +28129,6 @@ def api_plot_spine_post():
     rep = apply_spine_upsert(db, rows or [], rem or [])
     if load_flags(db).get("game_started"):
         rep["seeded"] = _seed_new_spine_beats(db)
-    mirror_spine_to_baseline(db)          # so a later reset-play keeps what was just written
     tl = load_timeline(db)
     graph = beat_edges(db)
     return jsonify({"ok": True, **rep, "events": _spine_rows_view(tl),
@@ -25574,6 +28139,8 @@ def api_schedule_scan():
     """Read the author's setup notes and PROPOSE a schedule. Writes NOTHING — the proposal goes to
     the author to correct first, and a scan that wrote would defeat that. Safe to run twice."""
     cfg = load_cfg(); db = get_db(cfg)
+    if is_v2_save(db):
+        return jsonify({"ok": False, "code": "v2_not_yet"})
     if schedule_is_fanfic(db):
         return jsonify({"ok": False, "code": "fanfic"}), 409
     _, sec = get_model_info(cfg)
@@ -25608,6 +28175,8 @@ def api_premise_scan():
     confirm-before-commit shape the schedule scan uses, because a spine the author never agreed to is
     a story they did not choose."""
     cfg = load_cfg(); db = get_db(cfg)
+    if is_v2_save(db):                 # v2: no premise lane yet (a model call on a save it cannot read)
+        return jsonify({"ok": False, "code": "v2_not_yet"})
     why = _premise_blocked(db)
     if why:
         return jsonify({"ok": False, "code": why}), (409 if why == "fanfic" else 200)
@@ -25618,6 +28187,7 @@ def api_premise_scan():
     return jsonify({"ok": True, "events": rows, "tempo": tempo})
 
 @app.route("/api/premise/save", methods=["POST"])
+@author_endpoint("spine.premise")
 def api_premise_save():
     """Commit the CONFIRMED premise. body {events:[row,…], tempo:"…"}.
 
@@ -25639,12 +28209,12 @@ def api_premise_save():
     rep = apply_spine_upsert(db, rows, [], pace=str(b.get("tempo") or ""))
     if load_flags(db).get("game_started"):
         rep["seeded"] = _seed_new_spine_beats(db)
-    mirror_spine_to_baseline(db)              # so a later reset-play keeps what was just written
     graph = beat_edges(db)
     return jsonify({"ok": True, **rep, "majors": graph["majors"],
                     "events": _spine_rows_view(load_timeline(db))})
 
 @app.route("/api/schedule/save", methods=["POST"])
+@author_endpoint("spine.schedule")
 def api_schedule_save():
     """Commit the author's CONFIRMED schedule to World/07_Timeline.json — the only write in this
     feature. body: {events:[{title,summary,when_text,day,impact,cast}]} (day = 1-based story day).
@@ -25689,6 +28259,8 @@ def api_play_begin():
     story already began, it's a no-op."""
     cfg   = load_cfg()
     db    = get_db(cfg)
+    if is_v2_save(db):                 # v2 phase 2: the opening is committed by the v2 side
+        return v2_begin(db)
     cfg   = effective_cfg(cfg, db)     # B2: fanfic campaigns seed + plan with the Showrunner from the opening
     flags = load_flags(db)
     if flags.get("game_started"):
@@ -25701,8 +28273,8 @@ def api_play_begin():
     if missing:
         return jsonify({"ok": False, "error": "not ready", "missing": missing}), 400
 
-    if not baseline_exists(db):        # first start → snapshot the authored canon as the "reset play" target
-        capture_play_baseline(db)      # (canon is still pristine here — before compile/Auditor touch it)
+    capture_start(db)                  # v2 0.6.4: freeze the pre-play campaign once — the "reset play" target
+                                       # (first line that touches disk: before the T0 checkpoint and compile)
 
     pri, sec = get_model_info(cfg)
     index = load_index(db)
@@ -25834,15 +28406,37 @@ def api_tracker():
         "summary": last.get("auditor_output", {}).get("turn_summary", {}) or {},
     })
 
+def _undo_target(db: Path, snaps: list, keep) -> tuple:
+    """(checkpoint to restore, refusal) for /api/undo. No keep_turn = the latest checkpoint (one turn back)."""
+    if keep is None:
+        return max(snaps), ""                          # checkpoint = state before the latest turn
+    try:
+        keep = int(keep)
+    except (TypeError, ValueError):
+        return None, "keep_turn ต้องเป็นเลขเทิร์น"
+    after = [t.get("turn_id", 0) for t in all_logged_turns(db) if t.get("turn_id", 0) > keep]
+    if not after:
+        return None, "เทิร์นนี้เป็นเทิร์นล่าสุดอยู่แล้ว"
+    last = min(after)                                  # the turn right after T — its checkpoint is "T is the newest"
+    if last not in snaps:                              # fell out of the ring: never land somewhere near T instead
+        return None, f"ย้อนได้ไกลสุด {SNAP_MAX} เทิร์น"
+    return last, ""
+
+# {"keep_turn": T} (10-16 rewindto · เจ้านาย "ย้อนหลายเทิร์นต่อครั้ง") rewinds many at once: T stays as the
+# newest turn, everything after it goes. It is the same restore one press of undo does, aimed at the
+# checkpoint of the turn logged right after T — restore_snapshot already drops every newer checkpoint,
+# so N presses and one jump land on the same bytes (tests/v2/rewind_to_test.py R2).
 @app.route("/api/undo", methods=["POST"])
 def api_undo():
-    """Rewind one turn: restore the checkpoint taken before the most recent turn, discarding it — like loading a save. Repeatable up to SNAP_MAX turns back."""
+    """Rewind one turn: restore the checkpoint taken before the most recent turn, discarding it — like loading a save. Repeatable up to SNAP_MAX turns back. {"keep_turn": T} = back to T in one jump (see above)."""
     cfg = load_cfg()
     db  = get_db(cfg)
     snaps = list_snapshots(db)
     if not snaps:
         return jsonify({"ok": False, "error": "ไม่มีเทิร์นให้ย้อน"}), 400
-    last = max(snaps)                                  # checkpoint = state before the latest turn
+    last, why = _undo_target(db, snaps, (request.get_json(silent=True) or {}).get("keep_turn"))
+    if why:
+        return jsonify({"ok": False, "error": why}), 400
     if not restore_snapshot(db, last):
         return jsonify({"ok": False, "error": "restore failed"}), 500
     # 🔑 The rewind itself is what invalidates any Showrunner pass still in the model. Bumping here
@@ -25853,7 +28447,9 @@ def api_undo():
         "undone_turn": last,
         "undo_left":   len(list_snapshots(db)),
         "stats":       get_stats(db),
-        "turns":       recent_turns_for_screen(db, cfg),   # O3: reuse cfg, don't reload
+        "turns":       (turns := recent_turns_for_screen(db, cfg)),   # O3: reuse cfg, don't reload
+        "more":        _screen_slice(db, cfg)[1],
+        "rewind":      rewind_keepable(db, turns),
     })
 
 
@@ -26359,7 +28955,7 @@ def api_pc_timbre():
     if raw and raw not in VOX_TIMBRE:
         return jsonify({"ok": False,
                         "error": f"bad timbre (want {'/'.join(VOX_TIMBRE_ORDER)} or empty)"}), 400
-    # เขียนสองรอบ — ของจริง แล้วสำเนา `Play_Baseline` · ดู `replay_author_write_on_baseline`
+    # ผ่านประตูเดียวของผู้เขียน — `author_write` จดลง _Durable/author_log.jsonl ให้รอดทั้งย้อนและรีเซ็ต
     # `PC/` เป็นชั้นแคนนอนเหมือน `NPCs/` ⇒ `reset-play` ก๊อป baseline ทับเหมือนกันเป๊ะ
     # (รูปเบากว่าฝั่ง NPC เพราะไฟล์ยังอยู่ครบ — ค่าถูก *ย้อน* ไม่ใช่ *หาย* แต่ผลกับคนเท่ากัน)
     def _apply(root: Path) -> dict:
@@ -26379,9 +28975,7 @@ def api_pc_timbre():
         save_json(_mp, _ment)
         return {"melodic": bool(vo.get("melodic"))}
     try:
-        got = _apply(db)
+        got = author_write(db, _apply, op="pc.timbre")
     except _AuthorWriteUnreadable:
         return jsonify({"ok": False, "error": "unreadable PC"}), 500
-    mirrored = replay_author_write_on_baseline(db, "PC/02_Mental.json", _apply)
-    return jsonify({"ok": True, "timbre": raw, "melodic": got["melodic"],
-                    "baseline": mirrored})
+    return jsonify({"ok": True, "timbre": raw, "melodic": got["melodic"], "durable": True})

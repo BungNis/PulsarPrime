@@ -1,0 +1,1261 @@
+{
+ "schema": "v2.rules.1",
+ "about": "เฟส 3 · ร่างกาย PC (3-c) — แถวตามเวลา 3.5 · ค่าสดจากแผลผ่าน derive · แผล/ติดเชื้อรายแผลเดินใน web/v2/body.py (ขอบวัน) · ⚠️ ผลปลายวันที่ชนกันต้องเป็น add (สลับลำดับได้) ไม่ใช่ set — O1 จับได้",
+ "values": [
+  {
+   "id": "body.pain",
+   "kind": "meter",
+   "owner": "actor",
+   "part_of": "body",
+   "derive": "pain_from_wounds",
+   "range": [
+    0,
+    100
+   ],
+   "worse": "high",
+   "narr_from": "เจ็บ",
+   "bands": [
+    [
+     0,
+     ""
+    ],
+    [
+     10,
+     "เจ็บเล็กน้อย"
+    ],
+    [
+     25,
+     "เจ็บ"
+    ],
+    [
+     45,
+     "เจ็บมาก"
+    ],
+    [
+     70,
+     "เจ็บสาหัส"
+    ]
+   ],
+   "label": "ความเจ็บ",
+   "src": "เฟส 3 3.4.3 (ค่าสดจากแผล)"
+  },
+  {
+   "id": "body.bleed_rate",
+   "kind": "meter",
+   "owner": "actor",
+   "part_of": "body",
+   "derive": "bleed_from_wounds",
+   "range": [
+    0,
+    1000
+   ],
+   "label": "เลือดไหล/ชม.",
+   "src": "เฟส 3 3.4.3"
+  },
+  {
+   "id": "mind.state",
+   "kind": "meter",
+   "owner": "actor",
+   "part_of": "identity",
+   "range": [
+    0,
+    100
+   ],
+   "init": 100,
+   "worse": "low",
+   "narr_from": "เครียดหนัก",
+   "bands": [
+    [
+     0,
+     "แตกสลาย"
+    ],
+    [
+     11,
+     "ใกล้แตก"
+    ],
+    [
+     31,
+     "เครียดหนัก"
+    ],
+    [
+     61,
+     "ตึงเครียด"
+    ],
+    [
+     81,
+     ""
+    ]
+   ],
+   "label": "สภาพจิต",
+   "src": "แผนสเตตัสมาตรฐาน 10 · ร่างตัวเลข A"
+  },
+  {
+   "id": "life.sleep_debt",
+   "kind": "meter",
+   "owner": "actor",
+   "part_of": "body",
+   "range": [
+    0,
+    120
+   ],
+   "init": 0,
+   "worse": "high",
+   "narr_from": "อดนอนสะสม",
+   "bands": [
+    [
+     0,
+     ""
+    ],
+    [
+     8,
+     "นอนไม่พอ"
+    ],
+    [
+     24,
+     "อดนอนสะสม"
+    ],
+    [
+     48,
+     "อดนอนหนัก"
+    ]
+   ],
+   "label": "ชั่วโมงอดนอนสะสม",
+   "src": "เฟส 3 3.5 นาฬิกาชีวิต"
+  },
+  {
+   "id": "life.fat",
+   "kind": "meter",
+   "owner": "actor",
+   "part_of": "body",
+   "range": [
+    0,
+    100
+   ],
+   "init": 50,
+   "bands": [
+    [
+     0,
+     "ผอมแห้ง"
+    ],
+    [
+     21,
+     "ผอม"
+    ],
+    [
+     41,
+     ""
+    ],
+    [
+     66,
+     "ท้วม"
+    ],
+    [
+     81,
+     "อ้วน"
+    ]
+   ],
+   "label": "ไขมัน",
+   "src": "แผนสเตตัสมาตรฐาน 16"
+  },
+  {
+   "id": "life.muscle",
+   "kind": "meter",
+   "owner": "actor",
+   "part_of": "body",
+   "range": [
+    0,
+    100
+   ],
+   "init": 50,
+   "bands": [
+    [
+     0,
+     "กล้ามลีบ"
+    ],
+    [
+     21,
+     "ไร้กล้าม"
+    ],
+    [
+     41,
+     ""
+    ],
+    [
+     66,
+     "มีกล้าม"
+    ],
+    [
+     81,
+     "กำยำ"
+    ]
+   ],
+   "label": "กล้าม",
+   "src": "แผนสเตตัสมาตรฐาน 16"
+  },
+  {
+   "id": "life.meals_today",
+   "kind": "counter",
+   "owner": "actor",
+   "part_of": "body",
+   "range": [
+    0,
+    20
+   ],
+   "init": 0,
+   "label": "มื้อวันนี้",
+   "src": "เฟส 3 (ตัวนับของเส้นไขมัน)"
+  },
+  {
+   "id": "life.fed_streak",
+   "kind": "counter",
+   "owner": "actor",
+   "part_of": "body",
+   "range": [
+    0,
+    100
+   ],
+   "init": 0,
+   "label": "วันกินเกินติดกัน",
+   "src": "เฟส 3"
+  },
+  {
+   "id": "life.starve_streak",
+   "kind": "counter",
+   "owner": "actor",
+   "part_of": "body",
+   "range": [
+    0,
+    100
+   ],
+   "init": 0,
+   "label": "วันกินขาดติดกัน",
+   "src": "เฟส 3"
+  },
+  {
+   "id": "life.train_streak",
+   "kind": "counter",
+   "owner": "actor",
+   "part_of": "body",
+   "range": [
+    0,
+    100
+   ],
+   "init": 0,
+   "label": "วันออกแรงติดกัน",
+   "src": "เฟส 3"
+  },
+  {
+   "id": "life.idle_streak",
+   "kind": "counter",
+   "owner": "actor",
+   "part_of": "body",
+   "range": [
+    0,
+    100
+   ],
+   "init": 0,
+   "label": "วันไม่ได้ใช้แรงติดกัน",
+   "src": "เฟส 3"
+  },
+  {
+   "id": "life.exerted_today",
+   "kind": "flag",
+   "owner": "actor",
+   "part_of": "body",
+   "init": false,
+   "label": "วันนี้ออกแรง",
+   "src": "เฟส 3"
+  },
+  {
+   "id": "life.muscle_gap",
+   "kind": "meter",
+   "owner": "actor",
+   "part_of": "body",
+   "derive": "muscle_over_base",
+   "range": [
+    -100,
+    100
+   ],
+   "label": "กล้ามเกิน(+)/ขาด(−)จากพื้น",
+   "src": "10-03 · พื้น = ค่าตั้งต้นของ life.muscle ตามชั้นกฎ (core → เผ่า → โลก → ผู้เขียน) · ใช้ชีวิตปกติไม่ลดต่ำกว่าพื้น"
+  },
+  {
+   "id": "life.unwell_streak",
+   "kind": "counter",
+   "owner": "actor",
+   "part_of": "body",
+   "range": [
+    0,
+    100
+   ],
+   "init": 0,
+   "label": "วันร่างกายแย่ติดกัน",
+   "src": "10-03 (กินไม่เกิน 1 มื้อ · เจ็บมาก · บาดเจ็บสาหัส — แผลติดเชื้อดันความเจ็บ/เลือดอยู่แล้ว)"
+  },
+  {
+   "id": "life.mend_streak",
+   "kind": "counter",
+   "owner": "actor",
+   "part_of": "body",
+   "range": [
+    0,
+    100
+   ],
+   "init": 0,
+   "label": "วันฟื้นกล้ามติดกัน",
+   "src": "10-03"
+  },
+  {
+   "id": "state.no_focus",
+   "kind": "flag",
+   "owner": "actor",
+   "part_of": "body",
+   "init": false,
+   "label": "สมาธิแตก",
+   "src": "เฟส 3 (ปวด ≥95)"
+  }
+ ],
+ "links": [
+  {
+   "id": "vital.hp.bleeding",
+   "kind": "rate",
+   "target": "vital.hp",
+   "per_of": "body.bleed_rate",
+   "x": -1,
+   "unit": "hour",
+   "src": "เฟส 3 3.5 (เลือดลดตามแผล)",
+   "example": {
+    "given": {
+     "vital.hp": 50
+    },
+    "body": [
+     {
+      "id": "w1",
+      "part": "thigh_l",
+      "type": "stab",
+      "sev": "severe",
+      "since_min": 0,
+      "heal_min": 50000,
+      "treat": [],
+      "infect": 0
+     }
+    ],
+    "after_min": 60,
+    "expect": {
+     "vital.hp": 38
+    }
+   }
+  },
+  {
+   "id": "sleep.night_faster",
+   "kind": "mult",
+   "target": "need.sleep",
+   "x": "3/2",
+   "when": {
+    "all": [
+     {
+      "not": {
+       "flag": "state.asleep"
+      }
+     },
+     {
+      "any": [
+       {
+        "v": "time.hour",
+        "ge": 22
+       },
+       {
+        "v": "time.hour",
+        "lt": 6
+       }
+      ]
+     }
+    ]
+   },
+   "src": "เฟส 3 3.5 นาฬิกาชีวิต (22-06 ×1.5)",
+   "example": {
+    "given": {
+     "need.sleep": 10
+    },
+    "after_min": 60,
+    "expect": {
+     "need.sleep": 19
+    }
+   }
+  },
+  {
+   "id": "sleep.day_slower",
+   "kind": "mult",
+   "target": "need.sleep",
+   "x": "3/4",
+   "when": {
+    "all": [
+     {
+      "not": {
+       "flag": "state.asleep"
+      }
+     },
+     {
+      "v": "time.hour",
+      "ge": 8
+     },
+     {
+      "v": "time.hour",
+      "lt": 18
+     }
+    ]
+   },
+   "src": "เฟส 3 3.5 นาฬิกาชีวิต (08-18 ×0.75)",
+   "example": {
+    "at_min": 540,
+    "given": {
+     "need.sleep": 10
+    },
+    "after_min": 60,
+    "expect": {
+     "need.sleep": "29/2"
+    }
+   }
+  },
+  {
+   "id": "sleep_debt.grow",
+   "kind": "rate",
+   "target": "life.sleep_debt",
+   "per": 1,
+   "unit": "hour",
+   "when": {
+    "v": "need.sleep",
+    "ge": 70
+   },
+   "src": "เฟส 3 3.5 (ง่วง ≥70 = อดนอนสะสม)",
+   "example": {
+    "given": {
+     "need.sleep": 75,
+     "life.sleep_debt": 0
+    },
+    "after_min": 60,
+    "expect": {
+     "life.sleep_debt": 1
+    }
+   }
+  },
+  {
+   "id": "sleep_debt.repay",
+   "kind": "rate",
+   "target": "life.sleep_debt",
+   "per": -3,
+   "unit": "hour",
+   "when": {
+    "flag": "state.asleep"
+   },
+   "src": "เฟส 3 (หลับใช้หนี้ 3 ชม./ชม.)",
+   "example": {
+    "given": {
+     "state.asleep": true,
+     "need.sleep": 50,
+     "life.sleep_debt": 10
+    },
+    "after_min": 60,
+    "expect": {
+     "life.sleep_debt": 7
+    }
+   }
+  },
+  {
+   "id": "mind.recover",
+   "kind": "rate",
+   "target": "mind.state",
+   "per": 1,
+   "unit": "hour",
+   "src": "ร่างตัวเลข A (+1/ชม.) · เฉพาะเมื่อไม่มีตัวกด (sim 3.9: +1 ฟื้นหักล้าง −1 ของความหิว/ความเจ็บพอดี ⇒ อดอาหารไม่กระทบจิตใจเลย)",
+   "example": {
+    "given": {
+     "mind.state": 50
+    },
+    "after_min": 60,
+    "expect": {
+     "mind.state": 51
+    }
+   },
+   "when": {
+    "not": {
+     "any": [
+      {
+       "v": "body.pain",
+       "ge": 45
+      },
+      {
+       "v": "need.sleep",
+       "ge": 80
+      },
+      {
+       "v": "need.satiety",
+       "le": 20
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "mind.hurt_by_pain",
+   "kind": "rate",
+   "target": "mind.state",
+   "per": -1,
+   "unit": "hour",
+   "when": {
+    "v": "body.pain",
+    "ge": 45
+   },
+   "src": "เฟส 3 3.5 (เจ็บ ≥45)",
+   "example": {
+    "given": {
+     "mind.state": 50
+    },
+    "body": [
+     {
+      "id": "w1",
+      "part": "thigh_l",
+      "type": "stab",
+      "sev": "severe",
+      "since_min": 0,
+      "heal_min": 50000,
+      "treat": [],
+      "infect": 0
+     }
+    ],
+    "after_min": 60,
+    "expect": {
+     "mind.state": 49
+    }
+   }
+  },
+  {
+   "id": "mind.hurt_by_tired",
+   "kind": "rate",
+   "target": "mind.state",
+   "per": -1,
+   "unit": "hour",
+   "when": {
+    "v": "need.sleep",
+    "ge": 80
+   },
+   "src": "เฟส 3 3.5 (ง่วง ≥80)",
+   "example": {
+    "given": {
+     "mind.state": 50,
+     "need.sleep": 85
+    },
+    "after_min": 60,
+    "expect": {
+     "mind.state": 49
+    }
+   }
+  },
+  {
+   "id": "mind.hurt_by_hunger",
+   "kind": "rate",
+   "target": "mind.state",
+   "per": -1,
+   "unit": "hour",
+   "when": {
+    "v": "need.satiety",
+    "le": 20
+   },
+   "src": "เฟส 3 3.5 (หิว ≥80 = อิ่ม ≤20)",
+   "example": {
+    "given": {
+     "mind.state": 50,
+     "need.satiety": 10
+    },
+    "after_min": 60,
+    "expect": {
+     "mind.state": 49
+    }
+   }
+  },
+  {
+   "id": "excrete.breaks_focus",
+   "kind": "filter",
+   "when": {
+    "v": "need.excrete",
+    "ge": 95
+   },
+   "blocks": [
+    "สมาธิ"
+   ],
+   "src": "เฟส 3 3.5 (ปวด ≥95 → สมาธิแตก)",
+   "example": {
+    "given": {
+     "need.excrete": 96
+    },
+    "after_min": 0,
+    "expect_blocks": [
+     "สมาธิ"
+    ]
+   }
+  },
+  {
+   "id": "day.fed",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "v": "life.meals_today",
+    "ge": 4
+   },
+   "then": [
+    {
+     "add": {
+      "life.fed_streak": 1
+     }
+    },
+    {
+     "set": {
+      "life.starve_streak": 0
+     }
+    }
+   ],
+   "src": "เฟส 3 (กินเกิน = ≥4 มื้อ/วัน)",
+   "example": {
+    "given": {
+     "life.meals_today": 4,
+     "life.fed_streak": 2
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.fed_streak": 3
+    }
+   }
+  },
+  {
+   "id": "day.starved",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "v": "life.meals_today",
+    "le": 1
+   },
+   "then": [
+    {
+     "add": {
+      "life.starve_streak": 1
+     }
+    },
+    {
+     "set": {
+      "life.fed_streak": 0
+     }
+    }
+   ],
+   "src": "เฟส 3 (กินขาด = ≤1 มื้อ/วัน)",
+   "example": {
+    "given": {
+     "life.meals_today": 0,
+     "life.starve_streak": 1
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.starve_streak": 2
+    }
+   }
+  },
+  {
+   "id": "day.normal_eating",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "all": [
+     {
+      "v": "life.meals_today",
+      "ge": 2
+     },
+     {
+      "v": "life.meals_today",
+      "le": 3
+     }
+    ]
+   },
+   "then": [
+    {
+     "set": {
+      "life.fed_streak": 0,
+      "life.starve_streak": 0
+     }
+    }
+   ],
+   "src": "เฟส 3",
+   "example": {
+    "given": {
+     "life.meals_today": 2,
+     "life.fed_streak": 5
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.fed_streak": 0
+    }
+   }
+  },
+  {
+   "id": "day.meals_reset",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "v": "life.meals_today",
+    "ge": 0
+   },
+   "then": [
+    {
+     "set": {
+      "life.meals_today": 0
+     }
+    }
+   ],
+   "src": "เฟส 3",
+   "example": {
+    "given": {
+     "life.meals_today": 3
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.meals_today": 0
+    }
+   }
+  },
+  {
+   "id": "fat.gain",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "v": "life.fed_streak",
+    "ge": 7
+   },
+   "then": [
+    {
+     "add": {
+      "life.fat": 1,
+      "life.fed_streak": -7
+     }
+    }
+   ],
+   "src": "ร่างตัวเลข A (+1/กินเกิน 7 วัน)",
+   "example": {
+    "given": {
+     "life.fed_streak": 7,
+     "life.fat": 50
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.fat": 51
+    }
+   }
+  },
+  {
+   "id": "fat.loss",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "v": "life.starve_streak",
+    "ge": 5
+   },
+   "then": [
+    {
+     "add": {
+      "life.fat": -1,
+      "life.starve_streak": -5
+     }
+    }
+   ],
+   "src": "ร่างตัวเลข A (−1/กินขาด 5 วัน)",
+   "example": {
+    "given": {
+     "life.starve_streak": 5,
+     "life.fat": 50
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.fat": 49
+    }
+   }
+  },
+  {
+   "id": "day.trained",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "flag": "life.exerted_today"
+   },
+   "then": [
+    {
+     "add": {
+      "life.train_streak": 1
+     }
+    },
+    {
+     "set": {
+      "life.idle_streak": 0,
+      "life.exerted_today": false
+     }
+    }
+   ],
+   "src": "เฟส 3",
+   "example": {
+    "given": {
+     "life.exerted_today": true,
+     "life.train_streak": 1
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.train_streak": 2,
+     "life.exerted_today": false
+    }
+   }
+  },
+  {
+   "id": "day.idle",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "not": {
+     "flag": "life.exerted_today"
+    }
+   },
+   "then": [
+    {
+     "add": {
+      "life.idle_streak": 1
+     }
+    }
+   ],
+   "src": "เฟส 3 · 10-03 ไม่ตัดสายฝึกเองแล้ว (ตัดที่ day.lapsed เมื่อพักเกิน 2 วัน)",
+   "example": {
+    "given": {
+     "life.idle_streak": 1,
+     "life.train_streak": 4
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.idle_streak": 2,
+     "life.train_streak": 4
+    }
+   }
+  },
+  {
+   "id": "day.lapsed",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "all": [
+     {
+      "not": {
+       "flag": "life.exerted_today"
+      }
+     },
+     {
+      "v": "life.idle_streak",
+      "ge": 2
+     },
+     {
+      "v": "life.train_streak",
+      "lt": 7
+     }
+    ]
+   },
+   "then": [
+    {
+     "set": {
+      "life.train_streak": 0
+     }
+    }
+   ],
+   "src": "10-03 เจ้านายมอบ \"จัดการจนจบเฟส 6\" (ข้อเสนอชุด ① ที่รอเคาะ — ย้อนได้จาก .bak-20261003-train) · พักวันที่ 3 ติดกัน = สายฝึกขาด (เดิมพักวันเดียวก็ขาด ⇒ ฝึกวันเว้นวันได้กล้าม 0) · train_streak ≥7 ไม่ตัด: muscle.gain ของวันนั้นหักเอง (กัน set ชน add ในวันเดียวกัน)",
+   "example": {
+    "given": {
+     "life.idle_streak": 2,
+     "life.train_streak": 5
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.train_streak": 0,
+     "life.idle_streak": 3
+    }
+   }
+  },
+  {
+   "id": "muscle.gain",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "all": [
+     {
+      "v": "life.train_streak",
+      "ge": 7
+     },
+     {
+      "v": "life.muscle",
+      "lt": 66
+     }
+    ]
+   },
+   "then": [
+    {
+     "add": {
+      "life.muscle": 1,
+      "life.train_streak": -7
+     }
+    }
+   ],
+   "src": "ร่างตัวเลข A (+1/ฝึก 7 วัน) · 10-03 ช่วงล่าง <66 · 10-03 เจ้านายมอบ \"จัดการจนจบเฟส 6\" (ข้อเสนอชุด ① ที่รอเคาะ — ย้อนได้จาก .bak-20261003-train)",
+   "example": {
+    "given": {
+     "life.train_streak": 7,
+     "life.muscle": 50
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.muscle": 51
+    }
+   }
+  },
+  {
+   "id": "muscle.gain_mid",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "all": [
+     {
+      "v": "life.train_streak",
+      "ge": 14
+     },
+     {
+      "v": "life.muscle",
+      "ge": 66
+     },
+     {
+      "v": "life.muscle",
+      "lt": 81
+     }
+    ]
+   },
+   "then": [
+    {
+     "add": {
+      "life.muscle": 1,
+      "life.train_streak": -14
+     }
+    }
+   ],
+   "src": "ขึ้นช้าลงตามระดับ 66-80: +1/ฝึก 14 วัน · 10-03 เจ้านายมอบ \"จัดการจนจบเฟส 6\" (ข้อเสนอชุด ① ที่รอเคาะ — ย้อนได้จาก .bak-20261003-train)",
+   "example": {
+    "given": {
+     "life.train_streak": 14,
+     "life.muscle": 70
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.muscle": 71
+    }
+   }
+  },
+  {
+   "id": "muscle.gain_high",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "all": [
+     {
+      "v": "life.train_streak",
+      "ge": 28
+     },
+     {
+      "v": "life.muscle",
+      "ge": 81
+     }
+    ]
+   },
+   "then": [
+    {
+     "add": {
+      "life.muscle": 1,
+      "life.train_streak": -28
+     }
+    }
+   ],
+   "src": "ขึ้นช้าลงตามระดับ ≥81: +1/ฝึก 28 วัน (ฝึกครึ่งเวลา 3 ปี 50 → ~89) · 10-03 เจ้านายมอบ \"จัดการจนจบเฟส 6\" (ข้อเสนอชุด ① ที่รอเคาะ — ย้อนได้จาก .bak-20261003-train)",
+   "example": {
+    "given": {
+     "life.train_streak": 28,
+     "life.muscle": 85
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.muscle": 86
+    }
+   }
+  },
+  {
+   "id": "muscle.loss",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "all": [
+     {
+      "v": "life.idle_streak",
+      "ge": 14
+     },
+     {
+      "v": "life.muscle_gap",
+      "gt": 0
+     }
+    ]
+   },
+   "then": [
+    {
+     "add": {
+      "life.muscle": -1,
+      "life.idle_streak": -14
+     }
+    }
+   ],
+   "src": "ร่างตัวเลข A (−1/ไม่ใช้ 14 วัน) · 10-03 ลดเฉพาะส่วนที่ฝึกเกินพื้น — ถึงพื้นแล้วหยุด",
+   "example": {
+    "given": {
+     "life.idle_streak": 14,
+     "life.muscle": 52,
+     "life.meals_today": 2
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.muscle": 51
+    }
+   }
+  },
+  {
+   "id": "day.unwell",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "any": [
+     {
+      "v": "life.meals_today",
+      "le": 1
+     },
+     {
+      "v": "body.pain",
+      "ge": 45
+     },
+     {
+      "v": "vital.hp",
+      "le": 30
+     }
+    ]
+   },
+   "then": [
+    {
+     "add": {
+      "life.unwell_streak": 1
+     }
+    },
+    {
+     "set": {
+      "life.mend_streak": 0
+     }
+    }
+   ],
+   "src": "เจ้านายเคาะ 10-03 (กล้ามคนไม่ฝึกลดจนเหลือ 0 = ไม่สมเหตุสมผล) · วันที่ร่างกายแย่ (กินไม่เกิน 1 มื้อ · เจ็บมาก ≥45 · เลือด ≤30)",
+   "example": {
+    "given": {
+     "life.meals_today": 1,
+     "life.unwell_streak": 1,
+     "life.mend_streak": 4
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.unwell_streak": 2,
+     "life.mend_streak": 0
+    }
+   }
+  },
+  {
+   "id": "day.well",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "not": {
+     "any": [
+      {
+       "v": "life.meals_today",
+       "le": 1
+      },
+      {
+       "v": "body.pain",
+       "ge": 45
+      },
+      {
+       "v": "vital.hp",
+       "le": 30
+      }
+     ]
+    }
+   },
+   "then": [
+    {
+     "set": {
+      "life.unwell_streak": 0
+     }
+    }
+   ],
+   "src": "เจ้านายเคาะ 10-03 (กล้ามคนไม่ฝึกลดจนเหลือ 0 = ไม่สมเหตุสมผล)",
+   "example": {
+    "given": {
+     "life.meals_today": 2,
+     "life.unwell_streak": 2
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.unwell_streak": 0
+    }
+   }
+  },
+  {
+   "id": "day.mending",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "all": [
+     {
+      "not": {
+       "any": [
+        {
+         "v": "life.meals_today",
+         "le": 1
+        },
+        {
+         "v": "body.pain",
+         "ge": 45
+        },
+        {
+         "v": "vital.hp",
+         "le": 30
+        }
+       ]
+      }
+     },
+     {
+      "v": "life.muscle_gap",
+      "lt": 0
+     }
+    ]
+   },
+   "then": [
+    {
+     "add": {
+      "life.mend_streak": 1
+     }
+    }
+   ],
+   "src": "เจ้านายเคาะ 10-03 (กล้ามคนไม่ฝึกลดจนเหลือ 0 = ไม่สมเหตุสมผล) · ต่ำกว่าพื้นและร่างกายปกติ = กำลังฟื้น",
+   "example": {
+    "given": {
+     "life.meals_today": 2,
+     "life.muscle": 45,
+     "life.mend_streak": 2
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.mend_streak": 3
+    }
+   }
+  },
+  {
+   "id": "muscle.waste",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "all": [
+     {
+      "v": "life.unwell_streak",
+      "ge": 3
+     },
+     {
+      "v": "life.muscle",
+      "gt": 10
+     }
+    ]
+   },
+   "then": [
+    {
+     "add": {
+      "life.muscle": -1,
+      "life.unwell_streak": -3
+     }
+    }
+   ],
+   "src": "เจ้านายเคาะ 10-03 (กล้ามคนไม่ฝึกลดจนเหลือ 0 = ไม่สมเหตุสมผล) · −1/ร่างกายแย่ 3 วัน · ต่ำกว่าพื้นได้ แต่ไม่ต่ำกว่า 10",
+   "example": {
+    "given": {
+     "life.meals_today": 0,
+     "life.unwell_streak": 3,
+     "life.muscle": 50
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.muscle": 49
+    }
+   }
+  },
+  {
+   "id": "muscle.regain",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "when": {
+    "all": [
+     {
+      "v": "life.mend_streak",
+      "ge": 7
+     },
+     {
+      "v": "life.muscle_gap",
+      "lt": 0
+     }
+    ]
+   },
+   "then": [
+    {
+     "add": {
+      "life.muscle": 1,
+      "life.mend_streak": -7
+     }
+    }
+   ],
+   "src": "เจ้านายเคาะ 10-03 (กล้ามคนไม่ฝึกลดจนเหลือ 0 = ไม่สมเหตุสมผล) · +1/ฟื้น 7 วัน กลับขึ้นไปที่พื้น (ไม่เกินพื้น — เกินพื้นต้องฝึก)",
+   "example": {
+    "given": {
+     "life.meals_today": 2,
+     "life.muscle": 45,
+     "life.mend_streak": 7
+    },
+    "after_min": 1500,
+    "expect": {
+     "life.muscle": 46
+    }
+   }
+  },
+  {
+   "id": "skill.trained",
+   "kind": "event",
+   "label": "ฝึกร่างกายด้วยทักษะ",
+   "set": {
+    "life.exerted_today": true
+   },
+   "src": "เฟส 4 4.7 · ทอยทักษะหมวดที่ trains_body (ต่อสู้ · ร่างกาย) = วันนี้ได้ออกแรง ⇒ ต่อเข้า day.trained → กล้าม (ช่องเสียบเฟส 3) · ไม่มี beat ⇒ เครื่องใช้เองเท่านั้น",
+   "example": {
+    "given": {
+     "life.exerted_today": false
+    },
+    "event": true,
+    "expect": {
+     "life.exerted_today": true
+    }
+   }
+  }
+ ]
+}

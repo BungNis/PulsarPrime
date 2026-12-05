@@ -1,0 +1,628 @@
+{
+ "schema": "v2.actions.1",
+ "about": "เฟส 5 5D.4 · สมอง NPC (แผน NPC มาตรฐาน 5) — แคตตาล็อกการกระทำ: แต่ละอันบอกแหล่งเมนู · ชั้นความสำคัญ · ป้าย (ให้นิสัย/เผ่าคูณ) · stakes (เดิมพันสูง → AI) · ผลที่เครื่องลงมือเอง · คะแนน = น้ำหนักชั้น × ความเร่งด่วน × นิสัย × ความสัมพันธ์ × เผ่า · ชนะขาด → เครื่องเลือก · สูสี (ห่าง < close_gap และต่างแหล่ง/ต่างเป้า) · เดิมพันสูง · เป้าหมายใหม่ → AI เลือก (ในฉาก = ในคอล Beat Plan เดิม ไม่มีคอลเพิ่ม) · เลือกแล้วยึดไว้ ≥ hold_min นาทีเกม ยกเว้นชั้น 1-2",
+ "classes": {
+  "1": {
+   "th": "เอาชีวิตรอด",
+   "w": 1000
+  },
+  "2": {
+   "th": "ร่างกายวิกฤต",
+   "w": 300
+  },
+  "3": {
+   "th": "พันธะ",
+   "w": 100
+  },
+  "4": {
+   "th": "เป้าหมาย/แผน",
+   "w": 60
+  },
+  "5": {
+   "th": "สังคม",
+   "w": 35
+  },
+  "6": {
+   "th": "พักผ่อน/ตามใจ",
+   "w": 20
+  }
+ },
+ "close_gap": 0.1,
+ "hold_min": 60,
+ "hold_breaks_at_class": 2,
+ "menu_size": 3,
+ "stakes": {
+  "about": "ป้ายเดิมพันสูงที่ติดล่วงหน้า (5.3.1) — การกระทำที่มีป้ายใดป้ายหนึ่ง = ส่ง AI เสมอ (นอกฉาก = เข้าคิวเรื่องรอตัดสิน 5E)",
+  "ids": {
+   "touch_pc": "แตะตัว PC หรือของของ PC",
+   "harm": "ฆ่า/ทำร้าย",
+   "move_town": "ย้ายเมือง",
+   "change_job": "เปลี่ยนงาน/สังกัด",
+   "reveal_secret": "เปิดความลับ",
+   "pc_appointment": "แตะนัดที่เกี่ยวกับ PC",
+   "crosses_line": "ข้ามเส้นที่ไม่ข้ามของตัวเอง"
+  }
+ },
+ "actions": [
+  {
+   "id": "eat",
+   "th": "หาอะไรกิน",
+   "src": "need",
+   "meter": "need.satiety",
+   "worse": "low",
+   "start": 60,
+   "crit": 20,
+   "cls": 6,
+   "crit_cls": 2,
+   "tags": [],
+   "fn": "eat",
+   "need": "ate.meal"
+  },
+  {
+   "id": "drink",
+   "th": "หาอะไรดื่ม",
+   "src": "need",
+   "meter": "need.hydration",
+   "worse": "low",
+   "start": 70,
+   "crit": 25,
+   "cls": 6,
+   "crit_cls": 2,
+   "tags": [],
+   "fn": "eat",
+   "need": "drank.cup",
+   "quick": true
+  },
+  {
+   "id": "sleep",
+   "th": "กลับไปนอน",
+   "src": "need",
+   "meter": "need.sleep",
+   "worse": "high",
+   "start": 50,
+   "crit": 85,
+   "cls": 6,
+   "crit_cls": 2,
+   "tags": [],
+   "fn": "sleep",
+   "need": "sleep.start"
+  },
+  {
+   "id": "relieve",
+   "th": "ปลีกตัวไปเข้าห้องน้ำ",
+   "src": "need",
+   "meter": "need.excrete",
+   "worse": "high",
+   "start": 60,
+   "crit": 85,
+   "cls": 6,
+   "crit_cls": 2,
+   "tags": [],
+   "need": "relieve",
+   "quick": true
+  },
+  {
+   "id": "tend",
+   "th": "พักดูแลแผลที่เจ็บ",
+   "src": "need",
+   "meter": "body.pain",
+   "worse": "high",
+   "start": 30,
+   "crit": 45,
+   "cls": 6,
+   "crit_cls": 2,
+   "tags": []
+  },
+  {
+   "id": "work",
+   "th": "ทำงานของตัวเอง",
+   "src": "schedule",
+   "cls": 3,
+   "tags": [
+    "duty",
+    "routine"
+   ],
+   "fn": "work"
+  },
+  {
+   "id": "duty",
+   "th": "ทำหน้าที่ที่ได้รับ",
+   "src": "schedule",
+   "cls": 3,
+   "tags": [
+    "duty",
+    "routine"
+   ],
+   "fn": "work",
+   "about": "UNLK2 U2 10-20 · หน้าที่ใหม่ที่ปลดล็อกให้ (ผล routine · slot.duty {name,text}) — ชื่อของหน้าที่แทน th บนเมนู · ชั้น 3 เท่างาน · ที่ = slot.at (fn · id สถานที่ · with:<id>)"
+  },
+  {
+   "id": "meal",
+   "th": "กินตามเวลา",
+   "src": "schedule",
+   "cls": 5,
+   "tags": [
+    "routine"
+   ],
+   "fn": "eat",
+   "need": "ate.meal",
+   "only_if_meter": {
+    "need.satiety": 80
+   },
+   "urg_from": {
+    "base": 0.5,
+    "need": "eat"
+   },
+   "about": "มื้อตามเวลา: ชั้น 5 เท่ากับสังคม · ความเร่งด่วน = 0.5 + ความหิว (เท่าตัวเลือก eat) — ตารางจำลอง 10-02: มาร์ธาชวนคุยแทนกินข้าวทั้งวันเพราะมื้อเป็นชั้น 6 คะแนนคงที่"
+  },
+  {
+   "id": "bed",
+   "th": "เข้านอนตามเวลา",
+   "src": "schedule",
+   "cls": 6,
+   "tags": [
+    "routine",
+    "rest"
+   ],
+   "fn": "sleep",
+   "need": "sleep.start"
+  },
+  {
+   "id": "leisure",
+   "th": "พักผ่อนตามสบาย",
+   "src": "schedule",
+   "cls": 6,
+   "tags": [
+    "routine",
+    "rest"
+   ],
+   "fn": "leisure"
+  },
+  {
+   "id": "home",
+   "th": "อยู่บ้าน",
+   "src": "schedule",
+   "cls": 6,
+   "tags": [
+    "routine",
+    "rest"
+   ],
+   "fn": "home"
+  },
+  {
+   "id": "plan_step",
+   "th": "ทำตามแผนของตัวเอง",
+   "src": "plan",
+   "cls": 4,
+   "tags": []
+  },
+  {
+   "id": "attend",
+   "th": "หันมาสนใจคนที่คุยด้วย",
+   "src": "social",
+   "cls": 3,
+   "tags": [
+    "social"
+   ],
+   "target": true,
+   "urg": 1,
+   "when": "addressed",
+   "bored_x": 0.5,
+   "_bored": "10-20 BORED · อยู่กับ PC ต่อกันโดยไม่ถูกเรียกชื่อ: ชั่วโมงที่ 2 ×0.5 · ชั่วโมงที่ 3 ×0.25 … (นับจาก doing.from) · ถูกเรียกชื่อในบรรทัดผู้เล่น = เต็ม",
+   "about": "ผู้เล่นพูด/ทำกับคนนี้ตรง ๆ (เอ่ยชื่อ · ฉายา · บทบาท หรือเทิร์นก่อนเขาพูดกับ PC อยู่) = พันธะของบทสนทนา ชั้น 3 — เล่นจริง 5D a: Auditor เลือก 'other' 12/37 ครั้ง ทุกครั้งเพราะถูกผู้เล่นคุยด้วยขณะสมองเลือกกินข้าว/ทำงาน"
+  },
+  {
+   "id": "chat",
+   "th": "ชวนคุย",
+   "src": "social",
+   "cls": 5,
+   "tags": [
+    "social"
+   ],
+   "target": true,
+   "urg": 0.5,
+   "rel": {
+    "base": 0.4,
+    "like": 0.008,
+    "bond": 0.004,
+    "fear": -0.006,
+    "resent": -0.006
+   },
+   "again_x": 0.5,
+   "about": "คุยกับคนที่วันนี้ได้อยู่ด้วยกันแล้ว ความอยากคุยเหลือครึ่ง (again_x) — กันวนคุยคนเดิมทุกชั่วโมง"
+  },
+  {
+   "id": "help",
+   "th": "เข้าไปช่วย",
+   "src": "social",
+   "cls": 5,
+   "tags": [
+    "help"
+   ],
+   "target": true,
+   "urg": 0.8,
+   "when": "target_hurt",
+   "rel": {
+    "base": 0.5,
+    "like": 0.006,
+    "bond": 0.006,
+    "resent": -0.008
+   }
+  },
+  {
+   "id": "avoid",
+   "th": "เลี่ยงออกห่าง",
+   "src": "social",
+   "cls": 5,
+   "tags": [
+    "avoid"
+   ],
+   "target": true,
+   "urg": 0.6,
+   "fn": "home",
+   "rel": {
+    "base": 0,
+    "fear": 0.012,
+    "resent": 0.006
+   },
+   "min_rel": 0.3
+  },
+  {
+   "id": "confront",
+   "th": "เข้าไปมีเรื่อง",
+   "src": "social",
+   "cls": 5,
+   "tags": [
+    "confront"
+   ],
+   "target": true,
+   "urg": 0.7,
+   "when": "grudge_open",
+   "rel": {
+    "base": 0,
+    "resent": 0.015,
+    "fear": -0.008
+   },
+   "min_rel": 0.3,
+   "stakes": [
+    "harm"
+   ]
+  },
+  {
+   "id": "flee",
+   "th": "หนีไปให้พ้น",
+   "src": "danger",
+   "cls": 1,
+   "tags": [
+    "flee"
+   ],
+   "target": true,
+   "fn": "home",
+   "when": "threatened"
+  },
+  {
+   "id": "defend",
+   "th": "ตั้งท่าป้องกันตัว",
+   "src": "danger",
+   "cls": 1,
+   "tags": [
+    "defend"
+   ],
+   "target": true,
+   "when": "threatened"
+  },
+  {
+   "id": "idle",
+   "th": "อยู่เฉย ๆ ทำเรื่องของตัวเอง",
+   "src": "idle",
+   "cls": 6,
+   "tags": [
+    "rest"
+   ],
+   "urg": 0.3
+  },
+  {
+   "id": "wander",
+   "th": "เดินไปดูที่อื่น",
+   "src": "idle",
+   "cls": 6,
+   "tags": [
+    "novel"
+   ],
+   "urg": 0.15,
+   "fn": "near"
+  },
+  {
+   "id": "seek_private",
+   "th": "ปลีกตัวไปหาที่ลับตา",
+   "src": "lust",
+   "cls": 5,
+   "tags": [
+    "lust"
+   ],
+   "about": "10-19 LEWD · คนที่กำลังหาทาง (lewd.seeking) แต่ตรงนี้ทำอะไรไม่ได้ → ไปที่ที่ไม่มีใครเห็น (ที่นอนตัวเอง · ห้องน้ำ · ที่นอนคนที่ไม่อยู่) · ชั้นมาจาก lewd.json seek_cls*"
+  },
+  {
+   "id": "advance",
+   "th": "เข้าหาอีกฝ่ายเอง (ยั้งไม่อยู่)",
+   "src": "lust",
+   "cls": 3,
+   "tags": [
+    "lust"
+   ],
+   "about": "10-25 RESTRAIN · ความยับยั้งหลุด (restraint.state 🔴) ต่อคนในฉาก → เป็นฝ่ายเข้าหาเอง (ท่าสูงกว่าขั้นบันไดได้ 1 ขั้น · อีกฝ่ายไม่ยอม = ตามแนวของตัวเอง) · ชั้น 3 ชนะกิจวัตร/ความตั้งใจทั่วไป แพ้หมวด 1-2 · ≥ 90 + หลุด + เป้าเต็มใจ = ชั้นของ force แทนการออกไปช่วยตัวเอง · นอกจอ = restraint.offscreen"
+  },
+  {
+   "id": "sleep_on",
+   "th": "หลับต่อ",
+   "src": "need",
+   "cls": 6,
+   "tags": [],
+   "internal": true
+  },
+  {
+   "id": "pursue",
+   "th": "เริ่มแผนเข้าหาคนที่อยากได้",
+   "src": "lust",
+   "cls": 4,
+   "tags": [
+    "lust",
+    "plan"
+   ],
+   "about": "PLANSHORT P7 · someone they want (want ≥ 60) is here and no plan is running: they start the 4-step approach (เข้าหา → แตะ/จูบ → ปลดเสื้อผ้า → จับ) and walk it on their own until the scene refuses or it is done — the one thing that let a man approach the PC without the player writing it for him"
+  }
+ ],
+ "danger": {
+  "about": "ถูกคุกคาม (threatened) = คนในฉากที่ทำร้ายเขาวันนี้ (ความสัมพันธ์ล่าสุด harm วันเดียวกัน) หรือผู้เล่นพิมพ์คำต่อสู้ใส่เขา · ความเร่งด่วน = กลัว/100 (หนี) · 1 − กลัว/100 (ป้องกัน)",
+  "min_fear_flee": 30
+ },
+ "flex": {
+  "about": "STABLE 3 (10-25) · กิจวัตร = ลำดับงาน ไม่ใช่ช่องนาฬิกา — ช่องที่เลื่อนได้ (meal · leisure · home) เริ่มแล้วทำต่อจนครบความยาวของช่อง (นาฬิกาไม่ดึงไปช่องถัดไป) · ช่องที่ยังไม่ได้เริ่มเพราะติดอย่างอื่น ตามมาทำทีหลังได้ ถ้ายังสายไม่เกินความยาวของช่อง (late_max_x × ความยาว) และเหตุยังอยู่ (มื้อตอนอิ่มแล้ว = ข้าม) · ช่องตายตัว (fixed: งาน · หน้าที่จากปลดล็อก · เข้านอน) ตรงเวลาเสมอ และตัดช่องที่เลื่อนมาทับ — เวลานอนเป็นสมอ (ดึกแล้วข้ามไปนอนเลย) · ช่องเลื่อนที่มีช่องตายตัวคั่นแล้ว = หมดความหมาย (ข้าวเช้าที่พลาดไม่ไปกินหลังเลิกงาน)",
+  "fixed": [
+   "work",
+   "duty",
+   "bed"
+  ],
+  "late_max_x": 1
+ },
+ "drift": {
+  "about": "ออกนอกตาราง สัปดาห์ละ 1-2 ครั้ง × นิสัย (เปิดรับสูง → บ่อยขึ้น · รับผิดชอบสูง → น้อยลง) — วันที่สุ่มได้ (seed·คน·วัน) ความเร่งด่วนของช่องตารางเหลือ x และ wander ได้ urg · เฉพาะช่องที่ตื่นอยู่ (ตารางจำลอง: ลิซออกเดินเล่นตีห้าเพราะวันนั้นสุ่มได้ออกนอกตาราง ทั้งที่ช่องนั้นคือเวลานอน)",
+  "per_week": 1.5,
+  "open": 0.5,
+  "consc": -0.5,
+  "x": 0.5,
+  "wander_urg": 0.9,
+  "slots": [
+   "work",
+   "leisure",
+   "home",
+   "meal"
+  ]
+ },
+ "goals": {
+  "about": "เป้าหมาย/แผน (5.4) — ผู้เขียนตั้ง · AI สร้างเพิ่มเมื่อเกิดเรื่องใหญ่ด้วยป้าย goal (เลือกชนิดจากที่นี่) · เครื่องเดินขั้นเอง · ขั้น = ชนิดจาก steps · ทุกขั้นมีเงื่อนไขจบที่เครื่องเช็คได้ (บทเรียน plan_meta.min 0/18: ขอตัวเลขจาก AI = ไม่ได้)",
+  "steps": {
+   "go": {
+    "th": "ไปที่ {place}",
+    "needs": [
+     "place"
+    ],
+    "done": "at_place"
+   },
+   "talk": {
+    "th": "คุยกับ {who}",
+    "needs": [
+     "who"
+    ],
+    "done": "together_after"
+   },
+   "earn": {
+    "th": "หาเงินให้ได้ {n}",
+    "needs": [
+     "n"
+    ],
+    "done": "money_ge"
+   },
+   "wait": {
+    "th": "รอ {hours} ชั่วโมง",
+    "needs": [
+     "hours"
+    ],
+    "done": "time_after"
+   },
+   "avoid": {
+    "th": "หลบหน้า {who}",
+    "needs": [
+     "who",
+     "hours"
+    ],
+    "done": "time_after"
+   },
+   "make_up": {
+    "th": "ขอโทษ {who}",
+    "needs": [
+     "who"
+    ],
+    "done": "rel_event_after",
+    "ev": "make_amends"
+   },
+   "confront": {
+    "th": "เผชิญหน้า {who}",
+    "needs": [
+     "who"
+    ],
+    "done": "together_after",
+    "stakes": [
+     "harm"
+    ]
+   },
+   "go_to_who": {
+    "th": "ไปหา {who}",
+    "needs": [
+     "who"
+    ],
+    "done": "with_who"
+   },
+   "get_item": {
+    "th": "หาของ {item} ให้ได้ {n}",
+    "needs": [
+     "item",
+     "n"
+    ],
+    "done": "has_item"
+   },
+   "use_item": {
+    "th": "ใช้ {item} กับ {who}",
+    "needs": [
+     "item",
+     "who"
+    ],
+    "done": "item_used_with"
+   }
+  },
+  "kinds": {
+   "reconcile": {
+    "th": "คืนดีกับ {who}",
+    "steps": [
+     [
+      "go_to_who"
+     ],
+     [
+      "make_up"
+     ]
+    ],
+    "prio": 0.8
+   },
+   "revenge": {
+    "th": "เอาคืน {who}",
+    "steps": [
+     [
+      "go_to_who"
+     ],
+     [
+      "confront"
+     ]
+    ],
+    "prio": 0.9,
+    "stakes": [
+     "harm"
+    ]
+   },
+   "keep_away": {
+    "th": "อยู่ให้ห่าง {who}",
+    "steps": [
+     [
+      "avoid",
+      72
+     ]
+    ],
+    "prio": 0.7
+   },
+   "save_money": {
+    "th": "เก็บเงินให้ได้ {n}",
+    "steps": [
+     [
+      "earn"
+     ]
+    ],
+    "prio": 0.6
+   },
+   "visit": {
+    "th": "ไปหา {who}",
+    "steps": [
+     [
+      "go_to_who"
+     ],
+     [
+      "talk"
+     ]
+    ],
+    "prio": 0.6
+   },
+   "leave_town": {
+    "th": "ย้ายออกจากเมือง",
+    "steps": [
+     [
+      "wait",
+      24
+     ]
+    ],
+    "prio": 0.9,
+    "stakes": [
+     "move_town"
+    ],
+    "gate": "move_town"
+   }
+  },
+  "big_events": {
+   "about": "เหตุการณ์ชีวิตใหญ่ที่เปิดช่อง 'เป้าหมายใหม่' ให้ AI (5.3.1) — เครื่องจับจากความสัมพันธ์ที่ข้ามเกณฑ์ ไม่ใช่จากคำ",
+   "rel_events": [
+    "betray",
+    "save_life",
+    "harm",
+    "lie_caught"
+   ],
+   "rel_cross": {
+    "resent": 61,
+    "fear": 61,
+    "bond": 86
+   }
+  },
+  "max_open": 3,
+  "step_overdue_hours": 72,
+  "_doc": " · PLANSHORT P6 (11-09): get_item/use_item so an author's own goal (an unlock's `intent`) can walk 'หาของ → ไปหา → ใช้' — each step ends on something the machine can check."
+ },
+ "need_can": {
+  "about": "ป้ายของห้อง (`can`) ที่ทำให้ทำกิจของร่างกายได้ — หรือห้องที่ตารางของคนนั้นบอกว่าเป็นที่นั้น (เด็กเร่ร่อนนอนใต้แผงในตลาด: ตารางชีวิตบอก แม้ตลาดจะไม่มีป้าย sleep) · ตารางจำลอง 10-02 เจอลิซกระหายจัด 142 ชม. เพราะโรงตีเหล็กกินได้แต่ไม่มีป้าย drink",
+  "ate.meal": {
+   "can": [
+    "eat"
+   ],
+   "fn": "eat"
+  },
+  "ate.snack": {
+   "can": [
+    "eat"
+   ],
+   "fn": "eat"
+  },
+  "drank.cup": {
+   "can": [
+    "drink",
+    "eat"
+   ],
+   "fn": "eat"
+  },
+  "sleep.start": {
+   "can": [
+    "sleep"
+   ],
+   "fn": "sleep"
+  },
+  "relieve": {
+   "anywhere": true
+  },
+  "bathe": {
+   "can": [
+    "bathe"
+   ],
+   "fn": "home"
+  }
+ },
+ "asleep": {
+  "about": "คนที่หลับอยู่ไม่เลือกคุย/ทำงาน — เมนูเหลือเฉพาะชั้น 1-2 กับ 'หลับต่อ' (ตารางจำลอง: มาร์ธาตื่นตีห้ามาชวนคุยเพราะคะแนนคุยชนะคะแนนนอน) · ตื่นเองเมื่อหายง่วง (แถว sleep.wake) หรือเมื่อมีเรื่องชั้น 1-2 · ตื่นตามตาราง: ช่องตารางที่ไม่ใช่เวลานอน + ง่วง < wake_below ⇒ ข้อเสนอของตารางกลับเข้าเมนู (นาฬิกาปลุก) — ซ้อม 5D: พิปยังหลับตอนเจ็ดโมงครึ่งเพราะรอจนหายง่วงเป็นศูนย์",
+  "keep_urg": 1,
+  "flag": "state.asleep",
+  "wake_below": 50,
+  "sleep_meter": "need.sleep",
+  "start_event": "sleep.start",
+  "end_event": "sleep.end"
+ },
+ "public_can": [
+  "talk",
+  "walk",
+  "buy",
+  "sell"
+ ],
+ "quick_about": "การกระทำสั้น (เข้าห้องน้ำ · ดื่มน้ำ) ไม่กินทั้งชั่วโมงนอกฉาก: ทำแล้วเลือกอีกครั้งในชั่วโมงเดียวกัน (ตารางจำลอง: ทุกคนอดข้าวเที่ยงเพราะปวดฉี่ตอนเที่ยงตรง)"
+}

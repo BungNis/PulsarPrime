@@ -1,0 +1,33 @@
+{
+ "schema": "v2.emotions.1",
+ "about": "เฟส 5 · 5C.3 อารมณ์ NPC — แคตตาล็อก 12 คำ × 3 ระดับ (แผนสเตตัสมาตรฐาน 10.5 · รายการคำผ่านแล้ว) · ถือพร้อมกัน 2 ตัว หลัก 1 + รอง 1 · พื้นฐาน calm ไม่มีระดับ ไม่ส่งผู้เล่า · PC ไม่มี (10.3: อารมณ์ PC เป็นของผู้เล่น)",
+ "calm": "สงบ",
+ "emotions": [
+  {"id": "joy", "words": ["พอใจ", "ดีใจ", "ปีติ"]},
+  {"id": "sad", "words": ["หม่น", "เศร้า", "โศกหนัก"]},
+  {"id": "anger", "words": ["หงุดหงิด", "โกรธ", "เดือดดาล"]},
+  {"id": "fear", "words": ["กังวล", "กลัว", "หวาดผวา"]},
+  {"id": "disgust", "words": ["ไม่ชอบใจ", "รังเกียจ", "ขยะแขยง"]},
+  {"id": "surprise", "words": ["แปลกใจ", "ตกใจ", "ช็อก"]},
+  {"id": "trust", "words": ["วางใจ", "อุ่นใจ", "ซาบซึ้ง"]},
+  {"id": "anticip", "words": ["สนใจ", "ตื่นเต้น", "ใจจดใจจ่อ"]},
+  {"id": "shame", "words": ["เขิน", "อาย", "อับอายขายหน้า"]},
+  {"id": "guilt", "words": ["ไม่สบายใจ", "รู้สึกผิด", "สำนึกผิดหนัก"]},
+  {"id": "envy", "words": ["ไม่พอใจ", "อิจฉา", "ริษยา"]},
+  {"id": "suspect", "words": ["สงสัย", "ระแวง", "ไม่ไว้ใจเด็ดขาด"]}
+ ],
+ "alias": {"worry": "fear", "worried": "fear", "nervous": "fear", "anxious": "fear", "scared": "fear", "panic": "fear",
+           "curiosity": "anticip", "curious": "anticip", "interest": "anticip", "excited": "anticip", "eager": "anticip",
+           "relief": "joy", "happy": "joy", "pride": "joy", "proud": "joy", "amused": "joy", "content": "joy",
+           "irritation": "anger", "annoyed": "anger", "rage": "anger", "frustration": "anger",
+           "embarrassed": "shame", "embarrassment": "shame", "shy": "shame",
+           "suspicion": "suspect", "wary": "suspect", "distrust": "suspect", "doubt": "suspect",
+           "sadness": "sad", "grief": "sad", "lonely": "sad", "shock": "surprise", "surprised": "surprise",
+           "gratitude": "trust", "grateful": "trust", "warm": "trust", "jealous": "envy", "jealousy": "envy",
+           "regret": "guilt", "guilty": "guilt", "contempt": "disgust", "calm": "calm", "neutral": "calm"},
+ "alias_about": "คำที่ Auditor ชอบใช้นอกแคตตาล็อก (เห็นจริงในเซฟ 5B: curiosity · worry · ภูมิใจ/ระวังตัว ก็มี) → id ในแคตตาล็อก · คำที่ไม่รู้จัก = ทิ้ง + จดใน notes ไม่เดา",
+ "fade_min": 120,
+ "fade_about": "จางลง 1 ระดับทุก 2 ชม. เกม × อารมณ์หวั่นไหว (การ์ด volatility 0.5-2 · ไม่มี = 1 · นิสัยจริงมาที่ 5D) — คำนวณตอนอ่าน ไม่เก็บค่าที่จางแล้ว",
+ "volatility_range": [0.5, 2],
+ "max_held": 2
+}

@@ -18,8 +18,20 @@
   <div class="app play-app">
     <!-- fixed top bar -->
     <header class="topbar">
-      <button class="brand" onclick="location.href='menu.html'" data-i18n-title="menu.back_home" title="Back to Main Menu">PulsarPrime.AI</button>
+      <a class="brand" href="menu.html" data-i18n-title="menu.back_home" title="Back to Main Menu">PulsarPrime.AI</a>
       <div class="page-title" id="page-title" data-i18n="play.page_title">Play</div>
+      <!-- v2 · 6B.6 the clock on the top edge: time · weekday · date — the month pops up (PPV2Clock). v2 saves only. -->
+      <div class="v2-clock-wrap">
+        <button class="v2-clock" id="v2-clock" hidden aria-expanded="false" aria-controls="v2-clock-pop" data-i18n-aria="play.vc_title" aria-label="Clock and calendar">
+          <span class="vc-time"></span><span class="vc-date"></span></button>
+        <div class="v2-clock-pop" id="v2-clock-pop" hidden></div>
+        <!-- STABLE 1c (10-24) · where the GAME has the PC (/api/v2/rail where) · ⚠️ when the plan lost someone 2 turns running -->
+        <span class="v2-here" id="v2-here" hidden><span class="vh-pin" aria-hidden="true">📍</span><span class="vh-name"></span></span>
+        <!-- VOXSTYLE 11-09 · the campaign's moan style: a chip that opens the picker (also /สไตล์เสียง) -->
+        <button class="v2-vstyle" id="v2-vstyle" hidden type="button" aria-haspopup="listbox" aria-expanded="false">
+          <span class="vs-icon" aria-hidden="true">🎚</span><span class="vs-name"></span></button>
+        <div class="v2-vstyle-pop" id="v2-vstyle-pop" hidden role="listbox"></div>
+      </div>
       <div class="actions">
         <!-- ── Story settings: one button, five lanes ──────────────────────────────────────────
              เจ้านายเคาะ 2026-08-22. These five were five separate top-bar buttons, each with its
@@ -39,7 +51,10 @@
              the setting. Folding both into a single hit area would make "let me read what this
              does" and "turn this on" the same gesture, which is a bad bet to hand the reader.
              The element ids the painters write into are unchanged (mature-state, cal-seed, …), and
-             each switch keeps the id its click handler already binds (#pi-mature, #pi-cal, …). -->
+             each switch keeps the id its click handler already binds (#pi-mature, #pi-cal, …).
+             data-v1-only (2026-10-03 · v2 7d): a row/lane the v2 engine never reads (reference, calendar+climate,
+             force rung, narrator audit). play.js puts .is-v2 on #pi-story-pop for a v2 save and app.css hides
+             every [data-v1-only] under it; a v1 save never gets the class, so it sees them as before. -->
         <div class="pi-mature-wrap" id="story-wrap">
           <button class="act" id="pi-story" data-i18n-title="play.story_title" title="Story settings" aria-expanded="false" aria-controls="pi-story-pop">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -51,9 +66,30 @@
             <div class="pmp-head" data-i18n="play.sec_story">Story settings</div>
             <div class="sset-scroll">
 
+              <!-- W12 (10-10) · v2: the inner voice — what the OTHER characters in the scene think, in 'single quotes'.
+                   Never the player character's. On or off with the mature layer either way. Shown on a v2 save only. -->
+              <section class="sset" id="sset-iv" hidden>
+                <div class="sset-head">
+                  <button class="sset-name" id="sset-iv-name" aria-expanded="false" aria-controls="sset-iv-body">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M5 15a4 4 0 0 1 1-7.9A5 5 0 0 1 15.5 6 4 4 0 0 1 19 13a3 3 0 0 1-3 3H8"/><circle cx="7" cy="19" r="1.2"/><circle cx="4.5" cy="21.5" r=".8"/></svg>
+                    <b data-i18n="play.sec_iv">Inner voice</b>
+                    <span class="pmp-state" id="iv-state"></span>
+                    <svg class="sset-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M6 9l6 6 6-6"/></svg>
+                  </button>
+                  <button class="sset-sw" id="pi-iv" data-i18n-title="play.iv_title" title="Inner voice" aria-pressed="false"></button>
+                </div>
+                <div class="sset-body" id="sset-iv-body" hidden>
+                  <div class="mature-row">
+                    <span><small data-i18n="play.iv_hint">The narrator writes what the characters you are talking to are really thinking, in 'single quotes'. Never your own character's thoughts.</small></span>
+                  </div>
+                </div>
+              </section>
+
               <!-- mature layer (per-campaign switch + force rung). Only the explicit-writing half is
-                   behind it; bonds and continuity always run. -->
-              <section class="sset">
+                   behind it; bonds and continuity always run. 8G: on a v2 save it is set in the Wingman's world room. -->
+              <section class="sset" data-v1-only>
                 <div class="sset-head">
                   <button class="sset-name" id="sset-mature-name" aria-expanded="false" aria-controls="sset-mature-body">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -69,7 +105,7 @@
                   <div class="mature-row" id="mature-about">
                     <span><small data-i18n="play.mature_hint">Adds the arousal meter and tells the narrator not to cut away. Off by default. Bonds, consent and clothing continuity are tracked either way.</small></span>
                   </div>
-                  <div class="mature-row mature-level" id="mature-level-row" hidden>
+                  <div class="mature-row mature-level" id="mature-level-row" data-v1-only hidden>
                     <span>
                       <b data-i18n="play.mature_force">How far the body may override the player</b>
                       <small data-i18n="play.mature_force_hint">The player's choices are never written for them at any setting — this only sets how much their body stops cooperating.</small>
@@ -88,7 +124,7 @@
                    invented name has a page, so the search returned its nearest unrelated hit and
                    the engine filed that as source canon (เรนะ วาร์คเนอร์ → Pokémon,
                    ภรรยาของพอล → Paul McCartney). -->
-              <section class="sset">
+              <section class="sset" data-v1-only>
                 <div class="sset-head">
                   <button class="sset-name" id="sset-ref-name" aria-expanded="false" aria-controls="sset-ref-body">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -117,7 +153,7 @@
                    honest reading for them. It matters more than a display preference — while it was
                    off (and it had no control anywhere, so it always was) the engine threw away every
                    date the Auditor sent, and handed a 1905 Siam story a tracker that said "Day 3". -->
-              <section class="sset">
+              <section class="sset" data-v1-only>
                 <div class="sset-head">
                   <button class="sset-name" id="sset-cal-name" aria-expanded="false" aria-controls="sset-cal-body">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -191,8 +227,8 @@
 
               <!-- The Showrunner: the hidden third core that plans the world's long game. It had no
                    control anywhere until now: the only way in was campaign_type=="fanfic", and every
-                   campaign on this install is "oc", so it had never run once. -->
-              <section class="sset">
+                   campaign on this install is "oc", so it had never run once. 8G: never on a v2 save (the plot room). -->
+              <section class="sset" data-v1-only>
                 <div class="sset-head">
                   <button class="sset-name" id="sset-sr-name" aria-expanded="false" aria-controls="sset-sr-body">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -228,7 +264,7 @@
               <!-- The consistency check. It shipped complete and unreachable: the one line that runs
                    it reads a config key nothing on this screen could ever set, so error_code was ""
                    on every turn of every campaign. This switch is the handle it never had. -->
-              <section class="sset">
+              <section class="sset" data-v1-only>
                 <div class="sset-head">
                   <button class="sset-name" id="sset-audit-name" aria-expanded="false" aria-controls="sset-audit-body">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -259,20 +295,30 @@
             </div>
           </div>
         </div>
-        <button class="act" onclick="location.href='menu.html?create=1'" data-i18n-title="menu.create_campaign" title="Create campaign">
+        <!-- 10-17 · one click to this story's Wingman (was menu → campaign → Wingman). v2 saves only: play.js unhides it. -->
+        <button class="act" id="pi-wingman" type="button" hidden data-i18n-title="wm2.open_btn" title="Wingman">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span data-i18n="wm2.open_btn">Wingman</span>
+        </button>
+        <a class="act" href="menu.html?create=1" data-i18n-title="menu.create_campaign" title="Create campaign">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M12 5v14M5 12h14"/></svg>
           <span data-i18n="common.create">Create</span>
-        </button>
-        <button class="act" onclick="location.href='settings.html'" data-i18n-title="menu.settings" title="Settings">
+        </a>
+        <a class="act" href="settings.html" data-i18n-title="menu.settings" title="Settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <circle cx="12" cy="12" r="3.2"/>
             <path d="M12 2.5v2.4M12 19.1v2.4M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/>
           </svg>
           <span data-i18n="menu.settings">Settings</span>
-        </button>
+        </a>
       </div>
     </header>
+
+    <!-- BRANCH 11-13 · the timeline tab bar: trunk on the left, forks to its right in creation order.
+         Hidden until a branch exists; clicking a tab simply opens that campaign's play page. -->
+    <nav class="branch-tabs" id="branch-tabs" role="tablist" data-i18n-aria="play.branch_bar" aria-label="Story timelines" hidden></nav>
 
     <!-- scrollable chat area (play is now a single thread — world/cast building moved to Edit → Wingman) -->
     <main class="scroll play-scroll" id="scroll">
@@ -335,6 +381,21 @@
         <circle cx="9.5" cy="8" r="3.2"/><path d="M21 20v-1.6a3.4 3.4 0 0 0-2.6-3.3M15.5 5a3.2 3.2 0 0 1 0 6.1"/></svg>
     </button>
 
+    <!-- v2 saves only (plan UI โหมดเล่น 3 · v2 เฟส 3 · 3.10): the one handle becomes three — 👤 PC · 👥 NPC ·
+         🌍 world — stacked on the same edge. pcpanel.js un-hides these two and takes #npc-tab over; a v1 save
+         never sees them. The NPC and world panes say which phase fills them rather than hiding (a button that
+         vanished once took its only feeder with it — memory pulsarprime_world_time). -->
+    <button class="npc-tab v2-tab" id="pc-tab" hidden data-i18n-title="play.pc_tab" title="Character"
+            data-i18n-aria="play.pc_tab" aria-label="Character" aria-expanded="false" aria-controls="v2-drawer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="7.5" r="3.4"/><path d="M5 20.5v-1.8A4.7 4.7 0 0 1 9.7 14h4.6a4.7 4.7 0 0 1 4.7 4.7v1.8"/></svg>
+    </button>
+    <button class="npc-tab v2-tab" id="world-tab" hidden data-i18n-title="play.world_tab" title="World"
+            data-i18n-aria="play.world_tab" aria-label="World" aria-expanded="false" aria-controls="v2-drawer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5S9.6 5.9 12 3.5z"/></svg>
+    </button>
+
     <!-- shared bottom input bar -->
     <footer class="play-input">
       <!-- in-play model switcher (Primary / Narrator): a small chip showing the current model;
@@ -353,6 +414,9 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="9 14 4 9 9 4"/><path d="M4 9h10a6 6 0 0 1 0 12H8"/></svg>
       </button>
+      <!-- 10-19 SNEAKOUT · the / command menu (Wingman-skill style) + the held-sleep note, both float over the bar -->
+      <div class="wm2-skillmenu pi-cmdmenu" id="pi-cmdmenu" role="listbox" hidden></div>
+      <div class="pi-held" id="pi-held" hidden></div>
       <textarea class="pi-field" id="pi-field" rows="1" data-i18n-ph="play.input_ph" placeholder="What do you do?"></textarea>
       <button class="pi-btn pi-send" id="pi-send" data-i18n-title="common.send" title="Send" data-i18n-aria="common.send" aria-label="Send">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>
@@ -414,7 +478,99 @@
     </section>
   </aside>
 
+  <!-- v2 window (pcpanel.js): 👤 the PC · 👥 the people · 🌍 map / clock / plot — 10-23 PWIN: one window over the story
+       in the Wingman's story-book shape (.sb-*: a list on the left, the page on the right; a click outside or Esc closes).
+       Was a right-edge drawer that pushed the story; the ids inside are the same, so every renderer is unchanged. -->
+  <div class="sb-back pw-back" id="v2-drawer" hidden>
+    <div class="sb-win pw-win" role="dialog" aria-modal="true" aria-labelledby="v2d-title">
+      <header class="sb-head pw-head">
+        <span class="sb-title" id="v2d-title"></span>
+        <span class="nd-turn" id="v2d-turn"></span>
+        <span class="pw-tools">
+          <button class="nd-icon" id="v2d-reload" data-i18n-title="play.cast_reload" title="Refresh"
+                  data-i18n-aria="play.cast_reload" aria-label="Refresh">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/></svg>
+          </button>
+          <button class="sb-x" id="v2d-close" type="button" data-i18n-title="common.close" title="Close"
+                  data-i18n-aria="common.close" aria-label="Close">✕</button>
+        </span>
+      </header>
+      <div class="sb-body">
+        <nav class="sb-nav" id="v2d-nav"></nav>
+        <article class="sb-doc pcx-body" id="v2d-body" tabindex="-1"></article>
+      </div>
+    </div>
+  </div>
+
+  <!-- ความตาย (v2 3.7 · แผน UI โหมดเล่น 8): the turn is held on the server until this is answered. Not
+       closable by Esc or the backdrop on purpose — the story cannot go on without an answer, and a reload
+       brings it back (the paused turn lives in _Durable/pending_turn.json). -->
+  <div class="overlay death-overlay" id="death-overlay" role="dialog" aria-modal="true" aria-labelledby="death-q" aria-hidden="true">
+    <div class="modal death-modal">
+      <h2 id="death-q" data-i18n="play.death_q">Do you want to live?</h2>
+      <p class="death-why" id="death-why"></p>
+      <p class="death-busy" id="death-busy" hidden data-i18n="play.death_wait">…</p>
+      <div class="modal-actions death-actions" id="death-actions">
+        <button class="btn" id="death-no" data-i18n="play.death_no">No</button>
+        <button class="btn primary" id="death-yes" data-i18n="play.death_yes">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10-18 SNEAK · the PC fell asleep and someone may come to them: watch or skip (the server waits — Turn/sneak.json —
+       a reload asks again; not closable by Esc/backdrop, like the death question). Skip = nothing happened. -->
+  <div class="overlay death-overlay" id="sneak-overlay" role="dialog" aria-modal="true" aria-labelledby="sneak-q" aria-hidden="true">
+    <div class="modal death-modal">
+      <h2 id="sneak-q" data-i18n="play.sneak_q">⚠️ Sleep scene</h2>
+      <p class="death-why" id="sneak-why"></p>
+      <p class="death-busy" id="sneak-busy" hidden data-i18n="play.death_wait">…</p>
+      <div class="modal-actions death-actions" id="sneak-actions">
+        <button class="btn" id="sneak-skip" data-i18n="play.sneak_skip">Skip</button>
+        <button class="btn primary" id="sneak-watch" data-i18n="play.sneak_watch">Watch</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v2 6C.3 · before a skip longer than a day: how the PC spends it (the server holds the turn until answered) -->
+  <div class="overlay skip-overlay" id="skip-overlay" role="dialog" aria-modal="true" aria-labelledby="skip-q" aria-hidden="true">
+    <div class="modal skip-modal">
+      <h2 id="skip-q"></h2>
+      <p id="skip-sub" data-i18n="play.skip_sub">How does your character spend it?</p>
+      <div class="skip-form" id="skip-form">
+        <div class="skip-acts" id="skip-acts" role="group" aria-labelledby="skip-sub"></div>
+        <div class="skip-rows" id="skip-rows"></div>
+        <div class="skip-stops" id="skip-stops" hidden>
+          <div class="skip-h" data-i18n="play.skip_stop_h">Stop when this comes up</div>
+          <div id="skip-stop-list"></div>
+        </div>
+      </div>
+      <div class="skip-busy" id="skip-busy" hidden>
+        <div class="skip-bar"><i id="skip-bar-fill"></i></div>
+        <p id="skip-busy-t"></p>
+      </div>
+      <div class="modal-actions" id="skip-actions">
+        <button class="btn" id="skip-cancel" data-i18n="play.skip_cancel">Cancel</button>
+        <button class="btn primary" id="skip-go" data-i18n="play.skip_go">Skip ahead</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
+
+  <!-- BRANCH 11-13 · name the new timeline before the server forks it (no model call). -->
+  <div class="overlay" id="branch-overlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="branch-title">
+      <h2 id="branch-title" data-i18n="play.branch_title">Branch the story</h2>
+      <p data-i18n="play.branch_hint">The story up to this turn is copied into a new timeline of its own. This one is left exactly as it is.</p>
+      <input id="branch-name" maxlength="80" data-i18n-ph="play.branch_name_ph" placeholder="Branch name">
+      <p class="hint warn" id="branch-err"></p>
+      <div class="modal-actions">
+        <button class="btn" id="branch-cancel" data-i18n="common.cancel">Cancel</button>
+        <button class="btn primary" id="branch-create" data-i18n="play.branch_create">Create branch</button>
+      </div>
+    </div>
+  </div>
 
   <script src="assets/js/md.js"></script>
   <script src="assets/js/chatkit.js"></script>
@@ -422,6 +578,12 @@
   <script src="assets/js/store.js"></script>
   <script src="assets/js/ui.js"></script>
   <script src="assets/js/npcpanel.js"></script>
+  <script src="assets/js/xray.js"></script>
+  <script src="assets/js/worldmap.js"></script>
+  <script src="assets/js/v2clock.js"></script>
+  <script src="assets/js/sheetview.js"></script>
+  <script src="assets/js/personcard.js"></script>
+  <script src="assets/js/pcpanel.js"></script>
   <script src="assets/js/play.js"></script>
   <script src="assets/js/chrome.js"></script>
 </body>

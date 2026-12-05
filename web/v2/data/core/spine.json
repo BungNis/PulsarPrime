@@ -1,0 +1,7 @@
+{
+  "_doc": "V1IN A5 · the story spine (web/v2/spine.py): one line per turn from the game's own log, folded into chapters. chapter_turns = turns per chapter (a chapter is sent only once complete, then frozen) · full_chapters = how many of the newest complete chapters keep one line per turn (older ones are one summary line each) · line_chars / summary_chars = the cap of one line",
+  "chapter_turns": 10,
+  "full_chapters": 3,
+  "line_chars": 200,
+  "summary_chars": 420
+}

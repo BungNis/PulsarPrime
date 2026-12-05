@@ -276,6 +276,22 @@
     });
   }
 
+  // v2 phase 8A: a v2 save is built on wingman.html — give it a door in the top bar. v1 saves get nothing
+  // new. `engine` comes only from v2_status (the same /api/play/status play.js reads); no answer → no door.
+  async function wingmanLink() {
+    let st; try { st = await getJSON('/api/play/status'); } catch (_e) { return; }
+    if (!st || st.engine !== 'v2') return;
+    const bar = document.querySelector('.topbar .actions');
+    if (!bar || document.getElementById('wm2-open')) return;
+    const b = document.createElement('button');
+    b.className = 'act'; b.id = 'wm2-open'; b.type = 'button'; b.title = I18N.t('wm2.open_btn');
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+      + '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span></span>';
+    b.querySelector('span').textContent = I18N.t('wm2.open_btn');
+    b.addEventListener('click', () => { location.href = 'wingman.html?id=' + encodeURIComponent(id); });
+    bar.insertBefore(b, bar.firstChild);
+  }
+
   // ---- boot ----
   (async function boot() {
     if (!id) { location.replace('menu.html'); return; }
@@ -291,6 +307,7 @@
     document.querySelectorAll('.box').forEach(setupBox);
     setupLang();
     await loadLang();
+    wingmanLink();
     PPUI.hideBoot();
   })();
 })();

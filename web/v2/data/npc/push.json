@@ -1,0 +1,88 @@
+{
+ "about": "DEPTHFIX 11-12 · does this NPC push on through the gate by themselves? Personality permits the attempt, desire decides when, the relationship decides whether they stop for the other's pain. Deterministic: the score is read off the card, never rolled. The player's own words always win (a stop/gentle line = no push; a push line already arrives as force).",
+ "min": 4,
+ "hard_min": 7,
+ "traits": {
+  "bold": 2,
+  "dominant": 2,
+  "rough": 2,
+  "aggressive": 2,
+  "sadistic": 2,
+  "wild": 1,
+  "proud": 1,
+  "shy": -2,
+  "cowardly": -2,
+  "kind": -1,
+  "gentle": -1,
+  "timid": -2
+ },
+ "axes": {
+  "extra": 0.03,
+  "agree": -0.02,
+  "neuro": -0.01
+ },
+ "restraint": {
+  "ต่ำมาก": 3,
+  "ต่ำ": 2,
+  "ปกติ": 0,
+  "สูง": -2,
+  "สูงมาก": -3
+ },
+ "shame": {
+  "low_from": 40,
+  "low": 2,
+  "high_from": 70,
+  "high": -2
+ },
+ "corrupt": {
+  "high_from": 60,
+  "high": 2
+ },
+ "likes": {
+  "big": 2,
+  "pain": 2,
+  "rough": 2,
+  "commanded": 2,
+  "hard": 2
+ },
+ "desire": {
+  "ar_from": 70,
+  "ar": 2,
+  "cl_from": 50,
+  "cl": 2
+ },
+ "trust": {
+  "high_from": 60,
+  "pain_stop": 70
+ },
+ "pain": {
+  "stop": 80,
+  "add": 20,
+  "decay": 5
+ },
+ "cooldown_turns": 0,
+ "stop_words": [
+  "หยุด",
+  "พอแล้ว",
+  "เบาๆ",
+  "เบาก่อน",
+  "ช้าก่อน",
+  "ไม่ต้องต่อ",
+  "stop"
+ ],
+ "stop_neg": [
+  "อย่าหยุด",
+  "ไม่ต้องหยุด",
+  "ห้ามหยุด",
+  "don't stop",
+  "dont stop"
+ ],
+ "gentle_words": [
+  "ค่อยๆ",
+  "ช้าๆ",
+  "เบาๆ",
+  "นุ่มๆ",
+  "gentle",
+  "slow"
+ ]
+}

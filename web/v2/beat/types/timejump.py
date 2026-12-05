@@ -1,0 +1,60 @@
+"""`time` — TSKIP T6 (10-19 · เจ้านาย: "ยืดหยุ่นขึ้น … ผู้เล่นหลายแบบที่ชอบพิมพ์ชิงบรรยาย"): the player's line narrates time
+moving on in words the engine's table did not read (v2 has no time judge and no narration debt behind the table — a
+miss there was a plain 8-minute turn). The Auditor names where it lands; the machine checks the quote is the player's
+own words (a receipt — the model never invents a jump), refuses it when the table already moved the clock, and keeps it
+within a day (a longer jump is the pre-skip window's, which only the player's own words open). Order: the player's
+words read by the table > this label > the turn's ordinary rate."""
+import re
+
+T = "time"
+PROMPT_LINE = ("ONLY when the player's line itself narrates time moving on and the engine did not already move [NOW] "
+               "to it: to = the hour it lands on (\"HH:MM\" or dawn|morning|noon|afternoon|evening|night|"
+               "midnight) · days = 1 only when that hour is on the next day · min = the minutes when the line names only "
+               "a length · quote = the player's exact words that say it. Never for time someone plans, remembers or "
+               "talks about, never for the scene's own beats")
+EXAMPLE = {"t": "time", "to": "evening", "quote": "จนตะเกียงทั้งถนนถูกจุด"}
+SOFT_MAX_MIN = 960
+
+
+def schema():
+    return {"to": ("opt_text", 12), "days": ("opt_int", 1), "min": ("opt_int", SOFT_MAX_MIN), "quote": ("text", 80)}
+
+
+def _squash(t):
+    return re.sub(r"\s+", "", str(t or "")).lower()
+
+
+def validate(ev, bc):
+    from ....engine.clock import time_label_min, parse_player_timeskip_ex
+    if getattr(bc, "skip_read", False) or parse_player_timeskip_ex(bc.player_input, {}, now_clock=bc.now_min % 1440)[2]:
+        return "the engine already read the player's words as a time skip this turn"
+    q = _squash(ev["quote"])
+    if len(q) < 2 or q not in _squash(bc.player_input):
+        return "quote is not the player's own words"
+    to = ev.get("to")
+    if not to and not ev.get("min"):
+        return "needs to (where it lands) or min (how long)"
+    if to:
+        t = time_label_min(to)
+        if t is None:
+            return f"to {to!r} is not an hour (HH:MM or a part of the day)"
+        fw = (t - bc.now_min % 1440) % 1440 or 1440
+        if not ev.get("days") and fw > SOFT_MAX_MIN:
+            return f"{to} is {fw // 60} h ahead — a time already past today (days=1 if it is the next day)"
+    elif ev.get("days"):
+        return "days goes with to (the hour on the next day)"
+    if bc.claimed("time", "pc"):
+        return "one jump per turn"
+    return None
+
+
+def claim(ev, bc):
+    bc.claim("time", "pc", ev.get("to") or ev.get("min"))
+
+
+def apply(ev, bc):
+    return [("time", ev)]
+
+
+def narr(ev, bc):
+    return None            # the clock moved before the Narrator writes: [TIME] says it

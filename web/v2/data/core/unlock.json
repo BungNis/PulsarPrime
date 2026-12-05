@@ -1,0 +1,8 @@
+{
+ "_doc": "UNLK · the unlock machine's numbers. speed_max/min: every speed effect on one value multiplied together is held inside these (several unlocks stacking ×2 ×2 ×2 must not make 0→100 in one turn — 10-14 ยอมตาม 0→90 ในฉากเดียว). watch_max: 🟡 judge lines the Auditor gets per turn. max_per_person: unlocks one person may hold.",
+ "speed_max": 3,
+ "speed_min": 0.25,
+ "watch_max": 8,
+ "max_per_person": 24,
+ "chain_max": 6
+}

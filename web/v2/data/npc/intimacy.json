@@ -1,0 +1,2118 @@
+{
+ "schema": "v2.intimacy.1",
+ "about": "เฟส 5 5F.1 · หมวดเพศ (แผนสเตตัสมาตรฐาน 6 · แผน NPC มาตรฐาน 4.11 · 14) — ทั้งหมดทำงานเฉพาะแคมเปญที่เปิดโหมดผู้ใหญ่ (Meta.mature) · ตัวเลขยกจากลู่ v1 ที่เล่นจริงมาแล้ว (ที่มาบอกในแต่ละบล็อก) · AI บอก 'เกิดอะไร' (ป้าย sex: การกระทำ + ความยินยอม + ใครถึง) เครื่องขยับทุกแกนเอง",
+ "arousal": {
+  "src": "v1 AR_LABELS · AR_DECAY_PER_HOUR 25 (10-13 เจ้านาย 'ลดตามเวลาเร็วไป ต้องระดับชั่วโมง': ค้าง hold_min 60 นาทีนับจากครั้งล่าสุดที่ถูกกระตุ้น แล้วลดเป็นก้อน decay_per_hour 10 ทุกชั่วโมงเต็ม — ไม่หักรายนาที) · AR_AFTER_PEAK 5 · AR_REFRACTORY_DIV 3 · AR_REFRACTORY_PEAK พุ่ง · AR_WARM/HIGH/PEAK 55/85/100 · AR_STIR 10 · PACE 10-12 เจ้านาย 'ไม่รู้จบ': ถึงแล้วเหลือ 60 (เดิม 5) → 10-23 เจ้านาย 'ค่าอารมณ์ไม่ค่อยลดจากการเสร็จ' + 'โอเคไต่ใหม่ได้' = 20 (ไต่ 2 เทิร์นหลังครั้งแรก แล้วทุกเทิร์นเว้นเทิร์นในชุด) ไม่มีหน้าต่างพัก — ถึงซ้ำกันบทวนด้วยด่านชุดถึง (chain) · GAZE 10-19 (เจ้านาย 'ลดลงเร็วเกินไป' · เคาะ ค้าง 2 ชม. ลด 5/ชม.): hold_min 60→120 · decay_per_hour 10→5 · together_holds = อยู่ฉากเดียวกับ PC มิเตอร์ไม่เย็นลง (แยกแล้วค่อยนับ)",
+  "steps": {
+   "none": 0,
+   "spark": 8,
+   "rise": 18,
+   "surge": 35
+  },
+  "decay_per_hour": 5,
+  "hold_min": 120,
+  "after_peak": 20,
+  "refractory_div": 3,
+  "refractory_peak_as": "surge",
+  "max": 100,
+  "dial": {
+   "stir": 10,
+   "warm": 55,
+   "high": 85,
+   "peak": 100
+  },
+  "words": [
+   [
+    0,
+    ""
+   ],
+   [
+    10,
+    "ใจเต้นแรงขึ้น"
+   ],
+   [
+    55,
+    "ร้อนวูบวาบ หายใจถี่"
+   ],
+   [
+    85,
+    "ควบคุมตัวเองแทบไม่อยู่"
+   ],
+   [
+    100,
+    "ต้องการจนแทบทนไม่ไหว"
+   ]
+  ],
+  "edge_first": true,
+  "_edge_first": "LOOPWING LW5 10-18 (เจ้านาย: NPC เสร็จโดยไม่มีฉากเตือนก่อน) · an NPC's labelled climax needs the meter at dial.high BEFORE the turn — below it the climax is held at the edge this turn (the Narrator gets [EDGE]) and comes the next · the player's own words (PEAKSAY) still take them over at once",
+  "together_holds": true,
+  "_climax": "CLIMAX 10-24 · ar = 'อยาก' เท่านั้น ไม่ทำให้เสร็จแล้ว (ไม่ค้าง 99 อีก) — การเสร็จอยู่ที่ climax (cl) · คำที่ 100 เดิม 'ถึงขีดสุด' (ผู้เล่าอ่านเป็นขอบ) → 'ต้องการจนแทบทนไม่ไหว' · edge_first / auto เดิมย้ายไปดู cl"
+ },
+ "climax": {
+  "about": "CLIMAX 10-24 (แผน docs/plans/แผนค่าใกล้เสร็จ แยกจากอารมณ์ (CLIMAX).md · เจ้านาย: \"ค่าอารมณ์ทางเพศ ไม่ควรทำให้ตัวละครเสร็จอีกต่อไป … พอถึง 99 มันจะสั่งหลั่งทันทีซึ่งไม่จริง\") · ค่าใกล้เสร็จ cl 0-100 แยกจากอารมณ์ ar · ขึ้นเฉพาะท่าที่แตะส่วนทางเพศ (แถวใน rates) ตามนาทีเวลาโลกที่อยู่ในท่า · ก้าว = rate (ต่อ 10 นาที) × นาที/10 × ฝั่ง (รับ 1 · ให้ give_x) × ar_x(ar) × ความไว × pace.cl × ตัวกระตุ้น × ขนาด × ท่า × แบ่งหลายคน × ชุดถึง · edge = ขอบ (ผู้เล่าเตือน) · เริ่มเทิร์นต่ำกว่า edge = เทิร์นนี้ค้างที่ max−1 เสมอ (มีฉากเตือนก่อนทุกครั้ง แม้เทิร์นข้ามเวลา) · ถึง max = เครื่องสั่งเสร็จ · เสร็จ → cl 0 + ar after_peak · หยุดกระตุ้น → cl ลดครึ่งทุก fade_half_min นาที (ar ไม่ลดตาม) · ป้าย peak ของผู้ตรวจนับเมื่อ cl ≥ edge เท่านั้น · คำผู้เล่น 'จนเสร็จ' = เสร็จ (NPC ต้องอยู่ในท่าเทิร์นนี้หรือ cl ≥ ready) · ห้ามเสร็จ/กลั้น = ค้าง max−1 · solo ระหว่างให้ (มือ/ปากอีกฝ่าย + มือตัวเอง) × give_solo_x · ร้อยแก้วไม่เขียนว่าเสร็จ = คืน cl max−1 + ar เดิม",
+  "rates": {
+   "sex": {
+    "rate": 30,
+    "give_x": 1.0
+   },
+   "anal": {
+    "rate": 30,
+    "give_x": 1.0
+   },
+   "grind": {
+    "rate": 25,
+    "give_x": 1.0
+   },
+   "sixty_nine": {
+    "rate": 25,
+    "give_x": 1.0
+   },
+   "oral": {
+    "rate": 25,
+    "give_x": 0.25
+   },
+   "toy": {
+    "rate": 25,
+    "give_x": 0.0
+   },
+   "solo": {
+    "rate": 25,
+    "give_x": 0.0
+   },
+   "strap": {
+    "rate": 25,
+    "give_x": 0.2
+   },
+   "hand": {
+    "rate": 18,
+    "give_x": 0.1
+   },
+   "finger": {
+    "rate": 18,
+    "give_x": 0.1
+   },
+   "paizuri": {
+    "rate": 18,
+    "give_x": 0.4
+   },
+   "thigh": {
+    "rate": 15,
+    "give_x": 0.5
+   },
+   "buttjob": {
+    "rate": 15,
+    "give_x": 0.35
+   },
+   "rim": {
+    "rate": 12,
+    "give_x": 0.1
+   },
+   "foot": {
+    "rate": 10,
+    "give_x": 0.1
+   },
+   "armpit": {
+    "rate": 8,
+    "give_x": 0.05
+   },
+   "hairjob": {
+    "rate": 8,
+    "give_x": 0.05
+   }
+  },
+  "ar_x": {
+   "base": 0.3,
+   "per_ar": 0.009
+  },
+  "edge": 99,
+  "max": 100,
+  "ready": 60,
+  "fake_below": 40,
+  "fade_half_min": 10,
+  "give_solo_x": 0.7,
+  "refractory_div": 3,
+  "turn_floor_min": 3,
+  "words": [
+   [
+    1,
+    "เริ่มถูกปลุกเร้า"
+   ],
+   [
+    20,
+    "กำลังขึ้น ไต่ขึ้นเรื่อยๆ"
+   ],
+   [
+    60,
+    "ใกล้จะเสร็จแล้ว"
+   ],
+   [
+    99,
+    "ถึงขอบ จะเสร็จได้ทุกเมื่อ"
+   ]
+  ],
+  "solo_words": [
+   "ช่วยตัวเอง",
+   "ลูบตัวเอง",
+   "สำเร็จความใคร่",
+   "ล้วงตัวเอง",
+   "มืออีกข้างลูบ",
+   "มืออีกข้างล้วง",
+   "มืออีกข้างลง",
+   "จับของตัวเอง",
+   "touching herself",
+   "touching himself",
+   "touches herself",
+   "touches himself"
+  ],
+  "solo_max_min": 120,
+  "solo_arm_min": 5,
+  "_solo_arm": "PEEK P1a (เจ้านาย 10-25 \"ป้ายช่วยตัวเองติด ส่งสถานะว่าช่วยตัวเองอยู่ เว้นหนึ่งเทิร์นจากนั้น จะค่อยๆ ขึ้นค่าใกล้เสร็จตามเวลา\") · ในฉาก (ถูกบังคับออก/ป้ายติด): เทิร์นที่ป้ายติด = เดินไปถึงห้อง (armed · cl ไม่ขึ้น ar ไม่ลด) · นาทีเริ่มนับตอนต้นเทิร์นถัดไป (intim.solo_arm) · นอกจอ (ตัวเดิน) ไม่มีเทิร์นของเขา → เริ่มหลังนาทีที่ทอยติด solo_arm_min นาที",
+  "_solo": "C4 · ลามกแถว release (ออกไปช่วยตัวเองนอกฉาก/ทอยติด) ไม่เสร็จทันทีแล้ว: ใช้เวลาตามอัตรา solo × ar_x × ความไว × pace.cl จาก cl ตอนเริ่ม จนถึง max (ไม่เกิน solo_max_min นาที) · ระหว่างนั้น = ช่วง 'กำลังทำ' (entry.mins · body.solo) · เสร็จตอนเวลาโลกถึง until → ar = after_release ของ lewd.json · ระหว่างทำไม่ทอยลามกซ้ำ/ไม่ถูกบังคับซ้ำ",
+  "turn_default_min": 8,
+  "mult_cap": 2,
+  "_mult_cap": "C7 live (ข้างบ้าน T24-T32 replay, DeepSeek): the multipliers stacked (want ×1.2 · sensitivity ×2.25 · a like ×2.5 · size …) — the receiver went 0 → the edge in ONE turn and the giver of a forced mouth came in 5 turns · the product of every multiplier on cl (ar_x · sensitivity · pace · trigger · size · pose · chain) is held under mult_cap × the act's own rate: a receiver at best ~3 turns, a giver's mouth ~10",
+  "act_turn_cap_min": 10,
+  "_act_turn_cap_min": "C7 live (ข้างบ้าน T24-T32): the Auditor sized a going-on act 'task' (30 min) every other turn — nine beats of prose = 174 game minutes · an action turn counts at most act_turn_cap_min minutes into cl · a turn the PLAYER skipped (jump: 'ทำต่ออีกครึ่งชั่วโมง') counts all of its minutes",
+  "near": 60,
+  "stages": {
+   "_doc": "PEAKINFER 12-05 (เจ้านาย: 'ปล่อยให้มันคิดว่าควรใกล้เสร็จตอนไหน แล้วให้ผู้เล่นสั่งเสร็จ') · ผู้ตรวจอนุมานขั้นของแต่ละร่างทุกเทิร์น (sex.near_who / near_with) · ขั้นตั้งช่วงของ cl · ในขั้นเดียวกันขยับขึ้นทีละ inch · ไต่ได้ทีละขั้นต่อเทิร์น · ขั้นต่ำต่อขั้นตาม pace.cl (เร็ว/เร็วมาก=ไว 1 · ปกติ 2 · ช้า/ช้ามาก=อึด 3 เทิร์น) · ยังไม่ขึ้น→กำลังขึ้นไม่ต้องรอ · เทิร์นแรกของท่าไม่เกินกำลังขึ้น · ฝ่ายให้อย่างเดียวไม่เกินกำลังขึ้น เว้นแต่ถูกแตะในอีกป้าย แตะตัวเอง หรือป้ายชอบการให้ท่านั้น ≥ give_like · ไม่มีป้ายขั้น = มิเตอร์นาทีเดิม แต่ผ่านรั้วเดียวกัน · เซฟเก่า: cl เดิมอ่านตามช่วงเลย",
+   "ids": [
+    "cold",
+    "rising",
+    "near",
+    "edge"
+   ],
+   "th": [
+    "ยังไม่ขึ้น",
+    "กำลังขึ้น",
+    "ใกล้",
+    "ขอบ"
+   ],
+   "lo": [
+    0,
+    20,
+    60,
+    99
+   ],
+   "hi": [
+    19,
+    59,
+    89,
+    99
+   ],
+   "min_turns": {
+    "fast": 1,
+    "normal": 2,
+    "slow": 3
+   },
+   "inch": 3,
+   "first_turn_cap": 1,
+   "giver_cap": 1,
+   "give_like": 40,
+   "first_gap_min": 60,
+   "giver_touch_x": 0.5,
+   "_giver": "ฝ่ายให้อย่างเดียว = ท่าที่ฝั่งนี้ได้แรงน้อยกว่าครึ่งของฝ่ายรับ (give_x < giver_touch_x: มือ ปาก นม …) หรือท่าที่ไม่แตะเลย · ผู้สอดใส่/ถูกัน (give_x 1) ไม่นับ"
+  }
+ },
+ "refractory": {
+  "src": "v1 refractory_default_min 60 (PC) · NPC_REFRACTORY_DEFAULT_MIN 15 (≈2 เทิร์น · เจ้านายเคาะ) · ค่ารายตัวชนะ · 0 = ไม่มีหน้าต่าง (Basson) · PACE 10-12 เจ้านาย: 'ไม่รู้จบ ง่ายๆ ไม่ต้องตั้งเยอะ ผู้เล่นกำหนดเอง' → ค่าเริ่ม 0 ทั้งคู่ (เดิม PC 60 · NPC 15) · `refractory_min` บนการ์ดยังชนะ",
+  "pc_min": 0,
+  "npc_min": 0
+ },
+ "sensitivity": {
+  "src": "v1 SENS_TIERS ไม่คุ้นเคย 0.6 · ปกติ 1.0 · ไวง่าย 1.5 · SENS_COLD_BELOW 20 · SENS_EASY_AT 60 — ประสบการณ์คูณอัตรา (DoL) · ส่วนของร่างกายผูกแผนที่ร่างกายเฟส 3 (แทน 13 จุดเดิม)",
+  "tiers": [
+   [
+    0,
+    0.6
+   ],
+   [
+    20,
+    1.0
+   ],
+   [
+    60,
+    1.5
+   ]
+  ],
+  "_exp_min": "10-18 EXPMIN (เจ้านาย: 'ระบบที่ใช้เทิร์นมานับประสบการณ์ ให้เปลี่ยนเป็นเวลาบนโลก เช่น กัส-เนบิวล่า ปาก 1 ชม. เนบิวล่าได้ค่าประสบการณ์') · เดิม exp_per_act 1 ต่อเทิร์น · ตอนนี้ 1 แต้มต่อ exp_min นาทีเวลาโลกที่อยู่ในท่า (8 = เทิร์นฉากใกล้ชิดเฉลี่ยจริง ไซไฟแฟนตาซี 2 T12-T19 ⇒ จังหวะเดิม · 1 ชม. ≈ 7) · เศษนาทียกไปครั้งหน้า · เทิร์นหนึ่งนับไม่เกิน exp_turn_max นาที · ถึงจุด +exp_per_peak เหมือนเดิม (นับเป็นครั้ง ไม่ใช่เทิร์น)",
+  "exp_min": 8,
+  "exp_turn_max": 240,
+  "exp_per_peak": 3,
+  "parts": {
+   "lips": 1.2,
+   "tongue": 1.1,
+   "chest": 1.2,
+   "neck": 1.2,
+   "genitals_m": 1.5,
+   "genitals_f": 1.5,
+   "buttocks": 1.1
+  }
+ },
+ "acts": {
+  "about": "ACTS 10-17 · ทะเบียนท่า (เจ้านาย: 'เงื่อนไข ป้าย ตัวปลดล็อค ไม่รู้ว่าตอนนี้เซ็กซ์หรืออย่างอื่นอยู่' · ไซไฟแฟนตาซี 2 T18-T19 ใช้มือ → ติดได้แค่ touch) — ท่าใหม่ = เพิ่มแถวที่นี่ ไม่ต้องแก้โค้ด (ป้าย sex · ค่า now.* · ตัวนับ · เสียง · ความคับ อ่านจากแถว) · group = หมวด · stage = ขั้นบันไดที่ท่านี้ไต่ไปถึง · use = ส่วนของฝ่ายให้ · on = ส่วนของฝ่ายรับ (genitals = ตามเพศของร่าง) · arousal = ก้าวมิเตอร์แยกฝั่ง {doer, receiver} (ฝ่ายให้ล้วนขึ้นช้า — T13 เนบิวล่าให้แล้วมิเตอร์ขึ้นเท่าคนรับ) · mutual = ทั้งคู่ให้และรับพร้อมกัน · peak_from = ฝั่งที่มิเตอร์เต็มแล้วถึงเองได้ · sens = ความไวของส่วนที่ถูกแตะ (ฝ่ายรับ) · pen = สอดใส่ (ฝ่ายถูกสอดใส่: ช่อง into ในป้าย · ไม่ส่ง = ร่างที่ไม่ใช่ชายเมื่อมีชายคนเดียว · ไม่งั้น with) · fit = ใครรับขนาดของอีกฝ่าย (pen = ฝ่ายถูกสอดใส่ · mouth = ฝ่ายที่ใช้ปาก) · bare = เห็น/สัมผัสร่างทางเพศ (เห็นครั้งแรก) · mouth = ปากของฝั่งไหนไม่ว่าง · sound = เสียงสัมผัส · th_on = คำตามเพศร่างฝ่ายรับ · self = ทำกับตัวเอง (who = with) · aliases = คำที่ผู้ตรวจอาจส่งมาแทน id · id เดิม 6 ตัว (flirt kiss touch oral sex anal) คงไว้ — เซฟ/ป้าย/ตัวนับเดิมใช้ต่อได้ · POSES 10-19: strap (ร่างไม่มีองคชาตเป็นฝ่ายสอด · fit ไม่คิด: ขนาดเป็นของชิ้นนั้น) · buttjob · hairjob · armpit (เจ้านายเคาะเพิ่ม) · ท่า = poses.json (ช่อง pose ในป้าย)",
+  "flirt": {
+   "th": "จีบ หยอกล้อ",
+   "en": "flirting, teasing with intent",
+   "group": "skin",
+   "stage": 1,
+   "use": [],
+   "on": [],
+   "arousal": {
+    "doer": "spark",
+    "receiver": "spark"
+   },
+   "mutual": true,
+   "sens": [],
+   "sound": "",
+   "peak_from": []
+  },
+  "hold": {
+   "th": "กอด จับมือ โอบ",
+   "en": "hug, holding hands, an arm around",
+   "group": "skin",
+   "stage": 1,
+   "use": [
+    "hand",
+    "skin"
+   ],
+   "on": [
+    "skin"
+   ],
+   "arousal": {
+    "doer": "spark",
+    "receiver": "spark"
+   },
+   "mutual": true,
+   "sens": [],
+   "sound": "cloth and skin",
+   "aliases": [
+    "hug",
+    "embrace"
+   ],
+   "peak_from": []
+  },
+  "kiss": {
+   "th": "จูบ",
+   "en": "a kiss",
+   "group": "kiss",
+   "stage": 2,
+   "use": [
+    "mouth"
+   ],
+   "on": [
+    "mouth"
+   ],
+   "arousal": {
+    "doer": "rise",
+    "receiver": "rise"
+   },
+   "mutual": true,
+   "sens": [
+    "lips"
+   ],
+   "mouth": "both",
+   "sound": "mouth",
+   "peak_from": []
+  },
+  "kiss_deep": {
+   "th": "จูบลึก ดูดลิ้น",
+   "en": "a deep, open-mouthed kiss",
+   "group": "kiss",
+   "stage": 2,
+   "use": [
+    "mouth"
+   ],
+   "on": [
+    "mouth"
+   ],
+   "arousal": {
+    "doer": "rise",
+    "receiver": "rise"
+   },
+   "mutual": true,
+   "sens": [
+    "lips",
+    "tongue"
+   ],
+   "mouth": "both",
+   "sound": "mouth and wet",
+   "aliases": [
+    "french_kiss",
+    "deep_kiss"
+   ],
+   "peak_from": []
+  },
+  "touch": {
+   "th": "ลูบไล้ สัมผัสร่างกาย",
+   "en": "caressing the body (not the genitals)",
+   "group": "skin",
+   "stage": 3,
+   "use": [
+    "hand"
+   ],
+   "on": [
+    "skin"
+   ],
+   "arousal": {
+    "doer": "spark",
+    "receiver": "rise"
+   },
+   "sens": [
+    "chest",
+    "neck"
+   ],
+   "sound": "skin and fingers",
+   "aliases": [
+    "caress",
+    "stroke_body"
+   ],
+   "mutual": false,
+   "peak_from": []
+  },
+  "breast": {
+   "th": "เล่นหน้าอก",
+   "en": "hands (or a mouth) on the breasts/chest",
+   "group": "skin",
+   "stage": 3,
+   "use": [
+    "hand"
+   ],
+   "on": [
+    "chest"
+   ],
+   "arousal": {
+    "doer": "spark",
+    "receiver": "rise"
+   },
+   "sens": [
+    "chest"
+   ],
+   "sound": "skin and fingers",
+   "aliases": [
+    "breasts",
+    "nipple"
+   ],
+   "mutual": false,
+   "peak_from": []
+  },
+  "grind": {
+   "th": "ถูไถ เบียดร่าง (ผ่านเสื้อผ้า)",
+   "en": "grinding against each other, clothed",
+   "group": "skin",
+   "stage": 3,
+   "use": [
+    "genitals"
+   ],
+   "on": [
+    "genitals"
+   ],
+   "arousal": {
+    "doer": "rise",
+    "receiver": "rise"
+   },
+   "mutual": true,
+   "peak_from": [
+    "doer",
+    "receiver"
+   ],
+   "sens": [
+    "genitals"
+   ],
+   "sound": "cloth and skin",
+   "aliases": [
+    "dry_hump"
+   ]
+  },
+  "hand": {
+   "th": "ใช้มือช่วย",
+   "en": "a hand on the genitals (handjob / fingering outside)",
+   "group": "hand",
+   "stage": 3,
+   "use": [
+    "hand"
+   ],
+   "on": [
+    "genitals"
+   ],
+   "th_on": {
+    "male": "ใช้มือรูดให้",
+    "female": "ใช้มือเล่นที่อวัยวะเพศ"
+   },
+   "arousal": {
+    "doer": "spark",
+    "receiver": "surge"
+   },
+   "sens": [
+    "genitals"
+   ],
+   "bare": true,
+   "sound": "skin and fingers, wet",
+   "aliases": [
+    "handjob",
+    "hand_job",
+    "manual"
+   ],
+   "mutual": false,
+   "peak_from": [
+    "doer",
+    "receiver"
+   ]
+  },
+  "finger": {
+   "th": "สอดนิ้ว",
+   "en": "fingers inside",
+   "group": "hand",
+   "stage": 3,
+   "use": [
+    "hand"
+   ],
+   "on": [
+    "genitals"
+   ],
+   "pen": true,
+   "arousal": {
+    "doer": "spark",
+    "receiver": "surge"
+   },
+   "sens": [
+    "genitals"
+   ],
+   "bare": true,
+   "sound": "fingers and wet",
+   "aliases": [
+    "fingering"
+   ],
+   "mutual": false,
+   "peak_from": [
+    "doer",
+    "receiver"
+   ]
+  },
+  "oral": {
+   "th": "ใช้ปาก",
+   "en": "mouth on the genitals",
+   "group": "mouth",
+   "stage": 3,
+   "use": [
+    "mouth"
+   ],
+   "on": [
+    "genitals"
+   ],
+   "th_on": {
+    "male": "ใช้ปากให้ (อมให้)",
+    "female": "ใช้ปากเลียให้"
+   },
+   "arousal": {
+    "doer": "spark",
+    "receiver": "surge"
+   },
+   "sens": [
+    "genitals"
+   ],
+   "bare": true,
+   "fit": "mouth",
+   "mouth": "doer",
+   "sound": "mouth and wet",
+   "aliases": [
+    "blowjob",
+    "blow_job",
+    "fellatio",
+    "cunnilingus",
+    "licking"
+   ],
+   "mutual": false,
+   "peak_from": [
+    "doer",
+    "receiver"
+   ]
+  },
+  "rim": {
+   "th": "ใช้ปากที่ทวาร",
+   "en": "mouth on the anus",
+   "group": "mouth",
+   "stage": 3,
+   "use": [
+    "mouth"
+   ],
+   "on": [
+    "anus"
+   ],
+   "arousal": {
+    "doer": "spark",
+    "receiver": "rise"
+   },
+   "sens": [
+    "buttocks"
+   ],
+   "bare": true,
+   "mouth": "doer",
+   "sound": "mouth and wet",
+   "aliases": [
+    "rimming",
+    "anilingus"
+   ],
+   "mutual": false,
+   "peak_from": [
+    "doer",
+    "receiver"
+   ]
+  },
+  "sixty_nine": {
+   "th": "69 (ใช้ปากให้กันพร้อมกัน)",
+   "en": "69, both mouths at once",
+   "group": "mouth",
+   "stage": 3,
+   "use": [
+    "mouth"
+   ],
+   "on": [
+    "genitals"
+   ],
+   "arousal": {
+    "doer": "surge",
+    "receiver": "surge"
+   },
+   "mutual": true,
+   "peak_from": [
+    "doer",
+    "receiver"
+   ],
+   "sens": [
+    "genitals"
+   ],
+   "bare": true,
+   "fit": "mouth",
+   "mouth": "both",
+   "sound": "mouth and wet",
+   "aliases": [
+    "69",
+    "sixtynine"
+   ]
+  },
+  "paizuri": {
+   "th": "ใช้หน้าอกหนีบ",
+   "en": "the genitals between the breasts",
+   "group": "body",
+   "stage": 3,
+   "use": [
+    "chest"
+   ],
+   "on": [
+    "genitals"
+   ],
+   "arousal": {
+    "doer": "spark",
+    "receiver": "surge"
+   },
+   "sens": [
+    "genitals"
+   ],
+   "bare": true,
+   "sound": "skin meeting skin, and wet",
+   "aliases": [
+    "titjob",
+    "titfuck",
+    "boobjob"
+   ],
+   "mutual": false,
+   "peak_from": [
+    "doer",
+    "receiver"
+   ]
+  },
+  "thigh": {
+   "th": "ใช้ต้นขาหนีบ",
+   "en": "the genitals between the thighs",
+   "group": "body",
+   "stage": 3,
+   "use": [
+    "thighs"
+   ],
+   "on": [
+    "genitals"
+   ],
+   "arousal": {
+    "doer": "spark",
+    "receiver": "surge"
+   },
+   "sens": [
+    "genitals"
+   ],
+   "bare": true,
+   "sound": "skin meeting skin",
+   "aliases": [
+    "thighjob",
+    "intercrural"
+   ],
+   "mutual": false,
+   "peak_from": [
+    "doer",
+    "receiver"
+   ]
+  },
+  "foot": {
+   "th": "ใช้เท้า",
+   "en": "feet on the genitals",
+   "group": "body",
+   "stage": 3,
+   "use": [
+    "feet"
+   ],
+   "on": [
+    "genitals"
+   ],
+   "arousal": {
+    "doer": "spark",
+    "receiver": "rise"
+   },
+   "sens": [
+    "genitals"
+   ],
+   "bare": true,
+   "sound": "skin and fingers",
+   "aliases": [
+    "footjob"
+   ],
+   "mutual": false,
+   "peak_from": [
+    "doer",
+    "receiver"
+   ]
+  },
+  "sex": {
+   "th": "มีเพศสัมพันธ์",
+   "en": "intercourse (vaginal)",
+   "group": "pen",
+   "stage": 4,
+   "use": [
+    "genitals"
+   ],
+   "on": [
+    "genitals"
+   ],
+   "pen": true,
+   "arousal": {
+    "doer": "surge",
+    "receiver": "surge"
+   },
+   "peak_from": [
+    "doer",
+    "receiver"
+   ],
+   "sens": [
+    "genitals"
+   ],
+   "bare": true,
+   "fit": "pen",
+   "seed": true,
+   "sound": "skin meeting skin, and wet",
+   "aliases": [
+    "vaginal",
+    "intercourse",
+    "penetration"
+   ],
+   "mutual": false
+  },
+  "anal": {
+   "th": "ทางหลัง",
+   "en": "anal intercourse",
+   "group": "pen",
+   "stage": 4,
+   "use": [
+    "genitals"
+   ],
+   "on": [
+    "anus"
+   ],
+   "pen": true,
+   "arousal": {
+    "doer": "surge",
+    "receiver": "surge"
+   },
+   "peak_from": [
+    "doer",
+    "receiver"
+   ],
+   "sens": [
+    "buttocks"
+   ],
+   "bare": true,
+   "fit": "pen",
+   "sound": "skin meeting skin, and wet",
+   "aliases": [
+    "anal_sex"
+   ],
+   "mutual": false
+  },
+  "toy": {
+   "th": "ใช้อุปกรณ์/ของเล่น",
+   "en": "a toy or device on/in them",
+   "group": "toy",
+   "stage": 3,
+   "use": [
+    "toy"
+   ],
+   "on": [
+    "genitals"
+   ],
+   "pen": true,
+   "arousal": {
+    "doer": "none",
+    "receiver": "surge"
+   },
+   "sens": [
+    "genitals"
+   ],
+   "bare": true,
+   "sound": "",
+   "aliases": [
+    "vibrator",
+    "dildo",
+    "device"
+   ],
+   "mutual": false,
+   "peak_from": [
+    "doer",
+    "receiver"
+   ]
+  },
+  "solo": {
+   "th": "ช่วยตัวเอง",
+   "en": "touching themselves (who = with = the same person)",
+   "group": "self",
+   "stage": 0,
+   "use": [
+    "hand"
+   ],
+   "on": [
+    "genitals"
+   ],
+   "self": true,
+   "arousal": {
+    "doer": "none",
+    "receiver": "surge"
+   },
+   "sens": [
+    "genitals"
+   ],
+   "bare": true,
+   "sound": "skin and fingers, wet",
+   "aliases": [
+    "masturbate",
+    "masturbation"
+   ],
+   "mutual": false,
+   "peak_from": [
+    "receiver"
+   ]
+  },
+  "strap": {
+   "th": "ใช้สายรัด (strap-on)",
+   "en": "a strap-on worn by the doer, inside the other",
+   "group": "pen",
+   "stage": 4,
+   "use": [
+    "toy"
+   ],
+   "on": [
+    "genitals"
+   ],
+   "pen": true,
+   "arousal": {
+    "doer": "rise",
+    "receiver": "surge"
+   },
+   "peak_from": [
+    "doer",
+    "receiver"
+   ],
+   "sens": [
+    "genitals"
+   ],
+   "bare": true,
+   "sound": "skin meeting skin, and wet",
+   "aliases": [
+    "strapon",
+    "strap_on",
+    "pegging"
+   ],
+   "mutual": false
+  },
+  "buttjob": {
+   "th": "ถูร่องก้น (ไม่สอดใส่)",
+   "en": "the genitals sliding between the buttocks, no penetration",
+   "group": "body",
+   "stage": 3,
+   "use": [
+    "buttocks"
+   ],
+   "on": [
+    "genitals"
+   ],
+   "arousal": {
+    "doer": "spark",
+    "receiver": "surge"
+   },
+   "peak_from": [
+    "doer",
+    "receiver"
+   ],
+   "sens": [
+    "genitals"
+   ],
+   "bare": true,
+   "sound": "skin meeting skin",
+   "aliases": [
+    "hotdogging",
+    "butt_job"
+   ],
+   "mutual": false
+  },
+  "hairjob": {
+   "th": "ใช้ผม",
+   "en": "the genitals wrapped in or stroked with hair",
+   "group": "body",
+   "stage": 3,
+   "use": [
+    "hair"
+   ],
+   "on": [
+    "genitals"
+   ],
+   "arousal": {
+    "doer": "spark",
+    "receiver": "rise"
+   },
+   "peak_from": [
+    "doer",
+    "receiver"
+   ],
+   "sens": [
+    "genitals"
+   ],
+   "bare": true,
+   "sound": "hair and skin",
+   "aliases": [
+    "hair_job"
+   ],
+   "mutual": false
+  },
+  "armpit": {
+   "th": "ใช้จั๊กแร้",
+   "en": "the genitals pressed in the armpit",
+   "group": "body",
+   "stage": 3,
+   "use": [
+    "armpit"
+   ],
+   "on": [
+    "genitals"
+   ],
+   "arousal": {
+    "doer": "spark",
+    "receiver": "rise"
+   },
+   "peak_from": [
+    "doer",
+    "receiver"
+   ],
+   "sens": [
+    "genitals"
+   ],
+   "bare": true,
+   "sound": "skin meeting skin",
+   "aliases": [
+    "armpit_sex",
+    "axillary"
+   ],
+   "mutual": false
+  }
+ },
+ "stages": {
+  "src": "v1 REL_STAGES · STAGE_DESIRE_FLOOR (0,20,40,60,80) · ขั้น 3-4 ต้องเปิดโหมดผู้ใหญ่",
+  "th": [
+   "ยังไม่มีอะไร",
+   "จีบ",
+   "จูบ",
+   "เลยเถิด",
+   "ถึงที่สุด"
+  ],
+  "desire_floor": [
+   0,
+   20,
+   40,
+   60,
+   80
+  ]
+ },
+ "consent": {
+  "src": "v1 compliance_of · REL_HI_AFF/LO_AFF 65/35 · REL_HI_FEAR/LO_FEAR 60/30 · 'ไม่ยอม' = ล็อกชนะทุกค่า · ความชอบ = แกน like ของ 5C",
+  "like_hi": 65,
+  "like_lo": 35,
+  "fear_hi": 60,
+  "fear_lo": 30,
+  "cells": {
+   "hi": {
+    "hi": "ขัดแย้งในใจ",
+    "lo": "เต็มใจ",
+    "mid": "เอนเข้าหา"
+   },
+   "lo": {
+    "hi": "ยอมเพราะกลัว",
+    "lo": "ขัดขืน",
+    "mid": "ตึงเครียด"
+   },
+   "mid": {
+    "hi": "จำใจ",
+    "lo": "ปกติ",
+    "mid": "ระวังตัว"
+   }
+  },
+  "costly": [
+   "ขัดแย้งในใจ",
+   "ยอมเพราะกลัว",
+   "จำใจ"
+  ],
+  "blocking": [
+   "ไม่ยอม",
+   "ขัดขืน"
+  ],
+  "refused": "ไม่ยอม"
+ },
+ "axes": {
+  "src": "v1 SUBMIT_MOVES ±5/±10 · SHAME_MOVES = FEAR_MOVES ±12/±25 · CORRUPT_MOVES +4/+8 −2/−4 · MINDBREAK (ใจแตก) เป็นบันได 0-4 · SHAME_DECAY 2/วัน · SUBMIT_DECAY 1/วัน · SHAME_BREAKS_AT 80 → ใจแตก +1 · ใจแตกฟื้น 1 ขั้น / 30 วันที่ปลอดภัย",
+  "submit": {
+   "th": "ยอมจำนน",
+   "per": "pair",
+   "decay_per_day": 1,
+   "bands": [
+    [
+     0,
+     ""
+    ],
+    [
+     25,
+     "เริ่มยอมตาม"
+    ],
+    [
+     45,
+     "ยอมจำนน"
+    ],
+    [
+     70,
+     "ยอมทุกอย่าง"
+    ]
+   ]
+  },
+  "shame": {
+   "th": "ความอัปยศสะสม",
+   "per": "person",
+   "decay_per_day": 2,
+   "breaks_at": 80,
+   "bands": [
+    [
+     0,
+     ""
+    ],
+    [
+     35,
+     "อับอายฝังใจ"
+    ],
+    [
+     60,
+     "อัปยศจนหลบตา"
+    ],
+    [
+     80,
+     "อัปยศจนแตกสลาย"
+    ]
+   ]
+  },
+  "corrupt": {
+   "th": "ความเสื่อม",
+   "per": "person",
+   "decay_per_day": 0,
+   "openly_at": 60,
+   "public_at": 85,
+   "bands": [
+    [
+     0,
+     ""
+    ],
+    [
+     30,
+     "เริ่มหลงใหล"
+    ],
+    [
+     60,
+     "ไม่ปิดบังความต้องการ"
+    ],
+    [
+     85,
+     "ไม่สนสายตาใคร"
+    ]
+   ]
+  },
+  "broken": {
+   "th": "ใจแตก",
+   "per": "person",
+   "ladder": [
+    "",
+    "เริ่มเปราะ",
+    "แตกร้าว",
+    "แหลกสลาย",
+    "ว่างเปล่า"
+   ],
+   "recover_days": 30
+  }
+ },
+ "events": {
+  "about": "4.11 · แคตตาล็อกเหตุการณ์ทางเพศ — เครื่องเลือกแถวเองจากป้าย (ความยินยอม · ถึงไหม · มีคนเห็นไหม) แล้วขยับแกน (ความช้าอยู่ในตัวเลข ไม่อยู่ในพรอมต์ — บทเรียนความเสื่อม 37 ป้าย/1,700 เทิร์น) · ขั้น: ยอม ±5/±10 · อัปยศ 12/25/35 · เสื่อม 4/8 · สภาพจิต ±5/−10 (ร่างตัวเลข A)",
+  "willing_pleased": {
+   "th": "ยินยอมเอง พอใจ",
+   "d": {
+    "corrupt": 4,
+    "mind": 5
+   }
+  },
+  "forced_responded": {
+   "th": "ถูกบังคับแต่ร่างกายตอบสนอง",
+   "d": {
+    "submit": 5,
+    "shame": 25,
+    "corrupt": 8,
+    "mind": -10
+   }
+  },
+  "humiliated_public": {
+   "th": "ถูกทำให้อับอายต่อหน้าคนอื่น",
+   "d": {
+    "submit": 5,
+    "shame": 35,
+    "corrupt": 4,
+    "mind": -10
+   }
+  },
+  "ordered_complied": {
+   "th": "ถูกสั่งแล้วทำตาม",
+   "d": {
+    "submit": 10,
+    "shame": 12,
+    "corrupt": 4,
+    "mind": -5
+   }
+  },
+  "resisted": {
+   "th": "ขัดขืนสำเร็จ",
+   "d": {
+    "submit": -5,
+    "mind": 5
+   }
+  },
+  "forced": {
+   "th": "ถูกบังคับ ร่างกายไม่ตอบสนอง",
+   "d": {
+    "submit": 5,
+    "shame": 25,
+    "mind": -10
+   }
+  },
+  "asleep": {
+   "th": "ถูกทำขณะหลับ (ไม่รู้ตัว)",
+   "d": {}
+  },
+  "took_sleeping": {
+   "th": "ลักหลับอีกฝ่าย",
+   "d": {
+    "corrupt": 6
+   }
+  },
+  "_sneak": "10-18 SNEAK · asleep = แถวของคนที่หลับ: ไม่รู้ตัว ไม่มีแกนไหนขยับ (ผู้เล่น: ใจเป็นของผู้เล่นอยู่แล้ว) · took_sleeping = ฝั่งคนทำ: เสื่อม +6"
+ },
+ "peak_rungs": {
+  "src": "v1 NPC_PEAK_RUNGS (ANY-OF): ahegao = ใจแตก ≥2 ขั้น (v1 mindbreak 30) · อัปยศ 80 · ยอม 45 · peak-undone = ใจแตก ≥1 · อัปยศ 35 · ยอม 25 · ไม่ถึง = peak-held",
+  "ahegao": {
+   "broken": 2,
+   "shame": 80,
+   "submit": 45
+  },
+  "peak-undone": {
+   "broken": 1,
+   "shame": 35,
+   "submit": 25
+  },
+  "notes": {
+   "peak-held": "เก็บสีหน้าและเสียงไว้ได้ตลอด — ที่ฟ้องคือร่างกาย ไม่ใช่สีหน้า",
+   "peak-undone": "สีหน้า ลมหายใจ เสียง หลุดพร้อมกันหมด เก็บกลับไม่ได้ตลอดช่วงนั้น",
+   "ahegao": "ahegao — สีหน้าหลุดทั้งหมด: ตาเหลือกขึ้นหรือลอยไม่โฟกัส ปากอ้าค้างไม่หุบ ลิ้นหลุดออกมา ไม่มีอะไรบนใบหน้าที่เธอคุมได้อีก (แนวโดจิน/เฮ็นไทตรงตัว) · เขียน 'ใบหน้า' เป็นแกนของช่วงนั้น ซึ่งระดับอื่นไม่เคยทำ · เสียงไม่ใช่ของตัวเองแล้ว และนาทีหลังจากนั้นยังเลื่อนลอย ตอบช้าหรือไม่ตอบ"
+  }
+ },
+ "faked": {
+  "src": "v1 FAKE_SUBMIT_AT 25 · FAKE_PEAK_GRACE_X 3",
+  "submit_at": 25,
+  "grace_x": 3
+ },
+ "desire": {
+  "src": "v1 DESIRE_PEAK_XP 3 · ผ่านกระปุก ไม่บวกตรง · ความเร้าไม่มีวันเปิดขั้นใหม่ (กำแพง = desire_floor ของขั้นถัดไป − 1)",
+  "peak_xp": 3,
+  "act_xp": 1,
+  "pull_xp": 1,
+  "_act_xp": "WANTBOOT 11-20 (เจ้านาย: 'ตัวละครยังไม่รู้จักกัน แต่มารู้จักกันในเนื้อหา ความปรารถนาต้องเพิ่มเข้าไปเองได้เลย') · ทุกเทิร์นที่ได้ใกล้ชิดกันจริง (sex label ท่าใดก็ได้ ไม่ต้องถึงจุดสุดยอด) ปรารถนาโตเท่านี้ให้คนที่ยอม (willing = ทั้งสองฝ่าย · pressed = ฝ่ายที่ลงมือ · forced/asleep = ไม่มีใครได้) · ต่อคนต่อเทิร์นครั้งเดียว · เพดานยังเป็น desire_floor ของขั้นถัดไป − 1 (ขั้น 0 ⇒ สูงสุด 19)",
+  "_pull_xp": "WANTBOOT 11-20 · ตอน `arouse` มี by = คนที่เป็นเหตุ (ถูกจ้อง gazed · ถูกชม praised · กลิ่น/ความใกล้ชิด scent_touch …) และ cause อยู่ใน 'ขึ้นเมื่อ' ของการ์ด ⇒ ปรารถนาต่อคนนั้น + เท่านี้ (ต่อคนต่อเทิร์น) — ความสนใจของร่างกายจึงกลายเป็นความอยากได้คนนั้นเอง",
+  "cost": [
+   [
+    0,
+    1
+   ],
+   [
+    25,
+    2
+   ],
+   [
+    50,
+    3
+   ],
+   [
+    75,
+    4
+   ]
+  ]
+ },
+ "corruption_effects": {
+  "src": "v1 CORRUPT_LIKING_BOOST 2.0 · fear cap = 60 − (เสื่อม − 60) × 5/4 · ไม่มีผลต่อยอมจำนน",
+  "like_boost": 2,
+  "fear_cap_from": 60
+ },
+ "vox": {
+  "src": "v1 vox_state + VOX_LADDER_NOTE (ใช้เกณฑ์เดียวกับมิเตอร์) · ถึงจุดสูงสุด = breaking เสมอ",
+  "notes": {
+   "stirring": "ยังไม่มีอะไรต้องฝืน — ที่ออกมาคือลมหายใจ (ลึกขึ้น ช้าลง) กับสิ่งที่ลำคอทำระหว่างคำ เล็กและปิด",
+   "held": "เสียงยังเป็นของเจ้าตัว — ที่ฟ้องคือลมหายใจ ความลึก จังหวะ และเสียงที่เริ่มแล้วถูกกลั้นไว้ก่อนเป็นเสียง",
+   "slipping": "การควบคุมเริ่มหลุดที่ขอบ — เสียงเล็ดลอดระหว่างคำหรือตอนสูดลม แล้วถูกตัดทันทีที่รู้ตัว",
+   "breaking": "การควบคุมหมดแล้ว — เสียงต่อเนื่อง ไม่มีการจัดการอีกต่อไป"
+  }
+ },
+ "cycle": {
+  "src": "ใหม่ · รอบเดือน 28 วัน · ไข่ตก 11-16 · ตั้งครรภ์ 25% ในช่วงไข่ตก 3% นอกช่วง · คุมกำเนิด ×0.05 · อายุ 13-50 (ข้อมูลเผ่า)",
+  "len": 28,
+  "fertile": [
+   11,
+   16
+  ],
+  "chance_fertile": 0.25,
+  "chance_other": 0.03,
+  "contra_x": 0.05,
+  "age": [
+   13,
+   50
+  ],
+  "phase_words": [
+   [
+    0,
+    "มีประจำเดือน"
+   ],
+   [
+    5,
+    ""
+   ],
+   [
+    11,
+    "ช่วงไข่ตก"
+   ],
+   [
+    17,
+    ""
+   ],
+   [
+    25,
+    "ใกล้มีประจำเดือน"
+   ]
+  ]
+ },
+ "pregnancy": {
+  "src": "ร่างตัวเลข A · มนุษย์ 280 วัน",
+  "days": 280,
+  "show_from_day": 90
+ },
+ "sti": {
+  "src": "ใหม่ · ร่าง — ติดต่อ 20% ต่อครั้งที่มีเพศสัมพันธ์กับคนที่มี · ป้องกัน ×0.1",
+  "chance": 0.2,
+  "protected_x": 0.1
+ },
+ "mind_value": "mind.state",
+ "adult": {
+  "age": 18,
+  "about": "AGEDEF 11-11: ทั้งสองฝ่ายต้องอายุ (คำนวณสดจากนาฬิกา) ≥ age — ทุกแบบของ consent · **ไม่มีอายุ = ผู้ใหญ่** (ผู้เขียนไม่ระบุ เช่นตัวละครปริศนา — ไม่เดาอายุ) · เลขต่ำกว่า age = ผู้เยาว์: ไม่อยู่ใน [INTIMACY]/[INTIMATE] และไม่ถูกนับในหึงหวง · ไม่มีสวิตช์ (10-02 เจอว่าเดิมไม่มีด่านอายุเลย และ forced ข้ามด่านบันได) · ไม่ใช้ life_stage แทนเลขแล้ว (ถอด 11-11) — กฎอยู่ที่ intim.adult_card ที่เดียว"
+ },
+ "ask_again": {
+  "about": "5F เล่นจริง a (10-02): Auditor ไม่ส่งป้าย sex เลย 0/5 แม้เทิร์นจูบที่ตั้งโทน romantic → เครื่องถามซ้ำ 1 ครั้งเมื่อ: โหมดผู้ใหญ่ · PC เป็นผู้ใหญ่ · มีผู้ใหญ่อื่นในฉาก · บรรทัดผู้เล่นมีคำในนี้ หรือแผนตั้ง tone ใน tones · ยังไม่มีป้าย sex (รวมที่ถูกปฏิเสธ)",
+  "words": [
+   "จีบ",
+   "แซว",
+   "หยอก",
+   "จูบ",
+   "หอมแก้ม",
+   "กอด",
+   "จับมือ",
+   "กุมมือ",
+   "ลูบ",
+   "โอบ",
+   "ซบ",
+   "ชวนขึ้นห้อง",
+   "ขึ้นห้องด้วยกัน",
+   "สวย",
+   "หล่อ",
+   "น่ารัก",
+   "flirt",
+   "kiss",
+   "hug",
+   "caress"
+  ],
+  "tones": [
+   "romantic",
+   "erotic"
+  ]
+ },
+ "sharing": {
+  "about": "เจ้านาย 10-02 · ยอมรับการแบ่งปัน 0-100 ต่อคน ต่อ PC — ต่ำ (< group_from) หึงทุกคน · กลาง ไม่หึงคนในกลุ่ม (คนที่อยู่ขั้นจูบขึ้นไปกับ PC และยอมรับ ≥ group_from ด้วย) แต่หึงคนนอก · สูง (≥ all_from) ไม่หึงใครเลย · ค่า = การ์ด `sharing` (ผู้เขียนตั้ง) หรือจากนิสัย start + (แกน−50)×k · บวก ยอมจำนน×submit_x + ความเสื่อม×corrupt_x + ที่ขยับจากเหตุการณ์ (คู่ · share_adj) · ร่าง",
+  "group_from": 35,
+  "all_from": 70,
+  "start": 20,
+  "axes": {
+   "open": 0.3,
+   "agree": 0.2,
+   "neuro": -0.3
+  },
+  "submit_x": 0.3,
+  "corrupt_x": 0.3,
+  "events": {
+   "share_agreed": 20,
+   "share_refused": -20
+  }
+ },
+ "sex_worker": {
+  "about": "เจ้านาย 10-02 · การ์ด `sex_worker: true` · ① ตัวเธอไม่หึง PC ② จ่ายเงิน (ป้าย trade ผู้ซื้อ→เธอ ในเทิร์นเดียวกัน) = ข้ามบันไดและความปรารถนา — แต่ยังต้องเป็นผู้ใหญ่ และ 'ไม่ยอม'/'ขัดขืน' ยังปฏิเสธ ③ คนรักของ PC หึงน้อยลง × jealous_x ④ บันไดกับลูกค้าไม่ขึ้นเองจากการจ่าย (ขึ้นได้ทีละขั้นเมื่อความปรารถนาจริงถึง)",
+  "flag": "sex_worker",
+  "jealous_x": 0.5
+ },
+ "chain": {
+  "about": "PACE 10-12 · ถึงต่อเนื่องหลายครั้ง (ไม่รู้จบ) — ชุด = ถึงซ้ำภายใน within_min นาทีเวลาเกมจากครั้งล่าสุด · ถึงซ้ำในชุดต้องให้มิเตอร์ ≥ dial.high อยู่แล้ว หรือก้าวเทิร์นนี้พาไปถึง max (คนปกติหลังถึงต้องมีเทิร์นไต่ 1 เทิร์น · คนไว/เร็ว/ชอบ/ลึกในชุด ถึงได้ทุกเทิร์น) (กันบทวน: v1 peakloop 08-08 ผู้ตรวจส่งถึง 7/14 เทิร์นตอนฉากกำลังจบ — ฉากจบ = ก้าวเล็ก/ไม่มีก้าว ⇒ ไม่ถึง) · ก้าวไวขึ้น step_x ต่อครั้งในชุด สูงสุด max_x · จำนวนครั้งดันขั้นหลุด (ANY-OF กับ peak_rungs) · ผู้เล่นกำหนดเอง (เจ้านาย 10-12 · เล่นจริง pace_live a T3: ผู้เล่นพิมพ์ 'จนเธอถึงอีกครั้ง' แต่ด่านกั๊กไว้): บรรทัดผู้เล่นมีคำใน player_words + ผู้ตรวจส่ง peak → ข้ามด่านชุดถึง (หน้าต่างพักที่ผู้เขียนตั้งเองบนการ์ดยังชนะ)",
+  "player_hold_words": [
+   "ห้ามเสร็จ",
+   "อย่าเพิ่งเสร็จ",
+   "ยังไม่ให้เสร็จ",
+   "ยังไม่ต้องเสร็จ",
+   "ห้ามถึง",
+   "อย่าเพิ่งถึง",
+   "ยังไม่ให้ถึง",
+   "ยังไม่ต้องถึง",
+   "ห้ามแตก",
+   "อย่าเพิ่งแตก",
+   "don't cum",
+   "dont cum",
+   "not yet"
+  ],
+  "within_min": 60,
+  "step_x": 0.25,
+  "max_x": 2,
+  "rungs": {
+   "peak-undone": 3,
+   "ahegao": 5
+  },
+  "player_words": [
+   "จุดสุดยอด",
+   "ถึงอีก",
+   "ถึงจุด",
+   "จนเธอถึง",
+   "จนเขาถึง",
+   "จนเธอเสร็จ",
+   "จนเขาเสร็จ",
+   "จนฉันถึง",
+   "จนผมถึง",
+   "ให้ถึง",
+   "ให้เสร็จ",
+   "เสร็จอีก",
+   "จนเสร็จ",
+   "จนแตก",
+   "แตกอีก",
+   "climax",
+   "orgasm",
+   "cum",
+   "come again"
+  ]
+ },
+ "pace": {
+  "about": "PACE 10-12 · ความเร็วรายตัว รายค่า — วิงแมน /ใกล้ชิด เลือกคำ เครื่องคูณ · ไม่ใส่ = ปกติ · PC ใช้ได้แค่ ar/ar_cool (ใจของ PC เป็นของผู้เล่น)",
+  "words": {
+   "ช้ามาก": 0.5,
+   "ช้า": 0.75,
+   "ปกติ": 1,
+   "เร็ว": 1.5,
+   "เร็วมาก": 2
+  },
+  "keys": {
+   "ar": "ติดอารมณ์ (ก้าวขึ้นของมิเตอร์)",
+   "ar_cool": "อารมณ์เย็นลง (ลดต่อชั่วโมง)",
+   "desire": "หลง (แต้มเข้ากระปุกปรารถนา)",
+   "submit": "ยอมจำนน (ยอมจำนนขึ้น)",
+   "shame": "อาย (อัปยศขึ้น)",
+   "shame_cool": "ลืมความอาย (อัปยศลดต่อวัน)",
+   "corrupt": "เสื่อม (ความเสื่อมขึ้น)",
+   "cl": "ไวต่อการเสร็จ (เร็ว = เสร็จไว · ช้า = อึด)"
+  },
+  "pc_keys": [
+   "ar",
+   "ar_cool",
+   "cl"
+  ],
+  "step_cap": 60
+ },
+ "pent": {
+  "about": "PACE 10-12 · ความอัดอั้น — แต้มต่อวันนับจากถึงครั้งล่าสุด (เวลาเกม คิดตามนาที) = พื้นของมิเตอร์ (ลดตามเวลาไม่ต่ำกว่าพื้น) · เพดาน cap < dial.warm ⇒ ไม่มีวันถึงเองถ้าไม่มีอะไรมากระตุ้น · ถึงแล้วพื้นกลับ 0 · เจ้านาย: 'มีผลอื่นด้วย และเปียก และอื่นๆ' → คำตามขั้น (การ์ด + ผู้เล่า)",
+  "words": {
+   "ไม่มี": 0,
+   "ต่ำ": 3,
+   "ปกติ": 6,
+   "สูง": 10,
+   "สูงมาก": 16
+  },
+  "cap": 50,
+  "bands": [
+   [
+    10,
+    {
+     "all": "คิดเรื่องนั้นบ่อยกว่าปกติ ใจลอยไปทางนั้นเอง"
+    }
+   ],
+   [
+    25,
+    {
+     "all": "อัดอั้น — หงุดหงิดง่าย สมาธิหลุด ไวต่อการแตะต้องและสายตาคน",
+     "female": "อัดอั้น — หงุดหงิดง่าย สมาธิหลุด ไวต่อการแตะต้อง เปียกง่ายเมื่อถูกกระตุ้นนิดเดียว",
+     "male": "อัดอั้น — หงุดหงิดง่าย สมาธิหลุด ไวต่อการแตะต้อง แข็งง่ายเมื่อถูกกระตุ้นนิดเดียว"
+    }
+   ],
+   [
+    40,
+    {
+     "all": "อัดอั้นจนร่างกายตอบสนองเอง — ร้อนรุ่ม กระสับกระส่าย นอนไม่หลับ ฝันถึงเรื่องนั้น ความคิดวนกลับไปที่เดิมตลอด",
+     "female": "อัดอั้นจนร่างกายเปียกเองโดยไม่มีใครแตะ — ร้อนรุ่ม กระสับกระส่าย บีบขาเข้าหากัน นอนไม่หลับ ฝันถึงเรื่องนั้น",
+     "male": "อัดอั้นจนแข็งเองโดยไม่มีใครแตะ — ร้อนรุ่ม กระสับกระส่าย นอนไม่หลับ ฝันถึงเรื่องนั้น ความคิดวนกลับไปที่เดิมตลอด"
+    }
+   ]
+  ]
+ },
+ "triggers": {
+  "about": "PACE 10-12 · ตัวกระตุ้น/ตัวดับ — แคตตาล็อกเดียวที่วิงแมนเลือก (likes {id: ชอบ|ชอบมาก} · offs [id]) และผู้ตรวจอ้างในป้าย arouse/sex ช่อง cause · ตรง likes → คูณค่าใน boost · soften = ค่าที่ขึ้นน้อยลง (หาร) · deepen = ค่าที่ขึ้นมากขึ้น · mirror = อีกฝ่ายของเหตุการณ์เดียวกัน (ในป้าย sex ตัวกระตุ้นของแต่ละคนถูกเทียบกับ cause หรือ mirror ของมัน) · ตรง offs → มิเตอร์ ×off_x และ NPC ที่ถูกทำต่อ อัปยศ +off_shame · words = คำในบรรทัดผู้เล่นที่ทำให้เครื่องถามซ้ำ 1 ครั้ง (pacerate 10-12: DeepSeek ติดป้ายตัวกระตุ้นเอง 1/5 เทิร์น) เมื่อคนในฉากมีตัวกระตุ้น/ตัวดับนั้น แต่แผนไม่มี arouse/sex ที่มี cause นั้น",
+  "like_x": {
+   "ชอบ": 1.5,
+   "ชอบมาก": 2.5
+  },
+  "off_x": 0.3,
+  "off_shame": 5,
+  "list": {
+   "gazed": {
+    "th": "ถูกจ้องมอง",
+    "boost": [
+     "ar"
+    ],
+    "mirror": "voyeur",
+    "words": [
+     "จ้อง",
+     "มองนิ่ง",
+     "มองไม่วาง",
+     "ไม่ละสายตา",
+     "สบตา",
+     "มองเธอ",
+     "มองเขา",
+     "stare",
+     "gaze",
+     "เหลือบมอง",
+     "ลอบมอง",
+     "ไม่วางตา",
+     "ละสายตาไม่ได้",
+     "มองตาม",
+     "จับตา",
+     "กวาดตา",
+     "ไล่สายตา",
+     "สายตาไล่",
+     "มองหน้าอก",
+     "มองก้น",
+     "มองขา",
+     "มองร่าง",
+     "มองเรือนร่าง",
+     "จ้องมอง"
+    ]
+   },
+   "praised": {
+    "th": "ถูกชม คำหวาน",
+    "boost": [
+     "ar",
+     "desire"
+    ],
+    "words": [
+     "ชม",
+     "สวยจัง",
+     "สวยมาก",
+     "น่ารักจัง",
+     "น่ารักมาก",
+     "หล่อจัง",
+     "เก่งมาก",
+     "praise"
+    ]
+   },
+   "commanded": {
+    "th": "ถูกสั่ง ถูกควบคุม",
+    "boost": [
+     "ar",
+     "submit"
+    ],
+    "mirror": "dominating",
+    "words": [
+     "สั่ง",
+     "บังคับ",
+     "คุกเข่า",
+     "ห้ามขยับ",
+     "order",
+     "command"
+    ]
+   },
+   "dominating": {
+    "side": "doer",
+    "th": "ได้เป็นฝ่ายคุม",
+    "boost": [
+     "ar"
+    ],
+    "mirror": "commanded",
+    "words": [
+     "ให้เธอคุม",
+     "ให้เขาคุม",
+     "ยอมตามเธอ",
+     "ยอมตามเขา",
+     "ทำตามที่เธอ",
+     "ทำตามที่เขา"
+    ]
+   },
+   "risk_seen": {
+    "th": "เสี่ยงถูกเห็น ที่สาธารณะ",
+    "boost": [
+     "ar"
+    ],
+    "soften": [
+     "shame"
+    ],
+    "words": [
+     "คนเห็น",
+     "ที่สาธารณะ",
+     "กลางร้าน",
+     "กลางถนน",
+     "เสี่ยงโดนเห็น",
+     "มีคนอยู่",
+     "คนมอง"
+    ]
+   },
+   "humiliated": {
+    "th": "ถูกทำให้อาย",
+    "boost": [
+     "ar"
+    ],
+    "soften": [
+     "shame"
+    ],
+    "deepen": [
+     "corrupt"
+    ],
+    "mirror": "dominating",
+    "words": [
+     "ทำให้อาย",
+     "แกล้งให้อาย",
+     "ล้อเลียน",
+     "เยาะ",
+     "ขายหน้า",
+     "humiliat"
+    ]
+   },
+   "pain": {
+    "th": "เจ็บเล็กน้อย ถูกรัด ถูกกัด",
+    "boost": [
+     "ar"
+    ],
+    "mirror": "dominating",
+    "words": [
+     "กัด",
+     "ตบ",
+     "บีบแรง",
+     "มัด",
+     "รัด",
+     "ดึงผม",
+     "หยิก",
+     "bite",
+     "spank"
+    ]
+   },
+   "voyeur": {
+    "side": "doer",
+    "th": "แอบดู แอบฟัง",
+    "boost": [
+     "ar"
+    ],
+    "mirror": "gazed",
+    "words": [
+     "แอบดู",
+     "แอบมอง",
+     "แอบฟัง",
+     "ให้เธอดู",
+     "ให้เขาดู"
+    ]
+   },
+   "scent_touch": {
+    "th": "กลิ่น/ความใกล้ชิดของคนที่ชอบ",
+    "boost": [
+     "ar",
+     "desire"
+    ],
+    "words": [
+     "กลิ่น",
+     "ดม",
+     "หอม",
+     "ชิด",
+     "แนบ",
+     "ใกล้ๆ",
+     "ใกล้ชิด",
+     "แตะกัน",
+     "เบียด",
+     "กอด",
+     "smell",
+     "scent"
+    ]
+   },
+   "danger": {
+    "th": "อันตราย อะดรีนาลีน",
+    "boost": [
+     "ar"
+    ],
+    "words": [
+     "อันตราย",
+     "หนีตาย",
+     "เฉียดตาย",
+     "ไล่ล่า",
+     "ระเบิด"
+    ]
+   },
+   "jealous": {
+    "th": "หึง แข่งกับคนอื่น",
+    "boost": [
+     "ar",
+     "desire"
+    ],
+    "words": [
+     "หึง",
+     "ผู้หญิงอื่น",
+     "ผู้ชายอื่น",
+     "แฟนเก่า",
+     "จีบคนอื่น",
+     "jealous"
+    ]
+   },
+   "seduced": {
+    "th": "ถูกยั่ว ถูกอ่อย",
+    "boost": [
+     "ar",
+     "desire"
+    ],
+    "about": "10-25 RESTRAIN · ส่งเมื่อมีคนตั้งใจยั่วคนนี้ (ใครยั่ว = อีกฝ่ายของป้าย sex · หรือ by ของป้าย arouse) — ระดับของป้าย (spark/rise/surge) = แรงกดต่อความยับยั้ง",
+    "words": [
+     "ยั่ว",
+     "อ่อย",
+     "โชว์",
+     "เบียด",
+     "กระซิบข้างหู",
+     "เลียริมฝีปาก",
+     "ส่ายสะโพก",
+     "เย้ายวน",
+     "tease",
+     "seduce"
+    ]
+   },
+   "tipsy": {
+    "th": "เมา",
+    "boost": [
+     "ar"
+    ],
+    "soften": [
+     "shame"
+    ],
+    "words": [
+     "เมา",
+     "เหล้า",
+     "ไวน์",
+     "เบียร์",
+     "ดื่มจน",
+     "drunk"
+    ]
+   },
+   "big": {
+    "th": "ขนาดใหญ่ของอีกฝ่าย",
+    "boost": [
+     "ar"
+    ],
+    "words": [],
+    "machine": true
+   }
+  }
+ },
+ "start": {
+  "about": "PACE 10-12 · เจ้านาย 'กำหนดค่าอารมณ์เริ่มต้นตั้งแต่เปิดได้ไหม' → วิงแมน /ใกล้ชิด /เพศ: ar_start = อารมณ์ ณ เวลาที่ตั้ง (ลดตามเวลาเกม 25/ชม. เหมือนปกติ) · pent_days = อัดอั้นมาแล้วกี่วัน (พื้นมิเตอร์ทันที ค้างจนกว่าจะถึง) · เก็บเป็น {ค่า, at = นาทีเกมตอนตั้ง} แล้ว tick ใช้ — อ่านกี่ครั้งก็ได้ค่าเดียวกัน (at ตายตัว) · ไม่มีคำ pent แต่บอกวัน → pent ปกติ",
+  "ar": {
+   "สงบ": 0,
+   "ใจเต้น": 20,
+   "ร้อนวูบวาบ": 60,
+   "แทบคุมไม่อยู่": 88
+  },
+  "pent_days_max": 30
+ },
+ "size": {
+  "about": "10-13 SIZE (เจ้านาย: 'ขนาดอวัยวะ สเกลขนาด ไม่ได้บรรยาย แม้แต่ปฏิกิริยา NPC ก็ไม่มี' — ไซไฟแฟนตาซี 3 T14: ผู้เล่าได้ form 9 นิ้วแล้วเขียน 'ของอุ่นหนัก') · words = ขนาดของอวัยวะเพศชาย (วิงแมน /ใกล้ชิด /เพศ ช่อง size) · ไม่ตั้ง = อ่านจาก form (ยาว N นิ้ว/ซม · คำ) เฉพาะร่างชาย · ใหญ่ขึ้นไป = ตัวกระตุ้น big ของอีกฝ่าย (likes/offs) · fit = rank ขนาด − ความจุจากประสบการณ์ (exp ตามขั้น sensitivity) → คำความคับ + ตึงขึ้นไป = ตัวกระตุ้น pain ของคนที่รับ · first sight = ครั้งแรกที่คนหนึ่งเห็น/สัมผัสร่างกายทางเพศของอีกคน (ป้าย sex ท่าที่ bare ในทะเบียนท่า · หรือบรรทัดผู้เล่นมีคำใน reveal_words = ผู้เล่นเผยร่างตัวเอง) → คำกำกับประจำเทิร์น + คนที่ชอบขนาดนั้น อารมณ์ขึ้น spark · 10-23 SIZEPLAY บันได ก (เจ้านาย): ปกติ 4.5-6 · ใหญ่ 6-7 · ใหญ่มาก 7-8 · ผิดปกติ 8+ นิ้ว (rank 4 · มหึมา/ใหญ่ยักษ์/เกินมนุษย์) · ความลึก/คอนูน/ท้องนูน = data/npc/depth.json",
+  "words": [
+   "เล็ก",
+   "ปกติ",
+   "ใหญ่",
+   "ใหญ่มาก",
+   "ผิดปกติ"
+  ],
+  "rank": {
+   "เล็ก": 0,
+   "ปกติ": 1,
+   "ใหญ่": 2,
+   "ใหญ่มาก": 3,
+   "ผิดปกติ": 4
+  },
+  "big_from": 2,
+  "inch": [
+   [
+    8,
+    "ผิดปกติ"
+   ],
+   [
+    7,
+    "ใหญ่มาก"
+   ],
+   [
+    6,
+    "ใหญ่"
+   ],
+   [
+    4.5,
+    "ปกติ"
+   ],
+   [
+    0,
+    "เล็ก"
+   ]
+  ],
+  "form_words": [
+   [
+    "ผิดปกติ",
+    "ผิดปกติ"
+   ],
+   [
+    "เกินมนุษย์",
+    "ผิดปกติ"
+   ],
+   [
+    "มหึมา",
+    "ผิดปกติ"
+   ],
+   [
+    "ใหญ่ยักษ์",
+    "ผิดปกติ"
+   ],
+   [
+    "ใหญ่มาก",
+    "ใหญ่มาก"
+   ],
+   [
+    "ใหญ่เกิน",
+    "ใหญ่มาก"
+   ],
+   [
+    "ใหญ่",
+    "ใหญ่"
+   ],
+   [
+    "เล็ก",
+    "เล็ก"
+   ]
+  ],
+  "capacity": [
+   [
+    0,
+    1
+   ],
+   [
+    20,
+    2
+   ]
+  ],
+  "fit": {
+   "-1": "หลวม สบาย",
+   "0": "พอดี แน่น",
+   "1": "ตึง ต้องปรับตัว",
+   "2": "ตึงจนเจ็บ ต้องค่อยๆ รับ"
+  },
+  "strain_pain_from": 1,
+  "reveal_words": [
+   "ปลดกางเกง",
+   "ถอดกางเกง",
+   "รูดซิบ",
+   "ควักออก",
+   "ควักมัน",
+   "ปล่อยควย",
+   "ควย",
+   "จู๋",
+   "เจ้าโลก",
+   "ท่อนเอ็น",
+   "อวัยวะเพศ",
+   "เปลือยกาย",
+   "ถอดเสื้อผ้า",
+   "ถอดหมด"
+  ],
+  "spark": "spark",
+  "_capacity_doc": "FB7 12-05 · general experience covers the ordinary sizes only (up to ใหญ่); ใหญ่มาก/ผิดปกติ are learned per size (depth.json size_life)"
+ },
+ "frame": {
+  "about": "10-13 FRAME (เจ้านาย: 'เซ็กซ์ที่ขนาดตัวต่างกันจนฝ่ายหญิงยืนปกติไม่ได้ รวมถึงฝ่ายชายกรณีเจอคนตัวสูง' + 'แก้ข้อจำกัดเรื่องท่า') · ส่วนสูงจาก looks.height_cm · ท่าของ NPC = ช่อง pos ในแผนผู้ตรวจ (มีทุกเทิร์นอยู่แล้ว) · ท่าของ PC = คำในบรรทัดผู้เล่น · pose_words: คำบอกท่าที่ขึ้นก่อนในประโยค = ท่า ('ยืนข้างเอเรนที่คุกเข่า' = ยืน) · held อยู่ตรงไหนก็ชนะ · not_pose ตัดก่อน ('ห้องนอน') · ยืนทั้งคู่ → bands (ฝ่ายเตี้ย/ฝ่ายสูง) · ถูกยก → น้ำหนักในแขน · คุกเข่า+ยืน → ระดับหน้าคนคุกเข่า (mouth × สูง) เทียบสะโพกคนยืน (groin × สูง) ± kneel_tol · นอน/นั่ง → สัดส่วน · ไม่รู้ท่า → เงื่อนไข 'ถ้ายืนทำ' · ตัวเล็กกว่า small_cm = ความจุ −1 (คับขึ้นขั้นหนึ่ง)",
+  "min_gap": 12,
+  "strong_gap": 25,
+  "small_cm": 160,
+  "poses": [
+   "held",
+   "kneeling",
+   "lying",
+   "sitting",
+   "standing"
+  ],
+  "pose_words": {
+   "held": [
+    "ถูกอุ้ม",
+    "ในอ้อมแขน",
+    "ถูกยก",
+    "ลอยจากพื้น",
+    "เท้าลอย",
+    "เท้าไม่แตะพื้น",
+    "เท้าไม่ติดพื้น",
+    "ขาเกี่ยวเอว",
+    "ขาพันเอว"
+   ],
+   "kneeling": [
+    "คุกเข่า",
+    "คลาน",
+    "ทรุดเข่า",
+    "นั่งคุกเข่า",
+    "นั่งทับส้น"
+   ],
+   "lying": [
+    "นอน",
+    "หงาย",
+    "คว่ำหน้า",
+    "นอนคว่ำ",
+    "ทอดตัว",
+    "ล้มลงบนเตียง"
+   ],
+   "sitting": [
+    "นั่ง",
+    "คร่อม",
+    "บนตัก",
+    "ทรุดลงกับพื้น",
+    "ทรุดกับพื้น",
+    "ทรุดอยู่กับพื้น",
+    "ทรุดลงนั่ง"
+   ],
+   "standing": [
+    "ยืน",
+    "เขย่ง",
+    "พิงผนัง",
+    "พิงกำแพง",
+    "หลังชนผนัง",
+    "หลังติดผนัง",
+    "หลังชนกำแพง",
+    "หลังติดกำแพง"
+   ]
+  },
+  "pc_pose_words": {
+   "kneeling": [
+    "ผมคุกเข่า",
+    "ฉันคุกเข่า",
+    "คุกเข่าลง"
+   ],
+   "lying": [
+    "ผมนอน",
+    "ฉันนอน",
+    "ผมเอนตัวลงนอน"
+   ],
+   "sitting": [
+    "ผมนั่ง",
+    "ฉันนั่ง",
+    "นั่งลงบน"
+   ],
+   "standing": [
+    "ผมยืน",
+    "ฉันยืน",
+    "ยืนอยู่",
+    "ลุกขึ้นยืน",
+    "ยืนตรง"
+   ]
+  },
+  "lift_words": [
+   "อุ้มเธอ",
+   "อุ้มเขา",
+   "ยกเธอ",
+   "ยกเขา",
+   "ยกตัวเธอ",
+   "ยกตัวเขา",
+   "ยกตัวขึ้น",
+   "อุ้มขึ้น",
+   "ช้อนตัว",
+   "ยกขาเธอพาดเอว"
+  ],
+  "bands": [
+   [
+    40,
+    "ยืนปกติไม่ได้ — ถ้ายืนทำต้องถูกอุ้มทั้งตัว หรือเปลี่ยนท่า",
+    "ต้องอุ้มอีกฝ่ายทั้งตัว หรือก้มลงต่ำมาก"
+   ],
+   [
+    25,
+    "เท้าแตะพื้นไม่ถึง — ถ้ายืนทำต้องถูกยกขึ้น",
+    "ต้องย่อตัวมาก หรือยกอีกฝ่ายขึ้น"
+   ],
+   [
+    12,
+    "ต้องเขย่งปลายเท้า",
+    "ต้องย่อเข่าลงมา"
+   ]
+  ],
+  "mouth": 0.6,
+  "groin": 0.48,
+  "kneel_tol": 10,
+  "not_pose": [
+   "ห้องนอน",
+   "ชุดนอน",
+   "เตียงนอน",
+   "ที่นอน",
+   "เวลานอน"
+  ]
+ },
+ "peak_style": {
+  "about": "10-13 PEAKSTYLE (เจ้านาย: 'เรื่องการเสร็จ ลักษณะ เช่นของโกด้า ปริมาณมาก ของเรนะ พุ่งแรง' + 'ฉันตั้งในวิงแมนแล้วแท้ๆ') · ไม่มีช่องใหม่ — ดึงจากที่ผู้เขียนตั้งไว้แล้ว (form · drive) : ช่วงตั้งแต่วรรคแรกถึงวรรคสุดท้ายที่มีคำใน words (+ วรรคถัดไปถ้ามีตัวเลข เช่น ≈200–250 มล.) · ยาวสุด max_chars · ส่งเข้า PEAK_DIRECTIVE รายคนตอนถึงจริง",
+  "words": [
+   "เสร็จ",
+   "หลั่ง",
+   "ถึงจุด",
+   "จุดสุดยอด",
+   "พุ่ง",
+   "ฉีด",
+   "squirt",
+   "น้ำแตก",
+   "แตกใน",
+   "ปริมาณ",
+   "รอบต่อคืน",
+   "ครั้งต่อคืน",
+   "ล้นออก",
+   "ทะลัก",
+   "cum",
+   "orgasm"
+  ],
+  "max_chars": 260
+ },
+ "multi": {
+  "about": "ACTS AC7 · ฉากหลายคน (เจ้านาย 10-17: 'ไม่ได้จำกัดแค่นั้น ยืดหยุ่นให้มากกว่านี้') — ป้าย sex เป็นรายคู่ จำนวนคนไม่จำกัด · คู่เดียวกันส่งได้ acts_per_pair ป้ายต่อเทิร์นถ้าท่าต่างกัน (เธออยู่บน + เขาใช้นิ้ว) · งบอารมณ์ของร่างหาร ด้วยจำนวนป้ายที่ร่างนั้นถูกกระตุ้นจริง (ฝ่ายให้ล้วนไม่หาร) · ถึงได้ครั้งเดียวต่อเทิร์น",
+  "acts_per_pair": 3
+ },
+ "channels": {
+  "about": "BODYCHANNELS 11-13 (วัฒน์ `เส้นสอง` T213-T222: คุโรเอะคุกเข่าข้างฟูกอยู่กับท่าเดิม 10 เทิร์น ขณะยูจิกำลังสอดใส่ — Auditor เห็นขั้น/ความปรารถนาแต่ไม่เคยเห็นว่าร่างกายส่วนไหนถูกใช้/ว่าง) · ละเอียดหยาบ 5 ช่อง · ช่องที่ใช้/ถูกใช้ในเทิร์นก่อน (last_channels) + joined = ไม่ว่าง · ทุกคนที่อยู่ในฉากใกล้ชิดได้บรรทัดนี้ทุกเทิร์น · ค่าที่ใช้ตัดสิน 'คนว่าง' = ชั้นของ act (bands) ไม่ใช่ act id ดิบ (kiss↔touch = ชั้นเดียวกัน ไม่ใช่การเปลี่ยน) · idle_n = จำนวนเทิร์นติดที่คนหนึ่งย่ำชั้นเดิมก่อน [IDLE] ถูกส่ง · close_n = จำนวนเทิร์นก่อนสั่ง CLOSING · ทุกค่าอ่านจากไฟล์นี้ ไม่มีสวิตช์บนหน้าจอ",
+  "parts": {
+   "mouth": [
+    "mouth"
+   ],
+   "hands": [
+    "hand"
+   ],
+   "chest": [
+    "chest"
+   ],
+   "genitals": [
+    "genitals",
+    "genitals_m",
+    "genitals_f"
+   ],
+   "anus": [
+    "anus"
+   ]
+  },
+  "th": {
+   "mouth": "ปาก",
+   "hands": "มือ",
+   "chest": "หน้าอก",
+   "genitals": "อวัยวะ",
+   "anus": "ทวาร"
+  },
+  "bands": {
+   "pen": 3,
+   "genital": 2,
+   "other": 1
+  },
+  "idle_n": 2,
+  "close_n": 4
+ },
+ "vox_rhythm": {
+  "about": "ACTS AC6 (เจ้านาย 10-17: 'เสียงครางในแต่ละเทิร์นบ่อยเกิน' · ไซไฟแฟนตาซี 2 T15-T17 เนบิวล่าฝ่ายให้ ปากไม่ว่าง ครางทุกเทิร์น) — เครื่องตัดสินว่าเทิร์นนี้ใครครางได้ · ได้คิวเสียง: ฝ่ายรับ · ท่า mutual · ฝ่ายให้ที่มิเตอร์ ≥ doer_from · ถึงจุดเทิร์นนี้ · ช่วง held (warm ถึงก่อน high) ครางราว 1 ใน held_every เทิร์น (หมุนตาม seed+turn+คน ไม่เก็บสถานะ) ที่เหลือลมหายใจ · slipping/breaking ครางทุกเทิร์น · stirring ลมหายใจ · ปากไม่ว่าง = เสียงอู้อี้ในลำคอหรือเงียบ · slipping_every = ช่วง slipping (≥ high ก่อนถึง) ครางราว 1 ใน n เทิร์น — 1 = ทุกเทิร์น (ที่เจ้านายเคาะ 10-17) · เล่นจริง fresh T15-T17: เนบิวล่าฝ่ายให้ชอบขนาดใหญ่มาก+เจ็บ → 60→87 ในเทิร์นเดียว แล้วครางทุกเทิร์นพร้อม PC",
+  "held_every": 3,
+  "doer_from": 100,
+  "slipping_every": 1,
+  "_doer_from": "LOOPWING 10-18 (เจ้านาย: เสียงครางขึ้นตอนทำมือหรือปากให้) · the one only giving moans only at the very top (100) or when they come themselves — 85 let a body giving a handjob moan every turn"
+ },
+ "gaze": {
+  "about": "GAZE G2/G4 10-19 · ผู้ตรวจลืมป้าย arouse ทั้งที่แผนเขียนว่า NPC แอบมอง/หลบตา ('หาทำ' T15 T16 T28) → เครื่องให้ spark เอง (cause voyeur · ผู้ใหญ่ · โหมดผู้ใหญ่) เมื่อคำใน cast.do ตรง look และ (ผู้เล่นเพิ่งโชว์ร่าง/ชุดภายใน active_min หรือ do พูดถึงร่างกาย) · display = คำในบรรทัดผู้เล่นว่าร่าง/ชุดถูกโชว์ (บอกผู้ตรวจด้วย)",
+  "level": "spark",
+  "cause": "voyeur",
+  "active_min": 120,
+  "look": [
+   "แอบมอง",
+   "ลอบมอง",
+   "เหลือบมอง",
+   "เหลือบ",
+   "มองต่ำ",
+   "สายตาไถล",
+   "สายตาเลื่อน",
+   "มองค้าง",
+   "จ้อง",
+   "มองไม่วางตา",
+   "ละสายตาไม่ได้",
+   "หลบตา",
+   "เบือน",
+   "หน้าแดง",
+   "หูแดง",
+   "กลืนน้ำลาย",
+   "ชะงักมอง",
+   "มองตามสะโพก",
+   "มองหน้าอก",
+   "มองอก",
+   "มองก้น",
+   "มองขา",
+   "มองร่าง",
+   "มองชุด",
+   "ตาค้าง"
+  ],
+  "body": [
+   "อก",
+   "หน้าอก",
+   "ร่องอก",
+   "ขา",
+   "ต้นขา",
+   "ก้น",
+   "สะโพก",
+   "เอว",
+   "ร่าง",
+   "เรือนร่าง",
+   "ผิว",
+   "ชุด",
+   "เสื้อ",
+   "กระโปรง",
+   "สัดส่วน",
+   "ทรวดทรง"
+  ],
+  "display": [
+   "เปิดเผย",
+   "โชว์",
+   "หลวม",
+   "รัด",
+   "แนบเนื้อ",
+   "แนบตัว",
+   "บางจน",
+   "ซีทรู",
+   "คอลึก",
+   "คอกว้าง",
+   "ร่องอก",
+   "ยกขา",
+   "ไขว่ห้าง",
+   "แยกขา",
+   "อกกระเด้ง",
+   "กระเด้ง",
+   "ก้มตัว",
+   "โน้มตัว",
+   "แอ่น",
+   "ส่ายสะโพก",
+   "ถอดเสื้อ",
+   "ถอดชุด",
+   "เปลือย",
+   "ผ้าขนหนู",
+   "ชุดนอน",
+   "กระโปรงสั้น",
+   "ขาอ่อน",
+   "ยั่ว",
+   "อวด",
+   "ไม่ใส่บรา",
+   "ไม่ได้ใส่ชั้นใน",
+   "เห็นสัดส่วน",
+   "ก้นชี้",
+   "ก้นงอน",
+   "เชิดก้น",
+   "โก้งโค้ง",
+   "เอนออกไป",
+   "หน้าอกวาง",
+   "อกวางลง"
+  ]
+ },
+ "dirt": {
+  "about": "IKIGOE 11-10 · ขั้นความอนาจารของรูปเสียง 1-4 (ไม่ใช่ความแรงของฉาก) — ชั้นคือ 'รูปเสียงแตกแค่ไหน' อ่านจากค่าที่มีอยู่แล้ว ไม่มีสวิตช์ใหม่ · เงื่อนไขใน `levels` ตรวจจากบนลงล่าง ชนะตัวแรกที่จริง · PC อ่านค่าเดียวกันแต่มีเพดาน `pc_cap` · `tolerance` = ร่างหนึ่งรับคำที่สูงกว่าชั้นตัวเองได้กี่ขั้น (กันสไตล์ doujin ที่คำส่วนใหญ่เป็นชั้น 3 ไม่ให้ตายกับคนขี้อาย)",
+  "levels": [
+   {
+    "lvl": 1,
+    "any": []
+   },
+   {
+    "lvl": 2,
+    "any": [
+     {
+      "corrupt": 15
+     },
+     {
+      "shame": 60
+     }
+    ]
+   },
+   {
+    "lvl": 3,
+    "any": [
+     {
+      "corrupt": 45
+     },
+     {
+      "broken": 1
+     }
+    ]
+   },
+   {
+    "lvl": 4,
+    "any": [
+     {
+      "corrupt": 75
+     },
+     {
+      "broken": 2
+     }
+    ]
+   }
+  ],
+  "pc_cap": 3,
+  "style_cap": {
+   "normal": 2,
+   "doujin": 4,
+   "ikigoe": 4
+  },
+  "tolerance": 1
+ }
+}

@@ -7,6 +7,7 @@ business logic and no imports back into web.app → no cycles.
 Behaviour is byte-identical to the former in-app definitions (C2 write-set, S5 atomic+durable writes,
 S9 _swallow logging, O2 prompt cache) — this is a pure relocation.
 """
+import io
 import json
 import os
 import sys
@@ -64,24 +65,66 @@ def load_json(path: Path):
     with open(path, encoding="utf-8") as f:
         return json.load(f)
 
-def _atomic_write_json(path: Path, data):
-    """Atomic, durable write — serialize to a sibling temp file, fsync, then os.replace into place.
-    A crash / kill / power loss mid-write can never leave the real file half-written or truncated
-    (the old failure mode that bricked a whole campaign on load), and a concurrent reader (next turn's
-    recall, background Tagger) never sees a partial file.
-    The temp is serialized first, so if json.dump raises the original file is left untouched."""
+def _atomic_write_path(path: Path, write) -> None:
+    """THE definition of a durable write here — serialize into a sibling temp via `write(fileobj)`,
+    fsync, then os.replace into place. A crash / kill / power loss mid-write can never leave the
+    real file half-written or truncated (the old failure mode that bricked a whole campaign on
+    load), and a concurrent reader (next turn's recall, background Tagger) never sees a partial
+    file. The temp is written first, so if serialization raises the original is left untouched.
+
+    JSON, text and bytes all route through here so their crash guarantees cannot drift apart.
+
+    The os.replace is load-bearing beyond crash safety (snapdisk, 2026-09-07): it makes the target
+    a NEW inode, so a snapshot that hardlinks the old one is left untouched. A writer that
+    truncates in place would silently rewrite every checkpoint sharing that inode — which is
+    exactly what tests/snapshot_fidelity_test.py group H exists to catch."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + f".tmp{os.getpid()}.{threading.get_ident()}")
     try:
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
+        with open(tmp, "wb") as f:
+            write(f)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, path)            # atomic on POSIX: reader sees either the old or the new file
     finally:
-        if tmp.exists():                 # dump failed before replace → drop the partial temp, keep original
+        if tmp.exists():                 # write failed before replace → drop the partial temp, keep original
             try: tmp.unlink()
             except OSError: pass
+
+
+def _atomic_write_json(path: Path, data):
+    """Atomic, durable JSON write. Streams through a TextIOWrapper instead of building the whole
+    document as one string — Recall_Index.json runs to megabytes on a long campaign and this is the
+    hottest write in the app."""
+    def _dump(f):
+        w = io.TextIOWrapper(f, encoding="utf-8", newline="", write_through=True)
+        try:
+            json.dump(data, w, ensure_ascii=False, indent=2)
+            w.flush()
+        finally:
+            w.detach()                   # leave the binary file open for _atomic_write_path's fsync
+    _atomic_write_path(path, _dump)
+
+
+def save_text(path: Path, text: str, encoding: str = "utf-8") -> None:
+    """Atomic replacement for `Path.write_text` on anything inside a campaign folder."""
+    _atomic_write_path(path, lambda f: f.write((text or "").encode(encoding)))
+
+
+def save_bytes(path: Path, data) -> None:
+    """Atomic replacement for `Path.write_bytes` / a werkzeug `file.save()` inside a campaign."""
+    _atomic_write_path(path, lambda f: f.write(data))
+
+
+def save_stream(path: Path, src, chunk: int = 1 << 20) -> None:
+    """Atomic write of a file-like source (uploads) without loading it all into memory."""
+    def _pump(f):
+        while True:
+            buf = src.read(chunk)
+            if not buf:
+                break
+            f.write(buf)
+    _atomic_write_path(path, _pump)
 
 
 def save_json(path: Path, data):

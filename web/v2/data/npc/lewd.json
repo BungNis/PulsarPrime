@@ -1,0 +1,1091 @@
+{
+ "schema": "v2.lewd.1",
+ "about": "10-19 LEWD (แผนการกระทำลามกแบบสุ่ม) · NPC ทำเรื่องลามกเองเมื่อคิดว่าไม่มีใครเห็น — ทอยทุกชั่วโมงเกม · อารมณ์ถึงเกณฑ์ = หาทางจนกว่าจะปลดปล่อย · ลับหลังทิ้งร่องรอย/ของหายจริง · PC เดินมาเจอ = จับได้ · ตัวเลข/รายการทั้งหมดอยู่ที่นี่ · โลกเพิ่ม/ปิดแถวได้ที่ World/lewd_acts.json · รายตัวที่ Actors/<id>/lewd.json · โหมดผู้ใหญ่ + ทุกคนที่เกี่ยว ≥18 (intim.adult)",
+ "_urge": "แถวแรกที่เงื่อนไขจริง = โอกาสต่อชั่วโมง (%) · เจ้านาย 10-19: อารมณ์ ≥ 70 = 100 → เริ่มหาทางปลดปล่อย",
+ "urge": [
+  {
+   "name": "อารมณ์ถึงเกณฑ์",
+   "when": {
+    "v": "intim.ar",
+    "gte": 70
+   },
+   "pct": 100,
+   "restraint_x": 0.5,
+   "_restraint_x": "RESTRAIN 10-25 · เกณฑ์ gte เลื่อนตามความยับยั้ง: + (ยับยั้ง − 60) × restraint_x (ยั้งต่ำ 20 → 50 · ยั้งสูงมาก 95 → 87)"
+  }
+ ],
+ "_words": "ต่ำกว่าเกณฑ์ = แบบลักหลับ: คำที่ตั้ง (วิงแมน /ลามก) เป็น % ต่อชั่วโมง · ไม่ตั้ง = คิดจากตัวละคร (weights + adds) × gates · fixed = ไม่คูณ gates",
+ "words": {
+  "ไม่มีวัน": 0,
+  "น้อย": 2,
+  "ปานกลาง": 5,
+  "บ่อย": 12,
+  "ทุกครั้งที่ทำได้": 100
+ },
+ "fixed": [
+  "ไม่มีวัน",
+  "ทุกครั้งที่ทำได้"
+ ],
+ "weights": [
+  {
+   "v": "intim.corrupt",
+   "w": 0.05
+  },
+  {
+   "v": "intim.ar",
+   "w": 0.03
+  },
+  {
+   "v": "intim.shame",
+   "w": -0.03
+  },
+  {
+   "v": "persona.consc",
+   "w": -0.01
+  }
+ ],
+ "adds": [
+  {
+   "name": "ชอบแอบมอง",
+   "when": {
+    "v": "intim.likes.voyeur",
+    "in": [
+     "ชอบ",
+     "ชอบมาก"
+    ]
+   },
+   "add": 1
+  },
+  {
+   "name": "ชอบกลิ่น/สัมผัส",
+   "when": {
+    "v": "intim.likes.scent_touch",
+    "in": [
+     "ชอบ",
+     "ชอบมาก"
+    ]
+   },
+   "add": 1
+  },
+  {
+   "name": "ชอบความเสี่ยง",
+   "when": {
+    "v": "intim.likes.risk_seen",
+    "in": [
+     "ชอบ",
+     "ชอบมาก"
+    ]
+   },
+   "add": 1
+  }
+ ],
+ "pent_add": {
+  "สูง": 1,
+  "สูงมาก": 2
+ },
+ "derived_max": 8,
+ "gates": [
+  {
+   "name": "เสื่อมหนัก",
+   "when": {
+    "v": "intim.corrupt",
+    "gte": 70
+   },
+   "x": 1.5
+  },
+  {
+   "name": "อารมณ์ค้าง",
+   "when": {
+    "v": "intim.ar",
+    "gte": 55
+   },
+   "x": 1.5
+  }
+ ],
+ "cap": 100,
+ "_seek": "ทอยติด (หรือถึงเกณฑ์ urge) = หาทาง (lewd.seeking) ค้างจนได้แถว release · ทุกชั่วโมงทำแถวที่ทำได้ ณ ที่นั้น ไม่มี = สมองให้ตัวเลือกปลีกตัวไปที่ลับ (ชั้น seek_cls เมื่อถึงเกณฑ์ ไม่งั้น seek_cls_low) · หาเกิน give_up_min = เลิกเอง",
+ "seek_cls": 2,
+ "seek_cls_low": 5,
+ "seek_cls_scene": 4,
+ "_force": "10-20 AWAY · เจ้านาย: อารมณ์ถึง 90 = บังคับออกนอกฉากไปช่วยตัวเอง ทุกกรณี ยกเว้นอยู่ในฉากเซ็กซ์ (ตัวเองหรือคนในห้องอยู่ในท่าเทิร์นนี้/เทิร์นก่อน · ฉากใกล้ชิดที่เดินอยู่ · ป้าย sex ของเขาในแผนเทิร์นนี้) · ชั้น cls (2 = ร่างกายวิกฤต ชนะการคุยกับ PC + ตัดของที่ถือ) · เครื่องเลือกเอง ไม่ส่ง AI · ผู้ตรวจไม่เล่นตาม = เครื่องใส่ป้าย exit เอง · ถึงห้องแล้วปลดปล่อยทันที (ท่า release) · ไม่กลับก่อน away.json lewd.min นาที",
+ "force": {
+  "name": "อารมณ์ล้น",
+  "when": {
+   "v": "intim.ar",
+   "gte": 90
+  },
+  "cls": 2
+ },
+ "_after_release": "10-20 RELIEF · เจ้านาย: \"ทำให้ค่าอารมณ์มันลดด้วยหลังตัวละครไปช่วยตัวเอง\" — ปลดปล่อยเองจบ = อารมณ์ลงไปที่ค่านี้ (ไม่ใช่ after_peak 60 ของฉากเซ็กซ์) · พื้นจากปลดล็อก (UNLK3 floor intim.ar) ยังชนะ",
+ "after_release": 10,
+ "peek": {
+  "_about": "PEEK P2 (เจ้านาย 10-25 \"กรณีที่แอบมองแบบไม่รู้ตัวล่ะ … แม้จะเงียบๆ แต่ NPC ก็ไวอยู่รู้ตัวไว\") · เครื่องตัดสินว่ารู้ตัวไหม ไม่ใช่ผู้เล่า · ใช้กับการกระทำลามกที่กำลังเดินอยู่ (ongoing) · ก เข้าตรงๆ = เห็นคาตาเสมอ → หยุดกลางคัน (ไม่ปลดปล่อย · ar ค้าง · cl ค่อยลด · อาย +shame) · ข แอบ (คำ how ด้านล่าง หรือป้าย peek) = ทอยครั้งเดียวต่อเทิร์น: base[how] × บุคลิก (neuro ≥ alert_neuro หรือ consc ≥ alert_consc = alert_x · neuro ≤ calm_neuro และ consc ≤ calm_consc = calm_x) × จดจ่อ (cl ≥ focus_cl = focus_x) × มืด (dark_x) × พลัง + เสียง (noise) · ตัด cap · ไม่รู้ตัว = ทำต่อ · รู้ตัว + ชอบถูกมอง (likes gazed) + ยับยั้งสั่นคลอน/หลุด = แกล้งไม่รู้ ทำต่อเร็วขึ้น shown_x · รู้ตัวอื่นๆ = หยุดแบบ ก + ความสัมพันธ์ caught_rel · ค ได้ยินผ่านผนัง = เดิม · เดินผ่านเฉยๆ = ไม่ทอย",
+  "how": {
+   "inside": [
+    "ย่องเข้าไป",
+    "แอบเข้าไป",
+    "ย่องเข้า",
+    "แอบย่องเข้า",
+    "เข้าไปเงียบๆ",
+    "เข้าไปเบาๆ",
+    "sneak in",
+    "creep in",
+    "slip in"
+   ],
+   "crack": [
+    "แอบมอง",
+    "แอบดู",
+    "แอบส่อง",
+    "ส่อง",
+    "แง้ม",
+    "ช่องประตู",
+    "รูกุญแจ",
+    "ช่องว่าง",
+    "มองลอด",
+    "peek",
+    "peep",
+    "keyhole",
+    "crack of the door"
+   ],
+   "ear": [
+    "แนบหู",
+    "แอบฟัง",
+    "ฟังที่ประตู",
+    "ฟังหน้าประตู",
+    "เงี่ยหู",
+    "eavesdrop",
+    "ear to the door",
+    "listen at the door"
+   ]
+  },
+  "base": {
+   "ear": 10,
+   "crack": 25,
+   "inside": 60
+  },
+  "alert_neuro": 65,
+  "alert_consc": 70,
+  "alert_x": 1.5,
+  "calm_neuro": 35,
+  "calm_consc": 40,
+  "calm_x": 0.7,
+  "focus_cl": 80,
+  "focus_x": 0.5,
+  "dark_x": 0.8,
+  "dark_from": 19,
+  "dark_until": 6,
+  "noise": 40,
+  "noise_words": [
+   "เหยียบดัง",
+   "เสียงดัง",
+   "ชน",
+   "สะดุด",
+   "ทำหล่น",
+   "ทำตก",
+   "ไอ",
+   "จาม",
+   "พื้นดัง",
+   "ประตูดัง",
+   "เอี๊ยด",
+   "แคร่ก",
+   "bump",
+   "trip",
+   "drop",
+   "cough",
+   "sneeze",
+   "creak"
+  ],
+  "cap": 95,
+  "look_words": [
+   "มอง",
+   "ดู",
+   "ส่อง",
+   "เพ่ง",
+   "look",
+   "see",
+   "watch"
+  ],
+  "_look_words": "PEEK P3 · มองทะลุทำงานอยู่ + คำมองในบรรทัดผู้เล่น = แอบดูห้องข้างๆ ได้โดยไม่ต้องมีคำแอบ/เปิดประตู",
+  "pass_words": [
+   "ผ่านหน้า",
+   "เดินผ่าน",
+   "ผ่าน",
+   "past ",
+   "walk past",
+   "pass "
+  ],
+  "_pass_words": "คำ \"ผ่าน\" ใกล้ชื่อห้อง (ไม่เกิน 14 ตัวอักษรก่อนชื่อ) = แค่เดินผ่าน ไม่ใช่เข้าห้องนั้น (ชนบท T21)",
+  "shown_x": 1.3,
+  "shame": 10,
+  "reforce_min": 60,
+  "caught_rel": "insult",
+  "_caught_rel": "เหตุการณ์ใน relations.json events (ดูถูก · ทำให้อับอาย: ชอบ − แค้น +) ที่คนถูกแอบดูรู้สึกต่อคนแอบเมื่อจับได้",
+  "react": {
+   "hold": "ตกใจ ปิดตัว ไล่ออกไป/ตำหนิตามนิสัย",
+   "shaky": "เขินจนพูดไม่ออก ลังเล ไม่ได้ไล่จริงจัง",
+   "break": "ยังค้างอยู่ — อาจหันมาชวนต่อเองแทนที่จะไล่ (ยั้งไม่อยู่แล้ว)"
+  },
+  "not_words": [
+   "ไม่เข้า",
+   "ไม่ได้เข้า",
+   "ไม่ไป",
+   "ไม่ได้ไป",
+   "อย่าเข้า",
+   "ไม่กล้าเข้า",
+   "ไม่เปิด",
+   "don't go",
+   "not go into",
+   "not enter"
+  ]
+ },
+ "give_up_min": 1440,
+ "_privacy": "คิดว่าไม่มีใครเห็น = ในห้องนั้นไม่มีคนอื่นที่ตื่นอยู่ (คนหลับไม่นับ) · มีคนตื่นอยู่ = ทำได้แค่แถว covert · bold = ทำต่อหน้าได้ทุกแถว",
+ "privacy": {
+  "asleep_unseen": true,
+  "covert_with_others": true
+ },
+ "_target": "เป้า (เจ้าของของ / คนที่แอบดู / คนที่นึกถึง): ผู้ใหญ่ในบ้านเดียวกัน (home เดียวกัน) · น้ำหนัก = (base + desire ต่อเป้า × desire_w) × pc_x ถ้าเป็น PC × same_sex_x ถ้าเพศเดียวกัน · ตั้งรายตัวทับได้ (Actors/<id>/lewd.json to: {id: ×} · 0 = ไม่เคยเป็นเป้า)",
+ "target": {
+  "base": 1,
+  "desire_w": 0.04,
+  "pc_x": 1.5,
+  "same_sex_x": 0.2,
+  "_same_sex_x": "WANT 10-25 · ไม่ใช้แล้ว — ย้ายไป want.json attract.guess_same_x (การ์ดตั้ง attract = ชนะ)"
+ },
+ "_trace": "ร่องรอย: notice = โอกาสต่อเทิร์นที่ PC อยู่ในห้องนั้นแล้วสังเกตเห็นเอง (hidden = 0 · เห็นเมื่อบรรทัดผู้เล่นแตะคำใน words เท่านั้น) · sound = เสียงแว่วถึงห้องข้างกัน (parent เดียวกัน)",
+ "notice": {
+  "plain": 35,
+  "hidden": 0
+ },
+ "_pick": "repeat_x = น้ำหนักของท่าที่เพิ่งทำใน 3 ครั้งล่าสุด (กันวนท่าเดิม) · release_x = น้ำหนักท่าปลดปล่อยตอนอารมณ์ถึงเกณฑ์",
+ "repeat_x": 0.3,
+ "release_x": 2,
+ "log_keep": 30,
+ "trace_keep": 20,
+ "_tokens": "{self} ผู้ทำ · {to} เป้า · {piece} ชิ้นของ · {place} ห้อง (เติมตอนอ่าน — persontext)",
+ "_where": "any of: private (ที่ไหนก็ได้ที่ไม่มีใครเห็น) · own_bed (ที่นอนตัวเอง) · target_bed (ที่นอนของเป้า) · can:<tag> (ห้องที่ทำสิ่งนั้นได้ เช่น can:wash) · home (ห้องไหนก็ได้ในบ้าน) · next_to_target (ห้องติดกับห้องที่เป้าอยู่) · with_target (ห้องเดียวกับเป้า)",
+ "_target_state": "away (เป้าไม่อยู่ในห้องนั้น) · asleep (เป้าหลับอยู่) · washing (เป้าอยู่ห้อง can:wash) · present (เป้าอยู่ด้วย ตื่นอยู่)",
+ "acts": [
+  {
+   "id": "sniff_worn_under",
+   "th": "ดมชุดชั้นในที่ใส่แล้วของ{to}",
+   "size": "เล็ก",
+   "group": "ของใช้",
+   "target": "person",
+   "target_state": "away",
+   "where": [
+    "can:wash",
+    "target_bed"
+   ],
+   "mins": 10,
+   "w": 10,
+   "likes": [
+    "scent_touch"
+   ],
+   "ar": "rise",
+   "trace": {
+    "text": "ชุดชั้นในที่ใส่แล้วของ{to}ในตะกร้าถูกพับผิดไปจากเดิม",
+    "at": "here",
+    "lasts_min": 720,
+    "words": [
+     "ชุดชั้นใน",
+     "ตะกร้า",
+     "กางเกงใน",
+     "บรา"
+    ]
+   },
+   "caught": "{self}ยืนอยู่กับชุดชั้นในของ{to}แนบจมูก — สะดุ้งแทบทำหล่น"
+  },
+  {
+   "id": "steal_under",
+   "th": "แอบเอาชุดชั้นในของ{to}ไปเก็บ",
+   "size": "กลาง",
+   "group": "ของใช้",
+   "target": "person",
+   "target_state": "away",
+   "where": [
+    "can:wash",
+    "target_bed"
+   ],
+   "mins": 5,
+   "w": 7,
+   "likes": [
+    "scent_touch"
+   ],
+   "ar": "rise",
+   "take": {
+    "piece": "ชุดชั้นในตัวหนึ่ง",
+    "hide": "own_bed",
+    "return_min": null
+   },
+   "trace": {
+    "text": "ชุดชั้นในของ{to}หายไปหนึ่งตัว",
+    "at": "here",
+    "lasts_min": 4320,
+    "words": [
+     "ชุดชั้นใน",
+     "กางเกงใน",
+     "บรา",
+     "หาย"
+    ]
+   },
+   "caught": "{self}กำลังยัดชุดชั้นในของ{to}ใส่กระเป๋าเสื้อ มือค้างกลางอากาศ"
+  },
+  {
+   "id": "wear_under",
+   "th": "แอบสวมชุดชั้นในของ{to}",
+   "size": "กลาง",
+   "group": "ของใช้",
+   "target": "person",
+   "target_state": "away",
+   "where": [
+    "target_bed",
+    "can:wash"
+   ],
+   "mins": 20,
+   "w": 3,
+   "ar": "surge",
+   "trace": {
+    "text": "ชุดชั้นในของ{to}ยืดย้วยผิดรูปเหมือนมีคนอื่นใส่",
+    "at": "here",
+    "lasts_min": 1440,
+    "words": [
+     "ชุดชั้นใน",
+     "กางเกงใน",
+     "ยืด"
+    ]
+   },
+   "caught": "{self}สวมชุดชั้นในของ{to}อยู่ใต้เสื้อผ้า ขอบผ้าโผล่ให้เห็น"
+  },
+  {
+   "id": "smell_towel",
+   "th": "สูดกลิ่นผ้าเช็ดตัวที่{to}เพิ่งใช้",
+   "size": "เล็ก",
+   "group": "ของใช้",
+   "target": "person",
+   "target_state": "away",
+   "where": [
+    "can:wash"
+   ],
+   "mins": 5,
+   "w": 8,
+   "likes": [
+    "scent_touch"
+   ],
+   "ar": "spark",
+   "caught": "{self}ซุกหน้ากับผ้าเช็ดตัวของ{to} สูดหายใจลึก"
+  },
+  {
+   "id": "lie_in_bed",
+   "th": "แอบนอนกลิ้งบนที่นอนของ{to}",
+   "size": "เล็ก",
+   "group": "ของใช้",
+   "target": "person",
+   "target_state": "away",
+   "where": [
+    "target_bed"
+   ],
+   "mins": 20,
+   "w": 6,
+   "likes": [
+    "scent_touch"
+   ],
+   "ar": "rise",
+   "trace": {
+    "text": "ผ้าปูที่นอนของ{to}ยับเป็นรอยคนนอน หมอนบุ๋มลง",
+    "at": "here",
+    "lasts_min": 600,
+    "words": [
+     "ที่นอน",
+     "ผ้าปู",
+     "หมอน",
+     "เตียง",
+     "ฟูก"
+    ]
+   },
+   "caught": "{self}นอนคว่ำหน้าบนหมอนของ{to} ตัวแข็งทื่อเมื่อประตูเปิด"
+  },
+  {
+   "id": "pillow_hug",
+   "th": "กอดหมอนของ{to}แนบตัว",
+   "size": "เล็ก",
+   "group": "ของใช้",
+   "target": "person",
+   "target_state": "away",
+   "where": [
+    "target_bed"
+   ],
+   "mins": 15,
+   "w": 5,
+   "ar": "rise",
+   "caught": "{self}กอดหมอนของ{to}แน่น เอาหน้าซุก"
+  },
+  {
+   "id": "try_clothes",
+   "th": "หยิบเสื้อผ้าของ{to}มาทาบตัว จินตนาการถึงร่างเจ้าของ",
+   "size": "เล็ก",
+   "group": "ของใช้",
+   "target": "person",
+   "target_state": "away",
+   "where": [
+    "target_bed"
+   ],
+   "mins": 15,
+   "w": 4,
+   "ar": "spark",
+   "trace": {
+    "text": "เสื้อผ้าของ{to}ถูกพับกลับไม่เรียบร้อยเหมือนเดิม",
+    "at": "here",
+    "lasts_min": 1440,
+    "words": [
+     "เสื้อผ้า",
+     "ตู้",
+     "ลิ้นชัก",
+     "พับ"
+    ]
+   },
+   "caught": "{self}ทาบเสื้อของ{to}กับตัวหน้ากระจก"
+  },
+  {
+   "id": "use_comb",
+   "th": "ดมเส้นผมที่ติดหวีของ{to}",
+   "size": "เล็ก",
+   "group": "ของใช้",
+   "target": "person",
+   "target_state": "away",
+   "where": [
+    "can:wash",
+    "target_bed"
+   ],
+   "mins": 5,
+   "w": 3,
+   "likes": [
+    "scent_touch"
+   ],
+   "ar": "spark",
+   "caught": "{self}ถือหวีของ{to}ไว้ใกล้หน้า"
+  },
+  {
+   "id": "hoard_check",
+   "th": "หยิบของสะสมจากที่ซ่อน (ของของ{to}) ออกมาดู",
+   "size": "กลาง",
+   "group": "สะสม",
+   "target": "person",
+   "target_state": "any",
+   "where": [
+    "own_bed"
+   ],
+   "needs_taken": true,
+   "mins": 15,
+   "w": 6,
+   "ar": "rise",
+   "caught": "{self}นั่งกับของของ{to}ที่แอบเก็บไว้กองอยู่บนตัก"
+  },
+  {
+   "id": "peek_bath",
+   "th": "แอบมอง{to}อาบน้ำผ่านช่องประตู",
+   "size": "กลาง",
+   "group": "แอบดู",
+   "target": "person",
+   "target_state": "washing",
+   "where": [
+    "next_to_target"
+   ],
+   "at": "target",
+   "mins": 10,
+   "w": 9,
+   "likes": [
+    "voyeur"
+   ],
+   "ar": "surge",
+   "sound": false,
+   "trace": {
+    "text": "ประตูห้องน้ำแง้มกว่าที่ปิดไว้ — มีเงาคนเพิ่งขยับออกไปจากช่องนั้น",
+    "at": "target",
+    "lasts_min": 20,
+    "words": [
+     "ประตู",
+     "ช่อง",
+     "เงา"
+    ]
+   },
+   "caught": "สายตาคู่หนึ่งจ้องผ่านช่องประตู — {self}ผงะถอยแทบล้ม"
+  },
+  {
+   "id": "peek_sleep",
+   "th": "แอบย่องเข้าไปดู{to}นอนหลับใกล้ๆ",
+   "size": "กลาง",
+   "group": "แอบดู",
+   "target": "person",
+   "target_state": "asleep",
+   "where": [
+    "target_bed"
+   ],
+   "mins": 15,
+   "w": 7,
+   "likes": [
+    "voyeur"
+   ],
+   "ar": "rise",
+   "caught": "{self}คุกเข่าอยู่ข้างที่นอน จ้อง{to}ใกล้จนได้ยินเสียงหายใจ"
+  },
+  {
+   "id": "smell_sleeper",
+   "th": "ก้มลงสูดกลิ่นผมของ{to}ตอนหลับ (ไม่แตะตัว)",
+   "size": "กลาง",
+   "group": "แอบดู",
+   "target": "person",
+   "target_state": "asleep",
+   "where": [
+    "target_bed"
+   ],
+   "mins": 5,
+   "w": 4,
+   "likes": [
+    "scent_touch"
+   ],
+   "ar": "rise",
+   "caught": "หน้า{self}อยู่ห่างผมของ{to}แค่คืบ กำลังสูดกลิ่น"
+  },
+  {
+   "id": "peek_change",
+   "th": "แอบดู{to}เปลี่ยนเสื้อผ้า",
+   "size": "กลาง",
+   "group": "แอบดู",
+   "target": "person",
+   "target_state": "present_room",
+   "where": [
+    "next_to_target"
+   ],
+   "at": "target",
+   "mins": 5,
+   "w": 4,
+   "likes": [
+    "voyeur"
+   ],
+   "ar": "surge",
+   "caught": "{self}ยืนนิ่งอยู่นอกประตูที่แง้ม ตาจับจ้องเข้ามา"
+  },
+  {
+   "id": "listen_door",
+   "th": "แนบหูฟังเสียงในห้องของ{to}",
+   "size": "เล็ก",
+   "group": "แอบดู",
+   "target": "person",
+   "target_state": "present_room",
+   "where": [
+    "next_to_target"
+   ],
+   "at": "target",
+   "mins": 10,
+   "w": 4,
+   "likes": [
+    "voyeur"
+   ],
+   "ar": "spark",
+   "caught": "{self}แนบหูกับประตู สะดุ้งถอยออกมา"
+  },
+  {
+   "id": "stare_parts",
+   "th": "แอบจ้องหน้าอก/สะโพกของ{to}ตอนเผลอ",
+   "size": "เล็ก",
+   "group": "แอบดู",
+   "target": "person",
+   "target_state": "present",
+   "where": [
+    "with_target"
+   ],
+   "covert": true,
+   "mins": 5,
+   "w": 10,
+   "likes": [
+    "voyeur"
+   ],
+   "ar": "spark",
+   "caught": "สายตา{self}ค้างอยู่ที่หน้าอกของ{to} แล้วรีบเบือนหนี"
+  },
+  {
+   "id": "brush_past",
+   "th": "จงใจเดินเฉียดตัว{to}ให้แนบชิดแบบทำเป็นไม่ตั้งใจ",
+   "size": "เล็ก",
+   "group": "เสี่ยง",
+   "target": "person",
+   "target_state": "present",
+   "where": [
+    "with_target"
+   ],
+   "covert": true,
+   "mins": 2,
+   "w": 5,
+   "likes": [
+    "risk_seen"
+   ],
+   "ar": "spark",
+   "caught": "{self}เบียดผ่านแนบตัว{to}นานกว่าที่ควร"
+  },
+  {
+   "id": "inhale_near",
+   "th": "แอบสูดกลิ่นตัว{to}ตอนยืนใกล้",
+   "size": "เล็ก",
+   "group": "แอบดู",
+   "target": "person",
+   "target_state": "present",
+   "where": [
+    "with_target"
+   ],
+   "covert": true,
+   "mins": 2,
+   "w": 6,
+   "likes": [
+    "scent_touch"
+   ],
+   "ar": "spark",
+   "caught": "{self}เอียงตัวเข้ามาใกล้ สูดหายใจลึกข้างคอ{to}"
+  },
+  {
+   "id": "touch_under_cover",
+   "th": "แอบแตะตัวเองใต้โต๊ะ/ผ้าห่มขณะมอง{to}",
+   "size": "กลาง",
+   "group": "ตัวเอง",
+   "target": "person",
+   "target_state": "present",
+   "where": [
+    "with_target"
+   ],
+   "covert": true,
+   "mins": 10,
+   "w": 3,
+   "likes": [
+    "risk_seen"
+   ],
+   "ar": "surge",
+   "caught": "มือ{self}ขยับอยู่ใต้โต๊ะ ใบหน้าแดงก่ำ ตาไม่ละจาก{to}"
+  },
+  {
+   "id": "daydream",
+   "th": "เหม่อฝันลามกถึง{to}จนหน้าแดง",
+   "size": "เล็ก",
+   "group": "ตัวเอง",
+   "target": "person",
+   "target_state": "any",
+   "where": [
+    "private"
+   ],
+   "covert": true,
+   "mins": 10,
+   "w": 6,
+   "ar": "spark"
+  },
+  {
+   "id": "solo_own_bed",
+   "th": "ช่วยตัวเองบนที่นอนตัวเอง นึกถึง{to}",
+   "size": "ใหญ่",
+   "group": "ตัวเอง",
+   "target": "person",
+   "target_state": "any",
+   "where": [
+    "own_bed"
+   ],
+   "mins": 20,
+   "w": 10,
+   "ar": "peak",
+   "release": true,
+   "sound": true,
+   "trace": {
+    "text": "กลิ่นคาวอ่อนๆ ลอยอยู่ในห้องของ{self} ทิชชู่ขยำซ่อนอยู่ใต้ที่นอน",
+    "at": "here",
+    "lasts_min": 240,
+    "hidden": false,
+    "words": [
+     "ทิชชู่",
+     "กลิ่น",
+     "ที่นอน"
+    ]
+   },
+   "caught": "{self}อยู่บนที่นอน มือจับอยู่ที่ตัวเอง หายใจหอบ — ตาเบิกกว้างเมื่อเห็นใครยืนอยู่"
+  },
+  {
+   "id": "solo_bath",
+   "th": "ช่วยตัวเองในห้องน้ำ นึกถึง{to}",
+   "size": "ใหญ่",
+   "group": "ตัวเอง",
+   "target": "person",
+   "target_state": "any",
+   "where": [
+    "can:wash"
+   ],
+   "mins": 15,
+   "w": 8,
+   "ar": "peak",
+   "release": true,
+   "sound": true,
+   "caught": "เสียงน้ำกลบเสียงหอบไม่มิด — {self}ค่อมตัวอยู่ในห้องน้ำ มือยังไม่ทันละ"
+  },
+  {
+   "id": "solo_target_bed",
+   "th": "ช่วยตัวเองบนที่นอนของ{to}",
+   "size": "ใหญ่",
+   "group": "ตัวเอง",
+   "target": "person",
+   "target_state": "away",
+   "where": [
+    "target_bed"
+   ],
+   "mins": 20,
+   "w": 5,
+   "likes": [
+    "risk_seen",
+    "scent_touch"
+   ],
+   "ar": "peak",
+   "release": true,
+   "sound": true,
+   "trace": {
+    "text": "ที่นอนของ{to}มีรอยเปียกจางๆ กับกลิ่นแปลกปลอม",
+    "at": "here",
+    "lasts_min": 600,
+    "words": [
+     "ที่นอน",
+     "ผ้าปู",
+     "เปียก",
+     "กลิ่น",
+     "คราบ"
+    ]
+   },
+   "caught": "{self}อยู่บนที่นอนของ{to} ใบหน้าซุกหมอน มือขยับอยู่ใต้ตัว"
+  },
+  {
+   "id": "solo_with_under",
+   "th": "ช่วยตัวเองด้วยชุดชั้นในของ{to}",
+   "size": "ใหญ่",
+   "group": "ตัวเอง",
+   "target": "person",
+   "target_state": "any",
+   "where": [
+    "own_bed"
+   ],
+   "needs_taken": true,
+   "mins": 20,
+   "w": 9,
+   "likes": [
+    "scent_touch"
+   ],
+   "ar": "peak",
+   "release": true,
+   "sound": true,
+   "stain": true,
+   "caught": "{self}กำชุดชั้นในของ{to}ไว้แน่นกับตัว ไม่ทันซ่อน"
+  },
+  {
+   "id": "solo_sniff_under",
+   "th": "ช่วยตัวเองไปพลางดมชุดชั้นในของ{to}",
+   "size": "ใหญ่",
+   "group": "ตัวเอง",
+   "target": "person",
+   "target_state": "away",
+   "where": [
+    "can:wash"
+   ],
+   "mins": 15,
+   "w": 5,
+   "likes": [
+    "scent_touch"
+   ],
+   "ar": "peak",
+   "release": true,
+   "sound": true,
+   "trace": {
+    "text": "ชุดชั้นในของ{to}ในตะกร้ามีคราบเหนียวติด",
+    "at": "here",
+    "lasts_min": 1440,
+    "words": [
+     "ชุดชั้นใน",
+     "ตะกร้า",
+     "คราบ",
+     "กางเกงใน"
+    ]
+   },
+   "caught": "{self}ยืนพิงผนังห้องน้ำ ชุดชั้นในของ{to}แนบหน้า มืออีกข้างขยับเร็ว"
+  },
+  {
+   "id": "solo_after_peek",
+   "th": "รีบหลบไปช่วยตัวเองหลังแอบเห็น{to}",
+   "size": "ใหญ่",
+   "group": "ตัวเอง",
+   "target": "person",
+   "target_state": "any",
+   "where": [
+    "private"
+   ],
+   "when": {
+    "v": "intim.ar",
+    "gte": 85
+   },
+   "mins": 10,
+   "w": 4,
+   "ar": "peak",
+   "release": true,
+   "sound": true,
+   "caught": "{self}พิงประตูหายใจหอบ มือยังอยู่ที่กางเกง"
+  },
+  {
+   "id": "solo_quiet_night",
+   "th": "ช่วยตัวเองเงียบๆ กลางดึกขณะทุกคนหลับ",
+   "size": "ใหญ่",
+   "group": "ตัวเอง",
+   "target": "person",
+   "target_state": "any",
+   "where": [
+    "private"
+   ],
+   "when": {
+    "any": [
+     {
+      "v": "clock.hour",
+      "gte": 23
+     },
+     {
+      "v": "clock.hour",
+      "lte": 4
+     }
+    ]
+   },
+   "mins": 15,
+   "w": 6,
+   "ar": "peak",
+   "release": true,
+   "caught": "ในความมืด {self}ขดตัวใต้ผ้าห่ม เสียงหายใจสะดุดกึก"
+  },
+  {
+   "id": "return_stained",
+   "th": "แอบเอาชุดชั้นในของ{to}คืนที่เดิม (ยังมีคราบ)",
+   "size": "กลาง",
+   "group": "ทิ้งร่องรอย",
+   "target": "person",
+   "target_state": "away",
+   "where": [
+    "can:wash",
+    "target_bed"
+   ],
+   "needs_taken": true,
+   "returns": true,
+   "mins": 5,
+   "w": 3,
+   "ar": "spark",
+   "trace": {
+    "text": "ชุดชั้นในตัวที่เคยหายไปของ{to}กลับมาอยู่ที่เดิม มีคราบแห้งกรัง",
+    "at": "here",
+    "lasts_min": 2880,
+    "words": [
+     "ชุดชั้นใน",
+     "กางเกงใน",
+     "คราบ"
+    ]
+   },
+   "caught": "{self}รีบสอดชุดชั้นในของ{to}กลับเข้าที่"
+  },
+  {
+   "id": "leave_scent",
+   "th": "ทิ้งกลิ่นตัวเองไว้บนของของ{to}",
+   "size": "เล็ก",
+   "group": "ทิ้งร่องรอย",
+   "target": "person",
+   "target_state": "away",
+   "where": [
+    "target_bed"
+   ],
+   "mins": 10,
+   "w": 3,
+   "ar": "spark",
+   "trace": {
+    "text": "หมอนของ{to}มีกลิ่นตัวของ{self}ติดอยู่",
+    "at": "here",
+    "lasts_min": 720,
+    "words": [
+     "หมอน",
+     "กลิ่น",
+     "ผ้าห่ม"
+    ]
+   }
+  },
+  {
+   "id": "lewd_note",
+   "th": "เขียนความคิดลามกถึง{to}ลงสมุด/กระดาษแล้วซ่อน",
+   "size": "เล็ก",
+   "group": "สะสม",
+   "target": "person",
+   "target_state": "any",
+   "where": [
+    "own_bed"
+   ],
+   "mins": 15,
+   "w": 3,
+   "ar": "spark",
+   "trace": {
+    "text": "กระดาษพับซ่อนในห้องของ{self} เขียนถึง{to}ด้วยถ้อยคำลามก",
+    "at": "here",
+    "lasts_min": 10080,
+    "hidden": true,
+    "words": [
+     "กระดาษ",
+     "สมุด",
+     "บันทึก",
+     "ลิ้นชัก",
+     "ค้น"
+    ]
+   },
+   "caught": "{self}รีบปิดสมุดแล้วยัดใต้หมอน"
+  },
+  {
+   "id": "hide_cam_spot",
+   "th": "เจาะ/ขยายช่องมองไว้ที่ผนังห้องน้ำ",
+   "size": "กลาง",
+   "group": "แอบดู",
+   "target": "person",
+   "target_state": "away",
+   "where": [
+    "can:wash"
+   ],
+   "when": {
+    "v": "intim.corrupt",
+    "gte": 50
+   },
+   "mins": 20,
+   "w": 2,
+   "likes": [
+    "voyeur"
+   ],
+   "ar": "spark",
+   "trace": {
+    "text": "ผนังห้องน้ำมีรูเล็กๆ ที่ไม่เคยมี มองทะลุไปอีกฝั่งได้",
+    "at": "here",
+    "lasts_min": 43200,
+    "hidden": true,
+    "words": [
+     "ผนัง",
+     "รู",
+     "ช่อง",
+     "ห้องน้ำ"
+    ]
+   },
+   "caught": "{self}คุกเข่าอยู่หน้าผนังห้องน้ำ เครื่องมือยังอยู่ในมือ"
+  },
+  {
+   "id": "bold_flash",
+   "th": "จงใจปล่อยให้{to}เห็นร่างตัวเองแบบเผลอๆ",
+   "size": "กลาง",
+   "group": "เสี่ยง",
+   "target": "person",
+   "target_state": "present",
+   "where": [
+    "with_target"
+   ],
+   "needs_bold": true,
+   "mins": 5,
+   "w": 4,
+   "likes": [
+    "risk_seen"
+   ],
+   "ar": "rise",
+   "caught": "{self}ปล่อยผ้าเช็ดตัวหลุดลงต่อหน้า{to} แล้วไม่รีบเก็บ"
+  },
+  {
+   "id": "bold_solo_open",
+   "th": "ช่วยตัวเองโดยไม่ปิดประตู รอให้{to}เดินผ่าน",
+   "size": "ใหญ่",
+   "group": "เสี่ยง",
+   "target": "person",
+   "target_state": "any",
+   "where": [
+    "own_bed",
+    "can:wash"
+   ],
+   "needs_bold": true,
+   "mins": 20,
+   "w": 4,
+   "likes": [
+    "risk_seen"
+   ],
+   "ar": "peak",
+   "release": true,
+   "sound": true,
+   "caught": "ประตูเปิดค้าง — {self}ไม่หยุดมือเมื่อสบตา"
+  }
+ ],
+ "_enter": "บรรทัดผู้เล่นพาเข้าห้องข้างกันที่มีคนกำลังทำอยู่ (live 10-19 K1: ผู้ตรวจเล่าว่าเปิดประตูเข้าไปแต่ไม่ส่งป้ายย้าย) = คำเข้า (enter_verbs) + ชื่อห้อง (ชื่อเต็ม · ส่วนก่อน / หรือ ( · คำตาม can ของห้อง · ห้อง+ชื่อเจ้าของที่นอน) → ฉากจับได้เป็นบีตบังคับ + เครื่องย้าย PC เข้าห้องนั้นถ้าแผนไม่ย้าย",
+ "enter_verbs": [
+  "เข้า",
+  "เปิดประตู",
+  "เปิดเข้าไป",
+  "ผลักประตู",
+  "เดินไป",
+  "ไปที่",
+  "ไปห้อง",
+  "แวะ",
+  "enter",
+  "open the door",
+  "walk into",
+  "go into",
+  "กลับห้อง",
+  "กลับเข้า",
+  "walk to",
+  "go to",
+  "back to",
+  "head to"
+ ],
+ "enter_can": {
+  "wash": [
+   "ห้องน้ำ",
+   "ห้องอาบน้ำ",
+   "ห้องส้วม",
+   "bathroom",
+   "bath"
+  ],
+  "sleep": [
+   "ห้องนอน",
+   "bedroom"
+  ]
+ },
+ "_vox": "คำในบรรทัดผู้เล่นที่ทำให้ PC เห็นร่องรอยแน่ (ค้น/หา/สังเกต + คำของร่องรอย)",
+ "search_words": [
+  "ค้น",
+  "หา",
+  "สังเกต",
+  "มองหา",
+  "รื้อ",
+  "เปิดดู",
+  "ตรวจ",
+  "ดม",
+  "เก็บผ้า",
+  "ซักผ้า",
+  "จับ",
+  "หยิบ",
+  "แต่งตัว",
+  "เปลี่ยนชุด"
+ ],
+ "own_room": {
+  "_about": "10-26 ENTERROOM (ชนบท T21 \"เดินกลับไปที่ห้องนอนของผม\" → เครื่องพาเข้าห้องอาโออิ เพราะ 'ห้องนอน' ตรงทุกห้องนอน) · คำที่หมายถึงห้องของ PC เอง: ห้อง(นอน) + (ของ) + คำแทนตัว (self_words + คำแทนตัวบนการ์ดพูดของ PC) · words = วลีตรงตัว · ห้อง + ชื่อ PC ก็นับ · ห้องของ PC = เตียง PC ในบ้าน (beds) / home บนการ์ดที่เป็นห้องนอน",
+  "self_words": [
+   "ผม",
+   "ฉัน",
+   "กู",
+   "เรา",
+   "หนู",
+   "ข้า",
+   "ตัวเอง",
+   "ข้าพเจ้า",
+   "เค้า",
+   "me",
+   "myself"
+  ],
+  "words": [
+   "กลับห้อง",
+   "กลับเข้าห้อง",
+   "my room",
+   "my bedroom",
+   "my own room",
+   "own room",
+   "back to my room"
+  ]
+ }
+}

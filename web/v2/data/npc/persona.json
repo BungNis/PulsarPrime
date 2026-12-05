@@ -1,0 +1,431 @@
+{
+ "schema": "v2.persona.1",
+ "about": "เฟส 5 5D.1 · นิสัย (แผน NPC มาตรฐาน 5.5 · 9) — Big Five 0-100 = น้ำหนักในการให้คะแนนเมนู · นิสัยเด่น 2-4 คำจากแคตตาล็อกนี้ (โลกเพิ่มได้ที่ World/rules/traits.json) · ค่านิยม/เส้นที่ไม่ข้าม = ตัวกรองเมนู · บุคลิกเปลี่ยนช้ามากจากเหตุการณ์ใหญ่ (shifts) · ค่าตั้งต้นของ 5 แกนมาจากเผ่า (races/<race>.json persona) · ไม่มีไฟล์นิสัย = ทุกแกน 50 ไม่มีคำ (ไม่เดาจากการ์ด)",
+ "axes": {
+  "open": {
+   "th": "เปิดรับ",
+   "hi": "ลองของใหม่ · ออกนอกตารางบ่อย · สนใจคนแปลกหน้า"
+  },
+  "consc": {
+   "th": "รับผิดชอบ",
+   "hi": "ทำตามตาราง · รักษาสัญญา · ปิดงานก่อนพัก"
+  },
+  "extra": {
+   "th": "เปิดตัว",
+   "hi": "เลือกทางสังคมบ่อย · พูดก่อน"
+  },
+  "agree": {
+   "th": "เป็นมิตร",
+   "hi": "ช่วยเหลือ · ยอมตาม · ชอบคนง่าย"
+  },
+  "neuro": {
+   "th": "อารมณ์หวั่นไหว",
+   "hi": "กลัวง่าย · เครียดง่าย · ขึ้นลงไว"
+  }
+ },
+ "bands": [
+  [
+   0,
+   "ต่ำมาก"
+  ],
+  [
+   21,
+   "ต่ำ"
+  ],
+  [
+   41,
+   "กลาง ๆ"
+  ],
+  [
+   61,
+   "สูง"
+  ],
+  [
+   81,
+   "สูงมาก"
+  ]
+ ],
+ "tag_axes": {
+  "about": "ผลของแกนต่อป้ายของการกระทำ: ตัวคูณ = 1 + k × (แกน − 50) / 50 · k บวก = แกนสูงทำบ่อยขึ้น · แกน 50 = ไม่มีผล · ตัวคูณไม่ต่ำกว่า floor · รวมทั้งหมด (แกน × คำนิสัย) ไม่เกิน ceil — นิสัยเอียงการเลือก ไม่ใช่ลบชั้นความสำคัญ (ตารางจำลอง: ช่างคุย × ชอบเม้าท์ × เปิดตัวสูง = ×2.16 ทำให้มาร์ธาคุยแทนกินทุกมื้อ)",
+  "floor": 0.2,
+  "duty": {
+   "consc": 0.4
+  },
+  "routine": {
+   "consc": 0.3,
+   "open": -0.2
+  },
+  "rest": {
+   "consc": -0.25
+  },
+  "social": {
+   "extra": 0.5,
+   "agree": 0.1
+  },
+  "stranger": {
+   "open": 0.3,
+   "extra": 0.2,
+   "neuro": -0.2
+  },
+  "help": {
+   "agree": 0.5
+  },
+  "novel": {
+   "open": 0.5,
+   "consc": -0.2
+  },
+  "confront": {
+   "agree": -0.5,
+   "neuro": 0.2
+  },
+  "avoid": {
+   "neuro": 0.5,
+   "extra": -0.2
+  },
+  "flee": {
+   "neuro": 0.5
+  },
+  "defend": {
+   "neuro": -0.3
+  },
+  "money": {
+   "consc": 0.1
+  },
+  "ceil": 1.6
+ },
+ "traits": [
+  {
+   "id": "shy",
+   "th": "ขี้อาย",
+   "mult": {
+    "stranger": 0.5,
+    "social": 0.8
+   },
+   "shift": {
+    "extra": -25,
+    "neuro": 10
+   }
+  },
+  {
+   "id": "outgoing",
+   "th": "ช่างคุย",
+   "mult": {
+    "social": 1.3,
+    "stranger": 1.2
+   },
+   "shift": {
+    "extra": 25
+   }
+  },
+  {
+   "id": "hot_tempered",
+   "th": "ใจร้อน",
+   "mult": {
+    "confront": 1.6
+   },
+   "volatility": 1.5,
+   "shift": {
+    "neuro": 20,
+    "agree": -10
+   }
+  },
+  {
+   "id": "calm",
+   "th": "ใจเย็น",
+   "mult": {
+    "confront": 0.6,
+    "flee": 0.8
+   },
+   "volatility": 0.6,
+   "shift": {
+    "neuro": -20
+   }
+  },
+  {
+   "id": "greedy",
+   "th": "โลภ",
+   "mult": {
+    "money": 1.5
+   },
+   "shift": {
+    "agree": -15
+   }
+  },
+  {
+   "id": "generous",
+   "th": "ใจกว้าง",
+   "mult": {
+    "money": 0.8,
+    "help": 1.3
+   },
+   "shift": {
+    "agree": 15
+   }
+  },
+  {
+   "id": "lazy",
+   "th": "ขี้เกียจ",
+   "mult": {
+    "duty": 0.7,
+    "rest": 1.4
+   },
+   "shift": {
+    "consc": -25
+   }
+  },
+  {
+   "id": "diligent",
+   "th": "ขยัน",
+   "mult": {
+    "duty": 1.3,
+    "rest": 0.8
+   },
+   "shift": {
+    "consc": 25
+   }
+  },
+  {
+   "id": "curious",
+   "th": "ช่างสงสัย",
+   "mult": {
+    "novel": 1.4,
+    "stranger": 1.2
+   },
+   "shift": {
+    "open": 25
+   }
+  },
+  {
+   "id": "kind",
+   "th": "ใจดี",
+   "mult": {
+    "help": 1.5,
+    "confront": 0.8
+   },
+   "shift": {
+    "agree": 20
+   }
+  },
+  {
+   "id": "cowardly",
+   "th": "ขี้ขลาด",
+   "mult": {
+    "flee": 1.5,
+    "confront": 0.5,
+    "defend": 0.6
+   },
+   "shift": {
+    "neuro": 25
+   }
+  },
+  {
+   "id": "brave",
+   "th": "กล้าหาญ",
+   "mult": {
+    "flee": 0.6,
+    "defend": 1.4
+   },
+   "shift": {
+    "neuro": -15,
+    "extra": 10
+   }
+  },
+  {
+   "id": "gossipy",
+   "th": "ชอบเม้าท์",
+   "mult": {
+    "social": 1.3
+   },
+   "rumor_twist": 2,
+   "shift": {
+    "extra": 15
+   }
+  },
+  {
+   "id": "suspicious",
+   "th": "ขี้ระแวง",
+   "mult": {
+    "stranger": 0.6,
+    "avoid": 1.2
+   },
+   "shift": {
+    "agree": -15,
+    "neuro": 10
+   }
+  },
+  {
+   "id": "strict",
+   "th": "เคร่งกฎ",
+   "mult": {
+    "duty": 1.3,
+    "routine": 1.2,
+    "novel": 0.7
+   },
+   "shift": {
+    "consc": 20,
+    "open": -15
+   }
+  },
+  {
+   "id": "mischievous",
+   "th": "เจ้าเล่ห์",
+   "mult": {
+    "novel": 1.2,
+    "money": 1.2
+   },
+   "shift": {
+    "agree": -10,
+    "open": 10
+   }
+  },
+  {
+   "id": "loyal",
+   "th": "ภักดี",
+   "mult": {
+    "help": 1.2
+   },
+   "lines": [
+    "betray"
+   ],
+   "shift": {
+    "agree": 10,
+    "consc": 10
+   }
+  },
+  {
+   "id": "honest",
+   "th": "ซื่อตรง",
+   "mult": {},
+   "lines": [
+    "steal",
+    "lie"
+   ],
+   "rumor_twist": 0.3,
+   "shift": {
+    "consc": 10,
+    "agree": 10
+   }
+  }
+ ],
+ "lines": {
+  "about": "ค่านิยม/เส้นที่ไม่ข้าม: การกระทำที่มีป้ายในรายการถูกตัดออกจากเมนูก่อนให้คะแนน · ข้ามได้เฉพาะชั้น 1 (เอาชีวิตรอด) และต้องให้ AI ตัดสิน (เดิมพันสูง)",
+  "ids": {
+   "steal": "ไม่ขโมย",
+   "lie": "ไม่โกหก",
+   "betray": "ไม่หักหลังคนของตัวเอง",
+   "harm": "ไม่ทำร้ายใคร",
+   "harm_child": "ไม่ทำร้ายเด็ก"
+  }
+ },
+ "shifts": {
+  "about": "บุคลิกเปลี่ยนช้ามาก — เหตุการณ์ใหญ่ที่เกิดกับคนนั้นเลื่อนแกนครั้งละน้อย ไม่เกิน cap ต่อแกนตลอดเรื่อง (นับจากค่าที่ผู้เขียนตั้ง)",
+  "cap": 20,
+  "events": {
+   "betray": {
+    "agree": -3,
+    "neuro": 2
+   },
+   "harm": {
+    "neuro": 2
+   },
+   "save_life": {
+    "agree": 2
+   },
+   "lie_caught": {}
+  }
+ },
+ "rel_axes": {
+  "about": "5C 'นิสัยปรับขนาดผล' — เหตุการณ์ความสัมพันธ์ขยับแกนของผู้รู้สึกมาก/น้อยตามนิสัย: ตัวคูณ = 1 + k × (แกนนิสัย − 50) / 50 (หนีบ 0.5-1.5) · นิสัย 50 = ตามตารางเดิม",
+  "fear": {
+   "neuro": 0.4
+  },
+  "resent": {
+   "agree": -0.4,
+   "neuro": 0.2
+  },
+  "like": {
+   "agree": 0.2
+  },
+  "trust": {
+   "agree": 0.2,
+   "neuro": -0.2
+  },
+  "lo": 0.5,
+  "hi": 1.5
+ },
+ "volatility": {
+  "about": "5C.3 อารมณ์จางเร็ว/ช้า: 0.5 + อารมณ์หวั่นไหว/100 × 1.5 (หนีบด้วย volatility_range ของ emotions.json) × นิสัยเด่นที่มี volatility",
+  "base": 0.5,
+  "per": 1.5
+ },
+ "shift_about": "CARDSTANDARD C0 (12-03 · §5) · ตัวเลื่อนแกนของคำนิสัย: แกน ณ หน้าที่ใช้ = ฐาน (เลขที่ผู้เขียนตั้งในเซฟเก่า หรือฐานเผ่า) + shift ของทุกคำในหน้านั้น + shifts สะสม · ตัด 0–100 · คำของโลก (World/rules/traits.json) ไม่มี shift = 0 · ผู้เขียน/AI ไม่เห็นเลข · C1 web/v2/card.py เป็นตัวใช้ (วันนี้ยังไม่มีใครอ่าน shift → mult()/restraint/routine เท่าเดิม)",
+ "face_rules": {
+  "about": "CARDSTANDARD C0 (12-03 · §4 · K5–K7) · เลือกหน้าเดียวต่อ (คนนี้ → คนที่กำลังคุย/ทำด้วย) · ไล่ตามลำดับ rules ข้อแรกที่ any ตรงข้อใดข้อหนึ่งชนะ · หน้าที่ว่าง → fallback (ไม่ถอยข้ามไปหน้าอื่น) · ตัวเลขทั้งหมดอยู่ที่นี่ ไม่ฝังโค้ด · intimate = ผู้ใหญ่ทั้งคู่ (IN.adult) + ยินยอมในฉาก — ไม่มีหน้าไม่เต็มใจ (ตัดออก 12-03) · emo = ระดับคำ 1–3 ของ emotions.json · rel = ค่า 0–100 ของ relations.json (มุมของคนนี้ต่ออีกฝ่าย) · lover = หัวใจที่ close:true ใน hearts.json (คนรัก · คู่หมั้น · คู่ครอง — rel.heart_of อ่าน label เก่าด้วย) — ไม่เพิ่ม label ซ้ำ · scene_window_min = ฉากใกล้ชิดยังนับถ้าการกระทำล่าสุดกับคนนั้นไม่เกินนาทีนี้ (หรือ joined อยู่) · willing = ท่าทีไม่อยู่ใน costly/blocking ของ intimacy.json consent · C1 web/v2/card.py:face เป็นตัวใช้",
+  "faces": [
+   "normal",
+   "close",
+   "lover",
+   "intimate",
+   "pressure"
+  ],
+  "required": [
+   "normal"
+  ],
+  "fallback": "normal",
+  "rules": [
+   {
+    "face": "intimate",
+    "any": [
+     {
+      "scene": "intimate",
+      "consent": "willing",
+      "adult": "both"
+     }
+    ]
+   },
+   {
+    "face": "pressure",
+    "any": [
+     {
+      "emo": "anger",
+      "min": 3
+     },
+     {
+      "emo": "fear",
+      "min": 3
+     },
+     {
+      "rel": "fear",
+      "min": 61
+     }
+    ]
+   },
+   {
+    "face": "lover",
+    "any": [
+     {
+      "heart": "close"
+     },
+     {
+      "rel": "bond",
+      "min": 86
+     }
+    ]
+   },
+   {
+    "face": "close",
+    "any": [
+     {
+      "rel": "bond",
+      "min": 31
+     },
+     {
+      "rel": "trust",
+      "min": 61
+     }
+    ]
+   }
+  ],
+  "scene_window_min": 60
+ }
+}

@@ -1,0 +1,4573 @@
+{
+ "schema": "v2.props.1",
+ "about": "POSES ⑧ ที่รองรับ · h = ซม. ผิวที่ใช้ → ระดับเทียบส่วนสูงคน (poses.json levels) · words = คำในคำบรรยายห้อง · shape vertical = wall · ผลพื้นผิว/โยก = บรรยายเท่านั้น · โลกทับ World/props.json · ห้องจำ World/places/<id>/props.json",
+ "props": {
+  "floor": {
+   "en": "floor",
+   "th": "พื้น",
+   "words": [
+    "พื้น",
+    "พื้นห้อง",
+    "พื้นดิน",
+    "floor",
+    "ground"
+   ],
+   "h": 0,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 4,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Cold and unyielding; every shift of weight echoes, and knees complain after a while."
+  },
+  "rug": {
+   "en": "rug",
+   "th": "พรม",
+   "words": [
+    "พรม",
+    "พรมปูพื้น",
+    "rug",
+    "carpet"
+   ],
+   "h": 1,
+   "shape": "flat",
+   "feel": "rough",
+   "fits": 3,
+   "steady": "moves",
+   "open": "indoor",
+   "say": "Coarse fibres rasp bare skin and it bunches and slides under any real effort."
+  },
+  "bed": {
+   "en": "bed",
+   "th": "เตียง",
+   "words": [
+    "เตียง",
+    "เตียงนอน",
+    "ที่นอน",
+    "bed",
+    "mattress"
+   ],
+   "h": 55,
+   "shape": "flat",
+   "feel": "springy",
+   "fits": 3,
+   "steady": "creaks",
+   "open": "indoor",
+   "say": "Springs dip and squeal in rhythm; the frame answers every thrust with a wooden groan."
+  },
+  "sofa": {
+   "en": "sofa",
+   "th": "โซฟา",
+   "words": [
+    "โซฟา",
+    "เก้าอี้ยาว",
+    "sofa",
+    "couch"
+   ],
+   "h": 45,
+   "shape": "seat_back",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "Cushions swallow you deep and the backrest crowds you; the frame shifts with a soft thud."
+  },
+  "armchair": {
+   "en": "armchair",
+   "th": "เก้าอี้มีเท้าแขน",
+   "words": [
+    "เก้าอี้มีเท้าแขน",
+    "เก้าอี้นวม",
+    "armchair"
+   ],
+   "h": 45,
+   "shape": "seat_back",
+   "feel": "soft",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Narrow and enclosing; arms dig into thighs and there is nowhere to put a knee."
+  },
+  "dining_table": {
+   "en": "dining table",
+   "th": "โต๊ะอาหาร",
+   "words": [
+    "โต๊ะอาหาร",
+    "โต๊ะกินข้าว",
+    "dining table"
+   ],
+   "h": 75,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "creaks",
+   "open": "indoor",
+   "say": "Hard wood bites at hipbones and the legs scrape the floor with every push."
+  },
+  "desk": {
+   "en": "desk",
+   "th": "โต๊ะทำงาน",
+   "words": [
+    "โต๊ะทำงาน",
+    "โต๊ะเขียนหนังสือ",
+    "desk"
+   ],
+   "h": 74,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "Edge cuts into thighs; papers slide and pens roll off with a clatter."
+  },
+  "kitchen_counter": {
+   "en": "kitchen counter",
+   "th": "เคาน์เตอร์ครัว",
+   "words": [
+    "เคาน์เตอร์ครัว",
+    "เคาน์เตอร์",
+    "counter"
+   ],
+   "h": 90,
+   "shape": "edge",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Cold stone against the back, hard lip under the thighs, and everything on it rattles."
+  },
+  "kitchen_island": {
+   "en": "kitchen island",
+   "th": "เคาน์เตอร์กลางครัว",
+   "words": [
+    "เคาน์เตอร์กลางครัว",
+    "เกาะครัว",
+    "island"
+   ],
+   "h": 90,
+   "shape": "flat",
+   "feel": "cold",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Broad and cold; the stone steals warmth and the overhang digs in."
+  },
+  "sink": {
+   "en": "sink",
+   "th": "อ่างล้างจาน",
+   "words": [
+    "อ่างล้างจาน",
+    "ซิงก์",
+    "sink"
+   ],
+   "h": 85,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "The rim is a hard narrow line; water splashes and the tap jabs at the back."
+  },
+  "stove": {
+   "en": "stove",
+   "th": "เตา",
+   "words": [
+    "เตา",
+    "เตาแก๊ส",
+    "stove"
+   ],
+   "h": 85,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Metal grates press in and the whole thing ticks with residual heat."
+  },
+  "washing_machine": {
+   "en": "washing machine",
+   "th": "เครื่องซักผ้า",
+   "words": [
+    "เครื่องซักผ้า",
+    "washing machine"
+   ],
+   "h": 85,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "moves",
+   "open": "indoor",
+   "say": "If it is running it shudders and walks; the lid is cold and slightly convex."
+  },
+  "bathroom_sink": {
+   "en": "bathroom sink",
+   "th": "อ่างล้างหน้า",
+   "words": [
+    "อ่างล้างหน้า",
+    "ซิงก์ห้องน้ำ",
+    "basin"
+   ],
+   "h": 80,
+   "shape": "edge",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Porcelain is slick and cold; the narrow rim leaves little to grip."
+  },
+  "bathtub": {
+   "en": "bathtub",
+   "th": "อ่างอาบน้ำ",
+   "words": [
+    "อ่างอาบน้ำ",
+    "tub",
+    "bathtub"
+   ],
+   "h": 55,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Enamel is hard and slippery when wet; the curved rim bruises and water sloshes loudly."
+  },
+  "shower_wall": {
+   "en": "shower wall",
+   "th": "ผนังห้องอาบน้ำ",
+   "words": [
+    "ผนังห้องอาบน้ำ",
+    "ผนังฝักบัว",
+    "shower wall"
+   ],
+   "h": 180,
+   "shape": "vertical",
+   "feel": "wet",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Tiles are cold and streaming; hands slip and the spray roars in your ears."
+  },
+  "toilet": {
+   "en": "toilet",
+   "th": "โถส้วม",
+   "words": [
+    "โถส้วม",
+    "ชักโครก",
+    "toilet"
+   ],
+   "h": 42,
+   "shape": "seat_back",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Narrow porcelain seat, cold and unforgiving, with a hard tank at the back."
+  },
+  "wall": {
+   "en": "wall",
+   "th": "ผนัง",
+   "words": [
+    "ผนัง",
+    "กำแพง",
+    "wall"
+   ],
+   "h": 180,
+   "shape": "vertical",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Flat and immovable; palms slap plaster and the whole body is pinned upright."
+  },
+  "door": {
+   "en": "door",
+   "th": "ประตู",
+   "words": [
+    "ประตู",
+    "บานประตู",
+    "door"
+   ],
+   "h": 110,
+   "shape": "vertical",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "creaks",
+   "open": "indoor",
+   "say": "Panels rattle in the frame and the handle is a cold bite against the back."
+  },
+  "stairs": {
+   "en": "stairs",
+   "th": "บันได",
+   "words": [
+    "บันได",
+    "ขั้นบันได",
+    "stairs",
+    "steps"
+   ],
+   "h": 18,
+   "shape": "step",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Hard edges at odd angles; every step is a ridge under the spine."
+  },
+  "wardrobe": {
+   "en": "wardrobe",
+   "th": "ตู้เสื้อผ้า",
+   "words": [
+    "ตู้เสื้อผ้า",
+    "ตู้",
+    "wardrobe"
+   ],
+   "h": 180,
+   "shape": "vertical",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "Tall and top-heavy; it rocks on its feet and the doors buzz against the latch."
+  },
+  "dresser": {
+   "en": "dresser",
+   "th": "ตู้ลิ้นชัก",
+   "words": [
+    "ตู้ลิ้นชัก",
+    "โต๊ะเครื่องแป้ง",
+    "dresser"
+   ],
+   "h": 85,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "Drawers rattle and slide open under pressure; the top is a hard cold plane."
+  },
+  "bookshelf": {
+   "en": "bookshelf",
+   "th": "ชั้นหนังสือ",
+   "words": [
+    "ชั้นหนังสือ",
+    "ชั้นวางของ",
+    "bookshelf",
+    "shelf"
+   ],
+   "h": 150,
+   "shape": "vertical",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "It leans and creaks; books shift and one always falls with a slap."
+  },
+  "office_chair": {
+   "en": "office chair",
+   "th": "เก้าอี้สำนักงาน",
+   "words": [
+    "เก้าอี้สำนักงาน",
+    "เก้าอี้หมุน",
+    "office chair"
+   ],
+   "h": 48,
+   "shape": "seat_back",
+   "feel": "soft",
+   "fits": 1,
+   "steady": "rolls",
+   "open": "indoor",
+   "say": "Wheels skitter and the seat swivels treacherously; the gas cylinder hisses."
+  },
+  "office_desk": {
+   "en": "office desk",
+   "th": "โต๊ะสำนักงาน",
+   "words": [
+    "โต๊ะสำนักงาน",
+    "โต๊ะทำงาน",
+    "office desk"
+   ],
+   "h": 75,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Laminate is cold and smooth; the monitor and papers skid away."
+  },
+  "filing_cabinet": {
+   "en": "filing cabinet",
+   "th": "ตู้เอกสาร",
+   "words": [
+    "ตู้เอกสาร",
+    "ตู้เก็บแฟ้ม",
+    "filing cabinet"
+   ],
+   "h": 100,
+   "shape": "flat",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "Metal is cold and the drawers rumble open; the whole thing tips if you lean hard."
+  },
+  "school_desk": {
+   "en": "school desk",
+   "th": "โต๊ะเรียน",
+   "words": [
+    "โต๊ะเรียน",
+    "โต๊ะนักเรียน",
+    "school desk"
+   ],
+   "h": 70,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "Small and cramped, scratched wood, and it skids on the floor with a squeal."
+  },
+  "blackboard": {
+   "en": "blackboard",
+   "th": "กระดานดำ",
+   "words": [
+    "กระดานดำ",
+    "กระดาน",
+    "blackboard"
+   ],
+   "h": 150,
+   "shape": "vertical",
+   "feel": "rough",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Chalk dust smears and the board is cold slate; the tray digs into the back."
+  },
+  "locker": {
+   "en": "locker",
+   "th": "ตู้ล็อกเกอร์",
+   "words": [
+    "ตู้ล็อกเกอร์",
+    "ล็อกเกอร์",
+    "locker"
+   ],
+   "h": 170,
+   "shape": "vertical",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "Thin metal booms and rattles; the vents leave ridges down the spine."
+  },
+  "gym_bench": {
+   "en": "gym bench",
+   "th": "ม้านั่งออกกำลังกาย",
+   "words": [
+    "ม้านั่งออกกำลังกาย",
+    "ม้านั่งยกน้ำหนัก",
+    "bench"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Padded vinyl is tacky with sweat and the frame is rigid and narrow."
+  },
+  "locker_room_bench": {
+   "en": "locker room bench",
+   "th": "ม้านั่งห้องล็อกเกอร์",
+   "words": [
+    "ม้านั่งห้องล็อกเกอร์",
+    "ม้านั่ง",
+    "bench"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Slatted wood with gaps; damp air and echoing tiles."
+  },
+  "car_seat": {
+   "en": "car seat",
+   "th": "เบาะรถ",
+   "words": [
+    "เบาะรถ",
+    "เบาะหลัง",
+    "car seat"
+   ],
+   "h": 45,
+   "shape": "seat_back",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "moves",
+   "open": "vehicle",
+   "say": "Cramped and angled; the whole car rocks on its springs and windows fog instantly."
+  },
+  "car_hood": {
+   "en": "car hood",
+   "th": "ฝากระโปรงรถ",
+   "words": [
+    "ฝากระโปรงรถ",
+    "กระโปรงรถ",
+    "hood",
+    "bonnet"
+   ],
+   "h": 90,
+   "shape": "flat",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "moves",
+   "open": "outdoor",
+   "say": "Sheet metal flexes and pops under weight; it is cold, then warm, and rings hollow."
+  },
+  "truck_bed": {
+   "en": "truck bed",
+   "th": "กระบะท้ายรถ",
+   "words": [
+    "กระบะท้ายรถ",
+    "ท้ายกระบะ",
+    "truck bed"
+   ],
+   "h": 90,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "moves",
+   "open": "outdoor",
+   "say": "Ribbed metal floor, open sky above, and the suspension sways with every move."
+  },
+  "bus_seat": {
+   "en": "bus seat",
+   "th": "เบาะรถเมล์",
+   "words": [
+    "เบาะรถเมล์",
+    "ที่นั่งรถเมล์",
+    "bus seat"
+   ],
+   "h": 45,
+   "shape": "seat_back",
+   "feel": "rough",
+   "fits": 1,
+   "steady": "moves",
+   "open": "vehicle",
+   "say": "Scratchy fabric and a lurching floor; the engine growls and strangers are far too close."
+  },
+  "train_berth": {
+   "en": "train berth",
+   "th": "เตียงรถไฟ",
+   "words": [
+    "เตียงรถไฟ",
+    "ที่นอนรถไฟ",
+    "berth"
+   ],
+   "h": 60,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 1,
+   "steady": "moves",
+   "open": "vehicle",
+   "say": "Narrow and swaying; the rails click a rhythm and the curtain barely closes."
+  },
+  "boat_deck": {
+   "en": "boat deck",
+   "th": "ดาดฟ้าเรือ",
+   "words": [
+    "ดาดฟ้าเรือ",
+    "ดาดฟ้า",
+    "deck"
+   ],
+   "h": 0,
+   "shape": "flat",
+   "feel": "wet",
+   "fits": 3,
+   "steady": "rolls",
+   "open": "vehicle",
+   "say": "Wet planks and a rolling swell; salt spray and the constant threat of sliding."
+  },
+  "park_bench": {
+   "en": "park bench",
+   "th": "ม้านั่งสาธารณะ",
+   "words": [
+    "ม้านั่งสาธารณะ",
+    "ม้านั่ง",
+    "park bench"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "Weathered slats leave grooves in the skin; birds, wind, and the risk of being seen."
+  },
+  "picnic_table": {
+   "en": "picnic table",
+   "th": "โต๊ะปิกนิก",
+   "words": [
+    "โต๊ะปิกนิก",
+    "โต๊ะไม้",
+    "picnic table"
+   ],
+   "h": 75,
+   "shape": "flat",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "Splintery planks and attached benches that trap the legs; insects everywhere."
+  },
+  "tree_trunk": {
+   "en": "tree trunk",
+   "th": "ต้นไม้",
+   "words": [
+    "ต้นไม้",
+    "ลำต้น",
+    "tree",
+    "trunk"
+   ],
+   "h": 120,
+   "shape": "round",
+   "feel": "rough",
+   "fits": 1,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "Bark scrapes and sap sticks; the curve forces the back into an arch."
+  },
+  "tree_branch": {
+   "en": "tree branch",
+   "th": "กิ่งไม้",
+   "words": [
+    "กิ่งไม้",
+    "branch"
+   ],
+   "h": 200,
+   "shape": "round",
+   "feel": "rough",
+   "fits": 1,
+   "steady": "wobbly",
+   "open": "outdoor",
+   "say": "It bends and groans, shedding leaves and dust; a real risk of snapping."
+  },
+  "grass": {
+   "en": "grass",
+   "th": "หญ้า",
+   "words": [
+    "หญ้า",
+    "สนามหญ้า",
+    "grass"
+   ],
+   "h": 0,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 3,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "Cool and damp, blades tickling; hidden stones and dirt find every bare patch."
+  },
+  "sand": {
+   "en": "sand",
+   "th": "ทราย",
+   "words": [
+    "ทราย",
+    "หาดทราย",
+    "sand",
+    "beach"
+   ],
+   "h": 0,
+   "shape": "pile",
+   "feel": "rough",
+   "fits": 3,
+   "steady": "moves",
+   "open": "outdoor",
+   "say": "It shifts and gives way, gritting everywhere and clinging to damp skin."
+  },
+  "rock": {
+   "en": "rock",
+   "th": "ก้อนหิน",
+   "words": [
+    "ก้อนหิน",
+    "หิน",
+    "rock",
+    "boulder"
+   ],
+   "h": 60,
+   "shape": "flat",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "Sun-warmed and gritty, with sharp edges that punish any careless knee."
+  },
+  "log": {
+   "en": "fallen log",
+   "th": "ท่อนไม้",
+   "words": [
+    "ท่อนไม้",
+    "ขอนไม้",
+    "log"
+   ],
+   "h": 45,
+   "shape": "round",
+   "feel": "rough",
+   "fits": 1,
+   "steady": "rolls",
+   "open": "outdoor",
+   "say": "It rolls under weight and the bark flakes off; moss is damp and cold."
+  },
+  "hay_bale": {
+   "en": "hay bale",
+   "th": "ฟางอัดก้อน",
+   "words": [
+    "ฟางอัดก้อน",
+    "กองฟาง",
+    "hay bale"
+   ],
+   "h": 60,
+   "shape": "pile",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "moves",
+   "open": "outdoor",
+   "say": "Scratchy straw pokes through everything and loose strands scatter with each movement."
+  },
+  "fence": {
+   "en": "fence",
+   "th": "รั้ว",
+   "words": [
+    "รั้ว",
+    "ราวรั้ว",
+    "fence"
+   ],
+   "h": 100,
+   "shape": "edge",
+   "feel": "rough",
+   "fits": 1,
+   "steady": "wobbly",
+   "open": "outdoor",
+   "say": "Splintered rails creak and flex; the narrow top edge is a hard line to balance on."
+  },
+  "garden_wall": {
+   "en": "garden wall",
+   "th": "กำแพงสวน",
+   "words": [
+    "กำแพงสวน",
+    "กำแพงเตี้ย",
+    "garden wall"
+   ],
+   "h": 90,
+   "shape": "flat",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "Sun-hot brick rasps the skin and grit crumbles off the top."
+  },
+  "pool_edge": {
+   "en": "pool edge",
+   "th": "ขอบสระ",
+   "words": [
+    "ขอบสระ",
+    "ขอบสระว่ายน้ำ",
+    "pool edge"
+   ],
+   "h": 0,
+   "shape": "edge",
+   "feel": "wet",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "Slick wet tile, cold and hard, with the smell of chlorine and a long drop behind."
+  },
+  "hammock": {
+   "en": "hammock",
+   "th": "เปลญวน",
+   "words": [
+    "เปลญวน",
+    "เปล",
+    "hammock"
+   ],
+   "h": 50,
+   "shape": "hanging",
+   "feel": "soft",
+   "fits": 1,
+   "steady": "rolls",
+   "open": "outdoor",
+   "say": "It sags and swings wildly; rope netting prints a grid into the skin."
+  },
+  "market_stall": {
+   "en": "market stall counter",
+   "th": "แผงลอย",
+   "words": [
+    "แผงลอย",
+    "เคาน์เตอร์แผงลอย",
+    "stall"
+   ],
+   "h": 85,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "wobbly",
+   "open": "outdoor",
+   "say": "Thin plywood bows and rattles; goods tumble and the awning flaps overhead."
+  },
+  "shop_counter": {
+   "en": "shop counter",
+   "th": "เคาน์เตอร์ร้าน",
+   "words": [
+    "เคาน์เตอร์ร้าน",
+    "เคาน์เตอร์",
+    "counter"
+   ],
+   "h": 95,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Polished wood, cold and smooth; the bell on it jingles at the slightest knock."
+  },
+  "inn_bed": {
+   "en": "inn bed",
+   "th": "เตียงโรงแรม",
+   "words": [
+    "เตียงโรงแรม",
+    "เตียง",
+    "inn bed"
+   ],
+   "h": 55,
+   "shape": "flat",
+   "feel": "springy",
+   "fits": 3,
+   "steady": "creaks",
+   "open": "indoor",
+   "say": "Old springs and a sagging middle; the headboard knocks the wall in a telltale rhythm."
+  },
+  "tavern_table": {
+   "en": "tavern table",
+   "th": "โต๊ะโรงเหล้า",
+   "words": [
+    "โต๊ะโรงเหล้า",
+    "โต๊ะ tavern",
+    "tavern table"
+   ],
+   "h": 75,
+   "shape": "flat",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "Sticky with spilled ale, scarred and uneven; it rocks and mugs roll off."
+  },
+  "tavern_bench": {
+   "en": "tavern bench",
+   "th": "ม้านั่งโรงเหล้า",
+   "words": [
+    "ม้านั่งโรงเหล้า",
+    "ม้านั่งยาว",
+    "bench"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 3,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Hard worn planks, no back, and the noise of the room right at your ear."
+  },
+  "bar_counter": {
+   "en": "bar counter",
+   "th": "เคาน์เตอร์บาร์",
+   "words": [
+    "เคาน์เตอร์บาร์",
+    "บาร์",
+    "bar"
+   ],
+   "h": 110,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "High and hard, sticky with drink rings; the brass rail bites into the calves."
+  },
+  "castle_bed": {
+   "en": "castle bed",
+   "th": "เตียงปราสาท",
+   "words": [
+    "เตียงปราสาท",
+    "เตียงสี่เสา",
+    "canopy bed"
+   ],
+   "h": 60,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 3,
+   "steady": "creaks",
+   "open": "indoor",
+   "say": "Deep feather mattress and heavy curtains; the posts groan and the drapes smother sound."
+  },
+  "throne": {
+   "en": "throne",
+   "th": "บัลลังก์",
+   "words": [
+    "บัลลังก์",
+    "throne"
+   ],
+   "h": 50,
+   "shape": "seat_back",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Carved stone and cold gilt; rigid, regal, and utterly without give."
+  },
+  "stone_ledge": {
+   "en": "stone ledge",
+   "th": "ขอบหิน",
+   "words": [
+    "ขอบหิน",
+    "หิ้งหิน",
+    "ledge"
+   ],
+   "h": 100,
+   "shape": "edge",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Cold rough stone with a hard lip; dust and grit grind against the skin."
+  },
+  "dungeon_wall": {
+   "en": "dungeon wall",
+   "th": "ผนังคุกใต้ดิน",
+   "words": [
+    "ผนังคุกใต้ดิน",
+    "กำแพงหิน",
+    "dungeon wall"
+   ],
+   "h": 180,
+   "shape": "vertical",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Damp stone sweats and chains rattle; the cold seeps straight through."
+  },
+  "straw_pallet": {
+   "en": "straw pallet",
+   "th": "ที่นอนฟาง",
+   "words": [
+    "ที่นอนฟาง",
+    "ฟาง",
+    "straw pallet"
+   ],
+   "h": 20,
+   "shape": "pile",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "moves",
+   "open": "indoor",
+   "say": "Straw crunches and prickles; it scatters and flattens under any weight."
+  },
+  "forest_moss": {
+   "en": "mossy forest floor",
+   "th": "พื้นป่ามอส",
+   "words": [
+    "พื้นป่ามอส",
+    "มอส",
+    "moss"
+   ],
+   "h": 0,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 3,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "Damp and spongy, cool to the touch, with twigs and roots hidden beneath."
+  },
+  "spaceship_bunk": {
+   "en": "ship bunk",
+   "th": "เตียงในยาน",
+   "words": [
+    "เตียงในยาน",
+    "เตียงลูกเรือ",
+    "bunk"
+   ],
+   "h": 50,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 1,
+   "steady": "stable",
+   "open": "vehicle",
+   "say": "A narrow padded shelf; the hull hums and the containment field tingles on the skin."
+  },
+  "captains_chair": {
+   "en": "captain's chair",
+   "th": "เก้าอี้กัปตัน",
+   "words": [
+    "เก้าอี้กัปตัน",
+    "ที่นั่งกัปตัน",
+    "captain's chair"
+   ],
+   "h": 50,
+   "shape": "seat_back",
+   "feel": "firm",
+   "fits": 1,
+   "steady": "moves",
+   "open": "vehicle",
+   "say": "It swivels and reclines with a hydraulic sigh; consoles blink and beep all around."
+  },
+  "console": {
+   "en": "control console",
+   "th": "แผงควบคุม",
+   "words": [
+    "แผงควบคุม",
+    "คอนโซล",
+    "console"
+   ],
+   "h": 95,
+   "shape": "flat",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "vehicle",
+   "say": "Cold glass and glowing buttons; alarms chirp if anything is pressed too hard."
+  },
+  "med_bay_bed": {
+   "en": "med bay bed",
+   "th": "เตียงห้องพยาบาล",
+   "words": [
+    "เตียงห้องพยาบาล",
+    "เตียงตรวจ",
+    "med bed"
+   ],
+   "h": 60,
+   "shape": "flat",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Sterile, cold, and slightly tilted; monitors beep and restraints click open."
+  },
+  "lab_bench": {
+   "en": "lab bench",
+   "th": "โต๊ะแล็บ",
+   "words": [
+    "โต๊ะแล็บ",
+    "เคาน์เตอร์แล็บ",
+    "lab bench"
+   ],
+   "h": 90,
+   "shape": "flat",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Stainless steel, cold and slick; glassware chimes and the surface reflects everything."
+  },
+  "exam_table": {
+   "en": "exam table",
+   "th": "เตียงตรวจ",
+   "words": [
+    "เตียงตรวจ",
+    "โต๊ะตรวจ",
+    "exam table"
+   ],
+   "h": 75,
+   "shape": "flat",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Vinyl padding over steel, cold and clinical; the stirrups are cold metal."
+  },
+  "cryo_pod": {
+   "en": "cryo pod",
+   "th": "แคปซูลแช่แข็ง",
+   "words": [
+    "แคปซูลแช่แข็ง",
+    "แคปซูล",
+    "cryo pod"
+   ],
+   "h": 40,
+   "shape": "flat",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Frosted glass and a freezing gel lining; the lid seals with a hiss."
+  },
+  "cargo_crate": {
+   "en": "cargo crate",
+   "th": "ลังสินค้า",
+   "words": [
+    "ลังสินค้า",
+    "กล่องสินค้า",
+    "crate"
+   ],
+   "h": 80,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Rough plasteel edges and stencilled warnings; it does not give an inch."
+  },
+  "airlock_wall": {
+   "en": "airlock wall",
+   "th": "ผนังห้องปรับความดัน",
+   "words": [
+    "ผนังห้องปรับความดัน",
+    "ผนังแอร์ล็อก",
+    "airlock wall"
+   ],
+   "h": 180,
+   "shape": "vertical",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "vehicle",
+   "say": "Ribbed metal, cold and vibrating; the pressure gauge ticks beside your ear."
+  },
+  "holo_pedestal": {
+   "en": "holo pedestal",
+   "th": "แท่นโฮโลแกรม",
+   "words": [
+    "แท่นโฮโลแกรม",
+    "แท่น",
+    "pedestal"
+   ],
+   "h": 100,
+   "shape": "round",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "A smooth cold cylinder; the projection flickers and hums under the skin."
+  },
+  "engine_core_rail": {
+   "en": "engine core railing",
+   "th": "ราวเครื่องยนต์",
+   "words": [
+    "ราวเครื่องยนต์",
+    "ราว",
+    "railing"
+   ],
+   "h": 100,
+   "shape": "edge",
+   "feel": "warm",
+   "fits": 1,
+   "steady": "stable",
+   "open": "vehicle",
+   "say": "Warm metal that vibrates with the core; the drop beyond it is a long one."
+  },
+  "observation_window": {
+   "en": "observation window",
+   "th": "หน้าต่างชมดาว",
+   "words": [
+    "หน้าต่างชมดาว",
+    "กระจกมองดาว",
+    "window"
+   ],
+   "h": 120,
+   "shape": "vertical",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "vehicle",
+   "say": "Cold glass with stars beyond; breath fogs it and the void presses close."
+  },
+  "sauna_bench": {
+   "en": "sauna bench",
+   "th": "ม้านั่งซาวน่า",
+   "words": [
+    "ม้านั่งซาวน่า",
+    "ม้านั่งไม้",
+    "sauna bench"
+   ],
+   "h": 50,
+   "shape": "flat",
+   "feel": "warm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Hot cedar that sticks to damp skin; the air is thick and every breath is heavy."
+  },
+  "massage_table": {
+   "en": "massage table",
+   "th": "เตียงนวด",
+   "words": [
+    "เตียงนวด",
+    "โต๊ะนวด",
+    "massage table"
+   ],
+   "h": 70,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 1,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "Padded and narrow, with a face hole; the legs creak and it shifts under pressure."
+  },
+  "barber_chair": {
+   "en": "barber chair",
+   "th": "เก้าอี้ตัดผม",
+   "words": [
+    "เก้าอี้ตัดผม",
+    "เก้าอี้ช่างผม",
+    "barber chair"
+   ],
+   "h": 60,
+   "shape": "seat_back",
+   "feel": "firm",
+   "fits": 1,
+   "steady": "moves",
+   "open": "indoor",
+   "say": "It reclines and spins with a heavy ratchet; the leather is cold and the footrest juts out."
+  },
+  "laundry_pile": {
+   "en": "laundry pile",
+   "th": "กองผ้า",
+   "words": [
+    "กองผ้า",
+    "กองซักรีด",
+    "laundry pile"
+   ],
+   "h": 30,
+   "shape": "pile",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "moves",
+   "open": "indoor",
+   "say": "Soft and shapeless; it collapses and scatters, and something always rolls out."
+  },
+  "beanbag": {
+   "en": "beanbag",
+   "th": "เบาะถั่ว",
+   "words": [
+    "เบาะถั่ว",
+    "ถุงนั่ง",
+    "beanbag"
+   ],
+   "h": 30,
+   "shape": "pile",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "moves",
+   "open": "indoor",
+   "say": "It swallows you and shifts constantly; getting up is a graceless struggle."
+  },
+  "window_sill": {
+   "en": "window sill",
+   "th": "ขอบหน้าต่าง",
+   "words": [
+    "ขอบหน้าต่าง",
+    "ธรณีหน้าต่าง",
+    "window sill"
+   ],
+   "h": 90,
+   "shape": "edge",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "A narrow cold ledge; the glass is at your back and the street is right below."
+  },
+  "balcony_rail": {
+   "en": "balcony railing",
+   "th": "ราวระเบียง",
+   "words": [
+    "ราวระเบียง",
+    "ลูกกรง",
+    "railing"
+   ],
+   "h": 100,
+   "shape": "edge",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "Cold iron bars and open air; the height makes the stomach drop."
+  },
+  "elevator_wall": {
+   "en": "elevator wall",
+   "th": "ผนังลิฟต์",
+   "words": [
+    "ผนังลิฟต์",
+    "ลิฟต์",
+    "elevator"
+   ],
+   "h": 180,
+   "shape": "vertical",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "moves",
+   "open": "indoor",
+   "say": "Brushed steel and a faint hum; the car sways and the doors could open any second."
+  },
+  "changing_room_bench": {
+   "en": "changing room bench",
+   "th": "ม้านั่งห้องแต่งตัว",
+   "words": [
+    "ม้านั่งห้องแต่งตัว",
+    "ม้านั่ง",
+    "bench"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Hard laminate and a mirror opposite; every sound carries off the tiles."
+  },
+  "pool_table": {
+   "en": "pool table",
+   "th": "โต๊ะพูล",
+   "words": [
+    "โต๊ะพูล",
+    "โต๊ะบิลเลียด",
+    "pool table"
+   ],
+   "h": 80,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Felt is warm and slightly rough; balls click and roll away, and the rails dig in."
+  },
+  "piano": {
+   "en": "piano",
+   "th": "เปียโน",
+   "words": [
+    "เปียโน",
+    "piano"
+   ],
+   "h": 75,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Cold lacquer and a hard lid; the keys clang and the whole body of it resonates."
+  },
+  "fireplace_hearth": {
+   "en": "fireplace hearth",
+   "th": "ขอบเตาผิง",
+   "words": [
+    "ขอบเตาผิง",
+    "หิ้งเตาผิง",
+    "hearth"
+   ],
+   "h": 40,
+   "shape": "flat",
+   "feel": "warm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Warm stone and drifting ash; the fire crackles and sparks spit at bare skin."
+  },
+  "rooftop": {
+   "en": "rooftop",
+   "th": "ดาดฟ้า",
+   "words": [
+    "ดาดฟ้า",
+    "หลังคา",
+    "rooftop"
+   ],
+   "h": 0,
+   "shape": "flat",
+   "feel": "rough",
+   "fits": 3,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "Gritty tar paper and wind; the city hums below and the edge is never far."
+  },
+  "tent_floor": {
+   "en": "tent floor",
+   "th": "พื้นเต็นท์",
+   "words": [
+    "พื้นเต็นท์",
+    "เต็นท์",
+    "tent"
+   ],
+   "h": 0,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "moves",
+   "open": "outdoor",
+   "say": "Thin nylon over lumpy ground; the walls breathe and every sound carries outside."
+  },
+  "sleeping_bag": {
+   "en": "sleeping bag",
+   "th": "ถุงนอน",
+   "words": [
+    "ถุงนอน",
+    "sleeping bag"
+   ],
+   "h": 5,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "moves",
+   "open": "outdoor",
+   "say": "Slippery nylon that bunches and slides; the zip bites and it traps heat fast."
+  },
+  "ironing_board": {
+   "en": "ironing board",
+   "th": "โต๊ะรีดผ้า",
+   "words": [
+    "โต๊ะรีดผ้า",
+    "กระดานรีดผ้า",
+    "ironing board"
+   ],
+   "h": 85,
+   "shape": "narrow",
+   "feel": "soft",
+   "fits": 1,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "Narrow and padded, on spindly legs; it wobbles alarmingly and tips if you shift."
+  },
+  "step_ladder": {
+   "en": "step ladder",
+   "th": "บันไดพับ",
+   "words": [
+    "บันไดพับ",
+    "บันได",
+    "step ladder"
+   ],
+   "h": 60,
+   "shape": "step",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "Thin metal steps and a hinge that shifts; it clatters and feels one move from folding."
+  },
+  "scaffold": {
+   "en": "scaffold",
+   "th": "นั่งร้าน",
+   "words": [
+    "นั่งร้าน",
+    "โครงเหล็ก",
+    "scaffold"
+   ],
+   "h": 100,
+   "shape": "flat",
+   "feel": "cold",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "outdoor",
+   "say": "Cold steel planks that ring and flex; the whole frame sways and the drop is real."
+  },
+  "hay_loft": {
+   "en": "hay loft",
+   "th": "ยุ้งหญ้า",
+   "words": [
+    "ยุ้งหญ้า",
+    "ห้องใต้หลังคาโรงนา",
+    "hay loft"
+   ],
+   "h": 0,
+   "shape": "pile",
+   "feel": "rough",
+   "fits": 3,
+   "steady": "moves",
+   "open": "indoor",
+   "say": "Loose hay that shifts and prickles; dust hangs in the light and the floorboards give."
+  },
+  "saddle_rack": {
+   "en": "saddle rack",
+   "th": "ราววางอาน",
+   "words": [
+    "ราววางอาน",
+    "ราว",
+    "saddle rack"
+   ],
+   "h": 90,
+   "shape": "edge",
+   "feel": "rough",
+   "fits": 1,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "A narrow wooden bar, rough with use; it rocks and the leather creaks."
+  },
+  "anvil": {
+   "en": "anvil",
+   "th": "ทั่ง",
+   "words": [
+    "ทั่ง",
+    "ทั่งตีเหล็ก",
+    "anvil"
+   ],
+   "h": 80,
+   "shape": "flat",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Cold iron that rings faintly and does not move; the edges are unforgiving."
+  },
+  "market_crate": {
+   "en": "market crate",
+   "th": "ลังไม้",
+   "words": [
+    "ลังไม้",
+    "กล่องไม้",
+    "crate"
+   ],
+   "h": 50,
+   "shape": "flat",
+   "feel": "rough",
+   "fits": 1,
+   "steady": "wobbly",
+   "open": "outdoor",
+   "say": "Rough slats that splinter and shift; it creaks and the produce rolls off."
+  },
+  "stone_altar": {
+   "en": "stone altar",
+   "th": "แท่นบูชา",
+   "words": [
+    "แท่นบูชา",
+    "แท่นหิน",
+    "altar"
+   ],
+   "h": 90,
+   "shape": "flat",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Cold carved stone, smooth and unyielding; candles gutter and wax drips."
+  },
+  "treadmill": {
+   "en": "treadmill",
+   "th": "ลู่วิ่ง",
+   "words": [
+    "ลู่วิ่ง",
+    "treadmill"
+   ],
+   "h": 20,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 1,
+   "steady": "moves",
+   "open": "indoor",
+   "say": "The belt slides and the motor whines; it is a moving floor that fights back."
+  },
+  "weight_bench": {
+   "en": "weight bench",
+   "th": "ม้านั่งยกน้ำหนัก",
+   "words": [
+    "ม้านั่งยกน้ำหนัก",
+    "ม้านั่ง",
+    "weight bench"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Firm vinyl and a rigid steel frame; the bar above is a constant hazard."
+  },
+  "jacuzzi_edge": {
+   "en": "jacuzzi edge",
+   "th": "ขอบจากุซซี่",
+   "words": [
+    "ขอบจากุซซี่",
+    "จากุซซี่",
+    "jacuzzi"
+   ],
+   "h": 50,
+   "shape": "edge",
+   "feel": "wet",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "Wet tile and rising steam; the jets roar and the rim is slick."
+  },
+  "piano_stool": {
+   "en": "piano stool",
+   "th": "ม้านั่งเปียโน",
+   "words": [
+    "ม้านั่งเปียโน",
+    "สตูล",
+    "stool"
+   ],
+   "h": 50,
+   "shape": "round",
+   "feel": "firm",
+   "fits": 1,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "A small round pad that spins and tips; no back, nowhere to brace."
+  },
+  "counter_stool": {
+   "en": "bar stool",
+   "th": "เก้าอี้บาร์",
+   "words": [
+    "เก้าอี้บาร์",
+    "สตูลบาร์",
+    "bar stool"
+   ],
+   "h": 75,
+   "shape": "round",
+   "feel": "hard",
+   "fits": 1,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "High and round with no back; it swivels and the footring is cold steel."
+  },
+  "tatami_mat": {
+   "en": "tatami mat",
+   "th": "เสื่อทาทามิ",
+   "words": [
+    "เสื่อทาทามิ",
+    "tatami",
+    "ทาทามิ"
+   ],
+   "h": 6,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "พื้นญี่ปุ่น ต้องถอดรองเท้า"
+  },
+  "kotatsu": {
+   "en": "kotatsu table",
+   "th": "โต๊ะโคทัตสึ",
+   "words": [
+    "โคทัตสึ",
+    "kotatsu",
+    "โต๊ะมีผ้าห่ม"
+   ],
+   "h": 40,
+   "shape": "flat",
+   "feel": "warm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "โต๊ะญี่ปุ่นมีฮีตเตอร์ใต้ผ้าห่ม"
+  },
+  "futon": {
+   "en": "futon mattress",
+   "th": "ฟูกฟุตง",
+   "words": [
+    "ฟุตง",
+    "futon",
+    "ที่นอนญี่ปุ่น"
+   ],
+   "h": 10,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ที่นอนปูพื้นพับเก็บได้"
+  },
+  "engawa": {
+   "en": "engawa veranda",
+   "th": "ระเบียงเอ็นกาวะ",
+   "words": [
+    "เอ็นกาวะ",
+    "engawa",
+    "ระเบียงไม้ญี่ปุ่น"
+   ],
+   "h": 45,
+   "shape": "edge",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "ระเบียงไม้ชายบ้านญี่ปุ่น"
+  },
+  "shoji_screen": {
+   "en": "shoji screen",
+   "th": "ฉากโชจิ",
+   "words": [
+    "โชจิ",
+    "shoji",
+    "ฉากกระดาษ"
+   ],
+   "h": 180,
+   "shape": "vertical",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "ฉากกระดาษบาง เบา"
+  },
+  "thai_floor_mat": {
+   "en": "Thai floor mat",
+   "th": "เสื่อ",
+   "words": [
+    "เสื่อ",
+    "seua",
+    "เสื่อไม้ไผ่"
+   ],
+   "h": 2,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เสื่อสานปูพื้นบ้านไทย"
+  },
+  "thai_veranda": {
+   "en": "Thai house veranda",
+   "th": "ชานบ้าน",
+   "words": [
+    "ชานบ้าน",
+    "chan ban",
+    "ระเบียงบ้านไทย"
+   ],
+   "h": 60,
+   "shape": "edge",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "ชานไม้ยกสูงบ้านไทย"
+  },
+  "raised_platform": {
+   "en": "raised wooden platform",
+   "th": "แคร่",
+   "words": [
+    "แคร่",
+    "khrae",
+    "platform ไม้"
+   ],
+   "h": 50,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "แคร่ไม้ไผ่ยกพื้น"
+  },
+  "hospital_bed": {
+   "en": "hospital bed",
+   "th": "เตียงโรงพยาบาล",
+   "words": [
+    "เตียงคนไข้",
+    "hospital bed",
+    "เตียงปรับได้"
+   ],
+   "h": 60,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "rolls",
+   "open": "indoor",
+   "say": "เตียงปรับระดับมีล้อ"
+  },
+  "exam_couch": {
+   "en": "examination couch",
+   "th": "เตียงตรวจ",
+   "words": [
+    "เตียงตรวจ",
+    "exam couch",
+    "เตียงคนไข้ตรวจ"
+   ],
+   "h": 75,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เตียงตรวจในห้องแพทย์"
+  },
+  "dental_chair": {
+   "en": "dental chair",
+   "th": "เก้าอี้ทำฟัน",
+   "words": [
+    "เก้าอี้ทำฟัน",
+    "dental chair",
+    "เก้าอี้ทันตกรรม"
+   ],
+   "h": 60,
+   "shape": "seat_back",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เอนนอนได้ ปรับสูงต่ำ"
+  },
+  "gurney": {
+   "en": "gurney stretcher",
+   "th": "เปลเข็น",
+   "words": [
+    "เปลเข็น",
+    "gurney",
+    "เตียงเข็น"
+   ],
+   "h": 70,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "rolls",
+   "open": "indoor",
+   "say": "เตียงเข็นผู้ป่วย"
+  },
+  "operating_table": {
+   "en": "operating table",
+   "th": "เตียงผ่าตัด",
+   "words": [
+    "เตียงผ่าตัด",
+    "operating table",
+    "โต๊ะผ่าตัด"
+   ],
+   "h": 90,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "โต๊ะผ่าตัดห้องผ่าตัด"
+  },
+  "wheelchair": {
+   "en": "wheelchair",
+   "th": "รถเข็นคนพิการ",
+   "words": [
+    "รถเข็น",
+    "wheelchair",
+    "เก้าอี้ล้อ"
+   ],
+   "h": 50,
+   "shape": "seat_back",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "rolls",
+   "open": "indoor",
+   "say": "เก้าอี้ล้อมีเบรก"
+  },
+  "dorm_bunk": {
+   "en": "dorm bunk bed",
+   "th": "เตียงสองชั้นหอพัก",
+   "words": [
+    "เตียงสองชั้น",
+    "bunk bed",
+    "เตียงหอ"
+   ],
+   "h": 150,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "creaks",
+   "open": "indoor",
+   "say": "เตียงเหล็กสองชั้น"
+  },
+  "loft_bed": {
+   "en": "loft bed",
+   "th": "เตียงลอฟต์",
+   "words": [
+    "เตียงลอฟต์",
+    "loft bed",
+    "เตียงยกสูง"
+   ],
+   "h": 160,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "creaks",
+   "open": "indoor",
+   "say": "เตียงยกสูงมีบันได"
+  },
+  "hotel_bed": {
+   "en": "hotel bed",
+   "th": "เตียงโรงแรม",
+   "words": [
+    "เตียงโรงแรม",
+    "hotel bed",
+    "เตียงคิงไซส์"
+   ],
+   "h": 55,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เตียงนุ่มสปริง"
+  },
+  "sofa_bed": {
+   "en": "sofa bed",
+   "th": "โซฟาเบด",
+   "words": [
+    "โซฟาเบด",
+    "sofa bed",
+    "โซฟาพับนอน"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "โซฟาพับเป็นเตียง"
+  },
+  "recliner": {
+   "en": "recliner chair",
+   "th": "เก้าอี้เอน",
+   "words": [
+    "เก้าอี้เอน",
+    "recliner",
+    "เก้าอี้ปรับนอน"
+   ],
+   "h": 50,
+   "shape": "seat_back",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เก้าอี้ปรับเอนนอนได้"
+  },
+  "ottoman": {
+   "en": "ottoman footstool",
+   "th": "ม้านั่งวางเท้า",
+   "words": [
+    "ม้านั่ง",
+    "ottoman",
+    "ที่วางเท้า"
+   ],
+   "h": 40,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เบาะนั่งไม่มีพนัก"
+  },
+  "chaise_longue": {
+   "en": "chaise longue",
+   "th": "เก้าอี้เอนยาว",
+   "words": [
+    "เก้าอี้เอนยาว",
+    "chaise longue",
+    "เก้าอี้พักผ่อน"
+   ],
+   "h": 40,
+   "shape": "seat_back",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เก้าอี้ยาวเอนนอน"
+  },
+  "window_seat": {
+   "en": "window seat",
+   "th": "ที่นั่งริมหน้าต่าง",
+   "words": [
+    "ที่นั่งริมหน้าต่าง",
+    "window seat",
+    "ม้านั่งริมหน้าต่าง"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ที่นั่งติดหน้าต่าง"
+  },
+  "window_ledge": {
+   "en": "window ledge",
+   "th": "ขอบหน้าต่าง",
+   "words": [
+    "ขอบหน้าต่าง",
+    "window ledge",
+    "ธรณีหน้าต่าง"
+   ],
+   "h": 90,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ขอบหน้าต่างแคบ"
+  },
+  "kitchen_stool": {
+   "en": "kitchen stool",
+   "th": "สตูลครัว",
+   "words": [
+    "สตูล",
+    "stool",
+    "ม้านั่งสูง"
+   ],
+   "h": 65,
+   "shape": "round",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "สตูลสูงประจำเคาน์เตอร์"
+  },
+  "step_stool": {
+   "en": "step stool",
+   "th": "สตูลบันได",
+   "words": [
+    "สตูลบันได",
+    "step stool",
+    "ม้านั่งเหยียบ"
+   ],
+   "h": 40,
+   "shape": "step",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "สตูลเหยียบสองขั้น"
+  },
+  "cellar_steps": {
+   "en": "cellar steps",
+   "th": "บันไดห้องใต้ดิน",
+   "words": [
+    "บันไดใต้ดิน",
+    "cellar steps",
+    "ขั้นบันได"
+   ],
+   "h": 20,
+   "shape": "step",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ขั้นบันไดหินลงใต้ดิน"
+  },
+  "spiral_stair": {
+   "en": "spiral staircase",
+   "th": "บันไดเวียน",
+   "words": [
+    "บันไดเวียน",
+    "spiral stair",
+    "บันไดวน"
+   ],
+   "h": 200,
+   "shape": "step",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "บันไดเวียนแคบ"
+  },
+  "escalator": {
+   "en": "escalator",
+   "th": "บันไดเลื่อน",
+   "words": [
+    "บันไดเลื่อน",
+    "escalator",
+    "บันไดไฟฟ้า"
+   ],
+   "h": 30,
+   "shape": "step",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "moves",
+   "open": "indoor",
+   "say": "บันไดเลื่อนเคลื่อนที่"
+  },
+  "moving_walkway": {
+   "en": "moving walkway",
+   "th": "ทางเลื่อน",
+   "words": [
+    "ทางเลื่อน",
+    "moving walkway",
+    "walkalator"
+   ],
+   "h": 5,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "moves",
+   "open": "indoor",
+   "say": "ทางเลื่อนในสนามบิน"
+  },
+  "cinema_seat": {
+   "en": "cinema seat",
+   "th": "ที่นั่งโรงหนัง",
+   "words": [
+    "ที่นั่งโรงหนัง",
+    "cinema seat",
+    "เก้าอี้โรงภาพยนตร์"
+   ],
+   "h": 50,
+   "shape": "seat_back",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เก้าอี้โรงหนังพับได้"
+  },
+  "stadium_seat": {
+   "en": "stadium seat",
+   "th": "ที่นั่งอัฒจันทร์",
+   "words": [
+    "ที่นั่งอัฒจันทร์",
+    "stadium seat",
+    "เก้าอี้สนาม"
+   ],
+   "h": 40,
+   "shape": "seat_back",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "ที่นั่งพลาสติกอัฒจันทร์"
+  },
+  "bleacher": {
+   "en": "bleacher bench",
+   "th": "ม้านั่งอัฒจันทร์",
+   "words": [
+    "อัฒจันทร์",
+    "bleacher",
+    "ม้านั่งสนาม"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "ม้านั่งขั้นบันไดสนาม"
+  },
+  "theater_balcony": {
+   "en": "theater balcony rail",
+   "th": "ราวระเบียงโรงละคร",
+   "words": [
+    "ราวระเบียง",
+    "balcony rail",
+    "ราวโรงละคร"
+   ],
+   "h": 100,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ราวระเบียงชมการแสดง"
+  },
+  "library_stool": {
+   "en": "library step stool",
+   "th": "สตูลห้องสมุด",
+   "words": [
+    "สตูลห้องสมุด",
+    "library stool",
+    "บันไดห้องสมุด"
+   ],
+   "h": 50,
+   "shape": "step",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "สตูลมีล้อเลื่อนห้องสมุด"
+  },
+  "reading_chair": {
+   "en": "reading armchair",
+   "th": "เก้าอี้อ่านหนังสือ",
+   "words": [
+    "เก้าอี้่านหนังสือ",
+    "reading chair",
+    "เก้าอี้นวม"
+   ],
+   "h": 45,
+   "shape": "seat_back",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เก้าอี้นวมอ่านหนังสือ"
+  },
+  "card_catalog": {
+   "en": "card catalog cabinet",
+   "th": "ตู้บัตรรายการ",
+   "words": [
+    "ตู้บัตร",
+    "card catalog",
+    "ตู้ลิ้นชัก"
+   ],
+   "h": 120,
+   "shape": "vertical",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ตู้ลิ้นชักบัตรห้องสมุด"
+  },
+  "pew": {
+   "en": "church pew",
+   "th": "ม้านั่งโบสถ์",
+   "words": [
+    "ม้านั่งโบสถ์",
+    "pew",
+    "เก้าอี้โบสถ์"
+   ],
+   "h": 45,
+   "shape": "seat_back",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ม้านั่งไม้โบสถ์"
+  },
+  "kneeler": {
+   "en": "prayer kneeler",
+   "th": "ที่คุกเข่าสวด",
+   "words": [
+    "ที่คุกเข่า",
+    "kneeler",
+    "หมอนสวด"
+   ],
+   "h": 15,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เบาะคุกเข่าสวด"
+  },
+  "altar_step": {
+   "en": "altar step",
+   "th": "ขั้นบันไดแท่นบูชา",
+   "words": [
+    "ขั้นแท่นบูชา",
+    "altar step",
+    "บันไดวัด"
+   ],
+   "h": 20,
+   "shape": "step",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ขั้นบันไดหน้าแท่นบูชา"
+  },
+  "temple_floor": {
+   "en": "temple floor",
+   "th": "พื้นวิหาร",
+   "words": [
+    "พื้นวิหาร",
+    "temple floor",
+    "พื้นวัด"
+   ],
+   "h": 0,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "พื้นหินวิหาร"
+  },
+  "prayer_mat": {
+   "en": "prayer mat",
+   "th": "เสื่อละหมาด",
+   "words": [
+    "เสื่อละหมาด",
+    "prayer mat",
+    "พรมสวด"
+   ],
+   "h": 1,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เสื่อปูละหมาด"
+  },
+  "onsen_bench": {
+   "en": "bathhouse bench",
+   "th": "ม้านั่งห้องอาบน้ำ",
+   "words": [
+    "ม้านั่งห้องอาบน้ำ",
+    "bathhouse bench",
+    "ม้านั่งออนเซ็น"
+   ],
+   "h": 40,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ม้านั่งไม้ห้องอาบน้ำญี่ปุ่น"
+  },
+  "wash_stool": {
+   "en": "shower wash stool",
+   "th": "สตูลอาบน้ำ",
+   "words": [
+    "สตูลอาบน้ำ",
+    "wash stool",
+    "ม้านั่งอาบน้ำ"
+   ],
+   "h": 30,
+   "shape": "round",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "สตูลนั่งอาบน้ำห้องอาบน้ำญี่ปุ่น"
+  },
+  "beach_towel": {
+   "en": "beach towel",
+   "th": "ผ้าเช็ดตัวชายหาด",
+   "words": [
+    "ผ้าปูชายหาด",
+    "beach towel",
+    "เสื่อผ้า"
+   ],
+   "h": 1,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "ผ้าปู่นอนชายหาด"
+  },
+  "beach_chair": {
+   "en": "beach chair",
+   "th": "เก้าอี้ชายหาด",
+   "words": [
+    "เก้าอี้ชายหาด",
+    "beach chair",
+    "เก้าอี้พับ"
+   ],
+   "h": 30,
+   "shape": "seat_back",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "outdoor",
+   "say": "เก้าอี้พับผ้าใบ"
+  },
+  "sun_lounger": {
+   "en": "sun lounger",
+   "th": "เก้าอี้อาบแดด",
+   "words": [
+    "เก้าอี้อาบแดด",
+    "sun lounger",
+    "เก้าอี้ชายหาด"
+   ],
+   "h": 30,
+   "shape": "seat_back",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "เก้าอี้ผ้าใบยาว"
+  },
+  "pool_ladder": {
+   "en": "pool ladder",
+   "th": "บันไดสระ",
+   "words": [
+    "บันไดสระ",
+    "pool ladder",
+    "ราวบันไดสระ"
+   ],
+   "h": 100,
+   "shape": "vertical",
+   "feel": "cold",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "บันไดเหล็กสระว่ายน้ำ"
+  },
+  "diving_board": {
+   "en": "diving board",
+   "th": "กระดานกระโดดน้ำ",
+   "words": [
+    "กระดานกระโดดน้ำ",
+    "diving board",
+    "สปริงบอร์ด"
+   ],
+   "h": 100,
+   "shape": "edge",
+   "feel": "springy",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "outdoor",
+   "say": "กระดานสปริงกระโดดน้ำ"
+  },
+  "pool_float": {
+   "en": "pool float",
+   "th": "ห่วงยางสระ",
+   "words": [
+    "ห่วงยาง",
+    "pool float",
+    "ห่วงลอยน้ำ"
+   ],
+   "h": 20,
+   "shape": "round",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "rolls",
+   "open": "outdoor",
+   "say": "ห่วงยางลอยน้ำ"
+  },
+  "pier_plank": {
+   "en": "pier plank",
+   "th": "ไม้ท่าเรือ",
+   "words": [
+    "ท่าเรือ",
+    "pier",
+    "สะพานไม้"
+   ],
+   "h": 5,
+   "shape": "flat",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "creaks",
+   "open": "outdoor",
+   "say": "พื้นไม้ท่าเรือผุบ้าง"
+  },
+  "dock_post": {
+   "en": "dock post",
+   "th": "เสาเทียบท่า",
+   "words": [
+    "เสาเทียบเรือ",
+    "dock post",
+    "เสาท่าเรือ"
+   ],
+   "h": 80,
+   "shape": "round",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "เสาไม้ผูกเรือ"
+  },
+  "moss_bank": {
+   "en": "mossy bank",
+   "th": "ตลิ่งมอส",
+   "words": [
+    "ตลิ่งมอส",
+    "moss bank",
+    "เนินมอส"
+   ],
+   "h": 10,
+   "shape": "round",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "เนินมอสนุ่มชื้น"
+  },
+  "boulder": {
+   "en": "boulder",
+   "th": "โขดหิน",
+   "words": [
+    "โขดหิน",
+    "boulder",
+    "หินใหญ่"
+   ],
+   "h": 80,
+   "shape": "round",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "หินก้อนใหญ่ปีนได้"
+  },
+  "tree_stump": {
+   "en": "tree stump",
+   "th": "ตอไม้",
+   "words": [
+    "ตอไม้",
+    "tree stump",
+    " stump"
+   ],
+   "h": 40,
+   "shape": "round",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "ตอไม้ตัดนั่งได้"
+  },
+  "tree_fork": {
+   "en": "tree fork",
+   "th": "ง่ามไม้",
+   "words": [
+    "ง่ามไม้",
+    "tree fork",
+    "คาคบ"
+   ],
+   "h": 150,
+   "shape": "edge",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "ง่ามกิ่งไม้นั่งได้"
+  },
+  "root_arch": {
+   "en": "root arch",
+   "th": "รากไม้โค้ง",
+   "words": [
+    "รากไม้",
+    "root arch",
+    "ซุ้มราก"
+   ],
+   "h": 40,
+   "shape": "edge",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "รากไม้โค้งพาด"
+  },
+  "fern_patch": {
+   "en": "fern patch",
+   "th": "ดงเฟิร์น",
+   "words": [
+    "ดงเฟิร์น",
+    "fern patch",
+    "เฟิร์น"
+   ],
+   "h": 5,
+   "shape": "pile",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "กอเฟิร์นนุ่ม"
+  },
+  "leaf_litter": {
+   "en": "leaf litter",
+   "th": "กองใบไม้",
+   "words": [
+    "กองใบไม้",
+    "leaf litter",
+    "ใบไม้ร่วง"
+   ],
+   "h": 3,
+   "shape": "pile",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "กองใบไม้แห้ง"
+  },
+  "snow_bank": {
+   "en": "snow bank",
+   "th": "กองหิมะ",
+   "words": [
+    "กองหิมะ",
+    "snow bank",
+    "เนินหิมะ"
+   ],
+   "h": 30,
+   "shape": "pile",
+   "feel": "cold",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "เนินหิมะนุ่มเย็น"
+  },
+  "ice_shelf": {
+   "en": "ice shelf",
+   "th": "ชั้นน้ำแข็ง",
+   "words": [
+    "ชั้นน้ำแข็ง",
+    "ice shelf",
+    "น้ำแข็ง"
+   ],
+   "h": 20,
+   "shape": "flat",
+   "feel": "cold",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "แผ่นน้ำแข็งลื่น"
+  },
+  "cliff_ledge": {
+   "en": "cliff ledge",
+   "th": "หิ้งผา",
+   "words": [
+    "หิ้งผา",
+    "cliff ledge",
+    "ขอบหน้าผา"
+   ],
+   "h": 0,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "หิ้งหินริมหน้าผา"
+  },
+  "scree_slope": {
+   "en": "scree slope",
+   "th": "ลาดหินร่วน",
+   "words": [
+    "ลาดหิน",
+    "scree",
+    "เนินหิน"
+   ],
+   "h": 0,
+   "shape": "pile",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "rolls",
+   "open": "outdoor",
+   "say": "เนินหินร่วนลื่น"
+  },
+  "hay_stack": {
+   "en": "hay stack",
+   "th": "กองฟาง",
+   "words": [
+    "กองฟาง",
+    "hay stack",
+    "ฟาง"
+   ],
+   "h": 120,
+   "shape": "pile",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "outdoor",
+   "say": "กองฟางแห้ง"
+  },
+  "feed_trough": {
+   "en": "feed trough",
+   "th": "รางอาหารสัตว์",
+   "words": [
+    "รางอาหาร",
+    "feed trough",
+    "รางหญ้า"
+   ],
+   "h": 50,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "รางอาหารวัวควาย"
+  },
+  "stable_stall": {
+   "en": "stable stall wall",
+   "th": "ผนังคอกม้า",
+   "words": [
+    "คอกม้า",
+    "stable stall",
+    "ผนังคอก"
+   ],
+   "h": 150,
+   "shape": "vertical",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ผนังคอกม้าไม้"
+  },
+  "tractor_seat": {
+   "en": "tractor seat",
+   "th": "ที่นั่งรถแทรกเตอร์",
+   "words": [
+    "ที่นั่งแทรกเตอร์",
+    "tractor seat",
+    "เก้าอี้รถไถ"
+   ],
+   "h": 60,
+   "shape": "seat_back",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "moves",
+   "open": "outdoor",
+   "say": "ที่นั่งรถไถนา"
+  },
+  "wagon_bench": {
+   "en": "wagon bench",
+   "th": "ม้านั่งเกวียน",
+   "words": [
+    "ม้านั่งเกวียน",
+    "wagon bench",
+    "แคร่เกวียน"
+   ],
+   "h": 50,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "creaks",
+   "open": "outdoor",
+   "say": "แคร่ไม้บนเกวียน"
+  },
+  "wagon_tailgate": {
+   "en": "wagon tailgate",
+   "th": "ท้ายกระบะเกวียน",
+   "words": [
+    "ท้ายเกวียน",
+    "tailgate",
+    "ประตูท้าย"
+   ],
+   "h": 60,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "ท้ายกระบะนั่งได้"
+  },
+  "city_bench": {
+   "en": "city bench",
+   "th": "ม้านั่งสาธารณะ",
+   "words": [
+    "ม้านั่ง",
+    "city bench",
+    "ม้านั่งข้างถนน"
+   ],
+   "h": 45,
+   "shape": "seat_back",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "ม้านั่งไม้ในเมือง"
+  },
+  "bus_stop_shelter": {
+   "en": "bus stop shelter",
+   "th": "ป้ายรถเมล์",
+   "words": [
+    "ป้ายรถเมล์",
+    "bus stop",
+    "ศาลารถเมล์"
+   ],
+   "h": 45,
+   "shape": "seat_back",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "ศาลาที่นั่งรอรถเมล์"
+  },
+  "alley_crate": {
+   "en": "alley crate",
+   "th": "ลังตรอกซอกซอย",
+   "words": [
+    "ลัง",
+    "alley crate",
+    "ลังไม้"
+   ],
+   "h": 40,
+   "shape": "flat",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "outdoor",
+   "say": "ลังไม้ทิ้งในตรอก"
+  },
+  "dumpster_lid": {
+   "en": "dumpster lid",
+   "th": "ฝาถังขยะ",
+   "words": [
+    "ฝาถังขยะ",
+    "dumpster lid",
+    "ถังขยะ"
+   ],
+   "h": 100,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "outdoor",
+   "say": "ฝาถังขยะใหญ่"
+  },
+  "fire_escape": {
+   "en": "fire escape",
+   "th": "บันไดหนีไฟ",
+   "words": [
+    "บันไดหนีไฟ",
+    "fire escape",
+    "ทางหนีไฟ"
+   ],
+   "h": 20,
+   "shape": "step",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "creaks",
+   "open": "outdoor",
+   "say": "บันไดเหล็กหนีไฟ"
+  },
+  "rooftop_ledge": {
+   "en": "rooftop ledge",
+   "th": "ขอบดาดฟ้า",
+   "words": [
+    "ขอบดาดฟ้า",
+    "rooftop ledge",
+    "ขอบตึก"
+   ],
+   "h": 60,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "ขอบปูนดาดฟ้า"
+  },
+  "rooftop_tank": {
+   "en": "water tank top",
+   "th": "ถังน้ำดาดฟ้า",
+   "words": [
+    "ถังน้ำ",
+    "water tank",
+    "แทงก์น้ำ"
+   ],
+   "h": 150,
+   "shape": "round",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "ถังน้ำบนดาดฟ้า"
+  },
+  "park_swing": {
+   "en": "park swing seat",
+   "th": "ชิงช้าสวน",
+   "words": [
+    "ชิงช้า",
+    "swing",
+    "ที่นั่งชิงช้า"
+   ],
+   "h": 50,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "moves",
+   "open": "outdoor",
+   "say": "ชิงช้าแกว่ง"
+  },
+  "picnic_blanket": {
+   "en": "picnic blanket",
+   "th": "ผ้าปูปิกนิก",
+   "words": [
+    "ผ้าปิกนิก",
+    "picnic blanket",
+    "เสื่อปิกนิก"
+   ],
+   "h": 1,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "ผ้าปู่นั่งปิกนิก"
+  },
+  "camp_chair": {
+   "en": "camp chair",
+   "th": "เก้าอี้แคมป์ปิ้ง",
+   "words": [
+    "เก้าอี้แคมป์",
+    "camp chair",
+    "เก้าอี้พับ"
+   ],
+   "h": 35,
+   "shape": "seat_back",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "outdoor",
+   "say": "เก้าอี้พับผ้าใบ"
+  },
+  "camp_cot": {
+   "en": "camp cot",
+   "th": "เตียงพับแคมป์",
+   "words": [
+    "เตียงพับ",
+    "camp cot",
+    "เตียงสนาม"
+   ],
+   "h": 40,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "creaks",
+   "open": "outdoor",
+   "say": "เตียงผ้าใบพับได้"
+  },
+  "camp_table": {
+   "en": "camp table",
+   "th": "โต๊ะแคมป์ปิ้ง",
+   "words": [
+    "โต๊ะแคมป์",
+    "camp table",
+    "โต๊ะพับ"
+   ],
+   "h": 60,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "outdoor",
+   "say": "โต๊ะพับอลูมิเนียม"
+  },
+  "cooler_lid": {
+   "en": "cooler lid",
+   "th": "ฝากล่องน้ำแข็ง",
+   "words": [
+    "กล่องน้ำแข็ง",
+    "cooler",
+    "ฝากล่อง"
+   ],
+   "h": 40,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "ฝากล่องน้ำแข็งนั่งได้"
+  },
+  "tent_cot": {
+   "en": "tent floor mat",
+   "th": "เสื่อในเต็นท์",
+   "words": [
+    "เสื่อเต็นท์",
+    "tent mat",
+    "พื้นเต็นท์"
+   ],
+   "h": 2,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "เสื่อปูพื้นเต็นท์"
+  },
+  "train_seat": {
+   "en": "train seat",
+   "th": "ที่นั่งรถไฟ",
+   "words": [
+    "ที่นั่งรถไฟ",
+    "train seat",
+    "เก้าอี้รถไฟ"
+   ],
+   "h": 45,
+   "shape": "seat_back",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "vehicle",
+   "say": "ที่นั่งรถไฟปรับเอนได้"
+  },
+  "train_overhead_rack": {
+   "en": "train luggage rack",
+   "th": "ชั้นวางของรถไฟ",
+   "words": [
+    "ชั้นวางของ",
+    "luggage rack",
+    "ราวเก็บของ"
+   ],
+   "h": 180,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "vehicle",
+   "say": "ชั้นวางกระเป๋ารถไฟ"
+  },
+  "bus_handrail": {
+   "en": "bus handrail",
+   "th": "ราวจับรถเมล์",
+   "words": [
+    "ราวจับ",
+    "handrail",
+    "ราวรถเมล์"
+   ],
+   "h": 180,
+   "shape": "vertical",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "moves",
+   "open": "vehicle",
+   "say": "ราวจับรถเมล์"
+  },
+  "plane_seat": {
+   "en": "airplane seat",
+   "th": "ที่นั่งเครื่องบิน",
+   "words": [
+    "ที่นั่งเครื่องบิน",
+    "plane seat",
+    "เก้าอี้เครื่องบิน"
+   ],
+   "h": 45,
+   "shape": "seat_back",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "vehicle",
+   "say": "ที่นั่งเครื่องบินปรับเอน"
+  },
+  "plane_tray": {
+   "en": "airplane tray table",
+   "th": "ถาดอาหารเครื่องบิน",
+   "words": [
+    "ถาดอาหาร",
+    "tray table",
+    "โต๊ะเครื่องบิน"
+   ],
+   "h": 70,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "vehicle",
+   "say": "ถาดพับบนเครื่องบิน"
+  },
+  "car_bonnet": {
+   "en": "car bonnet",
+   "th": "ฝากระโปรงรถ",
+   "words": [
+    "ฝากระโปรง",
+    "bonnet",
+    "hood"
+   ],
+   "h": 90,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "vehicle",
+   "say": "ฝากระโปรงรถยนต์"
+  },
+  "car_boot": {
+   "en": "car boot edge",
+   "th": "ขอบท้ายรถ",
+   "words": [
+    "ท้ายรถ",
+    "car boot",
+    "กระโปรงท้าย"
+   ],
+   "h": 80,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "vehicle",
+   "say": "ขอบกระโปรงท้ายรถ"
+  },
+  "motorcycle_seat": {
+   "en": "motorcycle seat",
+   "th": "เบาะมอเตอร์ไซค์",
+   "words": [
+    "เบาะมอเตอร์ไซค์",
+    "motorcycle seat",
+    "อานมอเตอร์ไซค์"
+   ],
+   "h": 80,
+   "shape": "narrow",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "rolls",
+   "open": "vehicle",
+   "say": "เบาะมอเตอร์ไซค์แคบ"
+  },
+  "bicycle_saddle": {
+   "en": "bicycle saddle",
+   "th": "อานจักรยาน",
+   "words": [
+    "อานจักรยาน",
+    "bicycle saddle",
+    "เบาะจักรยาน"
+   ],
+   "h": 90,
+   "shape": "narrow",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "rolls",
+   "open": "vehicle",
+   "say": "อานจักรยานแคบ"
+  },
+  "truck_tailgate": {
+   "en": "truck tailgate",
+   "th": "ท้ายกระบะ",
+   "words": [
+    "ท้ายกระบะ",
+    "tailgate",
+    "กระบะท้าย"
+   ],
+   "h": 90,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "vehicle",
+   "say": "ท้ายกระบะรถบรรทุก"
+  },
+  "boat_gunwale": {
+   "en": "boat gunwale",
+   "th": "ขอบเรือ",
+   "words": [
+    "ขอบเรือ",
+    "gunwale",
+    "กราบเรือ"
+   ],
+   "h": 60,
+   "shape": "edge",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "moves",
+   "open": "vehicle",
+   "say": "ขอบกราบเรือนั่งได้"
+  },
+  "boat_thwart": {
+   "en": "boat thwart",
+   "th": "ม้านั่งเรือ",
+   "words": [
+    "ม้านั่งเรือ",
+    "thwart",
+    "แคร่เรือ"
+   ],
+   "h": 30,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "moves",
+   "open": "vehicle",
+   "say": "แคร่พาดเรือพาย"
+  },
+  "submarine_bunk": {
+   "en": "submarine bunk",
+   "th": "เตียงเรือดำน้ำ",
+   "words": [
+    "เตียงเรือดำน้ำ",
+    "submarine bunk",
+    "เตียงแคบ"
+   ],
+   "h": 180,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "creaks",
+   "open": "vehicle",
+   "say": "เตียงแคบในเรือดำน้ำ"
+  },
+  "mech_cockpit": {
+   "en": "mech cockpit seat",
+   "th": "ที่นั่งคอกพิทเมค",
+   "words": [
+    "คอกพิท",
+    "mech cockpit",
+    "ที่นั่งเมค"
+   ],
+   "h": 100,
+   "shape": "seat_back",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "moves",
+   "open": "vehicle",
+   "say": "ที่นั่งนักบินหุ่นยนต์"
+  },
+  "cockpit_seat": {
+   "en": "cockpit seat",
+   "th": "ที่นั่งนักบิน",
+   "words": [
+    "ที่นั่งนักบิน",
+    "cockpit seat",
+    "เก้าอี้นักบิน"
+   ],
+   "h": 80,
+   "shape": "seat_back",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "vehicle",
+   "say": "ที่นั่งนักบินเครื่องบิน"
+  },
+  "engine_core_catwalk": {
+   "en": "engine core catwalk",
+   "th": "ทางเดินเครื่องยนต์",
+   "words": [
+    "ทางเดินเครื่องยนต์",
+    "catwalk",
+    "สะพานเดิน"
+   ],
+   "h": 0,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "creaks",
+   "open": "indoor",
+   "say": "ทางเดินเหล็กในห้องเครื่อง"
+  },
+  "cryo_bench": {
+   "en": "cryo bench",
+   "th": "ม้านั่งแช่แข็ง",
+   "words": [
+    "ม้านั่งแช่แข็ง",
+    "cryo bench",
+    "เบาะแช่แข็ง"
+   ],
+   "h": 50,
+   "shape": "flat",
+   "feel": "cold",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เบาะแช่แข็งในห้องแช่"
+  },
+  "medbay_stretcher": {
+   "en": "medbay stretcher",
+   "th": "เปลพยาบาล",
+   "words": [
+    "เปลพยาบาล",
+    "medbay stretcher",
+    "เตียงพยาบาล"
+   ],
+   "h": 70,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "rolls",
+   "open": "indoor",
+   "say": "เปลพยาบาลในยานอวกาศ"
+  },
+  "holo_floor": {
+   "en": "holo floor pad",
+   "th": "แท่นโฮโลแกรม",
+   "words": [
+    "แท่นโฮโล",
+    "holo pad",
+    "พื้นโฮโล"
+   ],
+   "h": 2,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "แท่นฉายภาพโฮโลแกรม"
+  },
+  "airlock_bench": {
+   "en": "airlock bench",
+   "th": "ม้านั่งประตูอากาศ",
+   "words": [
+    "ม้านั่งแอร์ล็อก",
+    "airlock bench",
+    "เบาะประตู"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ม้านั่งในแอร์ล็อก"
+  },
+  "observation_bench": {
+   "en": "observation bench",
+   "th": "ม้านั่งชมวิว",
+   "words": [
+    "ม้านั่งชมวิว",
+    "observation bench",
+    "เบาะชมดาว"
+   ],
+   "h": 45,
+   "shape": "seat_back",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ม้านั่งหน้าต่างชมดาว"
+  },
+  "colony_crate": {
+   "en": "colony supply crate",
+   "th": "ลังเสบียงอาณานิคม",
+   "words": [
+    "ลังเสบียง",
+    "supply crate",
+    "ลังสัมภาระ"
+   ],
+   "h": 60,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ลังเสบียงอาณานิคมอวกาศ"
+  },
+  "bunker_cot": {
+   "en": "bunker cot",
+   "th": "เตียงบังเกอร์",
+   "words": [
+    "เตียงบังเกอร์",
+    "bunker cot",
+    "เตียงสนาม"
+   ],
+   "h": 40,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "creaks",
+   "open": "indoor",
+   "say": "เตียงพับในบังเกอร์"
+  },
+  "rubble_pile": {
+   "en": "rubble pile",
+   "th": "กองซากปรักหักพัง",
+   "words": [
+    "กองซาก",
+    "rubble pile",
+    "ซากหักพัง"
+   ],
+   "h": 60,
+   "shape": "pile",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "outdoor",
+   "say": "กองปูนซากปรักหักพัง"
+  },
+  "wrecked_car_seat": {
+   "en": "wrecked car seat",
+   "th": "เบาะรถพัง",
+   "words": [
+    "เบาะรถพัง",
+    "wrecked seat",
+    "เบาะผุ"
+   ],
+   "h": 50,
+   "shape": "seat_back",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "outdoor",
+   "say": "เบาะรถยนต์ผุในซาก"
+  },
+  "sandbag_wall": {
+   "en": "sandbag wall",
+   "th": "กำแพงกระสอบทราย",
+   "words": [
+    "กระสอบทราย",
+    "sandbag wall",
+    "แนวกระสอบ"
+   ],
+   "h": 100,
+   "shape": "pile",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "กำแพงกระสอบทราย"
+  },
+  "shipping_container": {
+   "en": "shipping container floor",
+   "th": "พื้นตู้คอนเทนเนอร์",
+   "words": [
+    "คอนเทนเนอร์",
+    "shipping container",
+    "ตู้สินค้า"
+   ],
+   "h": 0,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "พื้นตู้คอนเทนเนอร์"
+  },
+  "shipping_container_roof": {
+   "en": "container roof",
+   "th": "หลังคาตู้คอนเทนเนอร์",
+   "words": [
+    "หลังคาตู้",
+    "container roof",
+    "ดาดฟ้าตู้"
+   ],
+   "h": 260,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "หลังคาตู้สินค้า"
+  },
+  "bar_stool": {
+   "en": "bar stool",
+   "th": "สตูลบาร์",
+   "words": [
+    "สตูลบาร์",
+    "bar stool",
+    "เก้าอี้บาร์"
+   ],
+   "h": 75,
+   "shape": "round",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "สตูลสูงประจำบาร์"
+  },
+  "club_sofa": {
+   "en": "club sofa",
+   "th": "โซฟาคลับ",
+   "words": [
+    "โซฟาคลับ",
+    "club sofa",
+    "โซฟายาว"
+   ],
+   "h": 45,
+   "shape": "seat_back",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "โซฟายาวในไนต์คลับ"
+  },
+  "dj_booth": {
+   "en": "DJ booth counter",
+   "th": "เคาน์เตอร์ดีเจ",
+   "words": [
+    "บูธดีเจ",
+    "DJ booth",
+    "เคาน์เตอร์ดีเจ"
+   ],
+   "h": 100,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เคาน์เตอร์ดีเจ"
+  },
+  "dance_pole": {
+   "en": "dance pole",
+   "th": "เสาเต้นรำ",
+   "words": [
+    "เสาเต้น",
+    "dance pole",
+    "เสาโพล"
+   ],
+   "h": 250,
+   "shape": "vertical",
+   "feel": "cold",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เสาเหล็กเต้นรำ"
+  },
+  "restaurant_booth": {
+   "en": "restaurant booth",
+   "th": "โต๊ะบูธร้านอาหาร",
+   "words": [
+    "บูธร้านอาหาร",
+    "restaurant booth",
+    "ที่นั่งบูธ"
+   ],
+   "h": 45,
+   "shape": "seat_back",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ที่นั่งบูธร้านอาหาร"
+  },
+  "counter_edge": {
+   "en": "counter edge",
+   "th": "ขอบเคาน์เตอร์",
+   "words": [
+    "ขอบเคาน์เตอร์",
+    "counter edge",
+    "ริมเคาน์เตอร์"
+   ],
+   "h": 100,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ขอบเคาน์เตอร์ร้าน"
+  },
+  "mall_bench": {
+   "en": "mall bench",
+   "th": "ม้านั่งห้าง",
+   "words": [
+    "ม้านั่งห้าง",
+    "mall bench",
+    "ม้านั่งช้อปปิ้ง"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ม้านั่งในห้างสรรพสินค้า"
+  },
+  "mall_planter": {
+   "en": "mall planter edge",
+   "th": "ขอบกระถางต้นไม้",
+   "words": [
+    "ขอบกระถาง",
+    "planter edge",
+    "กระถางห้าง"
+   ],
+   "h": 50,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ขอบกระถางต้นไม้ในห้าง"
+  },
+  "shop_fitting_bench": {
+   "en": "fitting room bench",
+   "th": "ม้านั่งห้องลองเสื้อ",
+   "words": [
+    "ม้านั่งห้องลอง",
+    "fitting bench",
+    "เบาะลองเสื้อ"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ม้านั่งในห้องลองเสื้อ"
+  },
+  "checkout_counter": {
+   "en": "checkout counter",
+   "th": "เคาน์เตอร์ชำระเงิน",
+   "words": [
+    "เคาน์เตอร์ชำระ",
+    "checkout",
+    "เคาน์เตอร์จ่ายเงิน"
+   ],
+   "h": 100,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เคาน์เตอร์ชำระเงิน"
+  },
+  "office_sofa": {
+   "en": "office sofa",
+   "th": "โซฟาสำนักงาน",
+   "words": [
+    "โซฟาสำนักงาน",
+    "office sofa",
+    "โซฟารับแขก"
+   ],
+   "h": 45,
+   "shape": "seat_back",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "โซฟารับแขกในออฟฟิศ"
+  },
+  "conference_table": {
+   "en": "conference table",
+   "th": "โต๊ะประชุม",
+   "words": [
+    "โต๊ะประชุม",
+    "conference table",
+    "โต๊ะมีตติ้ง"
+   ],
+   "h": 75,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "โต๊ะประชุมยาว"
+  },
+  "whiteboard_ledge": {
+   "en": "whiteboard ledge",
+   "th": "ขอบไวท์บอร์ด",
+   "words": [
+    "ขอบไวท์บอร์ด",
+    "whiteboard ledge",
+    "รางปากกา"
+   ],
+   "h": 150,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ขอบล่างไวท์บอร์ด"
+  },
+  "cubicle_wall": {
+   "en": "cubicle wall",
+   "th": "ผนังกั้นคอกทำงาน",
+   "words": [
+    "ผนังกั้น",
+    "cubicle wall",
+    "ผนูบูธ"
+   ],
+   "h": 150,
+   "shape": "vertical",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "ผนังกั้นบูธสำนักงาน"
+  },
+  "gym_mat": {
+   "en": "gym mat",
+   "th": "เสื่อโยคะ",
+   "words": [
+    "เสื่อโยคะ",
+    "gym mat",
+    "เสื่อออกกำลัง"
+   ],
+   "h": 2,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เสื่อออกกำลังกาย"
+  },
+  "gym_ball": {
+   "en": "exercise ball",
+   "th": "ลูกบอลออกกำลัง",
+   "words": [
+    "ลูกบอลออกกำลัง",
+    "exercise ball",
+    "บอลโยคะ"
+   ],
+   "h": 60,
+   "shape": "round",
+   "feel": "springy",
+   "fits": 2,
+   "steady": "rolls",
+   "open": "indoor",
+   "say": "ลูกบอลยางนั่งได้"
+  },
+  "gymnastic_horse": {
+   "en": "gymnastic horse",
+   "th": "ม้ากระโดด",
+   "words": [
+    "ม้ากระโดด",
+    "gymnastic horse",
+    "ม้ายิม"
+   ],
+   "h": 110,
+   "shape": "round",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ม้ายิมนาสติกคร่อม"
+  },
+  "balance_beam": {
+   "en": "balance beam",
+   "th": "คานทรงตัว",
+   "words": [
+    "คานทรงตัว",
+    "balance beam",
+    "คานยิม"
+   ],
+   "h": 100,
+   "shape": "narrow",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "คานไม้ทรงตัว"
+  },
+  "rowing_machine": {
+   "en": "rowing machine",
+   "th": "เครื่องพายเรือ",
+   "words": [
+    "เครื่องพายเรือ",
+    "rowing machine",
+    "เครื่องโรว์"
+   ],
+   "h": 30,
+   "shape": "narrow",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เครื่องพายเรือฟิตเนส"
+  },
+  "stationary_bike": {
+   "en": "stationary bike",
+   "th": "จักรยานออกกำลัง",
+   "words": [
+    "จักรยานอยู่กับที่",
+    "stationary bike",
+    "จักรยานฟิตเนส"
+   ],
+   "h": 90,
+   "shape": "narrow",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "จักรยานออกกำลังในยิม"
+  },
+  "punching_bag": {
+   "en": "punching bag",
+   "th": "กระสอบทรายต่อย",
+   "words": [
+    "กระสอบต่อย",
+    "punching bag",
+    "กระสอบมวย"
+   ],
+   "h": 120,
+   "shape": "hanging",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "moves",
+   "open": "indoor",
+   "say": "กระสอบแขวนต่อย"
+  },
+  "climbing_wall": {
+   "en": "climbing wall",
+   "th": "ผนังปีนเขา",
+   "words": [
+    "ผนังปีน",
+    "climbing wall",
+    "กำแพงปีน"
+   ],
+   "h": 300,
+   "shape": "vertical",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ผนังปีนจำลอง"
+  },
+  "climbing_hold": {
+   "en": "climbing hold",
+   "th": "ที่จับปีน",
+   "words": [
+    "ที่จับปีน",
+    "climbing hold",
+    "มือจับ"
+   ],
+   "h": 10,
+   "shape": "round",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "มือจับผนังปีน"
+  },
+  "school_chair": {
+   "en": "school chair",
+   "th": "เก้าอี้นักเรียน",
+   "words": [
+    "เก้าอี้นักเรียน",
+    "school chair",
+    "เก้าอี้เรียน"
+   ],
+   "h": 45,
+   "shape": "seat_back",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "เก้าอี้ไม้โรงเรียน"
+  },
+  "lecture_seat": {
+   "en": "lecture hall seat",
+   "th": "ที่นั่งห้องบรรยาย",
+   "words": [
+    "ที่นั่งบรรยาย",
+    "lecture seat",
+    "เก้าอี้เลคเชอร์"
+   ],
+   "h": 45,
+   "shape": "seat_back",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ที่นั่งพับในห้องบรรยาย"
+  },
+  "lab_stool": {
+   "en": "lab stool",
+   "th": "สตูลแล็บ",
+   "words": [
+    "สตูลแล็บ",
+    "lab stool",
+    "เก้าอี้ห้องแล็บ"
+   ],
+   "h": 65,
+   "shape": "round",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "สตูลห้องทดลอง"
+  },
+  "fume_hood_edge": {
+   "en": "fume hood edge",
+   "th": "ขอบตู้ดูดควัน",
+   "words": [
+    "ขอบตู้ดูดควัน",
+    "fume hood",
+    "ตู้ดูด"
+   ],
+   "h": 90,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ขอบตู้ดูดควันในแล็บ"
+  },
+  "library_ladder": {
+   "en": "library ladder",
+   "th": "บันไดห้องสมุด",
+   "words": [
+    "บันไดห้องสมุด",
+    "library ladder",
+    "บันไดชั้นหนังสือ"
+   ],
+   "h": 30,
+   "shape": "step",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "rolls",
+   "open": "indoor",
+   "say": "บันไดเลื่อนชั้นหนังสือ"
+  },
+  "bookshelf_ledge": {
+   "en": "bookshelf ledge",
+   "th": "ขอบชั้นหนังสือ",
+   "words": [
+    "ขอบชั้นหนังสือ",
+    "bookshelf ledge",
+    "ชั้นวาง"
+   ],
+   "h": 120,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ขอบชั้นวางหนังสือ"
+  },
+  "archive_shelf": {
+   "en": "archive shelf",
+   "th": "ชั้นเอกสาร",
+   "words": [
+    "ชั้นเอกสาร",
+    "archive shelf",
+    "ชั้นเก็บแฟ้ม"
+   ],
+   "h": 200,
+   "shape": "vertical",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ชั้นเก็บเอกสารสูง"
+  },
+  "museum_bench": {
+   "en": "museum bench",
+   "th": "ม้านั่งพิพิธภัณฑ์",
+   "words": [
+    "ม้านั่งพิพิธภัณฑ์",
+    "museum bench",
+    "เบาะชมงาน"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ม้านั่งกลางพิพิธภัณฑ์"
+  },
+  "display_plinth": {
+   "en": "display plinth",
+   "th": "แท่นจัดแสดง",
+   "words": [
+    "แท่นแสดง",
+    "display plinth",
+    "ฐานตั้ง"
+   ],
+   "h": 100,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "แท่นจัดแสดงของ"
+  },
+  "velvet_rope": {
+   "en": "velvet rope",
+   "th": "เชือกกั้น",
+   "words": [
+    "เชือกกั้น",
+    "velvet rope",
+    "ราวกั้น"
+   ],
+   "h": 100,
+   "shape": "hanging",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "เชือกกั้นผ้ากำมะหยี่"
+  },
+  "sauna_bench_high": {
+   "en": "sauna upper bench",
+   "th": "ม้านั่งซาวน่าสูง",
+   "words": [
+    "ม้านั่งซาวน่า",
+    "sauna bench",
+    "เบาะซาวน่า"
+   ],
+   "h": 90,
+   "shape": "flat",
+   "feel": "warm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ม้านั่งไม้ชั้นบนซาวน่า"
+  },
+  "steam_room_ledge": {
+   "en": "steam room ledge",
+   "th": "ขอบห้องอบไอน้ำ",
+   "words": [
+    "ขอบห้องอบไอน้ำ",
+    "steam ledge",
+    "ม้านั่งอบไอน้ำ"
+   ],
+   "h": 50,
+   "shape": "flat",
+   "feel": "wet",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ขอบหินห้องอบไอน้ำ"
+  },
+  "spa_bed": {
+   "en": "spa treatment bed",
+   "th": "เตียงสปา",
+   "words": [
+    "เตียงสปา",
+    "spa bed",
+    "เตียงนวด"
+   ],
+   "h": 70,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เตียงนวดสปา"
+  },
+  "massage_chair": {
+   "en": "massage chair",
+   "th": "เก้าอี้นวด",
+   "words": [
+    "เก้าอี้นวด",
+    "massage chair",
+    "เก้าอี้นวดไฟฟ้า"
+   ],
+   "h": 50,
+   "shape": "seat_back",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เก้าอี้นวดไฟฟ้าเอนได้"
+  },
+  "barber_basin": {
+   "en": "barber wash basin",
+   "th": "อ่างสระผม",
+   "words": [
+    "อ่างสระผม",
+    "barber basin",
+    "อ่างซาลอน"
+   ],
+   "h": 80,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "อ่างสระผมร้านตัดผม"
+  },
+  "nail_table": {
+   "en": "nail salon table",
+   "th": "โต๊ะทำเล็บ",
+   "words": [
+    "โต๊ะทำเล็บ",
+    "nail table",
+    "โต๊ะซาลอน"
+   ],
+   "h": 75,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "โต๊ะทำเล็บ"
+  },
+  "tattoo_chair": {
+   "en": "tattoo chair",
+   "th": "เก้าอี้สัก",
+   "words": [
+    "เก้าอี้สัก",
+    "tattoo chair",
+    "เตียงสัก"
+   ],
+   "h": 60,
+   "shape": "seat_back",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "เก้าอี้เอนสักลาย"
+  },
+  "laundry_basket": {
+   "en": "laundry basket",
+   "th": "ตะกร้าผ้า",
+   "words": [
+    "ตะกร้าผ้า",
+    "laundry basket",
+    "ตะกร้าซักผ้า"
+   ],
+   "h": 40,
+   "shape": "round",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "ตะกร้าผ้าเต็ม"
+  },
+  "ironing_board_edge": {
+   "en": "ironing board edge",
+   "th": "ขอบโต๊ะรีดผ้า",
+   "words": [
+    "โต๊ะรีดผ้า",
+    "ironing board",
+    "ขอบรีด"
+   ],
+   "h": 90,
+   "shape": "edge",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "ขอบโต๊ะรีดผ้า"
+  },
+  "broom_handle": {
+   "en": "broom handle",
+   "th": "ด้ามไม้กวาด",
+   "words": [
+    "ด้ามไม้กวาด",
+    "broom handle",
+    "ไม้กวาด"
+   ],
+   "h": 120,
+   "shape": "narrow",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "ด้ามไม้กวาด"
+  },
+  "ladder_step": {
+   "en": "ladder step",
+   "th": "ขั้นบันไดพับ",
+   "words": [
+    "ขั้นบันได",
+    "ladder step",
+    "บันไดพับ"
+   ],
+   "h": 30,
+   "shape": "step",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "ขั้นบันไดพับ aluminium"
+  },
+  "step_ladder_top": {
+   "en": "step ladder top",
+   "th": "ยอดบันไดพับ",
+   "words": [
+    "ยอดบันได",
+    "ladder top",
+    "ขั้นบนสุด"
+   ],
+   "h": 90,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "indoor",
+   "say": "ขั้นบนสุดบันไดพับ"
+  },
+  "scaffold_plank": {
+   "en": "scaffold plank",
+   "th": "แผ่นนั่งนั่งร้าน",
+   "words": [
+    "นั่งร้าน",
+    "scaffold",
+    "แผ่นไม้"
+   ],
+   "h": 200,
+   "shape": "flat",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "outdoor",
+   "say": "แผ่นไม้นั่งร้านก่อสร้าง"
+  },
+  "forklift_seat": {
+   "en": "forklift seat",
+   "th": "ที่นั่งรถโฟล์คลิฟท์",
+   "words": [
+    "ที่นั่งโฟล์คลิฟท์",
+    "forklift seat",
+    "เก้าอี้รถยก"
+   ],
+   "h": 60,
+   "shape": "seat_back",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "moves",
+   "open": "indoor",
+   "say": "ที่นั่งรถยกของ"
+  },
+  "conveyor_belt": {
+   "en": "conveyor belt",
+   "th": "สายพานลำเลียง",
+   "words": [
+    "สายพาน",
+    "conveyor belt",
+    "สายพานขน"
+   ],
+   "h": 80,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "moves",
+   "open": "indoor",
+   "say": "สายพานลำเลียงของ"
+  },
+  "factory_pallet": {
+   "en": "factory pallet",
+   "th": "พาเลทโรงงาน",
+   "words": [
+    "พาเลท",
+    "pallet",
+    "ฐานวางของ"
+   ],
+   "h": 15,
+   "shape": "flat",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "พาเลทไม้ยกของ"
+  },
+  "loading_dock": {
+   "en": "loading dock",
+   "th": "ท่าขนถ่ายสินค้า",
+   "words": [
+    "ท่าขนถ่าย",
+    "loading dock",
+    "ลานขนของ"
+   ],
+   "h": 120,
+   "shape": "edge",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "ขอบท่าขนถ่ายสินค้า"
+  },
+  "forklift_fork": {
+   "en": "forklift fork",
+   "th": "งารถยก",
+   "words": [
+    "งารถยก",
+    "forklift fork",
+    "งาโฟล์คลิฟท์"
+   ],
+   "h": 10,
+   "shape": "narrow",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "moves",
+   "open": "indoor",
+   "say": "งานเหล็กรถยก"
+  },
+  "tram_bench": {
+   "en": "tram bench",
+   "th": "ม้านั่งรถราง",
+   "words": [
+    "ม้านั่งรถราง",
+    "tram bench",
+    "เบาะรถราง"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "moves",
+   "open": "vehicle",
+   "say": "ม้านั่งยาวรถราง"
+  },
+  "ferry_bench": {
+   "en": "ferry bench",
+   "th": "ม้านั่งเรือเฟอร์รี่",
+   "words": [
+    "ม้านั่งเฟอร์รี่",
+    "ferry bench",
+    "เบาะเรือ"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "moves",
+   "open": "vehicle",
+   "say": "ม้านั่งยาวบนเรือเฟอร์รี่"
+  },
+  "subway_pole": {
+   "en": "subway pole",
+   "th": "เสาเหล็กรถไฟใต้ดิน",
+   "words": [
+    "เสารถไฟ",
+    "subway pole",
+    "ราวเสา"
+   ],
+   "h": 200,
+   "shape": "vertical",
+   "feel": "cold",
+   "fits": 2,
+   "steady": "moves",
+   "open": "vehicle",
+   "say": "เสาเหล็กจับในรถไฟใต้ดิน"
+  },
+  "rickshaw_seat": {
+   "en": "rickshaw seat",
+   "th": "ที่นั่งรถลาก",
+   "words": [
+    "ที่นั่งรถลาก",
+    "rickshaw seat",
+    "เบาะรถเจ๊ก"
+   ],
+   "h": 60,
+   "shape": "seat_back",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "rolls",
+   "open": "vehicle",
+   "say": "ที่นั่งรถลากสามล้อ"
+  },
+  "tuk_tuk_bench": {
+   "en": "tuk-tuk bench",
+   "th": "เบาะรถตุ๊กตุ๊ก",
+   "words": [
+    "เบาะตุ๊กตุ๊ก",
+    "tuk-tuk bench",
+    "ที่นั่งตุ๊กตุ๊ก"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "moves",
+   "open": "vehicle",
+   "say": "เบาะยาวรถตุ๊กตุ๊ก"
+  },
+  "songthaew_bench": {
+   "en": "songthaew bench",
+   "th": "เบาะรถสองแถว",
+   "words": [
+    "เบาะสองแถว",
+    "songthaew bench",
+    "ที่นั่งสองแถว"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "moves",
+   "open": "vehicle",
+   "say": "เบาะยาวรถสองแถว"
+  },
+  "longtail_boat_seat": {
+   "en": "longtail boat seat",
+   "th": "เบาะเรือหางยาว",
+   "words": [
+    "เบาะเรือหางยาว",
+    "longtail seat",
+    "ที่นั่งเรือ"
+   ],
+   "h": 30,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "moves",
+   "open": "vehicle",
+   "say": "เบาะไม้เรือหางยาว"
+  },
+  "bamboo_raft": {
+   "en": "bamboo raft",
+   "th": "แพไม้ไผ่",
+   "words": [
+    "แพไม้ไผ่",
+    "bamboo raft",
+    "แพ"
+   ],
+   "h": 10,
+   "shape": "flat",
+   "feel": "wet",
+   "fits": 2,
+   "steady": "moves",
+   "open": "outdoor",
+   "say": "แพไม้ไผ่ลอยน้ำ"
+  },
+  "river_rock": {
+   "en": "river rock",
+   "th": "หินริมน้ำ",
+   "words": [
+    "หินริมน้ำ",
+    "river rock",
+    "หินแม่น้ำ"
+   ],
+   "h": 40,
+   "shape": "round",
+   "feel": "wet",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "หินกลมริมน้ำลื่น"
+  },
+  "waterfall_ledge": {
+   "en": "waterfall ledge",
+   "th": "ขอบน้ำตก",
+   "words": [
+    "ขอบน้ำตก",
+    "waterfall ledge",
+    "หิ้งน้ำตก"
+   ],
+   "h": 0,
+   "shape": "edge",
+   "feel": "wet",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "หิ้งหินใต้น้ำตก"
+  },
+  "underwater_rock": {
+   "en": "underwater rock",
+   "th": "หินใต้น้ำ",
+   "words": [
+    "หินใต้น้ำ",
+    "underwater rock",
+    "โขดใต้น้ำ"
+   ],
+   "h": 50,
+   "shape": "round",
+   "feel": "wet",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "โขดหินใต้น้ำ"
+  },
+  "shipwreck_deck": {
+   "en": "shipwreck deck",
+   "th": "ดาดฟ้าเรือจม",
+   "words": [
+    "ดาดฟ้าเรือจม",
+    "shipwreck deck",
+    "ซากเรือ"
+   ],
+   "h": 0,
+   "shape": "flat",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "outdoor",
+   "say": "ดาดฟ้าเรือจม"
+  },
+  "coral_ledge": {
+   "en": "coral ledge",
+   "th": "ขอบปะการัง",
+   "words": [
+    "ขอบปะการัง",
+    "coral ledge",
+    "ปะการัง"
+   ],
+   "h": 30,
+   "shape": "edge",
+   "feel": "rough",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "ขอบปะการังใต้น้ำ"
+  },
+  "sea_grass_bed": {
+   "en": "seagrass bed",
+   "th": "ทุ่งหญ้าทะเล",
+   "words": [
+    "หญ้าทะเล",
+    "seagrass",
+    "ทุ่งหญ้าใต้น้ำ"
+   ],
+   "h": 5,
+   "shape": "pile",
+   "feel": "soft",
+   "fits": 2,
+   "steady": "stable",
+   "open": "outdoor",
+   "say": "ทุ่งหญ้าทะเลใต้น้ำ"
+  },
+  "mud_bank": {
+   "en": "mud bank",
+   "th": "ตลิ่งโคลน",
+   "words": [
+    "ตลิ่งโคลน",
+    "mud bank",
+    "โคลน"
+   ],
+   "h": 10,
+   "shape": "pile",
+   "feel": "wet",
+   "fits": 2,
+   "steady": "wobbly",
+   "open": "outdoor",
+   "say": "ตลิ่งโคลนเลน"
+  },
+  "quicksand_patch": {
+   "en": "quicksand patch",
+   "th": "แอ่งทรายดูด",
+   "words": [
+    "ทรายดูด",
+    "quicksand",
+    "แอ่งทราย"
+   ],
+   "h": 0,
+   "shape": "flat",
+   "feel": "wet",
+   "fits": 2,
+   "steady": "moves",
+   "open": "outdoor",
+   "say": "แอ่งทรายดูดอันตราย"
+  },
+  "ice_floe": {
+   "en": "ice floe",
+   "th": "แผ่นน้ำแข็งลอย",
+   "words": [
+    "แผ่นน้ำแข็ง",
+    "ice floe",
+    "น้ำแข็งลอย"
+   ],
+   "h": 20,
+   "shape": "flat",
+   "feel": "cold",
+   "fits": 2,
+   "steady": "rolls",
+   "open": "outdoor",
+   "say": "แผ่นน้ำแข็งลอยน้ำ"
+  },
+  "igloo_bench": {
+   "en": "igloo bench",
+   "th": "ม้านั่งอิกloo",
+   "words": [
+    "ม้านั่งอิกloo",
+    "igloo bench",
+    "เบาะหิมะ"
+   ],
+   "h": 40,
+   "shape": "flat",
+   "feel": "cold",
+   "fits": 2,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "ม้านั่งหิมะในอิกloo"
+  },
+  "sled": {
+   "en": "sled",
+   "th": "เลื่อนหิมะ",
+   "words": [
+    "เลื่อนหิมะ",
+    "sled",
+    "สเลด"
+   ],
+   "h": 15,
+   "shape": "flat",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "moves",
+   "open": "outdoor",
+   "say": "เลื่อนลากหิมะ"
+  },
+  "ski_lift_seat": {
+   "en": "ski lift seat",
+   "th": "ที่นั่งกระเช้าสกี",
+   "words": [
+    "ที่นั่งสกี",
+    "ski lift",
+    "กระเช้าสกี"
+   ],
+   "h": 50,
+   "shape": "seat_back",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "moves",
+   "open": "outdoor",
+   "say": "ที่นั่งกระเช้าลิฟต์สกี"
+  },
+  "cable_car_bench": {
+   "en": "cable car bench",
+   "th": "ม้านั่งกระเช้า",
+   "words": [
+    "ม้านั่งกระเช้า",
+    "cable car bench",
+    "เบาะกระเช้า"
+   ],
+   "h": 45,
+   "shape": "flat",
+   "feel": "firm",
+   "fits": 2,
+   "steady": "moves",
+   "open": "vehicle",
+   "say": "ม้านั่งในกระเช้าลอยฟ้า"
+  },
+  "ferris_wheel_seat": {
+   "en": "ferris wheel seat",
+   "th": "ที่นั่งชิงช้าสวรรค์",
+   "words": [
+    "ชิงช้าสวรรค์",
+    "ferris wheel",
+    "ที่นั่งชิงช้า"
+   ],
+   "h": 45,
+   "shape": "seat_back",
+   "feel": "hard",
+   "fits": 2,
+   "steady": "moves",
+   "open": "outdoor",
+   "say": "ที่นั่งชิงช้าสวรรค์"
+  },
+  "mirror": {
+   "en": "mirror",
+   "th": "กระจก",
+   "words": [
+    "กระจก",
+    "กระจกบานใหญ่",
+    "กระจกเงา",
+    "mirror"
+   ],
+   "h": 170,
+   "shape": "vertical",
+   "feel": "cold",
+   "fits": 1,
+   "steady": "stable",
+   "open": "indoor",
+   "say": "a mirror — they can watch themselves"
+  }
+ }
+}

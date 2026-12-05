@@ -1,0 +1,115 @@
+{
+ "_doc": "VOICEFIX ANATOMY-DESC · CLARITY5 C1 · the part in use, in words by register. Plain is the default (a reader knows instantly what is named) with one direct word for colour; crude is allowed only at dirt level 4 with doujin/ikigoe. The narrator names the part at least once on a turn that acts on it.",
+ "parts": {
+  "vagina": {
+   "clinical": "ช่องคลอด",
+   "plain": [
+    "น้องสาว",
+    "ด้านใน",
+    "ร่อง"
+   ],
+   "direct": [
+    "เนิน",
+    "แคม",
+    "ติ่ง",
+    "ปากช่องคลอด",
+    "ผนังใน"
+   ],
+   "crude": [
+    "หี"
+   ]
+  },
+  "anus": {
+   "clinical": "ทวารหนัก",
+   "plain": [
+    "ตูด",
+    "รู",
+    "ปากทวาร"
+   ],
+   "direct": [
+    "ปากทวาร",
+    "รูตูด",
+    "ความแน่นที่ฝืนเปิด"
+   ],
+   "crude": [
+    "รูตูด"
+   ]
+  },
+  "mouth": {
+   "clinical": "ปาก",
+   "plain": [
+    "ปาก",
+    "ลิ้น"
+   ],
+   "direct": [
+    "ริมฝีปาก",
+    "ลิ้น",
+    "คอหอย"
+   ],
+   "crude": []
+  },
+  "penis": {
+   "clinical": "อวัยวะเพศ",
+   "plain": [
+    "อวัยวะ",
+    "หัว"
+   ],
+   "direct": [
+    "ลำเนื้อ",
+    "หัว",
+    "แท่ง"
+   ],
+   "crude": [
+    "ควย"
+   ]
+  },
+  "breast": {
+   "clinical": "หน้าอก",
+   "plain": [
+    "หน้าอก",
+    "ทรวงอก"
+   ],
+   "direct": [
+    "ทรวงอก",
+    "ยอดอก",
+    "หัวนม"
+   ],
+   "crude": [
+    "นม"
+   ]
+  },
+  "hand": {
+   "clinical": "มือ",
+   "plain": [
+    "มือ",
+    "นิ้ว"
+   ],
+   "direct": [
+    "นิ้ว",
+    "ฝ่ามือ",
+    "ข้อมือ"
+   ],
+   "crude": []
+  }
+ },
+ "acts": {
+  "sex": "vagina",
+  "anal": "anus",
+  "oral": "mouth",
+  "rim": "anus",
+  "hand": "penis",
+  "finger": "vagina",
+  "breast": "breast",
+  "kiss": "mouth",
+  "kiss_deep": "mouth",
+  "grind": "vagina",
+  "thigh": "vagina",
+  "paizuri": "breast",
+  "sixty_nine": "vagina",
+  "toy": "vagina",
+  "buttjob": "anus",
+  "foot": "penis",
+  "armpit": "breast",
+  "hairjob": "penis"
+ }
+}

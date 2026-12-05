@@ -1,0 +1,124 @@
+{
+ "schema": "v2.items.1",
+ "about": "เฟส 4 · ของ/เงิน — ตัวเลขกลางที่ทุกโลกใช้ (ร่างตัวเลข A · แผนสเตตัสมาตรฐาน 11) · โลกประกาศแคตตาล็อก/สกุลเงินของตัวเองใน World/catalog/ · World/currency.json",
+ "price_tiers": {
+  "very_cheap": 1,
+  "cheap": 5,
+  "mid": 25,
+  "pricey": 150,
+  "very_pricey": 1000,
+  "rare": 5000
+ },
+ "price_tier_th": {
+  "very_cheap": "ถูกมาก",
+  "cheap": "ถูก",
+  "mid": "ปานกลาง",
+  "pricey": "แพง",
+  "very_pricey": "แพงมาก",
+  "rare": "หายาก"
+ },
+ "cats": {
+  "food": "อาหาร",
+  "drink": "เครื่องดื่ม",
+  "tool": "เครื่องมือ",
+  "weapon": "อาวุธ",
+  "armor": "เกราะ",
+  "clothes": "เสื้อผ้า",
+  "medical": "ยา/ของรักษา",
+  "material": "วัตถุดิบ",
+  "container": "ภาชนะ",
+  "valuable": "ของมีค่า",
+  "document": "เอกสาร",
+  "misc": "อื่น ๆ",
+  "service": "บริการ"
+ },
+ "money": {
+  "id": "money",
+  "name": "เงิน",
+  "cat": "money",
+  "kg": 0,
+  "stack": true
+ },
+ "shop": {
+  "markup": 1,
+  "buyback": 0.4
+ },
+ "wear_per_use": 1,
+ "born_max_per_turn": 3,
+ "refuse_th": {
+  "missing": "{who}หา{thing}แล้วไม่พบ",
+  "money": "{who}มีเงินไม่พอจ่ายค่า{thing} (ต้องใช้ {price} · มีอยู่ {have})",
+  "stock": "{seller}ไม่มี{thing}เหลือพอขาย",
+  "seller_money": "{seller}ไม่มีเงินพอรับซื้อ{thing}",
+  "weight": "{who}แบก{thing}เพิ่มไม่ไหวแล้ว — ของเต็มมือเต็มกระเป๋า",
+  "slot": "{who}สวม{thing}ไม่ได้",
+  "hand": "{who}ถือ{thing}ไม่ได้ — มือไม่ว่างหรือใช้มือข้างนั้นไม่ได้",
+  "supply": "{who}ไม่มีของที่ต้องใช้ทำแผลวิธีนั้น",
+  "cherished": "{seller}ไม่ยอมขาย{thing} — ของชิ้นนี้มีค่าทางใจเกินกว่าจะขายให้คนที่ยังไม่สนิทกัน"
+ },
+ "born_kg": {
+  "food": 0.3,
+  "drink": 0.5,
+  "tool": 1,
+  "weapon": 1.5,
+  "armor": 5,
+  "clothes": 1,
+  "medical": 0.1,
+  "material": 1,
+  "container": 1,
+  "valuable": 0.1,
+  "document": 0.05,
+  "misc": 0.5,
+  "service": 0
+ },
+ "born_pieces": [
+  "tool",
+  "weapon",
+  "armor",
+  "clothes",
+  "valuable",
+  "document",
+  "container"
+ ],
+ "thing_verbs": [
+  "กิน",
+  "ดื่ม",
+  "ซื้อ",
+  "ขาย",
+  "จ่าย",
+  "ยื่น",
+  "หยิบ",
+  "เก็บ",
+  "จุดไฟ",
+  "สวม",
+  "ถอด",
+  "ทิ้ง",
+  "ขโมย",
+  "ล้วง",
+  "แลก",
+  "eat",
+  "drink",
+  "buy",
+  "sell",
+  "pay",
+  "give",
+  "take",
+  "pick up",
+  "use",
+  "wear",
+  "drop",
+  "steal"
+ ],
+ "thing_verbs_about": "4-i · คำที่แปลว่า 'มีการจับต้องของ' — ผู้เล่นพิมพ์คำนี้แต่แผนไม่มีป้าย item/trade เลย ⇒ เครื่องถาม Auditor ซ้ำหนึ่งครั้งพร้อมเหตุ (รอบ a: Auditor ข้ามป้าย 4/6 เทิร์นทั้งที่ [ITEMS] อยู่ตรงหน้า) · คำกำกวมในภาษาไทย (ให้ · ใช้ · รับ · ส่ง · ใส่ · วาง · ถือ) ไม่อยู่ในรายการ — 'เล่าให้ฟัง' ไม่ใช่การให้ของ",
+ "money_words": [
+  "เงิน",
+  "เหรียญ",
+  "money",
+  "coin"
+ ],
+ "cherished": {
+  "about": "5G · ผู้ขายยอมขายของรักไหม — ของที่มีป้าย cherished บนแถวของผู้ขาย (หรือในแคตตาล็อก) ขายได้เฉพาะคนที่ผู้ขายชอบถึงเกณฑ์ · ร่าง",
+  "tag": "cherished",
+  "like_from": 70
+ }
+}

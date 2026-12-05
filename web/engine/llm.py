@@ -269,44 +269,66 @@ def _chat_json(url, payload, headers, *, timeout=30, retries=2, tag="chat", vali
                    ok=False, why="gave_up")
     return None
 
-def _chat_stream(url, payload, headers, *, timeout=60, tag="narrate"):
+def _chat_stream(url, payload, headers, *, timeout=60, tag="narrate", first_deadline=None):
     """Stream a chat-completion, yielding content deltas. Mirrors the previous narrator transport
     exactly (SSE `data:` framing, `[DONE]` stop, per-line parse guarded); on transport failure yields a
-    single `[Error: …]` chunk so the UI still gets a visible signal."""
+    single `[Error: …]` chunk so the UI still gets a visible signal.
+
+    `first_deadline` (seconds, None = off): the wall clock allowed before the FIRST content word. A queued
+    provider sends keep-alive lines that reset `timeout` (an idle guard) forever — the same shape as
+    _read_json_by_deadline — so the loop checks the clock on every line, keep-alives included, and a
+    timer hangs up a socket that goes quiet past the mark. Once words flow, it no longer applies."""
     payload = _prepare(payload)
     chars   = sum(len(str(m.get("content") or "")) for m in (payload.get("messages") or []))
     t0, ttft, out_chars, provider = time.perf_counter(), None, 0, None
     usage = None                  # the final chunk carries it when stream_options.include_usage was sent
     try:
-        with _SESSION.post(url, json=payload, headers=headers, stream=True, timeout=timeout) as r:
-            r.raise_for_status()
-            for raw in r.iter_lines():
-                if not raw:
-                    continue
-                line = raw.decode("utf-8")
-                if line.startswith("data: "):
-                    line = line[6:]
-                if line.strip() == "[DONE]":
-                    break
-                try:
-                    _chunk = json.loads(line)
-                except Exception:
-                    continue
-                provider = provider or _chunk.get("provider")   # which upstream the router picked
-                # The usage chunk arrives LAST and has an empty `choices`, so it must be read before
-                # the delta lookup below (which raises on it). Kept outside that try/except for the
-                # same reason the audit taught us: a silently-swallowed read is how this went unseen.
-                if _chunk.get("usage"):
-                    usage = _chunk["usage"]
-                try:
-                    delta = _chunk["choices"][0]["delta"].get("content", "")
-                    if delta:
-                        if ttft is None:                  # the pause the player actually stares at
-                            ttft = time.perf_counter() - t0
-                        out_chars += len(delta)
-                        yield delta
-                except Exception:
-                    pass
+        first_at = (t0 + first_deadline) if first_deadline else None
+        alarm = None
+        with _SESSION.post(url, json=payload, headers=headers, stream=True,
+                           timeout=min(timeout, first_deadline) if first_deadline else timeout) as r:
+            if first_at is not None:          # a socket that goes quiet past the mark is hung up
+                alarm = threading.Timer(max(0.1, first_at - time.perf_counter()), _hangup, args=(r,))
+                alarm.daemon = True
+                alarm.start()
+            try:
+                r.raise_for_status()
+                for raw in r.iter_lines():
+                    if first_at is not None and ttft is None and time.perf_counter() > first_at:
+                        raise DeadlineExceeded(f"no first word after {time.perf_counter() - t0:.1f}s")
+                    if not raw:
+                        continue
+                    line = raw.decode("utf-8")
+                    if line.startswith("data: "):
+                        line = line[6:]
+                    if line.strip() == "[DONE]":
+                        break
+                    try:
+                        _chunk = json.loads(line)
+                    except Exception:
+                        continue
+                    provider = provider or _chunk.get("provider")   # which upstream the router picked
+                    # The usage chunk arrives LAST and has an empty `choices`, so it must be read before
+                    # the delta lookup below (which raises on it). Kept outside that try/except for the
+                    # same reason the audit taught us: a silently-swallowed read is how this went unseen.
+                    if _chunk.get("usage"):
+                        usage = _chunk["usage"]
+                    try:
+                        delta = _chunk["choices"][0]["delta"].get("content", "")
+                        if delta:
+                            if ttft is None:                  # the pause the player actually stares at
+                                ttft = time.perf_counter() - t0
+                                if alarm is not None:         # words flow: the first-word ceiling is done
+                                    alarm.cancel()
+                            out_chars += len(delta)
+                            yield delta
+                    except Exception:
+                        pass
+                if first_at is not None and ttft is None and time.perf_counter() > first_at:
+                    raise DeadlineExceeded("hung up before the first word")   # the timer cut a silent socket
+            finally:
+                if alarm is not None:
+                    alarm.cancel()
     except Exception as e:
         _swallow(f"chat:{tag}", e)
         _report_timing(tag=tag, model=payload.get("model"), prompt_chars=chars, ttft=ttft, provider=provider,
@@ -316,4 +338,5 @@ def _chat_stream(url, payload, headers, *, timeout=60, tag="narrate"):
     _report_usage(payload, {"usage": usage} if usage else None)   # streamed calls now feed calibration too
     _report_timing(tag=tag, model=payload.get("model"), prompt_chars=chars, ttft=ttft, provider=provider,
                    secs=time.perf_counter() - t0, out_chars=out_chars, ok=True,
+                   out_tokens=(usage or {}).get("completion_tokens"),   # the bill counts tokens, not chars
                    **_cache_fields(usage))

@@ -21,6 +21,10 @@
   const INTRO = I18N.t('play.intro');
 
   let thread = null;        // [{role:'ai'|'user'|'note', text, tid, field}]; null = not loaded yet
+  let keepable = new Set(); // 10-16 rewindto: turn ids "ย้อนกลับมาเทิร์นนี้" can keep (server's `rewind` list)
+  let lastTid = null;       // BRANCH · the newest turn on screen — forkable even with no checkpoint after it
+  let more = false;         // 10-18 older: turns older than the first one on screen exist (server's `more`)
+  let fromTid = null;       // …the oldest turn the player paged back to; null = the default newest window
   let busy = false;
   let playStarted = null;   // null = unknown; set from /api/play/status (opening gate)
 
@@ -34,15 +38,112 @@
   // ---- rendering ----
   const log = $('#log-play');
   function scrollToEnd() { const el = $('#scroll'); if (el) el.scrollTop = el.scrollHeight; }
+  // 10-18 older · the screen opens on the newest 100 turns; this button at the top of the log pages back
+  // 100 at a time to turn 1. It sits OUTSIDE #log-play so log rows ↔ thread stay 1:1. A reload starts over.
+  const PAGE = 100;
+  const olderBtn = document.createElement('button');
+  olderBtn.type = 'button'; olderBtn.className = 'btn load-older'; olderBtn.hidden = true;
+  olderBtn.textContent = I18N.t('common.load_older', { n: PAGE });
+  olderBtn.addEventListener('click', loadOlder);
+  log.before(olderBtn);
   function render() {
+    olderBtn.hidden = !more;
     log.textContent = '';
     const arr = thread || [];
     const regenIdx = K.lastRegenAiIndex(arr);
-    arr.forEach((m, i) => log.appendChild(
-      K.bubbleRow(m, i, regenIdx, { copy: copyMsg, edit: startEditMsg, regen: regenerate })));
+    const lastSkip = arr.map(m => m.role).lastIndexOf('skip');
+    arr.forEach((m, i) => log.appendChild(m.role === 'skip' ? skipCard(m.card, i === lastSkip, m.tid)
+      : K.bubbleRow(m, i, regenIdx, ACTS)));
+  }
+  // v2 6C.4 · the news card of a time skip: three headings, built by the machine from what the PC knows. It folds;
+  // only the newest opens by itself. Not a message — no copy/edit/regenerate (log rows ↔ thread stay 1:1).
+  // 7-e · a span of game time in the reader's language. The server's words are Thai (they are the prompt's words too); on a
+  // Thai screen they are kept as they are, on any other the minutes are worded here — same steps as skipper.span_words
+  function spanWords(min, thai) {
+    if (I18N.lang === 'th' || min == null) return thai || '';
+    const m = Math.max(1, Math.round(min)), u = (n, k) => n + ' ' + I18N.t('play.unit_' + k + (n === 1 ? '' : 's'));
+    if (m < 90) return u(m, 'minute');
+    if (Math.round(m / 60) < 24) return u(Math.round(m / 60), 'hour');
+    const d = Math.round(m / 1440);
+    if (d < 7) return u(d, 'day');
+    if (d < 28) { const w = Math.floor(d / 7), r = d % 7; return u(w, 'week') + (r && w < 2 ? ' ' + u(r, 'day') : ''); }
+    if (d < 365) return u(Math.round(d / 30), 'month');
+    const y = Math.floor(d / 365), mo = Math.round((d % 365) / 30);
+    return mo >= 12 ? u(y + 1, 'year') : u(y, 'year') + (mo > 0 ? ' ' + u(mo, 'month') : '');
+  }
+  function skipCard(card, open, tid) {
+    const d = document.createElement('details');
+    d.className = 'skip-card';
+    d.open = !!open;
+    seenWhenRead(d, tid);
+    const sm = document.createElement('summary');
+    sm.textContent = I18N.t('play.skip_news', { words: spanWords(card.to != null && card.from != null ? card.to - card.from : null, card.words) });
+    d.appendChild(sm);
+    const n = card.news || {};
+    let any = false;
+    [['pc', 'play.skip_h_pc'], ['close', 'play.skip_h_close'], ['world', 'play.skip_h_world']].forEach(([k, key]) => {
+      if (!(n[k] || []).length) return;
+      any = true;
+      const h = document.createElement('h4'); h.textContent = I18N.t(key);
+      const ul = document.createElement('ul');
+      n[k].forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); });
+      d.append(h, ul);
+    });
+    if (card.stopped_th) {
+      const p = document.createElement('div'); p.className = 'sk-stop';
+      p.textContent = I18N.t('play.skip_stopped', { why: card.stopped_th });
+      d.appendChild(p);
+    } else if (!any) {
+      const p = document.createElement('div'); p.className = 'sk-none'; p.textContent = I18N.t('play.skip_none');
+      d.appendChild(p);
+    }
+    return d;
+  }
+  // 7-a · the "!" on 🌍 for news nobody has read: a card counts as read once it has stayed OPEN on screen for a
+  // moment (a quarter of it in view for 1.2 s — the page passes over it while it boots and scrolls to the end,
+  // which is not reading) or was opened by hand. A card that came in this turn has no turn number yet (tid
+  // undefined) — the rail fills in the newest one it knows after the turn is logged.
+  let newsObs = null;
+  const READ_MS = 1200;
+  function seenWhenRead(el, tid) {
+    const mark = () => { try { PPPcPanel.sawNews(tid == null ? null : tid); } catch (e) { /* no rail on this page */ } };
+    // opened by hand → read. A card created open fires one 'toggle' of its own (queued by setting .open) — not a hand
+    let own = el.open;
+    el.addEventListener('toggle', () => { if (own) { own = false; return; } if (el.open) mark(); });
+    if (!('IntersectionObserver' in window)) return;
+    if (!newsObs) newsObs = new IntersectionObserver((es) => es.forEach(e => {
+      const t = e.target;
+      if (e.isIntersecting && t.open && (e.intersectionRatio >= 0.25 || e.intersectionRect.height >= 120)) {
+        if (!t._dwell) t._dwell = setTimeout(() => { if (t.isConnected) { newsObs.unobserve(t); t._seen && t._seen(); } }, READ_MS);
+      } else if (t._dwell) { clearTimeout(t._dwell); t._dwell = null; }
+    }), { threshold: [0, 0.25, 0.5] });
+    el._seen = mark;
+    newsObs.observe(el);
+  }
+  // Add ONE row for the message just pushed onto `thread`, instead of render(). send() used to
+  // rebuild the whole log here (516 bubbles on a long campaign) and scrollToEnd() then forced a
+  // layout of all of it — ~1s of frozen screen before /api/send was even fetched, growing with
+  // the story. A new message changes only one thing on the rows already drawn: the previous
+  // last AI reply stops being regenerable, so its button is dropped. (log rows ↔ thread 1:1.)
+  function appendLast() {
+    const i = thread.length - 1;
+    const was = K.lastRegenAiIndex(thread.slice(0, i));
+    const old = was >= 0 && log.children[was];
+    if (old) old.querySelectorAll('.act-btn').forEach(b => {
+      if (b.title === I18N.t('common.regenerate')) b.remove();
+    });
+    log.appendChild(K.bubbleRow(thread[i], i, K.lastRegenAiIndex(thread),
+      ACTS));
   }
 
-  // ---- message actions: copy / edit (text-only, persisted) / regenerate (last AI) ----
+  // ---- message actions: copy / edit (text-only, persisted) / regenerate (last AI) / rewind-to (player line)
+  //      / BRANCH 11-13: fork the story at this player line into its own campaign ----
+  const ACTS = { copy: copyMsg, edit: startEditMsg, regen: regenerate, rewind: rewindTo,
+                 canRewind: (m) => keepable.has(m.tid),
+                 branch: branchHere,
+                 // a turn is forkable when its successor still has a checkpoint (same list the server
+                 // uses for rewind-to) OR when it is the newest turn — the live state IS "after it".
+                 canBranch: (m) => keepable.has(m.tid) || m.tid === lastTid };
   async function copyMsg(m) {
     try { await K.copyText(m.text); toast(I18N.t('common.copied')); }
     catch (e) { toast(I18N.t('common.copy_failed')); console.warn(e); }
@@ -88,28 +189,167 @@
   async function ensureLoaded(force) {
     if (thread && !force) return;
     let msgs = [];
-    try {
-      const d = await (await fetch('/api/history')).json();
-      (d.turns || []).forEach(t => {
-        if (t.player)   msgs.push({ role: 'user', text: t.player,   tid: t.turn, field: 'player' });
-        if (t.narrator) msgs.push({ role: 'ai',   text: t.narrator, tid: t.turn, field: 'narrator' });
-      });
+    try {   // pages the player opened stay open across a send/undo/edit — only a reload goes back to 100
+      msgs = threadFrom(await (await fetch('/api/history' + (fromTid != null ? '?since=' + fromTid : ''))).json());
     } catch (e) { console.warn('[play] history load failed', e); }
     if (msgs.length === 0) msgs = [{ role: 'ai', text: INTRO }];   // client-only greeting
     thread = msgs;
   }
+  // The server's turn list → thread rows. ONE builder for history and undo: undo used to rebuild its own
+  // rows without tid/field, so after a rewind the bubbles lost edit (and would lose rewind-to) until reload.
+  function threadFrom(d) {
+    const msgs = [];
+    keepable = new Set(d.rewind || []);
+    more = !!d.more;
+    lastTid = 0;              // rebuilt from this slice; loadOlder() preserves the newer value
+    (d.turns || []).forEach(t => {
+      // BRANCH · the newest turn has no successor checkpoint but is still a legal fork point
+      // (the server forks from live state) — remember it as the list is built.
+      if (t.turn != null) lastTid = Math.max(lastTid || 0, Number(t.turn) || 0);
+      // v2 3.7.2: the automatic turn after the death question — its player line was written by the
+      // machine ("(ฟื้นขึ้นมา)"), so it is not shown as something the player said.
+      if (t.player && !t.auto) msgs.push({ role: 'user', text: t.player, tid: t.turn, field: 'player', cmd: cmdShow(t.player) });
+      if (t.skip) msgs.push({ role: 'skip', card: t.skip, tid: t.turn });   // v2 6C.4 · above the prose it opened
+      if (t.narrator) msgs.push({ role: 'ai',   text: t.narrator, tid: t.turn, field: 'narrator' });
+    });
+    return msgs;
+  }
+
+  async function loadOlder() {
+    const first = (thread || []).find(m => m.tid != null);
+    if (busy || !first) return;
+    PPUI.btnBusy(olderBtn, true);
+    try {
+      const d = await (await fetch('/api/history?before=' + first.tid)).json();
+      const keep = keepable;
+      const keepLast = lastTid;                          // an older page must not move the fork point
+      const older = threadFrom(d);                       // sets `more` for the new top; keepable is merged below
+      lastTid = keepLast;
+      keepable = new Set([...keep, ...keepable]);
+      if (older.length) {
+        const sc = $('#scroll'), h0 = sc.scrollHeight, top0 = sc.scrollTop;
+        thread = older.concat(thread);
+        fromTid = older.find(m => m.tid != null).tid;
+        render();
+        sc.scrollTop = top0 + (sc.scrollHeight - h0);    // stay on the turn the player was reading
+      } else { more = false; olderBtn.hidden = true; }
+    } catch (e) { toast(I18N.t('common.load_older_failed')); console.warn('[play] older load failed', e); }
+    PPUI.btnBusy(olderBtn, false);
+  }
+
+  /* ---- floating lines (plan UI 7 · v2 เฟส 7 7.2): one queue for every kind — a roll · a skill's new word · money in/out ·
+     a thing into the bag · a mark/unlock · a time jump · the camera. 2026-11-09 BADGES (เจ้านาย: 'ขึ้นเรียงมา ป้ายบนสุดจะ
+     ค้าง 10 วินาทีแล้วจาง จากนั้นป้ายต่อไปตามลำดับ ผู้ใช้คลิกปิดก่อนเวลาได้'): ONE line at a time, stacked down from the
+     chat area's top corner; each slides in, HOLDS a full 10 s, then fades slowly and the next one follows. Clicking the
+     line dismisses it early. A hidden tab does not use up the hold. The server sends a roll/money/item after the prose's
+     first words and a mark/unlock/time-jump after the prose ends. The lane lives inside .app, so an open drawer pushes
+     it along with the story. ---- */
+  const FLOAT_MAX = 1, FLOAT_IN_MS = 250, FLOAT_MS = 10000, FLOAT_OUT_MS = 800;
+  const floatQ = [];
+  const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  function floatLine(text, kind) {
+    if (!text) return;
+    floatQ.push({ text, kind });
+    pumpFloats();
+  }
+  // BADGES · a new turn starts: the lines of the turn just read are not news any more — drop the queue and any line still on
+  // screen. The same information stays in the turn's recap and on the cards, so nothing is lost by not showing it late.
+  function clearFloats() {
+    floatQ.length = 0;
+    const lane = document.getElementById('pp-floats');
+    if (lane) [...lane.children].forEach(el => { el._cancel && el._cancel(); el.remove(); });
+  }
+  function pumpFloats() {
+    let lane = document.getElementById('pp-floats');
+    if (!lane) {
+      lane = document.createElement('div'); lane.id = 'pp-floats';
+      lane.setAttribute('aria-live', 'polite'); lane.setAttribute('role', 'status');
+      (document.querySelector('.play-app') || document.body).appendChild(lane);
+    }
+    while (floatQ.length && lane.querySelectorAll('.pp-float:not(.out)').length < FLOAT_MAX) {
+      const f = floatQ.shift();
+      const el = document.createElement('div');
+      el.className = 'pp-float' + (f.kind ? ' g-' + f.kind : '');
+      el.textContent = f.text;
+      el.title = f.text;                                   // a long one is cut with … — the whole line on hover
+      el.setAttribute('role', 'button');                   // click = dismiss early and let the next line in
+      el.tabIndex = 0;
+      lane.appendChild(el);
+      let out = false;
+      const dismiss = () => {                              // one path for the 10 s hold, a click, or a keypress
+        if (out) return;
+        out = true;
+        el.classList.add('out');
+        setTimeout(() => { el.remove(); pumpFloats(); }, calm() ? 0 : FLOAT_OUT_MS);
+      };
+      el.addEventListener('click', dismiss);
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dismiss(); } });
+      el._cancel = holdFloat(el, (calm() ? 0 : FLOAT_IN_MS) + FLOAT_MS, dismiss);
+    }
+  }
+  // the hold counts only while the page is on screen: a tab in the background keeps the line for when the player is back
+  function holdFloat(el, ms, done) {
+    let left = ms, t0 = 0, timer = 0;
+    const run = () => { t0 = Date.now(); timer = setTimeout(() => { document.removeEventListener('visibilitychange', vis); done(); }, left); };
+    const vis = () => {
+      if (document.hidden) { if (timer) { clearTimeout(timer); timer = 0; left = Math.max(0, left - (Date.now() - t0)); } }
+      else if (!timer) run();
+    };
+    const cancel = () => { if (timer) { clearTimeout(timer); timer = 0; } document.removeEventListener('visibilitychange', vis); };
+    document.addEventListener('visibilitychange', vis);
+    if (document.hidden) return cancel;
+    run();
+    return cancel;                                       // BADGES · a click / a new turn stops the 10 s hold
+  }
+  // 7-e · the input bar's height, for a drawer that floats over the story on a narrow screen to stop above it (app.css)
+  (function () {
+    const pin = document.querySelector('.play-input');
+    if (!pin || !('ResizeObserver' in window)) return;
+    new ResizeObserver(() => document.documentElement.style.setProperty('--pi-h', (pin.hidden ? 0 : pin.offsetHeight) + 'px')).observe(pin);
+  })();
+  window.PPFloats = { push: floatLine, sneakChip: (d) => sneakChip(d) };   // the page tests drive both (floats_ui_live · want_ui_live)
+  /* WANT W5 (10-25 · เจ้านาย 'PC ไม่อยู่ในฉากให้ขึ้นป้ายเตือน กรณีผู้เล่นอยากสลับมุมมองไปดู') · a sneak on an NPC away from
+     the PC: the float says it, and a chip stays on the chat's top corner until tapped (→ the cutaway command) or closed.
+     It goes stale on its own: the server lets it happen off the page when its time is up. */
+  function sneakChip(d) {
+    const old = document.getElementById('pp-sneak-chip'); if (old) old.remove();
+    const el = document.createElement('div'); el.id = 'pp-sneak-chip'; el.setAttribute('role', 'status');
+    el.dataset.sneakId = d.id || '';                   // BADGES · the server closes it when the sneak is over
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'btn primary'; go.textContent = '🌙 ' + I18N.t('play.sneak_npc_go');
+    const txt = document.createElement('span'); txt.textContent = d.text;
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'btn'; x.textContent = '✕'; x.setAttribute('aria-label', 'close');
+    go.addEventListener('click', () => { el.remove(); if (!busy) send(d.cmd, true); });
+    x.addEventListener('click', () => el.remove());
+    el.append(txt, go, x);
+    (document.querySelector('.play-app') || document.body).appendChild(el);
+  }
+  function closeSneakChip(id) {                         // the sneak is done (written or off-page): its chip goes
+    const el = document.getElementById('pp-sneak-chip');
+    if (el && (!id || el.dataset.sneakId === id)) el.remove();
+  }
+  const FLOAT_KIND = { roll: d => d.grade || '', skill_up: () => 'up', money: d => 'm-' + (d.grade || 'in'), item: () => 'item', unlock: () => 'unlock', clock: () => 'clock', cut: () => 'clock', peak: () => 'peak' };   // CUTAWAY 🎬 where the camera went   // UNLK · 🔓 an unlock set to show (toast) · TSKIP ⏩ where a jump landed · PCPEAK2 ⚠️ the PC's near-finish warning
 
   // ---- sending ----
-  async function send(overrideText) {
+  async function send(overrideText, trusted) {
     if (busy) return;
     const field = $('#pi-field');
     const text = (overrideText != null ? overrideText : field.value).trim();
     if (!text) return;
+    if (!trusted && cmdBlocked(text)) return;      // CUTAWAY · "/มุมมอง <nobody>" stays in the box (a machine's chip is trusted)
+    if (!trusted) {                                 // VOXSTYLE · "/สไตล์เสียง" opens the picker; it is not a turn
+      const vc = cmdOf(text);
+      if (vc && vc.pick === 'style') {
+        if (!VSTYLE) { toast(I18N.t('play.voice_style_unavailable')); return; }
+        field.value = ''; K.autosize(field); closeCmd(); openVStyle(); return;
+      }
+    }
 
     busy = true; setBusy(true);
+    clearFloats();                                  // BADGES · a new turn supersedes the last one's lines
     if (overrideText == null) { field.value = ''; K.autosize(field); }
-    (thread = thread || []).push({ role: 'user', text });
-    render(); scrollToEnd();
+    closeCmd();
+    (thread = thread || []).push({ role: 'user', text, cmd: cmdShow(text) });
+    appendLast(); scrollToEnd();
 
     const live = K.liveBubble(log, $('#scroll'));
     let full = '';
@@ -117,6 +357,9 @@
     let restarted = false;                         // the anti-repeat guard rejected an attempt (noted once)
     let calDeclared = null;                                 // set when THIS turn gave the world its calendar
     let langPinned  = '';                                   // set when THIS turn settled its narration language
+    let deathAsk    = null;                                 // v2 3.7: the turn stopped before ⑤ to ask
+    let skipAsk     = null;                                 // v2 6C.3: the turn stopped before ① to ask how the time is spent
+    let sneakAsk    = null;                                 // 10-18 SNEAK: the PC fell asleep — watch / skip, after the prose
     const notes = [];                              // the Narrator streams; surface both its passes so it isn't invisible
 
     // Until the first narrator chunk lands there is nothing on screen but a spinner — and a stalled
@@ -144,8 +387,8 @@
         else if (d.type === 'auditor_ok') { audiChanges = d.changes || {}; audiSummary = d.summary || null; if (!narrStarted) setPhase('✍️ ' + I18N.t('play.narr_working')); }
         else if (d.type === 'auditor_fail') { notes.push(I18N.t('play.auditor_fallback')); if (!narrStarted) setPhase('✍️ ' + I18N.t('play.narr_working')); }
         else if (d.type === 'narrator_chunk') {
-          if (!narrStarted) { narrStarted = true; stopTicker(); full = d.text; live.set(d.text); }   // first chunk replaces the phase label
-          else { full += d.text; live.append(d.text); }
+          if (!narrStarted) { narrStarted = true; stopTicker(); full = d.text; live.set(''); live.flow(d.text); }   // first chunk replaces the phase label
+          else { full += d.text; live.flow(d.text); }       // flow = let out at a reading pace (chatkit · 50-100 words/s)
         }
         // The anti-repeat guard can only judge a FINISHED attempt, so when it rejects one the text is
         // already on screen. Clearing it here — before the retry's first delta — is what lets the
@@ -160,6 +403,15 @@
         // date is named, because a wrong one is the author's to correct in the World tab.
         // …and the same turn can also be the one that settled the narration language, so this is a
         // block and not a second `&&` branch: an else-if chain would drop whichever field lost.
+        // v2 3.7 · near death: the server held this turn before the Narrator and wants an answer.
+        else if (d.type === 'death_prompt') { deathAsk = d; }
+        else if (d.type === 'skip_prompt') { skipAsk = d; }
+        else if (d.type === 'sneak_prompt') { sneakAsk = d; }
+        // v2 phase 4 · 13.3 / 13.4: a roll's result and a skill's new word float up and fade — the server sends
+        // them after the first words of prose, so the outcome is never on screen before the story tells it.
+        else if (d.type === 'sneak_npc') { floatLine(d.text, 'clock'); sneakChip(d); }     // WANT W5
+        else if (d.type === 'sneak_npc_close') { closeSneakChip(d.id); }                  // BADGES · it is over
+        else if (FLOAT_KIND[d.type]) { floatLine(d.text, FLOAT_KIND[d.type](d)); }
         else if (d.type === 'done') {
           if (d.calendar) calDeclared = d.calendar;
           if (d.lang_pinned) langPinned = d.lang_pinned;
@@ -179,6 +431,21 @@
         busy = false; setBusy(false);
         return;
       }
+      // v2 3.7: the same kind of refusal — nothing was sent — so the text goes back to the field and the
+      // thing that is blocking (the question, or the end) is put in front of the player instead.
+      if (e && (e.code === 'death_pending' || e.code === 'ended' || e.code === 'skip_pending' || e.code === 'sneak_pending')) {
+        live.remove();
+        thread.pop();
+        if (overrideText == null) { field.value = text; K.autosize(field); }
+        render();
+        busy = false; setBusy(false);
+        if (e.code === 'ended') showEnded();
+        else if (e.code === 'skip_pending') showSkip(e.detail || {});
+        else if (e.code === 'sneak_pending') showSneak(e.detail || {});
+        else if ((e.detail || {}).stage === 'auto') runContinue();
+        else showDeath(e.detail || {});
+        return;
+      }
       if (!live.started()) live.set('⚠️ ' + (e.message || I18N.t('play.request_failed')));
       else live.append('\n\n⚠️ ' + (e.message || I18N.t('play.stream_interrupted')));
       PPUI.aiTrouble();                                     // failed AI turn → re-verify connection
@@ -187,6 +454,19 @@
       return;
     } finally { stopTicker(); }
     PPUI.aiOnline();                                        // a turn streamed back → AI is reachable
+    await live.drain();                                     // the paced prose finishes on screen before the turn settles
+    if (deathAsk) {                                         // nothing was narrated: the turn waits on the server
+      live.remove();
+      busy = false; setBusy(false);
+      showDeath(deathAsk);
+      return;
+    }
+    if (skipAsk) {                                          // the same: the player's line stays up while the window asks
+      live.remove();
+      busy = false; setBusy(false);
+      showSkip(skipAsk);
+      return;
+    }
     // Said after the prose lands, not during it: the turn the calendar arrives is also a turn the
     // player is reading, and a toast over the first paragraph is noise. paintCal() refreshes the
     // date row from the server, so the panel and the toast can never disagree.
@@ -220,7 +500,11 @@
       await new Promise(r => setTimeout(r, 550));
       ph.remove();
     }
-    if (audiChanges || audiSummary) notes.push(fmtSummary(audiSummary, audiChanges));   // recap + change chip
+    if (audiChanges || audiSummary) {                                                     // recap + change chip
+      // UIPASS A9 · a turn that changed nothing folds its recap into a small ✓ (one press opens it)
+      const t = fmtSummary(audiSummary, audiChanges);
+      notes.push(fmtAudi(audiChanges || {}).indexOf(I18N.t('play.audi_nochange')) >= 0 ? { text: t, quiet: true } : t);
+    }
 
     // finalize: reload from backend so settled messages carry their turn refs (edit/regenerate
     // target the real transcript), then re-append any ephemeral notes.
@@ -229,13 +513,15 @@
     if (!full.trim()) { live.set('…'); full = '…'; }
     live.remove();
     await ensureLoaded(true);
-    notes.forEach(n => thread.push({ role: 'note', text: n }));
+    notes.forEach(n => thread.push(typeof n === 'string' ? { role: 'note', text: n } : Object.assign({ role: 'note' }, n)));
     const keepTop = scrollEl ? scrollEl.scrollTop : 0;
     render();
     if (scrollEl) scrollEl.scrollTop = wasFollowing ? scrollEl.scrollHeight : keepTop;  // don't yank a reader who scrolled up
     busy = false; setBusy(false);
     PPNpcPanel.refresh(true);       // the Auditor moved the cast this turn — repaint if it's open
+    PPPcPanel.refresh();            // v2: the body moved too (wounds · bars · the "!" on the button)
     loadCal();                      // …and the clock moved, so every countdown just got nearer
+    if (sneakAsk) { showSneak(sneakAsk); return; }   // 10-18 SNEAK · the prose of falling asleep is read first
     field.focus();
   }
 
@@ -264,27 +550,459 @@
     PPUI.btnBusy($('#pi-send'), on);   // spinner on the primary send button while a turn is in flight
     $('#pi-undo').disabled = on;
     $('#pi-field').disabled = on;
+    if (!on) loadHeld();               // 10-19 SNEAKOUT · a turn ended: is the PC still in the held sleep?
   }
 
+  // ---- v2 3.7 · the death question (แผน UI โหมดเล่น 8) ----
+  // The server holds the turn in _Durable/pending_turn.json; this window only carries the answer. After it
+  // the server writes the collapse as THIS turn and asks for the automatic next one (auto_next) — waking up,
+  // or the death — which runs straight away through /api/v2/continue. A stale/double click is a 409 there
+  // (death_turn_mismatch), answered by asking the server what is really waiting.
+  const deathOv = $('#death-overlay');
+  let deathTurn = null;
+  function showDeath(ask) {
+    deathTurn = ask.turn;
+    $('#death-why').textContent = ask.reason_th ? I18N.t('play.death_why', { why: ask.reason_th }) : '';
+    deathBusy(false);
+    deathOv.classList.add('open'); deathOv.setAttribute('aria-hidden', 'false');
+    setBusy(true);                                          // nothing else may be sent while it waits
+    setTimeout(() => $('#death-yes').focus(), 50);
+  }
+  function hideDeath() { deathOv.classList.remove('open'); deathOv.setAttribute('aria-hidden', 'true'); }
+  function deathBusy(on) {
+    $('#death-busy').hidden = !on;
+    $('#death-actions').hidden = on;
+  }
+  async function streamTurn(url, payload) {                 // one server-written turn into a live bubble
+    const live = K.liveBubble(log, $('#scroll'));
+    let full = '', last = null;
+    try {
+      let sneak = null;
+      await K.streamPost(url, payload, (d) => {
+        if (d.type === 'narrator_chunk') { live.flow(d.text); full += d.text; }
+        else if (d.type === 'sneak_prompt') sneak = d;      // 10-18 SNEAK · a faint, or the watch turn's own sleep
+        else if (d.type === 'done') last = d;
+      });
+      if (sneak) last = Object.assign({}, last || {}, { sneak });
+      await live.drain();
+    } finally { live.remove(); }
+    return last || {};
+  }
+  async function answerDeath(choice) {
+    deathBusy(true);
+    busy = true; setBusy(true);
+    try {
+      const d = await streamTurn('/api/v2/death_choice', { turn: deathTurn, choice });
+      hideDeath();
+      await ensureLoaded(true); render(); scrollToEnd();
+      if (d.retry) { busy = false; showDeath({ turn: deathTurn, reason_th: '' }); return; }
+      if (d.sneak) { busy = false; showSneak(d.sneak); return; }   // 10-18 SNEAK · a faint asks first, then the wake turn
+      if (d.auto_next) { busy = false; await runContinue(); return; }
+    } catch (e) {
+      if (e && e.code === 'death_turn_mismatch') {          // answered elsewhere, or not this turn — ask the server
+        hideDeath();
+        const st = await checkPlayStatus();
+        busy = false;
+        if (st.pending_death && st.pending_death.stage === 'ask') showDeath(st.pending_death);
+        else if (st.pending_death) await runContinue();
+        else { setBusy(false); await ensureLoaded(true); render(); }
+        return;
+      }
+      toast(I18N.t('play.death_failed')); console.warn('[play] death answer failed', e);
+      deathBusy(false);
+    }
+    busy = false;
+  }
+  // ---- 10-18 SNEAK · "⚠️ ฉากลักหลับ" — watch / skip (แผนลักหลับ SN4) ----
+  // The server waits in Turn/sneak.json; skip = nothing happened (a plain JSON answer) · watch = the machine's turn,
+  // streamed like the death's (its player line is hidden). After a faint, the wake turn follows either answer.
+  const sneakOv = $('#sneak-overlay');
+  let sneakTurn = null, sneakKind = 'sleep', sneakNpc = false;
+  function showSneak(ask) {
+    sneakTurn = ask.turn; sneakKind = ask.kind || 'sleep';
+    sneakNpc = !!ask.tname;                             // WANT W5 · the one they come for sleeps beside the PC
+    $('#sneak-why').textContent = sneakNpc ? I18N.t('play.sneak_why_npc', { name: ask.name || '', target: ask.tname })
+      : I18N.t(sneakKind === 'faint' ? 'play.sneak_why_faint' : 'play.sneak_why', { name: ask.name || '' });
+    sneakBusy(false);
+    sneakOv.classList.add('open'); sneakOv.setAttribute('aria-hidden', 'false');
+    setBusy(true);
+    setTimeout(() => $('#sneak-watch').focus(), 50);
+  }
+  function hideSneak() { sneakOv.classList.remove('open'); sneakOv.setAttribute('aria-hidden', 'true'); }
+  function sneakBusy(on) { $('#sneak-busy').hidden = !on; $('#sneak-actions').hidden = on; }
+  async function answerSneak(choice) {
+    sneakBusy(true);
+    busy = true; setBusy(true);
+    const faint = sneakKind === 'faint';
+    try {
+      if (choice === 'skip') {
+        const r = await fetch('/api/v2/sneak_choice', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                                        body: JSON.stringify({ turn: sneakTurn, choice }) });
+        const d = await r.json();
+        if (!r.ok && d.error_code !== 'sneak_turn_mismatch') throw new Error(d.error || 'sneak');
+        hideSneak();
+        if (!faint) toast(I18N.t(sneakNpc ? 'play.sneak_skipped_npc' : 'play.sneak_skipped'));
+      } else {
+        hideSneak();
+        await streamTurn('/api/v2/sneak_choice', { turn: sneakTurn, choice });
+      }
+      await ensureLoaded(true); render(); scrollToEnd();
+      PPPcPanel.refresh();
+    } catch (e) {
+      if (!(e && e.code === 'sneak_turn_mismatch')) {
+        toast(I18N.t('play.sneak_failed')); console.warn('[play] sneak answer failed', e);
+        busy = false; showSneak({ turn: sneakTurn, kind: sneakKind, name: '' }); return;
+      }
+      hideSneak();
+    }
+    busy = false; setBusy(false);
+    if (faint) await runContinue();                     // the faint's own wake turn
+    else field.focus();
+  }
+  $('#sneak-watch').addEventListener('click', () => answerSneak('watch'));
+  $('#sneak-skip').addEventListener('click', () => answerSneak('skip'));
+
+  async function runContinue() {                           // the automatic turn: waking up, or the death
+    if (busy) return;
+    busy = true; setBusy(true);
+    try {
+      await streamTurn('/api/v2/continue', {});
+    } catch (e) { if (!(e && e.code === 'nothing_to_continue')) { toast(I18N.t('play.request_failed')); console.warn(e); } }
+    await ensureLoaded(true); render(); scrollToEnd();
+    busy = false; setBusy(false);
+    PPPcPanel.refresh();
+    const st = await checkPlayStatus();
+    if (st.ended) showEnded();
+  }
+  // The story ended with the PC's death: the end card in the story, with the two ways on (plan 3.7.2).
+  // "A new character" needs the character builder (phase 8): the button stays and says so when pressed —
+  // not hidden, not a click that does nothing.
+  async function showEnded() {
+    await PPPcPanel.refresh(true);                          // the name comes with the body data
+    hideEnded();
+    const box = document.createElement('div');
+    box.className = 'death-end'; box.id = 'death-end';
+    const name = PPPcPanel.name() || '';
+    box.innerHTML = '<h3></h3><p></p><div class="row"><button class="btn primary" id="de-undo"></button>' +
+                    '<button class="btn" id="de-new"></button></div>';
+    box.querySelector('h3').textContent = I18N.t('play.death_ended_title');
+    box.querySelector('p').textContent = I18N.t('play.death_ended_body', { name: name || '' }).trim();
+    box.querySelector('#de-undo').textContent = I18N.t('play.death_undo');
+    box.querySelector('#de-new').textContent = I18N.t('play.death_newpc');
+    box.querySelector('#de-undo').addEventListener('click', () => undo());
+    box.querySelector('#de-new').addEventListener('click', () => toast(I18N.t('play.death_newpc_wait')));
+    log.after(box);
+    $('#pi-field').disabled = true; $('#pi-send').disabled = true;
+    scrollToEnd();
+  }
+  function hideEnded() { const b = $('#death-end'); if (b) b.remove(); }
+  $('#death-yes').addEventListener('click', () => answerDeath('live'));
+  $('#death-no').addEventListener('click', () => answerDeath('die'));
+
   // ---- undo ----
-  async function undo() {
+  // ---- v2 6C.3 · the pre-skip window (แผน 6C.3) ----
+  // The server holds the turn in _Durable/pending_turn.json (kind "skip"); this window carries the answer to
+  // /api/v2/skip_choice, which runs the skip and then the turn — progress, the news card, the prose. Cancel hands the
+  // player's line back to the field (nothing was written). A stale/double click is a 409: ask the server what waits.
+  const skipOv = $('#skip-overlay');
+  let skipTurn = null, skipWin = null;
+  const skipSel = new Map();                                // act id → {share, pick}
+  function showSkip(ask) {
+    skipTurn = ask.turn; skipWin = ask.window || {};
+    skipSel.clear();
+    $('#skip-q').textContent = I18N.t('play.skip_q', { words: spanWords(skipWin.minutes, skipWin.words) });
+    $('#skip-sub').textContent = I18N.t('play.skip_sub', { n: skipWin.max_acts || 3 });
+    paintSkip();
+    const stops = skipWin.stops || [];
+    $('#skip-stops').hidden = !stops.length;
+    const sl = $('#skip-stop-list'); sl.textContent = '';
+    [{ id: '', what: I18N.t('play.skip_stop_none'), words: '' }].concat(stops).forEach((c, i) => {
+      const lab = document.createElement('label');
+      const r = document.createElement('input'); r.type = 'radio'; r.name = 'skip-stop'; r.value = c.id; r.checked = i === 0;
+      const t = document.createElement('span'); t.textContent = c.what;
+      lab.append(r, t);
+      if (c.words) { const w = document.createElement('small'); w.textContent = '· ' + c.words; lab.appendChild(w); }
+      sl.appendChild(lab);
+    });
+    skipBusy(false);
+    skipOv.classList.add('open'); skipOv.setAttribute('aria-hidden', 'false');
+    setBusy(true);
+    setTimeout(() => $('#skip-go').focus(), 50);
+  }
+  function hideSkip() { skipOv.classList.remove('open'); skipOv.setAttribute('aria-hidden', 'true'); }
+  function skipBusy(on, text) {
+    $('#skip-busy').hidden = !on;
+    $('#skip-form').hidden = on; $('#skip-actions').hidden = on; $('#skip-sub').hidden = on;
+    if (on) $('#skip-busy-t').textContent = text || I18N.t('play.skip_starting');
+  }
+  function paintSkip() {
+    const w = skipWin, max = w.max_acts || 3;
+    const acts = $('#skip-acts'); acts.textContent = '';
+    (w.acts || []).filter(a => a.id !== 'normal').forEach(a => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'skip-act'; b.textContent = a.th;
+      const on = skipSel.has(a.id);
+      const opts = a.needs === 'skill' ? w.skills : a.needs === 'place' ? w.places : a.needs === 'who' ? w.people : null;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.disabled = (!on && skipSel.size >= max) || (opts && !opts.length);   // nothing to pick from = not offered
+      b.addEventListener('click', () => {
+        if (skipSel.has(a.id)) skipSel.delete(a.id);
+        else skipSel.set(a.id, { share: 2, pick: opts && opts.length ? opts[0].id : null });
+        paintSkip();
+      });
+      acts.appendChild(b);
+    });
+    const rows = $('#skip-rows'); rows.textContent = '';
+    skipSel.forEach((v, id) => {
+      const a = (w.acts || []).find(x => x.id === id) || {};
+      const row = document.createElement('div'); row.className = 'skip-row';
+      const nm = document.createElement('b'); nm.textContent = a.th || id; row.appendChild(nm);
+      const opts = a.needs === 'skill' ? w.skills : a.needs === 'place' ? w.places : a.needs === 'who' ? w.people : null;
+      if (opts) {
+        const s = document.createElement('select');
+        opts.forEach(o => { const op = document.createElement('option'); op.value = o.id;
+          op.textContent = o.name + (o.band ? ' · ' + o.band : o.words ? ' · ' + o.words : ''); s.appendChild(op); });
+        s.value = v.pick || ''; s.addEventListener('change', () => { v.pick = s.value; });
+        row.appendChild(s);
+      }
+      if (skipSel.size > 1) {
+        const sh = document.createElement('select'); sh.setAttribute('aria-label', I18N.t('play.skip_share'));
+        [1, 2, 3].forEach(n => { const op = document.createElement('option'); op.value = n; op.textContent = I18N.t('play.skip_share_' + n); sh.appendChild(op); });
+        sh.value = v.share; sh.addEventListener('change', () => { v.share = +sh.value; });
+        row.appendChild(sh);
+      }
+      rows.appendChild(row);
+    });
+  }
+  function skipChoice() {
+    const acts = [];
+    skipSel.forEach((v, id) => {
+      const a = (skipWin.acts || []).find(x => x.id === id) || {};
+      acts.push(Object.assign({ id, share: v.share }, a.needs ? { [a.needs]: v.pick } : {}));
+    });
+    const st = document.querySelector('input[name="skip-stop"]:checked');
+    return { acts, stop: st && st.value ? st.value : null };
+  }
+  async function cancelSkip() {
+    try {
+      const r = await fetch('/api/v2/skip_choice', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ turn: skipTurn, cancel: true }) });
+      const d = await r.json().catch(() => ({}));
+      hideSkip();
+      await ensureLoaded(true); render();
+      const field = $('#pi-field');
+      if (d.text) { field.value = d.text; K.autosize(field); }
+    } catch (e) { toast(I18N.t('play.request_failed')); console.warn(e); return; }
+    busy = false; setBusy(false);
+    $('#pi-field').focus();
+  }
+  async function answerSkip() {
+    skipBusy(true);
+    busy = true; setBusy(true);
+    clearFloats();                                     // BADGES · the answered skip is a new turn
+    let live = K.liveBubble(log, $('#scroll'));
+    let full = '', deathAsk = null, gotNews = false;
+    try {
+      await K.streamPost('/api/v2/skip_choice', { turn: skipTurn, choice: skipChoice() }, (d) => {
+        if (d.type === 'skip_progress') {
+          $('#skip-bar-fill').style.width = Math.round(100 * d.done / Math.max(1, d.of)) + '%';
+          $('#skip-busy-t').textContent = I18N.t('play.skip_running', { done: d.done, of: d.of });
+        } else if (d.type === 'skip_news') {                 // the card lands before the prose, the window goes
+          gotNews = true; hideSkip();
+          live.remove();
+          (thread = thread || []).push({ role: 'skip', card: d });
+          render(); scrollToEnd();
+          live = K.liveBubble(log, $('#scroll'));             // render() rebuilt the log: the prose goes under the card
+        } else if (d.type === 'narrator_chunk') {
+          live.flow(d.text);
+          full += d.text;
+        } else if (d.type === 'death_prompt') deathAsk = d;
+        else if (d.type === 'sneak_npc_close') closeSneakChip(d.id);   // BADGES · the chip takes itself down
+        else if (FLOAT_KIND[d.type]) floatLine(d.text, FLOAT_KIND[d.type](d));
+      });
+    } catch (e) {
+      live.remove();
+      if (e && e.code === 'skip_turn_mismatch') {           // answered elsewhere, or not this turn — ask the server
+        hideSkip();
+        const st = await checkPlayStatus();
+        busy = false;
+        if (st.pending_skip) showSkip(st.pending_skip);
+        else { setBusy(false); await ensureLoaded(true); render(); }
+        return;
+      }
+      toast(I18N.t('play.skip_failed')); console.warn('[play] skip answer failed', e);
+      skipBusy(false);
+      busy = false;
+      return;
+    }
+    await live.drain();
+    live.remove(); hideSkip();
+    await ensureLoaded(true); render(); scrollToEnd();
+    busy = false; setBusy(false);
+    PPNpcPanel.refresh(true); PPPcPanel.refresh(); loadCal();
+    if (deathAsk) { showDeath(deathAsk); return; }
+    if (!gotNews && !full) toast(I18N.t('play.skip_failed'));
+    $('#pi-field').focus();
+  }
+  $('#skip-go').addEventListener('click', () => answerSkip());
+  $('#skip-cancel').addEventListener('click', () => cancelSkip());
+
+  // 10-16 rewindto · "ย้อนกลับมาเทิร์นนี้" on a player line: keep that turn as the newest, drop every turn after it
+  // in one restore (เจ้านาย: ย้อนหลายเทิร์นต่อครั้ง ไม่ต้องกดทีละอัน). Same path as undo, aimed further back.
+  function rewindTo(m) {
+    if (busy || m.tid == null) return;
+    const later = new Set(thread.filter(x => x.tid != null && x.tid > m.tid).map(x => x.tid)).size;
+    if (!confirm(I18N.t('play.rewind_confirm', { n: later }))) return;
+    undo(m.tid);
+  }
+
+  // ─── BRANCH 11-13 · แตกกิ่งเส้นเรื่อง ────────────────────────────────────────────────────────────
+  // The button under a player line forks the story there into a REAL new campaign (its own folder,
+  // seeded from that turn's checkpoint) and leaves this one untouched. The one dialog here only
+  // collects the branch's name; the server does the copying without a model call.
+  function branchHere(m) {
+    if (busy || m.tid == null) return;
+    const ov = $('#branch-overlay');
+    if (!ov) return;
+    $('#branch-err').textContent = '';
+    $('#branch-name').value = '';
+    $('#branch-name').dataset.turn = String(m.tid);
+    ov.classList.add('open');
+    ov.setAttribute('aria-hidden', 'false');
+    setTimeout(() => $('#branch-name').focus(), 30);
+  }
+
+  function branchClose() {
+    const ov = $('#branch-overlay');
+    if (!ov) return;
+    ov.classList.remove('open');
+    ov.setAttribute('aria-hidden', 'true');
+  }
+
+  async function branchCreate() {
+    const nameEl = $('#branch-name'), err = $('#branch-err'), btn = $('#branch-create');
+    const name = nameEl.value.trim();
+    if (!name) { err.textContent = I18N.t('play.branch_name_required'); nameEl.focus(); return; }
+    PPUI.btnBusy(btn, true);
+    try {
+      const r = await fetch('/api/branch/create', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, keep_turn: Number(nameEl.dataset.turn) }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) {
+        err.textContent = d.error || I18N.t('play.branch_failed');
+        PPUI.btnBusy(btn, false);
+        return;
+      }
+      // Land in the new timeline; its tab is already active in the bar that appears there.
+      location.href = 'play.html?id=' + encodeURIComponent(d.name);
+    } catch (e) {
+      err.textContent = I18N.t('play.branch_failed');
+      PPUI.btnBusy(btn, false);
+      console.warn('[branch] create failed', e);
+    }
+  }
+
+  async function deleteBranch(name, active) {
+    if (busy) return;
+    if (!confirm(I18N.t('play.branch_delete_confirm', { name }))) return;
+    try {
+      const r = await fetch('/api/branch/delete', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) { toast(d.error || I18N.t('play.branch_delete_failed')); return; }
+      if (active) {                          // the deleted timeline was the one on screen
+        location.href = 'play.html?id=' + encodeURIComponent(d.root);
+        return;
+      }
+      toast(I18N.t('play.branch_deleted', { name }));
+      loadBranches();
+    } catch (e) {
+      toast(I18N.t('play.branch_delete_failed'));
+      console.warn('[branch] delete failed', e);
+    }
+  }
+
+  // The tab bar: trunk on the left, branches in the order they were made. It only appears once a
+  // branch exists — a campaign with one timeline looks exactly as it did before this feature.
+  async function loadBranches() {
+    const bar = $('#branch-tabs');
+    if (!bar) return;
+    try {
+      const d = await (await fetch('/api/branches')).json();
+      const tabs = Array.isArray(d.tabs) ? d.tabs : [];
+      if (tabs.length < 2) {
+        bar.hidden = true; bar.textContent = '';
+        $('.play-app').classList.remove('has-branch-tabs');
+        return;
+      }
+      bar.textContent = '';
+      tabs.forEach((t) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'branch-tab' + (t.active ? ' active' : '');
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', t.active ? 'true' : 'false');
+        b.title = t.name;
+        const label = document.createElement('span');
+        label.textContent = t.root ? I18N.t('play.branch_main') : t.name;
+        b.appendChild(label);
+        if (!t.root) {
+          // BRANCH · delete a fork from its own tab (the trunk is deleted from the main menu;
+          // branches never appear there). stopPropagation so the × is not also a tab switch.
+          const x = document.createElement('button');
+          x.type = 'button';
+          x.className = 'branch-x';
+          x.title = I18N.t('play.branch_delete');
+          x.setAttribute('aria-label', I18N.t('play.branch_delete_named', { name: t.name }));
+          x.textContent = '×';
+          x.addEventListener('click', (e) => { e.stopPropagation(); deleteBranch(t.name, t.active); });
+          b.appendChild(x);
+        }
+        if (t.active) {
+          b.setAttribute('aria-current', 'page');
+        } else {
+          b.addEventListener('click', () => {
+            location.href = 'play.html?id=' + encodeURIComponent(t.name);
+          });
+        }
+        bar.appendChild(b);
+      });
+      bar.hidden = false;
+      $('.play-app').classList.add('has-branch-tabs');
+    } catch (e) { console.warn('[branch] tabs failed', e); }
+  }
+
+  async function undo(keepTurn) {
     if (busy) return;
     busy = true;
     const ub = $('#pi-undo'); PPUI.btnBusy(ub, true);   // spinner on the undo button itself
     $('#pi-send').disabled = true; $('#pi-field').disabled = true;
     try {
-      const r = await fetch('/api/undo', { method: 'POST' });
+      const jump = typeof keepTurn === 'number';        // the click handler passes an Event — that is a plain undo
+      const r = await fetch('/api/undo', jump
+        ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keep_turn: keepTurn }) }
+        : { method: 'POST' });
       const d = await r.json();
       if (!d.ok) { toast(d.error || I18N.t('play.nothing_to_undo')); }
+      else if (fromTid != null) {
+        await ensureLoaded(true);                    // keep the pages the player opened (the reply only carries the newest 100)
+        if (!thread.length) thread = [{ role: 'ai', text: INTRO }];
+        render(); scrollToEnd();
+        if (jump) toast(I18N.t('play.rewind_done', { n: keepTurn }));
+        PPNpcPanel.refresh(true); PPPcPanel.refresh(); hideEnded();
+      }
       else {
-        const msgs = [];
-        (d.turns || []).forEach(t => {
-          if (t.player)   msgs.push({ role: 'user', text: t.player });
-          if (t.narrator) msgs.push({ role: 'ai',   text: t.narrator });
-        });
+        const msgs = threadFrom(d);
         thread = msgs.length ? msgs : [{ role: 'ai', text: INTRO }];
         render(); scrollToEnd();
+        if (jump) toast(I18N.t('play.rewind_done', { n: keepTurn }));
         PPNpcPanel.refresh(true);   // undo rolled the cast back with the turn
+        PPPcPanel.refresh();
+        hideEnded();                // undo past the death = "ย้อนก่อนตาย" (v2 3.7.2): the story is open again
       }
     } catch (e) { toast(I18N.t('play.undo_failed')); console.warn(e); }
     PPUI.btnBusy(ub, false);
@@ -300,6 +1018,7 @@
     $('.play-app').classList.toggle('gated', on);
     gate.hidden = !on;
     PPNpcPanel.setEnabled(!on);   // no cast handle while the story has not begun
+    PPPcPanel.setEnabled(!on);    // …nor the v2 body handles
   }
   function gateView(id) {         // the gate holds several .pg-view panels; exactly one is shown
     gate.querySelectorAll('.pg-view').forEach(v => { v.hidden = (v.id !== id); });
@@ -505,7 +1224,10 @@
     if (!st.ready) {
       PPUI.btnBusy(btn, false);
       const label = { world: I18N.t('play.label_world'), character: I18N.t('play.label_character'), opening: I18N.t('play.label_opening') };
-      toast(I18N.t('play.not_ready_edit', { missing: st.missing.map(x => label[x] || x).join(', ') }));
+      // UIPASS · a v2 save names its gaps by the gate's own words (it sent ids like lang/pc/start) and points to Wingman
+      const word = (v) => (v && typeof v === 'object') ? (v[I18N.lang] || v.th || v.en || '') : String(v || '');
+      ((st.gate && st.gate.items) || []).forEach((i) => { if (i && i.id && i.label) label[i.id] = word(i.label); });
+      toast(I18N.t(st.engine === 'v2' ? 'play.not_ready_wm' : 'play.not_ready_edit', { missing: st.missing.map(x => label[x] || x).join(' · ') }));
       return;
     }
     // Both scans are model calls — keep ▶ busy across them. The schedule step chains into the
@@ -652,6 +1374,10 @@
   // exists to avoid. Closing is the pointer leaving, or Escape.
   storyBtn.addEventListener('click', () => storyHover.open());
 
+  // v2 save: the reference · calendar · climate · force-rung · audit controls have no effect there
+  // (docs/plans/v2 เฟส 7d). Set once at boot from /api/play-status; CSS hides every [data-v1-only]
+  // under .is-v2, and the v1-only loaders below return early so a v2 save never calls their routes.
+  let isV2 = false;
   const sLanes = {};
   // Called with one argument to open a lane. A lane's own header passes the negation of its current
   // state instead, so clicking the lane that is already open closes it rather than reopening it.
@@ -663,7 +1389,7 @@
       lane.name.classList.toggle('open', want);
     });
   }
-  ['mature', 'ref', 'cal', 'sr', 'audit'].forEach((key) => {
+  ['iv', 'mature', 'ref', 'cal', 'sr', 'audit'].forEach((key) => {
     const name = $('#sset-' + key + '-name'), body = $('#sset-' + key + '-body');
     if (!name || !body) return;
     sLanes[key] = { name, body };
@@ -683,7 +1409,7 @@
 
   function paintMature(d) {
     matNow = !!d.mature;
-    matRow.hidden = !matNow;                     // the rung only means anything while the layer is on
+    matRow.hidden = !matNow || isV2;             // the rung only means anything while the layer is on (and v2 has none)
     matBtn.classList.toggle('on', matNow);       // the glow IS the switch position
     matBtn.setAttribute('aria-pressed', String(matNow));
     matState.classList.toggle('on', matNow);
@@ -691,6 +1417,7 @@
     if (d.force_level && d.force_level !== 'off') matLv.value = d.force_level;
   }
   async function loadMature() {
+    if (isV2) return;                            // 8G · v2 save: set in the Wingman's world room
     try { paintMature(await Store.mature()); }
     catch (e) { console.warn('[play] mature load failed', e); }
   }
@@ -714,6 +1441,37 @@
       toast(I18N.t('play.mature_saved'));
     } catch (err) { toast(err.message || I18N.t('play.mature_failed')); }
   });
+
+  // ---- W12 (10-10) · v2 inner voice — the other characters' unspoken thoughts, per story, default OFF ----
+  // The same shape as the mature switch: one flag in the story's Meta, read live every turn by the v2 Narrator
+  // (prompt/build.narrator_core), repainted from the SERVER's answer. v2 only — v1 ties its inner voice to mature.
+  const ivSec   = $('#sset-iv');
+  const ivBtn   = $('#pi-iv');
+  const ivState = $('#iv-state');
+  let   ivNow   = false;
+  function paintIv(d) {
+    ivNow = !!d.inner_voice;
+    ivBtn.classList.toggle('on', ivNow);
+    ivBtn.setAttribute('aria-pressed', String(ivNow));
+    ivState.classList.toggle('on', ivNow);
+    ivState.textContent = I18N.t(ivNow ? 'play.state_on' : 'play.state_off');
+  }
+  async function loadIv() {
+    ivSec.hidden = !isV2;
+    if (!isV2) return;
+    try { paintIv(await Store.innerVoice()); }
+    catch (e) { console.warn('[play] inner voice load failed', e); }
+  }
+  ivBtn.addEventListener('click', () => switchBusy(ivBtn, async () => {
+    const want = !ivNow;
+    try {
+      const d = await Store.setInnerVoice(want);
+      if (!d.ok) throw new Error(d.error || '');
+      paintIv(d);
+      storyOpen('iv');
+      toast(I18N.t(want ? 'play.iv_on' : 'play.iv_off'));
+    } catch (err) { toast(err.message || I18N.t('play.iv_failed')); }
+  }));
 
   // ---- web lookup ("search mode") — per-campaign, default OFF ----
   // Same shape as the mature switch above it deliberately: one flag in the campaign's meta, read
@@ -741,6 +1499,7 @@
       .replace('{n}', String(n)).replace('{ch}', Number(d.chars || 0).toLocaleString());
   }
   async function loadRef() {
+    if (isV2) return;                            // v2 save: no such control on screen, nothing to fetch
     try { paintRef(await Store.refLookup()); }
     catch (e) { console.warn('[play] reference load failed', e); }
   }
@@ -870,6 +1629,7 @@
     }));
   }
   async function loadCal() {
+    if (isV2) return;                            // v2 save: no such control on screen, nothing to fetch
     try { paintCal(await Store.calendar()); }
     catch (e) { console.warn('[play] calendar load failed', e); }
   }
@@ -926,6 +1686,7 @@
     }
   }
   async function loadSr() {
+    if (isV2) return;                            // 8G · v2 save: no Showrunner (the plot room directs the story)
     try { paintSr(await Store.showrunner()); }
     catch (e) { console.warn('[play] showrunner load failed', e); }
   }
@@ -970,6 +1731,7 @@
     auWhat.textContent = bits.length ? bits.join(' · ') : I18N.t('play.audit_nothing');
   }
   async function loadAudit() {
+    if (isV2) return;                            // v2 save: no such control on screen, nothing to fetch
     try { paintAudit(await Store.narratorAudit()); }
     catch (e) { console.warn('[play] narrator-audit load failed', e); }
   }
@@ -989,29 +1751,276 @@
 
   // ---- bottom input bar ----
   const field = $('#pi-field');
-  field.addEventListener('input', () => K.autosize(field));
+  field.addEventListener('input', () => { K.autosize(field); openCmd(); });
   field.addEventListener('keydown', (e) => {
+    if (!cmdMenu.hidden && cmdItems.length) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); cmdIdx = (cmdIdx + 1) % cmdItems.length; markCmd(); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); cmdIdx = (cmdIdx - 1 + cmdItems.length) % cmdItems.length; markCmd(); return; }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); cmdItems[cmdIdx]._pick(); return; }
+    }
+    if (!cmdMenu.hidden && e.key === 'Escape') { e.preventDefault(); closeCmd(); return; }
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
   });
+  field.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== field) closeCmd(); }, 120));   // focus back in time = keep it
   $('#pi-send').addEventListener('click', () => send());
   $('#pi-undo').addEventListener('click', undo);
+
+  // BRANCH · the fork dialog (markup in play.html)
+  $('#branch-create').addEventListener('click', branchCreate);
+  $('#branch-cancel').addEventListener('click', branchClose);
+  $('#branch-overlay').addEventListener('click', (e) => { if (e.target === $('#branch-overlay')) branchClose(); });
+  $('#branch-name').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); branchCreate(); }
+    if (e.key === 'Escape') { e.preventDefault(); branchClose(); }
+  });
+
+  // ---- 10-19 SNEAKOUT · / commands (the Wingman's skill menu, for play) ----
+  // A command is a whole line the engine reads: picking one sends it — /เล่นต่อ has nothing to fill in. The bubble shows
+  // the command's label, not the raw words. 10-19 CUTAWAY CV10 · the list and its words come from the engine
+  // (web/v2/data/world/cutaway.json `commands` → /api/v2/modes), filtered by the mode on now; /มุมมอง asks whom first.
+  const CMDS_ALL = [{ id: 'carry', icon: '▶', pick: 'send', words: ['เล่นต่อ', 'ต่อ', 'ต่อไป', 'ดำเนินการต่อ', 'ดำเนินต่อ', 'continue', 'next'] },
+              { id: 'cut', icon: '🎬', pick: 'npc', words: ['มุมมอง', 'สลับมุมมอง', 'ตัดไป', 'pov', 'cut'] },
+              { id: 'back', icon: '↩', pick: 'send', words: ['กลับ', 'กลับมา', 'มุมผู้เล่น', 'back'] },
+              { id: 'voice_style', icon: '🎚', pick: 'style', words: ['สไตล์เสียง', 'สไตล์คำบรรยายเสียง', 'voice style'] }];   // VOXSTYLE · the style picker
+  let CMDS = CMDS_ALL.filter((c) => c.id !== 'back');   // the menu: what this mode offers (/api/v2/modes replaces it)
+  let PEOPLE = [];                                       // /มุมมอง's list: [{id, name, place}]
+  let PEOPLE_WHY = '';                                   // CUTPEND · why it is empty: nobody · with_you · not_ready
+  const cmdMenu = $('#pi-cmdmenu');
+  let cmdItems = [], cmdIdx = 0;
+  const cmdNorm = (text) => String(text || '').trim().toLowerCase().replace(/^\//, '').trim().replace(/[.!…]+$/, '').trim();
+  const cmdLabel = (c) => I18N.t('play.cmd_' + c.id);
+  function cmdOf(text) {
+    const t = cmdNorm(text);
+    return CMDS_ALL.find((c) => c.pick !== 'npc' && c.words.includes(t)) || null;
+  }
+  // "/มุมมอง คุโรเอะ …" → {c, rest}: a command that takes a person, then whatever follows it
+  function cmdWho(text) {
+    const raw = String(text || '').trim();
+    if (!raw.startsWith('/')) return null;
+    const t = raw.slice(1).trim();
+    for (const c of CMDS_ALL.filter((x) => x.pick === 'npc')) {
+      const w = [...c.words].sort((x, y) => y.length - x.length).find((x) => t.toLowerCase().startsWith(x.toLowerCase()));
+      if (w) return { c, rest: t.slice(w.length).trim() };
+    }
+    return null;
+  }
+  function cmdShow(text) {
+    const who = cmdWho(text);
+    if (who) return who.c.icon + ' ' + cmdLabel(who.c) + (who.rest ? ': ' + who.rest : '');
+    const c = cmdOf(text);
+    return c ? (c.icon || '▶') + ' ' + cmdLabel(c) : '';
+  }
+  function cmdRow(name, desc, onPick) {
+    const it = document.createElement('div'); it.className = 'wm2-mitem'; it.setAttribute('role', 'option');
+    const n = document.createElement('span'); n.className = 'wm2-mono wm2-mname'; n.textContent = name;
+    const d = document.createElement('span'); d.className = 'wm2-mdesc'; d.textContent = desc;
+    it.append(n, d);
+    it.addEventListener('mousedown', (e) => { e.preventDefault(); onPick(); });
+    it._pick = onPick; cmdItems.push(it); cmdMenu.appendChild(it);
+  }
+  function cmdGroup(text) {
+    const g = document.createElement('div'); g.className = 'wm2-mgroup'; g.textContent = text; cmdMenu.appendChild(g);
+  }
+  function openCmd() {
+    if (!isV2) { closeCmd(); return; }
+    const v = field.value;
+    const who = cmdWho(v);
+    cmdMenu.textContent = ''; cmdItems = [];
+    if (who && /\s/.test(v.trim().slice(1)) || (who && v.endsWith(' '))) {   // "/มุมมอง ค…" → whom
+      const want = who.rest.toLowerCase();
+      const hits = PEOPLE.filter((p) => !want || p.name.toLowerCase().includes(want));
+      if (!hits.length) { closeCmd(); return; }
+      cmdGroup(I18N.t('play.cmd_pick_who'));
+      hits.forEach((p) => cmdRow(p.name, p.place, () => pickWho(who.c, p)));
+    } else {
+      const m = /^\/(\S*)$/.exec(v);
+      if (!m) { closeCmd(); return; }
+      const want = m[1].toLowerCase();
+      const hits = CMDS.filter((c) => !want || cmdLabel(c).toLowerCase().includes(want) || c.words.some((w) => w.includes(want)));
+      if (!hits.length) { closeCmd(); return; }
+      cmdGroup(I18N.t('play.cmd_group'));
+      hits.forEach((c) => cmdRow((c.icon ? c.icon + ' ' : '') + '/' + cmdLabel(c), I18N.t('play.cmd_' + c.id + '_desc'), () => pickCmd(c)));
+    }
+    cmdIdx = 0; markCmd(); cmdMenu.hidden = false;
+  }
+  function markCmd() { cmdItems.forEach((x, i) => { x.classList.toggle('on', i === cmdIdx); x.setAttribute('aria-selected', i === cmdIdx ? 'true' : 'false'); }); }
+  function closeCmd() { cmdMenu.hidden = true; cmdItems = []; }
+  function pickCmd(c) {
+    if (c.pick === 'style') {                            // VOXSTYLE · the style picker — no turn is played
+      closeCmd();
+      if (!VSTYLE) { toast(I18N.t('play.voice_style_unavailable')); return; }
+      openVStyle(); return;
+    }
+    if (c.pick === 'npc') {                              // whom first: the menu turns into the people list
+      field.value = '/' + cmdLabel(c) + ' '; K.autosize(field); field.focus();
+      if (!PEOPLE.length) { closeCmd(); toast(noOne()); return; }
+      openCmd(); return;
+    }
+    closeCmd();
+    field.value = '/' + cmdLabel(c); K.autosize(field);
+    send();
+  }
+  function pickWho(c, p) {
+    closeCmd();
+    field.value = '/' + cmdLabel(c) + ' ' + p.name; K.autosize(field);
+    send();
+  }
+  // the empty list says which (CUTPEND) — an older server sends no reason → the joint note
+  function noOne() { return I18N.t(PEOPLE_WHY ? 'play.cmd_no_one_' + PEOPLE_WHY : 'play.cmd_no_one'); }
+  // a typed "/มุมมอง <name>" whose name is nobody → say so here, the turn is not sent
+  function cmdBlocked(text) {
+    const who = cmdWho(text);
+    if (!who || !isV2) return false;
+    const r = who.rest.toLowerCase();
+    if (r && PEOPLE.some((p) => r.startsWith(p.name.toLowerCase()) || p.name.toLowerCase().startsWith(r.split(/\s+/)[0]))) return false;
+    toast(!PEOPLE.length ? noOne() : I18N.t(r ? 'play.cmd_no_such' : 'play.cmd_pick_who'));
+    return true;
+  }
+
+  // ---- VOXSTYLE 11-09 · the campaign's moan style — /สไตล์เสียง or the chip. The picker is the engine's list
+  // (Thai + mature campaigns only); picking posts to /api/v2/voice_style and never plays a turn.
+  let VSTYLE = null;                                   // {id, options: [{id, th, en, desc, density}]}
+  const vstyleEl = $('#v2-vstyle'), vstylePop = $('#v2-vstyle-pop');
+  const vstyleName = (o) => (I18N.lang === 'en' ? (o.en || o.id) : (o.th || o.id));
+  function paintVStyle() {
+    if (!vstyleEl) return;
+    const cur = VSTYLE && (VSTYLE.options || []).find((o) => o.id === VSTYLE.id);
+    vstyleEl.hidden = !cur;
+    if (!cur) { closeVStyle(); return; }
+    vstyleEl.querySelector('.vs-name').textContent = I18N.t('play.voice_style_chip', { style: vstyleName(cur) });
+    vstyleEl.title = I18N.t('play.cmd_voice_style_desc');
+  }
+  function closeVStyle() {
+    if (!vstylePop) return;
+    vstylePop.hidden = true;
+    if (vstyleEl) vstyleEl.setAttribute('aria-expanded', 'false');
+  }
+  function openVStyle() {
+    if (!VSTYLE || !vstylePop) return;
+    vstylePop.textContent = '';
+    (VSTYLE.options || []).forEach((o) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'vs-row' + (o.id === VSTYLE.id ? ' on' : '');
+      b.setAttribute('role', 'option'); b.setAttribute('aria-selected', o.id === VSTYLE.id ? 'true' : 'false');
+      const n = document.createElement('span'); n.textContent = vstyleName(o);
+      const d = document.createElement('span'); d.className = 'vs-desc'; d.textContent = o.desc || '';
+      b.append(n, d);
+      b.addEventListener('click', () => setVStyle(o.id));
+      vstylePop.appendChild(b);
+    });
+    vstylePop.hidden = false;
+    if (vstyleEl) vstyleEl.setAttribute('aria-expanded', 'true');
+  }
+  async function setVStyle(id) {
+    if (!VSTYLE || id === VSTYLE.id) { closeVStyle(); return; }
+    try {
+      const r = await fetch('/api/v2/voice_style', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                                    body: JSON.stringify({ style: id }) });
+      const d = await r.json();
+      if (!r.ok || !d.ok) { toast(d.error || 'voice_style'); return; }
+      VSTYLE.id = d.style;
+      paintVStyle(); closeVStyle();
+      const cur = (VSTYLE.options || []).find((o) => o.id === VSTYLE.id);
+      toast(I18N.t('play.voice_style_saved', { style: cur ? vstyleName(cur) : d.style }));
+    } catch (e) { toast('voice_style'); }
+  }
+  if (vstyleEl) vstyleEl.addEventListener('click', (e) => { e.stopPropagation(); if (vstylePop && !vstylePop.hidden) closeVStyle(); else openVStyle(); });
+  document.addEventListener('click', (e) => { if (vstylePop && !vstylePop.hidden && !vstylePop.contains(e.target) && e.target !== vstyleEl) closeVStyle(); });
+
+  // ---- 10-19 CUTAWAY CV8 · the modes on now, over the input (was SNEAKOUT's one held-sleep note) ----
+  const MODE_TEXT = {
+    cutaway: (m) => I18N.t('play.mode_cutaway', { npc: m.npc || '', place: m.place || '', pc: m.pc || '' }),
+    held: (m) => I18N.t('play.held_note', { pc: m.pc || '' }),
+    asleep: (m) => I18N.t('play.mode_asleep', { pc: m.pc || '' }),
+    intimate: (m) => I18N.t(m.with ? 'play.mode_intimate_with' : 'play.mode_intimate', { with: m.with || '' }),
+    dying: () => I18N.t('play.mode_dying'),
+  };
+  async function loadHeld() {
+    const el = $('#pi-held');
+    if (!isV2) { el.hidden = true; return; }
+    let d;
+    try { d = await (await fetch('/api/v2/modes', { cache: 'no-store' })).json(); }
+    catch (e) { el.hidden = true; return; }
+    if (Array.isArray(d.commands) && d.commands.length) CMDS = d.commands;
+    VSTYLE = d.voice_style || null;                     // VOXSTYLE · Thai + mature only; absent = the command is hidden
+    paintVStyle();
+    PEOPLE = Array.isArray(d.people) ? d.people : [];
+    PEOPLE_WHY = d.people_why || '';
+    const modes = (d.modes || []).filter((m) => MODE_TEXT[m.id]);
+    el.textContent = '';
+    modes.forEach((m) => {
+      const row = document.createElement('div'); row.className = 'pi-mode pi-mode-' + m.id;
+      const t = document.createElement('span'); t.className = 'pi-mode-text'; t.textContent = MODE_TEXT[m.id](m);
+      row.appendChild(t);
+      if (m.id === 'cutaway') {                          // the way back, one click
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'pi-mode-back';
+        b.textContent = '↩ ' + I18N.t('play.cmd_back');
+        b.addEventListener('click', () => { if (!busy) { field.value = '/' + I18N.t('play.cmd_back'); send(); } });
+        row.appendChild(b);
+      }
+      el.appendChild(row);
+    });
+    el.hidden = !modes.length;
+  }
+
+  // ---- 10-19 CV10 · type anywhere on the play screen: the keys land in the input (no click first) ----
+  // Not when another field / a dialog / a drawer has the keys, never a shortcut (Ctrl/Alt/Meta), never the keys that move
+  // the story (arrows · Page · Home/End · space on the page) or Tab/Esc. "/" opens the command menu.
+  document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    if (e.key.length !== 1 || e.key === ' ') return;     // a printable character only
+    const f = $('#pi-field');
+    if (!f || f.disabled || busy || $('#mode-play').hidden) return;
+    const a = document.activeElement;
+    if (a && a !== document.body && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+    // a dialog on screen has the keys — the play page keeps its overlays in the DOM and shows them by class, so only a
+    // visible one counts (the cutaway_ui_live T1 finding: three hidden overlays blocked every key)
+    if ([...document.querySelectorAll('dialog[open], .overlay, [role="dialog"]')].some((x) => x.offsetParent !== null)) return;
+    const pin = document.querySelector('.play-input');
+    if (pin && pin.hidden) return;
+    f.focus();                                           // the key's own character follows into the focused field
+  }, true);
 
   // ---- boot ----
   (async function boot() {
     try { await Store.select(id); }           // make this campaign the engine's active db
     catch (e) { toast(I18N.t('play.open_failed')); console.warn(e); }
     $('#mode-play').hidden = false;
+    loadBranches();                           // BRANCH · tab bar appears only when branches exist
     await ensureLoaded();
     render(); scrollToEnd();
     const st = await checkPlayStatus();
+    isV2 = st.engine === 'v2';
+    storyPop.classList.toggle('is-v2', isV2);  // hide the v1-only story controls (CSS) before the loaders below run
+    const wmBtn = $('#pi-wingman');               // 10-17 · straight to this story's Wingman (the same door campaign.js gives)
+    wmBtn.hidden = !isV2;
+    wmBtn.onclick = () => { location.href = 'wingman.html?id=' + encodeURIComponent(id); };
+    storyBtn.style.display = '';                 // W12 · a v2 save has one lane here again (inner voice) — 8G had hidden the button
+    PPPcPanel.start(st.engine === 'v2', !!st.started);   // v2: 👤 · 👥 · 🌍 on the edge (v1 keeps the one handle)
     if (!st.started) showGateStart(); else hideGate();
-    PPNpcPanel.start(!!st.started);            // restore the drawer only once there IS a story
+    // UIPASS A1 (12-05 · เจ้านาย) · ▶ in Wingman already said "start" — arriving with ?go=1 presses the gate's ▶
+    // once for the author (the same path: schedule/premise steps still show). The flag is dropped from the URL first,
+    // so a reload or a Back lands on the plain gate and never starts a story by itself.
+    if (new URLSearchParams(location.search).get('go') === '1') {
+      const u = new URL(location.href); u.searchParams.delete('go'); history.replaceState(null, '', u);
+      if (!st.started) $('#pg-play-btn').click();
+    }
+    // restore the drawer only once there IS a story — and never on a v2 save, where #npc-tab is pcpanel's
+    PPNpcPanel.start(!!st.started && st.engine !== 'v2');
+    if (st.pending_sneak) showSneak(st.pending_sneak);        // 10-18 SNEAK: first — a faint's warning comes before its wake turn
+    else if (st.pending_death) {               // v2 3.7: a question left waiting (reload · closed tab)
+      if (st.pending_death.stage === 'auto') runContinue(); else showDeath(st.pending_death);
+    } else if (st.pending_skip) showSkip(st.pending_skip);    // v2 6C.3: the window, likewise
+    else if (st.ended) showEnded();
     loadModelSwitcher();                       // populate the in-chat model chip (non-blocking)
     loadMature();                              // and the mature switch's current state (likewise)
+    loadIv();                                  // W12 · and the v2 inner-voice box's
     loadRef();                                 // …and the web-lookup switch's (likewise)
     loadCal();                                 // …and the story calendar's (likewise)
+    loadHeld();                                // 10-19 SNEAKOUT · the held-sleep note
     loadSr();                                  // …and the Showrunner's (likewise)
     loadAudit();                               // …and the consistency check's
     PPUI.hideBoot();
+    try { performance.mark('pp-ready'); } catch (e) { /* old browser */ }   // 7-f · the story is on screen and usable
   })();
 })();

@@ -1,0 +1,11 @@
+{
+ "_doc": "UNLK GAP · things the author has asked for that this machine does NOT have yet — the Wingman says 'อยู่ในแผน ยังไม่ลง' for these instead of pretending. Remove a row the day it ships.",
+ "items": [
+  {"id": "report_turn", "th": "ปุ่ม \"แจ้งปัญหาเทิร์นนี้\" บนจอเล่น", "plan": "เฟส 9-a"},
+  {"id": "world_unlocks", "th": "ปลดล็อกระดับโลก/ฝ่าย (World/unlocks.json) — ตอนนี้ปลดล็อกได้ทีละตัวละคร (NPC) เท่านั้น", "plan": "UNLK · โครงรองรับแล้ว เปิดเมื่อมีคนขอ"},
+  {"id": "pc_unlocks", "th": "ปลดล็อกที่เปลี่ยนใจ/นิสัยของตัวละครผู้เล่น (PC) — ใจ PC เป็นของผู้เล่น", "plan": "ไม่ทำ (หลักการ)"},
+  {"id": "simulate_ahead", "th": "จำลองล่วงหน้า \"ถ้าเล่นแบบนี้ 10 เทิร์น ปลดล็อกติดเมื่อไหร่\"", "plan": "UNLK 5 · ภายหลัง"},
+  {"id": "short_skip_words", "th": "ข้ามเวลาด้วยคำบอกช่วงวัน (\"พรุ่งนี้เช้า\" \"ข้ามไปตอนเย็น\" \"ข้ามไปมื้อเย็น\") — ตอนนี้อ่านได้แค่จำนวนเวลา", "plan": "SKIP (บั๊กค้าง 10-14)"},
+  {"id": "speed_meters", "th": "เร่ง/หน่วงค่าร่างกาย (หิว ง่วง ฯลฯ) ระหว่างปลดล็อก — ตอนนี้ค่าร่างกายขยับครั้งเดียว (push/set) ได้เท่านั้น", "plan": "UNLK · ยังไม่ต่อสาย"}
+ ]
+}

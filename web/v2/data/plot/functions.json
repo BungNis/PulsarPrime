@@ -1,0 +1,25 @@
+{"schema": "v2.plot.1",
+ "about": "8E · ทะเบียนหน้าที่ของบีตเรื่อง (แผนปรับวิงแมน 13.1 · 13.6) — บีตเก็บ 'หน้าที่' ไม่ใช่บท · roles = ใครรับบทไหน (kind: actor|faction|place) · sub = เปลี่ยนตัวแสดงได้ (ผีเสื้อกรณี 2) · needs = สิ่งที่ต้องมีก่อนบีตเกิด (ปลูกเมล็ด) · โลกเพิ่มชนิดเองได้ที่ World/plot/functions.json",
+ "functions": {
+  "betray":  {"th": "ทรยศ", "roles": {"traitor": {"kind": "actor", "sub": true}, "victim": {"kind": "actor", "sub": false}},
+              "needs": [{"id": "motive", "th": "แรงจูงใจของตัวทรยศ", "room": "npc", "skill": "goals"}, {"id": "secret", "th": "ความลับที่ซ่อนไว้", "room": "npc", "skill": "secret"}]},
+  "die":     {"th": "ตาย", "roles": {"victim": {"kind": "actor", "sub": false}, "killer": {"kind": "actor", "sub": true}},
+              "needs": [{"id": "cause", "th": "เหตุที่ตาย", "room": "plot", "skill": "arcline"}]},
+  "arrive":  {"th": "มาถึง", "roles": {"arriver": {"kind": "actor", "sub": true}, "place": {"kind": "place", "sub": false}},
+              "needs": [{"id": "route", "th": "ทางมาถึง", "room": "world", "skill": "map"}]},
+  "meet":    {"th": "พบกัน", "roles": {"who": {"kind": "actor", "sub": true}, "place": {"kind": "place", "sub": false}}, "needs": []},
+  "reveal":  {"th": "เปิดเผยความลับ", "roles": {"keeper": {"kind": "actor", "sub": true}}, "needs": [{"id": "secret", "th": "ความลับที่จะเปิด", "room": "npc", "skill": "secret"}]},
+  "conflict":{"th": "ปะทะ/สงคราม", "roles": {"side_a": {"kind": "faction", "sub": false}, "side_b": {"kind": "faction", "sub": false}},
+              "needs": [{"id": "grudge", "th": "เหตุขัดแย้งระหว่างฝ่าย", "room": "world", "skill": "faction"}]},
+  "rise":    {"th": "ขึ้นมามีอำนาจ", "roles": {"who": {"kind": "actor", "sub": true}}, "needs": []},
+  "fall":    {"th": "ล่มสลาย/เสียอำนาจ", "roles": {"who": {"kind": "actor", "sub": true}}, "needs": []},
+  "rescue":  {"th": "ช่วยเหลือ", "roles": {"saved": {"kind": "actor", "sub": false}, "rescuer": {"kind": "actor", "sub": true}}, "needs": []},
+  "quest":   {"th": "ภารกิจ/การเรียกร้อง", "roles": {"giver": {"kind": "actor", "sub": true}}, "needs": []},
+  "disaster":{"th": "ภัยพิบัติ/เหตุร้าย", "roles": {"place": {"kind": "place", "sub": false}}, "needs": []},
+  "turn":    {"th": "จุดพลิกผัน", "roles": {}, "needs": []}
+ },
+ "hard": {"lock": 3, "flex": 2, "cut": 1},
+ "divergence": {"about": "O10 · ความต่าง = Σ w·d / Σ w เฉพาะบีตที่ตัดสินแล้ว · w ตามความแข็ง · d: ยกเลิก 1 · ดัดแปลง 0.5 · เกิดตามเดิม 0", "cancelled": 1, "adapted": 0.5, "fired": 0},
+ "hold": {"about": "Meta.canon_hold · high ยึดมาก (ลองหาตัวแทนก่อนเสมอ · ผ่อนผัน ×2) · mid กลาง · free อิสระ (เกินผ่อนผันแล้วหมดอายุ ไม่ยัดเข้าเทิร์น)", "default": "mid", "grace_x": {"high": 2, "mid": 1, "free": 1}},
+ "max": {"arcs": 20, "beats_per_arc": 24, "candidates": 4}
+}

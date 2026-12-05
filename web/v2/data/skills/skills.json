@@ -1,0 +1,183 @@
+{
+ "schema": "v2.skills.1",
+ "about": "เฟส 4 4.5-4.7 · ทักษะ ทอย XP สนิม — ตัวเลขทั้งหมดอยู่ที่นี่ (ร่างตัวเลข A · แผนสเตตัสมาตรฐาน 5.2 · 13) · เส้นโค้ง: เจ้านายเคาะชุด A (ตามแผน) 2026-10-01 \"เอ ไปก่อน\" — ชั่วคราว ดูอีกครั้งหลังเล่นจริง · ชุด B/C อยู่ใน tools/v2_skill_sim.py PRESETS · หมวดกลาง 6 หมวดตามที่เคาะ (5.2 ข้อ 2) — โมดูล/โลกเพิ่มหมวดได้ด้วยข้อมูล",
+ "cats": {
+  "combat": {
+   "th": "ต่อสู้",
+   "base": "str",
+   "funcs": [
+    "arms",
+    "hands"
+   ],
+   "trains_body": true
+  },
+  "craft": {
+   "th": "ช่างฝีมือ",
+   "base": "agi",
+   "funcs": [
+    "hands",
+    "see"
+   ]
+  },
+  "social": {
+   "th": "สังคม",
+   "base": "cha",
+   "funcs": [
+    "speak"
+   ]
+  },
+  "knowledge": {
+   "th": "ความรู้",
+   "base": "int",
+   "funcs": [
+    "see"
+   ]
+  },
+  "body": {
+   "th": "ร่างกาย",
+   "base": "end",
+   "funcs": [
+    "walk",
+    "breathe"
+   ],
+   "trains_body": true
+  },
+  "animal": {
+   "th": "สัตว์",
+   "base": "per",
+   "funcs": []
+  }
+ },
+ "func_alias": {
+  "arms": [
+   "lift_l",
+   "lift_r"
+  ],
+  "hands": [
+   "grasp_l",
+   "grasp_r"
+  ]
+ },
+ "bands": [
+  [
+   1,
+   "หัดใหม่"
+  ],
+  [
+   3,
+   "เริ่มจับทาง"
+  ],
+  [
+   7,
+   "ทำเป็น"
+  ],
+  [
+   15,
+   "มีทักษะ"
+  ],
+  [
+   30,
+   "เชี่ยวชาญ"
+  ],
+  [
+   60,
+   "ชำนาญ"
+  ]
+ ],
+ "manner": {
+  "หัดใหม่": "เก้ ๆ กัง ๆ แบบคนไม่เคยทำ",
+  "เริ่มจับทาง": "ยังลังเลแต่พอรู้ทาง",
+  "ทำเป็น": "ทำได้ตามขั้นตอน",
+  "มีทักษะ": "มั่นใจแบบคนทำบ่อย",
+  "เชี่ยวชาญ": "คล่องมือแบบมืออาชีพ",
+  "ชำนาญ": "ลื่นไหลราวไม่ต้องคิด",
+  "": "แบบคนไม่เคยทำ"
+ },
+ "seed_ceil": 59,
+ "max": 100,
+ "diff": {
+  "easy": 10,
+  "normal": 30,
+  "hard": 55,
+  "extreme": 80
+ },
+ "diff_th": {
+  "easy": "ง่าย",
+  "normal": "ปกติ",
+  "hard": "ยาก",
+  "extreme": "สุดขีด"
+ },
+ "curve": {
+  "scale": 10,
+  "min_pct": 5,
+  "max_pct": 98
+ },
+ "grades": {
+  "crit_ok_share": 0.15,
+  "crit_fail_share": 0.2
+ },
+ "grade_th": {
+  "crit_ok": "สำเร็จงดงาม",
+  "ok": "สำเร็จ",
+  "fail": "พลาด",
+  "crit_fail": "พลาดหนัก"
+ },
+ "mods": {
+  "pain_per": -0.2,
+  "mind": [
+   [
+    30,
+    -10
+   ],
+   [
+    15,
+    -20
+   ]
+  ],
+  "tool_good": 10,
+  "no_tool": -15,
+  "mind_value": "mind.state",
+  "pain_value": "body.pain"
+ },
+ "needs_tool": [
+  "lockpick",
+  "smithing",
+  "surgery"
+ ],
+ "xp": {
+  "base": {
+   "easy": 1,
+   "normal": 3,
+   "hard": 6,
+   "extreme": 10
+  },
+  "grade": {
+   "crit_fail": 0.3,
+   "fail": 0.5,
+   "ok": 1,
+   "crit_ok": 1.2
+  },
+  "fresh": [
+   1,
+   0.5,
+   0.25
+  ],
+  "scale": 1,
+  "pool_shape": [
+   1,
+   2,
+   4,
+   8
+  ]
+ },
+ "cat_new_start": 0.3,
+ "cat_learn_per": 0.01,
+ "rust": {
+  "per_weeks": 1,
+  "floor_of_peak": 0.5
+ },
+ "base_per_cat_xp": 50,
+ "untrained": 0,
+ "trains_event": "skill.trained",
+ "week_min": 10080
+}

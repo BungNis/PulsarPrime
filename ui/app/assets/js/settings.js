@@ -270,6 +270,8 @@
     await loadSettings();
     await loadKeys('pri');
     await loadKeys('sec');
+    // WINGAGENT §16 — which app version is running (text only; a failed fetch just leaves it blank)
+    try { const v = (await api('/api/version')).version; if (v) $('app-version').textContent = 'PulsarPrime ' + v; } catch (_e) { /* old server */ }
     PPUI.hideBoot();
   })();
 })();

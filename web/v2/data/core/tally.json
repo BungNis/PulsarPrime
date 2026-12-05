@@ -1,0 +1,126 @@
+{
+ "_doc": "UNLK L1 · what the machine counts per person (Actors/<id>/tally.json) for count.<event> — every turn record with a person in it. A tag not listed here is still counted under its own name (v2_x → x) when it carries `who`; a row only says which fields mean who/toward/kind. New event kinds need no code: a new record is counted, a row here only renames.",
+ "keep_days": 60,
+ "skip": [
+  "v2_stage",
+  "v2_build_words",
+  "v2_recall",
+  "v2_lore",
+  "v2_turn",
+  "v2_mind",
+  "v2_brain",
+  "v2_news",
+  "v2_stay_put",
+  "v2_auditor_bad",
+  "v2_frame",
+  "v2_first_sight",
+  "v2_travel",
+  "v2_unlock",
+  "v2_skip_clock_mismatch",
+  "v2_reveal_said",
+  "v2_now",
+  "v2_lewd_giveup",
+  "v2_lewd_heard",
+  "v2_lewd_scene",
+  "v2_lewd_enter",
+  "v2_prop_new",
+  "v2_restrain",
+  "v2_restrain_mismatch"
+ ],
+ "tags": {
+  "v2_rel": {
+   "name": "rel",
+   "who": "from",
+   "to": "to",
+   "kind": "ev"
+  },
+  "v2_sex": {
+   "name": "sex",
+   "base": false,
+   "who": "who",
+   "to": "with",
+   "ids": {
+    "fin": "fin",
+    "fat": "finish_at"
+   },
+   "_times": "10-18 TIMES (เจ้านาย: '1 ครั้ง คือ การเสร็จ 1 ครั้ง') · a label is NOT a time any more: sex / sex.<act> / sex.peak / sex.peak.<act> come from the v2_times record (tally.times — the man finishing; a woman PC: the man with her; woman-woman with the PC: the PC; two NPCs of one sex: whoever came more that day; a threesome = 1 for each in it) · this row keeps only sex.fin.<part> (what of the partner finished them)",
+   "_acts": "ACTS 10-17 · sex.<act> (both) · sex.give.<act> / sex.get.<act> (who gave / got it — a penetrative act: the one who enters gives · mutual: both) · sex.peak.<act> (came during it) · sex.fin.<part> (what of the partner finished them)",
+   "list": "sex.fin · sex.fin.<part> (what of the partner finished them — per climax) · sex.finish_at · sex.finish_at.<x> (POSES · where a man's climax landed: inside in_condom pull_out back buttocks thighs chest face mouth hair hands elsewhere)"
+  },
+  "v2_arouse": {
+   "name": "arouse",
+   "who": "who",
+   "kind": "level",
+   "flags": {
+    "peaked": "peak"
+   }
+  },
+  "v2_goal": {
+   "name": "goal",
+   "who": "who",
+   "to": "to",
+   "kind": "kind"
+  },
+  "v2_goal_step": {
+   "name": "goal_step",
+   "who": "who"
+  },
+  "v2_tell": {
+   "name": "told",
+   "who": "to",
+   "to": "from"
+  },
+  "v2_rescue": {
+   "name": "rescued",
+   "who": "who",
+   "to_value": "pc"
+  },
+  "v2_sharing": {
+   "name": "sharing",
+   "who": "who",
+   "kind": "ev",
+   "to_value": "pc"
+  },
+  "v2_cond": {
+   "name": "seen",
+   "who": "who",
+   "kind": "id"
+  },
+  "v2_call": {
+   "name": "call_asked",
+   "who": "who",
+   "to": "to",
+   "kind": "accept"
+  },
+  "v2_times": {
+   "name": "sex",
+   "base": false,
+   "_doc": "10-18 TIMES · counted by tally._times_events: sex (times — a finish, see v2_sex._times) · sex.<act> (times that act was in) · sex.peak (own climaxes with a partner) · sex.peak.<act> — toward each other person in it",
+   "list": "sex (= เสร็จรวมทุกท่า — มือ ปาก สอดใส่ นับหมด · NOT intercourse only · TIMES: 1 = the man finishing — a woman PC: the man with her · woman-woman with the PC: the PC · two NPCs of one sex: whoever came more that day · a threesome = 1 for each in it · an act nobody finished in = 0) · sex.<act> (finishes that act was in — intercourse = sex.sex · anal = sex.anal · handjob = sex.hand · oral = sex.oral; \"มือหรือปากหรือเซ็กซ์ รวม N ครั้ง\" = count.sex ≥ N alone · \"เซ็กซ์ (สอดใส่) N ครั้ง\" = count.sex.sex ≥ N) · sex.peak (this person's own climaxes with a partner) · sex.peak.<act> · sex.give.<act> / sex.get.<act> (the finishes in which this person GAVE / GOT that act — who did it to whom: 'มิยาบิใช้ปากให้คุโรเอะ' = on คุโรเอะ count.sex.get.oral to=pc, or on the PC count.sex.give.oral to=kuroe · never sex.oral for one side: it counts both · a penetrative act: the one who enters gives)"
+  },
+  "v2_lewd": {
+   "name": "lewd",
+   "who": "who",
+   "to": "to",
+   "kind": "act",
+   "_doc": "10-19 LEWD · count.lewd = every lewd act they did on their own · count.lewd.<act id> (the acts: data/npc/lewd.json + World/lewd_acts.json) · to = whose thing / who it was about"
+  },
+  "v2_pose": {
+   "name": "pose",
+   "who": "who",
+   "to": "to",
+   "kind": "pose",
+   "flags": {
+    "first": "first"
+   },
+   "_doc": "POSES 10-19 · counted when a pose STARTS for this body (held turns are not counted again) · pose · pose.<id> · pose.first (first time ever in that pose) — toward the partner",
+   "list": "pose (เข้าท่าใหม่ทุกครั้ง) · pose.<id> · pose.first"
+  },
+  "v2_pose_cat": {
+   "name": "pose_cat",
+   "who": "who",
+   "to": "to",
+   "kind": "cat"
+  }
+ }
+}

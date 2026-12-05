@@ -1,0 +1,1184 @@
+{
+ "schema": "v2.rules.1",
+ "about": "แถวพิสูจน์เครื่องเฟส 1 (1.10) — ครอบ 6 ชนิดลิงก์ · ตัวเลขจากร่างตัวเลข ส่วน A · ย้ายเป็นแถวจริงในเฟส 3 (ร่างกาย) และ 5 (ความสัมพันธ์) โดยไม่เขียนซ้ำ · STATUSCORE S1 (12-03): reader = ใครอ่าน (STATE=Audi [STATE] · STATUS=Nara [STATUS] · brain:<action> · links:<id>) · report = silent ไม่ส่ง / hint บอกเฉพาะเทิร์นที่ขั้นเปลี่ยน / explicit ทุกเทิร์นที่ผิดปกติ · offscreen = false หรือคำ can ที่ต้องมี (eat · drink · wash · anywhere) ให้เครื่องดูแลนอกจอ (S2 ค)",
+ "values": [
+  {
+   "id": "need.satiety",
+   "kind": "meter",
+   "owner": "actor",
+   "part_of": "body",
+   "race_dep": true,
+   "worse": "low",
+   "narr_from": "หิว",
+   "bands": [
+    [
+     0,
+     "อดอยาก"
+    ],
+    [
+     6,
+     "หิวจัด"
+    ],
+    [
+     21,
+     "หิว"
+    ],
+    [
+     41,
+     "เริ่มหิว"
+    ],
+    [
+     61,
+     ""
+    ]
+   ],
+   "label": "อิ่ม",
+   "src": "สเตตัส 9 · v1 NEED_BANDS",
+   "reader": [
+    "STATE",
+    "STATUS",
+    "brain:need.eat"
+   ],
+   "report": "hint",
+   "offscreen": "eat"
+  },
+  {
+   "id": "need.hydration",
+   "kind": "meter",
+   "owner": "actor",
+   "part_of": "body",
+   "race_dep": true,
+   "worse": "low",
+   "narr_from": "กระหาย",
+   "bands": [
+    [
+     0,
+     "ขาดน้ำ"
+    ],
+    [
+     11,
+     "กระหายจัด"
+    ],
+    [
+     26,
+     "กระหาย"
+    ],
+    [
+     46,
+     "คอแห้ง"
+    ],
+    [
+     71,
+     ""
+    ]
+   ],
+   "label": "ชุ่มคอ",
+   "src": "สเตตัส 9 · v1 NEED_BANDS",
+   "reader": [
+    "STATE",
+    "STATUS",
+    "brain:need.drink"
+   ],
+   "report": "hint",
+   "offscreen": "drink"
+  },
+  {
+   "id": "need.sleep",
+   "kind": "meter",
+   "owner": "actor",
+   "part_of": "body",
+   "race_dep": true,
+   "worse": "high",
+   "narr_from": "ง่วง",
+   "bands": [
+    [
+     0,
+     ""
+    ],
+    [
+     40,
+     "เริ่มง่วง"
+    ],
+    [
+     60,
+     "ง่วง"
+    ],
+    [
+     80,
+     "ง่วงหนัก"
+    ],
+    [
+     100,
+     "หลับทันที"
+    ]
+   ],
+   "label": "ง่วง",
+   "src": "สเตตัส 9",
+   "reader": [
+    "STATE",
+    "STATUS",
+    "brain:need.sleep",
+    "poses"
+   ],
+   "report": "hint",
+   "offscreen": false
+  },
+  {
+   "id": "need.hygiene",
+   "kind": "meter",
+   "owner": "actor",
+   "part_of": "body",
+   "race_dep": true,
+   "worse": "low",
+   "narr_from": "เหม็น",
+   "bands": [
+    [
+     0,
+     "สกปรกมาก"
+    ],
+    [
+     21,
+     "เหม็น"
+    ],
+    [
+     41,
+     "มอมแมม"
+    ],
+    [
+     71,
+     ""
+    ]
+   ],
+   "label": "สะอาด",
+   "src": "สเตตัส 9",
+   "reader": [
+    "STATE",
+    "STATUS"
+   ],
+   "report": "hint",
+   "offscreen": "wash"
+  },
+  {
+   "id": "need.excrete",
+   "kind": "meter",
+   "owner": "actor",
+   "part_of": "body",
+   "race_dep": true,
+   "worse": "high",
+   "narr_from": "ปวดเบามาก",
+   "bands": [
+    [
+     0,
+     ""
+    ],
+    [
+     50,
+     "ปวดเบา"
+    ],
+    [
+     70,
+     "ปวดเบามาก"
+    ],
+    [
+     85,
+     "แทบกลั้นไม่อยู่"
+    ],
+    [
+     95,
+     "กลั้นไม่อยู่แล้ว"
+    ]
+   ],
+   "label": "ปวดขับถ่าย (เกจเดียว)",
+   "src": "สเตตัส 9 · v1 NEED_BANDS bladder",
+   "reader": [
+    "STATE",
+    "STATUS",
+    "brain:need.relieve"
+   ],
+   "report": "hint",
+   "offscreen": "anywhere"
+  },
+  {
+   "id": "state.asleep",
+   "kind": "flag",
+   "owner": "actor",
+   "part_of": "body",
+   "init": false,
+   "label": "หลับอยู่",
+   "src": "สเตตัส 9",
+   "reader": [
+    "STATE",
+    "STATUS",
+    "brain",
+    "sneak"
+   ],
+   "report": "explicit",
+   "offscreen": false
+  },
+  {
+   "id": "state.exerting",
+   "kind": "flag",
+   "owner": "actor",
+   "part_of": "body",
+   "init": false,
+   "label": "กำลังออกแรง",
+   "src": "สเตตัส 9",
+   "reader": [
+    "STATE",
+    "STATUS",
+    "links:exert.dirties"
+   ],
+   "report": "hint",
+   "offscreen": false,
+   "reader_note": "S0 12-03: no writer sets it today (🧩) — bodies.words would say its label when true"
+  },
+  {
+   "id": "vital.hp",
+   "kind": "meter",
+   "owner": "actor",
+   "part_of": "body",
+   "race_dep": true,
+   "worse": "low",
+   "narr_from": "บาดเจ็บ",
+   "bands": [
+    [
+     0,
+     "ใกล้ตาย"
+    ],
+    [
+     11,
+     "บาดเจ็บสาหัส"
+    ],
+    [
+     31,
+     "บาดเจ็บ"
+    ],
+    [
+     61,
+     ""
+    ]
+   ],
+   "label": "เลือด/ชีวิต",
+   "src": "ร่างกายรายส่วน · v1 HP_CRIT 10",
+   "reader": [
+    "STATE",
+    "STATUS",
+    "death"
+   ],
+   "report": "explicit",
+   "offscreen": false
+  },
+  {
+   "id": "vital.stamina",
+   "kind": "meter",
+   "owner": "actor",
+   "part_of": "body",
+   "race_dep": true,
+   "worse": "low",
+   "narr_from": "เหนื่อย",
+   "bands": [
+    [
+     0,
+     "แทบทรุด"
+    ],
+    [
+     6,
+     "หมดแรง"
+    ],
+    [
+     21,
+     "อ่อนแรง"
+    ],
+    [
+     41,
+     "เหนื่อย"
+    ],
+    [
+     61,
+     "เริ่มล้า"
+    ],
+    [
+     81,
+     ""
+    ]
+   ],
+   "label": "แรง",
+   "src": "v1 VITAL_BANDS",
+   "reader": [
+    "STATE",
+    "STATUS",
+    "links:tired.no_run"
+   ],
+   "report": "hint",
+   "offscreen": false
+  },
+  {
+   "id": "body.wound_open",
+   "kind": "flag",
+   "owner": "actor",
+   "part_of": "body",
+   "init": false,
+   "label": "มีแผลเปิด",
+   "src": "ร่างกายรายส่วน (พิสูจน์ chance)",
+   "reader": [
+    "links:wound.infects"
+   ],
+   "report": "silent",
+   "offscreen": false
+  },
+  {
+   "id": "body.infected",
+   "kind": "flag",
+   "owner": "actor",
+   "part_of": "body",
+   "init": false,
+   "label": "ติดเชื้อ",
+   "src": "ร่างกายรายส่วน (พิสูจน์ chance)",
+   "reader": [
+    "BODY"
+   ],
+   "report": "silent",
+   "offscreen": false
+  },
+  {
+   "id": "rel.trust",
+   "kind": "meter",
+   "owner": "actor",
+   "part_of": "identity",
+   "pairwise": true,
+   "range": [
+    0,
+    100
+   ],
+   "init": 50,
+   "day_cap": 15,
+   "worse": "low",
+   "bands": [
+    [
+     0,
+     "ไม่ไว้ใจเลย"
+    ],
+    [
+     11,
+     "ระแวง"
+    ],
+    [
+     31,
+     "เฉย ๆ"
+    ],
+    [
+     61,
+     "ไว้ใจ"
+    ],
+    [
+     86,
+     "ไว้ใจสุดใจ"
+    ]
+   ],
+   "label": "ไว้ใจ",
+   "src": "NPC มาตรฐาน 4 (พิสูจน์ข้ามเจ้าของ)",
+   "reader": [
+    "rel_block"
+   ],
+   "report": "silent",
+   "offscreen": false
+  },
+  {
+   "id": "rel.resent",
+   "kind": "meter",
+   "owner": "actor",
+   "part_of": "identity",
+   "pairwise": true,
+   "range": [
+    0,
+    100
+   ],
+   "init": 0,
+   "day_cap": 15,
+   "worse": "high",
+   "bands": [
+    [
+     0,
+     ""
+    ],
+    [
+     11,
+     "ขุ่นเคือง"
+    ],
+    [
+     31,
+     "แค้น"
+    ],
+    [
+     61,
+     "แค้นฝังใจ"
+    ],
+    [
+     86,
+     "อาฆาต"
+    ]
+   ],
+   "label": "แค้น",
+   "src": "NPC มาตรฐาน 4 (พิสูจน์ข้ามเจ้าของ)",
+   "reader": [
+    "rel_block"
+   ],
+   "report": "silent",
+   "offscreen": false
+  }
+ ],
+ "links": [
+  {
+   "id": "need.satiety.drain",
+   "kind": "rate",
+   "target": "need.satiety",
+   "per": -4,
+   "unit": "hour",
+   "src": "ร่างตัวเลข A · v1 NEED_DRAIN_PER_HOUR",
+   "example": {
+    "given": {
+     "need.satiety": 50
+    },
+    "after_min": 60,
+    "expect": {
+     "need.satiety": 46
+    }
+   }
+  },
+  {
+   "id": "need.hydration.drain",
+   "kind": "rate",
+   "target": "need.hydration",
+   "per": -3,
+   "unit": "hour",
+   "src": "ร่างตัวเลข A · v1 NEED_DRAIN_PER_HOUR · 3-h 2026-09-30: −6 → −3 (น้ำหมด ~33 ชม. แทน ~17 · เจ้านายเคาะ \"ใกล้ตายราว 3 วัน\")",
+   "example": {
+    "given": {
+     "need.hydration": 50
+    },
+    "after_min": 60,
+    "expect": {
+     "need.hydration": 47
+    }
+   }
+  },
+  {
+   "id": "need.sleep.awake",
+   "kind": "rate",
+   "target": "need.sleep",
+   "per": 6,
+   "unit": "hour",
+   "when": {
+    "not": {
+     "flag": "state.asleep"
+    }
+   },
+   "src": "ร่างตัวเลข A",
+   "example": {
+    "given": {
+     "need.sleep": 10
+    },
+    "after_min": 60,
+    "expect": {
+     "need.sleep": 16
+    },
+    "at_min": 1140
+   }
+  },
+  {
+   "id": "need.sleep.asleep",
+   "kind": "rate",
+   "target": "need.sleep",
+   "per": -12,
+   "unit": "hour",
+   "when": {
+    "flag": "state.asleep"
+   },
+   "src": "ร่างตัวเลข A",
+   "example": {
+    "given": {
+     "need.sleep": 50,
+     "state.asleep": true
+    },
+    "after_min": 60,
+    "expect": {
+     "need.sleep": 38
+    }
+   }
+  },
+  {
+   "id": "need.hygiene.drain",
+   "kind": "rate",
+   "target": "need.hygiene",
+   "per": -2,
+   "unit": "hour",
+   "src": "ร่างตัวเลข A",
+   "example": {
+    "given": {
+     "need.hygiene": 50
+    },
+    "after_min": 60,
+    "expect": {
+     "need.hygiene": 48
+    }
+   }
+  },
+  {
+   "id": "need.excrete.fill",
+   "kind": "rate",
+   "target": "need.excrete",
+   "per_table": {
+    "of": "need.hydration",
+    "steps": [
+     [
+      0,
+      4
+     ],
+     [
+      40,
+      10
+     ],
+     [
+      80,
+      16
+     ]
+    ]
+   },
+   "unit": "hour",
+   "src": "ร่างตัวเลข A · v1 NEED_PRESSURE_FROM",
+   "example": {
+    "given": {
+     "need.excrete": 0,
+     "need.hydration": 90
+    },
+    "after_min": 60,
+    "expect": {
+     "need.excrete": 16
+    }
+   }
+  },
+  {
+   "id": "vital.stamina.regen",
+   "kind": "rate",
+   "target": "vital.stamina",
+   "per": 4,
+   "unit": "hour",
+   "src": "v1 VITAL_REGEN_PER_HOUR",
+   "example": {
+    "given": {
+     "vital.stamina": 40,
+     "need.sleep": 0
+    },
+    "after_min": 60,
+    "expect": {
+     "vital.stamina": 44
+    }
+   }
+  },
+  {
+   "id": "vital.hp.regen",
+   "kind": "rate",
+   "target": "vital.hp",
+   "per": 1,
+   "unit": "hour",
+   "when": {
+    "all": [
+     {
+      "v": "need.satiety",
+      "gt": 5
+     },
+     {
+      "v": "need.hydration",
+      "gt": 10
+     },
+     {
+      "v": "body.bleed_rate",
+      "le": 0
+     }
+    ]
+   },
+   "src": "v1 VITAL_REGEN_PER_HOUR (ไม่ฟื้นขณะอด — v1 กฎเดียวกัน) · เฟส 3: +1/ชม. เฉพาะเมื่อไม่มีเลือดไหล",
+   "example": {
+    "given": {
+     "vital.hp": 50
+    },
+    "after_min": 60,
+    "expect": {
+     "vital.hp": 51
+    }
+   }
+  },
+  {
+   "id": "vital.hp.starving",
+   "kind": "rate",
+   "target": "vital.hp",
+   "per": "-1/8",
+   "unit": "hour",
+   "when": {
+    "v": "need.satiety",
+    "le": 0
+   },
+   "src": "v1 NEED_HARM · 3-h 2026-09-30: −3 → −0.5 (อดอาหารอย่างเดียวเดิมใกล้ตาย ~55 ชม. · ตอนนี้ ~8 วัน — คนจริงเป็นสัปดาห์) · 10-03 −0.5 → −1/8 (เจ้านายมอบ \"จัดการจนจบเฟส 6\" · ข้อเสนอชุด ② ที่รอเคาะ — เดิมมีน้ำเลือด 0 ราววัน 10-12 · ตอนนี้ ~5 สัปดาห์ · ย้อนได้จาก .bak-20261003-starve)",
+   "example": {
+    "given": {
+     "vital.hp": 50,
+     "need.satiety": 0,
+     "need.hydration": 100
+    },
+    "after_min": 60,
+    "expect": {
+     "vital.hp": "399/8"
+    }
+   }
+  },
+  {
+   "id": "vital.hp.dehydrated",
+   "kind": "rate",
+   "target": "vital.hp",
+   "per": "-5/2",
+   "unit": "hour",
+   "when": {
+    "v": "need.hydration",
+    "le": 0
+   },
+   "src": "v1 NEED_HARM · 3-h 2026-09-30: −5 → −2.5 (หลังน้ำหมด ~36 ชม. ถึงใกล้ตาย ⇒ รวม ~69 ชม. ≈ 3 วัน · เดิม ~35 ชม.)",
+   "example": {
+    "given": {
+     "vital.hp": 50,
+     "need.hydration": 0,
+     "need.satiety": 100
+    },
+    "after_min": 60,
+    "expect": {
+     "vital.hp": "95/2"
+    }
+   }
+  },
+  {
+   "id": "sleep.slows_regen",
+   "kind": "mult",
+   "target": "vital.stamina",
+   "x": "1/2",
+   "when": {
+    "v": "need.sleep",
+    "ge": 70
+   },
+   "src": "สเตตัส 1.3 · ร่างตัวเลข A",
+   "example": {
+    "given": {
+     "need.sleep": 75,
+     "vital.stamina": 40
+    },
+    "after_min": 60,
+    "expect": {
+     "vital.stamina": 42
+    }
+   }
+  },
+  {
+   "id": "asleep.slows_hunger",
+   "kind": "mult",
+   "target": "need.satiety",
+   "x": "1/2",
+   "when": {
+    "flag": "state.asleep"
+   },
+   "src": "ร่างตัวเลข A (หลับ → หิวช้า ×0.5)",
+   "example": {
+    "given": {
+     "need.satiety": 50,
+     "state.asleep": true,
+     "need.sleep": 50
+    },
+    "after_min": 60,
+    "expect": {
+     "need.satiety": 48
+    }
+   }
+  },
+  {
+   "id": "exert.dirties",
+   "kind": "mult",
+   "target": "need.hygiene",
+   "x": 2,
+   "when": {
+    "flag": "state.exerting"
+   },
+   "src": "ร่างตัวเลข A (ออกแรง ×2)",
+   "example": {
+    "given": {
+     "need.hygiene": 50,
+     "state.exerting": true
+    },
+    "after_min": 60,
+    "expect": {
+     "need.hygiene": 46
+    }
+   }
+  },
+  {
+   "id": "body.critical.cap",
+   "kind": "cap",
+   "target": "vital.stamina",
+   "max": 20,
+   "when": {
+    "v": "vital.hp",
+    "le": 10
+   },
+   "src": "ร่างตัวเลข A · v1 HP_CRIT",
+   "example": {
+    "given": {
+     "vital.hp": 8,
+     "vital.stamina": 30
+    },
+    "after_min": 60,
+    "expect": {
+     "vital.stamina": 20
+    }
+   }
+  },
+  {
+   "id": "sleep.forced",
+   "kind": "trigger",
+   "when": {
+    "v": "need.sleep",
+    "ge": 100
+   },
+   "then": [
+    {
+     "set": {
+      "state.asleep": true
+     }
+    },
+    {
+     "emit": "หลับ"
+    }
+   ],
+   "rearm": {
+    "v": "need.sleep",
+    "le": 20
+   },
+   "src": "ร่างตัวเลข A (ง่วง 100 → หลับ)",
+   "example": {
+    "given": {
+     "need.sleep": 99
+    },
+    "after_min": 61,
+    "expect": {
+     "state.asleep": true
+    }
+   }
+  },
+  {
+   "id": "sleep.wake",
+   "kind": "trigger",
+   "when": {
+    "all": [
+     {
+      "flag": "state.asleep"
+     },
+     {
+      "v": "need.sleep",
+      "le": 0
+     }
+    ]
+   },
+   "then": [
+    {
+     "set": {
+      "state.asleep": false
+     }
+    },
+    {
+     "emit": "ตื่น"
+    }
+   ],
+   "rearm": {
+    "flag": "state.asleep"
+   },
+   "src": "ร่างตัวเลข A",
+   "example": {
+    "given": {
+     "need.sleep": 10,
+     "state.asleep": true
+    },
+    "after_min": 61,
+    "expect": {
+     "state.asleep": false
+    }
+   }
+  },
+  {
+   "id": "excrete.accident",
+   "kind": "trigger",
+   "when": {
+    "v": "need.excrete",
+    "ge": 100
+   },
+   "then": [
+    {
+     "set": {
+      "need.excrete": 0
+     }
+    },
+    {
+     "emit": "กลั้นไม่อยู่"
+    }
+   ],
+   "rearm": {
+    "v": "need.excrete",
+    "le": 50
+   },
+   "src": "ร่างตัวเลข A (ปวด 100 → กลั้นไม่อยู่)",
+   "example": {
+    "given": {
+     "need.excrete": 99,
+     "need.hydration": 90
+    },
+    "after_min": 241,
+    "expect": {
+     "need.excrete": "1/6"
+    },
+    "about": "S2 (ง): เต็มที่ท้ายชั่วโมงแรก (60) → ค้างครบ 180 นาทีที่ 240 → ปลดที่ต้นช่อง 240 แล้วเติม 1 นาที = 1/6 (เดิม 61 นาที → 4/15)"
+   },
+   "hold_min": 180,
+   "hold_about": "STATUSCORE S2 (ง) 12-03 · เดิมติดทันทีที่ 100 — ต้องเต็มค้างต่อเนื่อง 3 ชม. ก่อน (เจ้านาย: มีผลจริงแต่ไม่กวน)"
+  },
+  {
+   "id": "wound.infects",
+   "kind": "trigger",
+   "at": "end_of_day",
+   "chance": "1/20",
+   "when": {
+    "all": [
+     {
+      "flag": "body.wound_open"
+     },
+     {
+      "not": {
+       "flag": "body.infected"
+      }
+     }
+    ]
+   },
+   "then": [
+    {
+     "set": {
+      "body.infected": true
+     }
+    },
+    {
+     "emit": "ติดเชื้อ"
+    }
+   ],
+   "rearm": {
+    "not": {
+     "flag": "body.infected"
+    }
+   },
+   "src": "ร่างตัวเลข A (แผลเปิดไม่ดูแล 5%/วัน)",
+   "example": {
+    "given": {
+     "body.wound_open": true
+    },
+    "after_min": 86400,
+    "expect": {
+     "body.infected": true
+    },
+    "seed": "example"
+   }
+  },
+  {
+   "id": "ate.meal",
+   "kind": "event",
+   "label": "กิน:meal",
+   "deltas": {
+    "need.satiety": 55,
+    "need.hydration": 3,
+    "need.excrete": 12,
+    "life.meals_today": 1
+   },
+   "src": "v1 NEED_ACTS ate.meal",
+   "example": {
+    "given": {
+     "need.satiety": 20,
+     "need.hydration": 50,
+     "need.excrete": 0
+    },
+    "event": true,
+    "expect": {
+     "need.satiety": 75,
+     "need.hydration": 53,
+     "need.excrete": 12
+    }
+   },
+   "beat": "need"
+  },
+  {
+   "id": "ate.snack",
+   "kind": "event",
+   "label": "กิน:snack",
+   "deltas": {
+    "need.satiety": 25,
+    "need.excrete": 5
+   },
+   "src": "v1 NEED_ACTS ate.snack · เฟส 4: ของกินชิ้นเล็ก (แอปเปิล) ชี้แถวนี้ผ่าน food.event ในแคตตาล็อก",
+   "example": {
+    "given": {
+     "need.satiety": 20,
+     "need.excrete": 0
+    },
+    "event": true,
+    "expect": {
+     "need.satiety": 45,
+     "need.excrete": 5
+    }
+   },
+   "beat": "need"
+  },
+  {
+   "id": "drank.cup",
+   "kind": "event",
+   "label": "ดื่ม:cup",
+   "deltas": {
+    "need.hydration": 30,
+    "need.excrete": 15
+   },
+   "src": "v1 NEED_ACTS drank.cup",
+   "example": {
+    "given": {
+     "need.hydration": 40,
+     "need.excrete": 0
+    },
+    "event": true,
+    "expect": {
+     "need.hydration": 70,
+     "need.excrete": 15
+    }
+   },
+   "beat": "need"
+  },
+  {
+   "id": "ate.skip_meal",
+   "kind": "event",
+   "label": "กิน:ระหว่างข้ามเวลา",
+   "set": {
+    "need.satiety": 100,
+    "need.hydration": 100
+   },
+   "deltas": {
+    "life.meals_today": 1
+   },
+   "src": "3-h 2026-09-30 · เจ้านายเคาะ \"กินอัตโนมัติเมื่อข้ามเกิน 12-24 ชม.\" · ต่อยอด v1 SKIP_CARE (กลับสภาพปกติเลย ⇒ set ไม่ใช่ delta) · ไม่มี beat ⇒ Auditor เลือกป้ายนี้ไม่ได้ เครื่องใช้เองเท่านั้น · 🐛 6C (10-02): ไม่นับเป็นมื้อ ⇒ ทุกวันที่ข้ามนับเป็น 'อดอาหาร' (≤1 มื้อ) ⇒ ข้ามยาวหนึ่งปีไขมัน 45→0 กล้าม 48→24 ⇒ +1 มื้อ",
+   "example": {
+    "given": {
+     "need.satiety": 10,
+     "need.hydration": 0
+    },
+    "event": true,
+    "expect": {
+     "need.satiety": 100,
+     "need.hydration": 100
+    }
+   }
+  },
+  {
+   "id": "relieve",
+   "kind": "event",
+   "label": "ขับถ่าย",
+   "set": {
+    "need.excrete": 0
+   },
+   "src": "v1 NEED_RELIEF",
+   "example": {
+    "given": {
+     "need.excrete": 80
+    },
+    "event": true,
+    "expect": {
+     "need.excrete": 0
+    }
+   },
+   "beat": "need"
+  },
+  {
+   "id": "bathe",
+   "kind": "event",
+   "label": "อาบน้ำ",
+   "set": {
+    "need.hygiene": 100
+   },
+   "src": "ร่างตัวเลข A (อาบน้ำ = 100)",
+   "example": {
+    "given": {
+     "need.hygiene": 20
+    },
+    "event": true,
+    "expect": {
+     "need.hygiene": 100
+    }
+   },
+   "beat": "need"
+  },
+  {
+   "id": "sleep.start",
+   "kind": "event",
+   "label": "เข้านอน",
+   "beat": "need",
+   "set": {
+    "state.asleep": true
+   },
+   "src": "v2 เฟส 2 · ป้าย need (หลับเอง — ไม่ต้องรอง่วง 100)",
+   "example": {
+    "given": {
+     "state.asleep": false
+    },
+    "event": true,
+    "expect": {
+     "state.asleep": true
+    }
+   }
+  },
+  {
+   "id": "sleep.end",
+   "kind": "event",
+   "label": "ตื่น",
+   "beat": "need",
+   "set": {
+    "state.asleep": false
+   },
+   "src": "v2 เฟส 2 · ป้าย need (ถูกปลุก / ตื่นเอง)",
+   "example": {
+    "given": {
+     "state.asleep": true
+    },
+    "event": true,
+    "expect": {
+     "state.asleep": false
+    }
+   }
+  },
+  {
+   "id": "exert",
+   "kind": "event",
+   "label": "ออกแรง",
+   "deltas": {
+    "vital.stamina": -15
+   },
+   "src": "พิสูจน์ทางลงของแรง",
+   "example": {
+    "given": {
+     "vital.stamina": 60
+    },
+    "event": true,
+    "expect": {
+     "vital.stamina": 45
+    }
+   },
+   "set": {
+    "life.exerted_today": true
+   }
+  },
+  {
+   "id": "help",
+   "kind": "event",
+   "label": "ช่วยเหลือ",
+   "deltas": {
+    "rel.trust@{other}": 6
+   },
+   "witness_x": "3/10",
+   "src": "ร่างตัวเลข A ความสัมพันธ์",
+   "example": {
+    "given": {
+     "rel.trust@x": 50
+    },
+    "event": true,
+    "other": "x",
+    "expect": {
+     "rel.trust@x": 56
+    }
+   }
+  },
+  {
+   "id": "betray",
+   "kind": "event",
+   "label": "ทรยศ",
+   "deltas": {
+    "rel.trust@{other}": -25,
+    "rel.resent@{other}": 25
+   },
+   "witness_x": "3/10",
+   "src": "ร่างตัวเลข A ความสัมพันธ์ (ถูกเพดานต่อวัน 15 ตัด — ตัวเลขสองแถวในร่างขัดกันเอง · เคาะในเฟส 5)",
+   "example": {
+    "given": {
+     "rel.trust@x": 50,
+     "rel.resent@x": 0
+    },
+    "event": true,
+    "other": "x",
+    "expect": {
+     "rel.trust@x": 35,
+     "rel.resent@x": 15
+    },
+    "witness": {
+     "given": {
+      "rel.trust@x": 50
+     },
+     "expect": {
+      "rel.trust@x": "85/2"
+     }
+    }
+   }
+  },
+  {
+   "id": "forgive",
+   "kind": "event",
+   "label": "ให้อภัย",
+   "deltas": {
+    "rel.resent@{other}": -12
+   },
+   "src": "พิสูจน์ทางลงของแค้น",
+   "example": {
+    "given": {
+     "rel.resent@x": 40
+    },
+    "event": true,
+    "other": "x",
+    "expect": {
+     "rel.resent@x": 28
+    }
+   }
+  },
+  {
+   "id": "tired.no_run",
+   "kind": "filter",
+   "when": {
+    "v": "vital.stamina",
+    "le": 10
+   },
+   "blocks": [
+    "วิ่ง"
+   ],
+   "src": "ร่างตัวเลข A (พิสูจน์ filter)",
+   "example": {
+    "given": {
+     "vital.stamina": 8
+    },
+    "after_min": 0,
+    "expect_blocks": [
+     "วิ่ง"
+    ]
+   }
+  }
+ ],
+ "offscreen_care": {
+  "about": "STATUSCORE S2 (ค) 12-03 · เวลาที่ผ่านไปโดยไม่มีฉาก (ผู้เล่นข้ามเวลา ≥ min_minutes และ < skip_care.min_hours ของเผ่า — ≥ นั้นระบบใช้ชีวิตปกติเดิมดูแล · หรือเดินทาง ≥ min_minutes): ค่าที่มีคำผิดปกติอยู่และ offscreen ของมันมีอยู่ในที่นั้น (can ของที่นั้น · ห้องแม่ · ห้องพี่น้อง) → เครื่องทำ event ให้เงียบ ๆ ครั้งเดียว · ระหว่างทาง = เฉพาะ anywhere · ไม่มีของ = ไม่เติม (ความหิวยังมีความหมาย)",
+  "min_minutes": 30,
+  "events": {
+   "need.satiety": "ate.meal",
+   "need.hydration": "drank.cup",
+   "need.excrete": "relieve",
+   "need.hygiene": "bathe"
+  }
+ }
+}

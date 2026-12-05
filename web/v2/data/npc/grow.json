@@ -1,0 +1,31 @@
+{
+ "schema": "v2.grow.1",
+ "about": "GROW A (10-17) · การ์ดโตตามเรื่อง: คนที่เจอระหว่างเล่นสำคัญขึ้น → เครื่องเขียนการ์ดเองจากสิ่งที่เกิดในเรื่องจริง เป็นห่อๆ (ขั้นแรก = ร่างแบบผู้เขียน 1 คอล · แล้วสกิลวิงแมนเดิมแปลงร่างเป็นค่า ผ่านตัวตรวจเดิมทุกตัว) · เบื้องหลังหลังเทิร์น (ตัวกันย้อน epoch) · ค่าที่ผู้เขียน/วิงแมนตั้ง = ห้ามแตะ · ค่าที่เรื่องเดินแล้ว (exp · ar · ป้าย) = ห้ามทับ · การ์ดที่ผู้เขียนสร้าง = เติมเฉพาะชั้นที่ว่างสนิท (เจ้านายเคาะ 10-17) · rulebook kind grow (โลกแก้ตัวเลขได้)",
+ "packs": {
+  "G1": {"th": "โครง", "when": "support", "skills": ["background", "persona", "voice", "looks"],
+         "topics": "their past and family in a few lines · how they talk (the self-word, what they call the PC) · personality: the Big Five as words, 2-4 traits, the lines they never cross · the voice (timbre) · how they look (height, skin, hair, eyes, face, what stands out)"},
+  "G2": {"th": "ชีวิต", "when": "settled", "skills": ["job", "routine"],
+         "topics": "the job they do here · where they live (a place of the map) · their week (work, rest, where they eat and go)"},
+  "G3": {"th": "ลึก", "when": "main", "skills": ["goals", "secret", "skills"],
+         "topics": "what they are after now (reconcile · revenge · keep away · save money · visit · leave town) · what they hide and who else knows · what they are good at (skills with a level)"},
+  "G4": {"th": "ผู้ใหญ่", "when": "adult", "skills": ["intim"],
+         "topics": "the adult layer: their sexual body in words (size/cup, shape, sensitive spots, stamina) · their drive (how much and how often, alone too, toys, their type, how they are in bed) · what sets them off and what kills it (the trigger ids) · how fast each value moves for them (pace) · how much want builds up day by day (pent) · birth control · for a male body: size"},
+  "G5": {"th": "ปรับ", "when": "refresh", "skills": ["background"], "adult_skills": ["intim"],
+         "topics": "what the story added since the last pass: their background and how they talk now, updated; the adult layer refined by what happened (never against it)"}
+ },
+ "order": ["G1", "G2", "G3", "G4", "G5"],
+ "evidence_min_turns": 2,
+ "evidence_about": "เทิร์นที่คนนี้อยู่ในฉาก (Turn/tiers.json days) น้อยกว่านี้ = ยังไม่มีเนื้อให้อ่าน ไม่จ่ายค่าถาม (บทเรียน v1)",
+ "refresh_after_days": 7,
+ "refresh_new_turns": 10,
+ "people_per_turn": 1,
+ "retries": 1,
+ "running_stale_sec": 900,
+ "facts_chars": 6000,
+ "world_chars": 2500,
+ "tone_cards": 2,
+ "tone_chars": 1800,
+ "brief_max": 3000,
+ "tone_default": "นิยายผู้ใหญ่ ไม่ใช่สารคดี: ร่างกายและนิสัยทางเพศเขียนให้มีสีสันชัด เว่อได้ (ความต้องการสูง หลายสิ่งที่ชอบ ขนาด/สัดส่วนเด่น) ตราบที่ไม่ขัดกับสิ่งที่เกิดในเรื่อง",
+ "tone_about": "ใช้เมื่อโลกยังไม่มีการ์ดที่ผู้เขียนเขียนชั้นผู้ใหญ่เอง · มีแล้ว = เทียบความเข้มจากการ์ดเหล่านั้น (เจ้านาย 10-17: เว่อได้แบบไซไฟแฟนตาซี 2)"
+}

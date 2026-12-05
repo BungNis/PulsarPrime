@@ -24,8 +24,7 @@ window.PPNpcPanel = (function () {
 
   let drawer, tab, list, eye, turnEl, whenEl, clocksEl, topTabsEl;
   /* แท็บระดับลิ้นชัก: 'cast' = กองคน · 'clocks' = ทุกอย่างที่นับถอยหลัง (2026-09-04-drawer)
-     ⚠️ อย่าสับสนกับ `castTab` ('here'/'away') ซึ่งเป็นตัวกรอง *ภายใน* กองคน — คนละชั้นกัน
-     ไม่จำลงดิสก์ ด้วยเหตุผลเดียวกับ `castTab`: มันคือที่ที่สายตาอยู่ ไม่ใช่ค่าที่ผู้ใช้ตั้ง */
+     ไม่จำลงดิสก์: มันคือที่ที่สายตาอยู่ ไม่ใช่ค่าที่ผู้ใช้ตั้ง */
   let drawerTab = 'cast';
   let sheet, sheetName, sheetBody, sheetBack;
   let open = false, view = 'player', enabled = false, loading = false, loaded = false;
@@ -500,34 +499,17 @@ window.PPNpcPanel = (function () {
     return h + '</article>';
   }
 
-  // Which half of the cast the drawer is showing — เจ้านายเคาะ 2026-08-09: two panes the reader
-  // switches between, not two headings stacked in one scroll. The distinction earns the control
-  // because the two lists answer different questions and are read at different times: who is in
-  // this scene is glanced at constantly mid-turn, while who is out there and what they are doing is
-  // looked UP. Stacked, the second list pushes the first off screen the moment a cast grows.
-  // Module-level so a repaint (every settled turn) does not throw the reader back to the first pane.
-  let castTab = 'here';
+  /* แท็บ "อยู่ตรงนี้ / อยู่ที่อื่น" (`castTab` · เคาะ 08-09) ถอดแล้ว 2026-10-03 — เจ้านายเคาะ
+     *"ถอดก่อนเข้าเฟส 8"* · ลิ้นชักนี้เหลือแค่เซฟ v1 (v2 ใช้ 👥 ของ pcpanel) และ v1 ไม่มีข้อมูล
+     การปรากฏตัวที่จะแยกให้แม่น ⇒ รายการเดียว คนในฉากขึ้นก่อน (ชิป "ในฉาก" บนการ์ดยังบอกอยู่) */
   /* บล็อกเครื่องมือของผู้เขียนในการ์ด PC กางอยู่ไหม — **สถานะของการมอง ไม่ใช่การตั้งค่า**
-     อยู่ระดับโมดูลด้วยเหตุผลเดียวกับ `castTab`: การ์ดถูกวาดใหม่ทุกเทิร์นที่จบ และการวาดใหม่
+     อยู่ระดับโมดูล: การ์ดถูกวาดใหม่ทุกเทิร์นที่จบ และการวาดใหม่
      ต้องไม่หุบสิ่งที่ผู้อ่านเพิ่งกางไว้ · ไม่ถูกเขียนลง localStorage โดยตั้งใจ (ไม่ใช่ค่าตั้งค่า) */
   let pcOpen = false;
-  // The payload the drawer is currently showing, kept so switching panes repaints from what is
-  // already in hand. Switching tabs is not new information and must not cost a request — the whole
-  // cast is in this object either way, and a fetch would also make the panes disagree about which
-  // turn they describe the moment one lands mid-switch.
+  // The payload the drawer is currently showing, kept so the clocks pane paints from what is
+  // already in hand. Switching to it is not new information and must not cost a request — and a
+  // fetch would make the two panes disagree about which turn they describe.
   let lastData = null;
-
-  function tabBar(nHere, nAway) {
-    const btn = (id, key, n) =>
-      '<button type="button" class="nd-tab' + (castTab === id ? ' on' : '') + '" data-tab="' + id +
-      '" aria-selected="' + (castTab === id) + '">' + esc(I18N.t(key)) +
-      '<span class="nd-tab-n">' + n + '</span></button>';
-    // Counts live on the tabs on purpose: the pane you are NOT looking at still has to be able to
-    // tell you it has someone in it, or an offscreen cast becomes invisible rather than tidy.
-    return '<div class="nd-tabs" role="tablist">' +
-           btn('here', 'play.cast_in_scene', nHere) + btn('away', 'play.cast_elsewhere', nAway) +
-           '</div>';
-  }
 
   /* แท็บบนสุดของลิ้นชัก + การสลับหน้า.
      `.nd-list` กับ `.nd-clocks` เป็น **พี่น้องที่สลับกันด้วย `hidden`** ไม่ใช่ซ้อนกัน — และ
@@ -567,16 +549,9 @@ window.PPNpcPanel = (function () {
       list.innerHTML = mine + '<div class="nd-empty">' + esc(I18N.t('play.cast_empty')) + '</div>';
       return;
     }
-    const here = npcs.filter((n) => n.in_scene);
-    const away = npcs.filter((n) => !n.in_scene);
-    // The PC card sits ABOVE the switcher rather than inside a pane: the player is the one person
-    // who is never elsewhere, so filing them under a tab would raise a question that has no answer.
-    const shown = castTab === 'away' ? away : here;
-    list.innerHTML = mine + tabBar(here.length, away.length) +
-      (shown.length ? shown.map((n) => card(n)).join('')
-                    : '<div class="nd-empty">' +
-                      esc(I18N.t(castTab === 'away' ? 'play.cast_none_away' : 'play.cast_none_here')) +
-                      '</div>');
+    // คนในฉากก่อน แล้วคนที่อื่น — ลำดับเดิมภายในแต่ละกลุ่มคงไว้ (filter ไม่สลับลำดับ)
+    const shown = npcs.filter((n) => n.in_scene).concat(npcs.filter((n) => !n.in_scene));
+    list.innerHTML = mine + shown.map((n) => card(n)).join('');
   }
 
   /* ---- one character, opened up ----
@@ -1437,12 +1412,6 @@ window.PPNpcPanel = (function () {
     // Delegated, because the list is rebuilt wholesale on every repaint and per-card listeners
     // would have to be rebound with it (and leaked if one repaint were ever missed).
     list.addEventListener('click', (e) => {
-      // Tabs first: they live inside the same rebuilt subtree, and a tab is not a card.
-      const t = e.target.closest('.nd-tab');
-      if (t) {
-        if (t.dataset.tab !== castTab) { castTab = t.dataset.tab; if (lastData) paint(lastData); }
-        return;
-      }
       // ปุ่มกางของการ์ด PC ต้องมาก่อนตัวจับการ์ด — มันนั่งอยู่ *ใน* การ์ด และการ์ด PC ไม่มีแฟ้ม
       // ให้เปิดอยู่แล้ว (`.nd-card.pc` ไม่มีคลาส `.open`) แต่กันไว้ให้ชัดดีกว่าพึ่งลำดับ DOM
       const more = e.target.closest('.nd-more');

@@ -4,6 +4,35 @@ All notable changes to PulsarPrime. Written for players, not for the compiler.
 
 ---
 
+## 2.0 — 2026-12-05
+
+A new engine underneath (v2) and a new way to build: the Wingman. This is the first public release of it.
+
+### Build with the Wingman
+- An AI co-author with its own tools writes the world and the cast straight into the campaign's data —
+  places, factions, laws, money, jobs, people with looks, personality, speech, skills and routines.
+- Talk first, build when you say so: every change waits on a card you confirm, and any round can be rolled back.
+- The 📖 story book shows the whole campaign and what is still missing before the story can start.
+
+### A world that runs on its own
+- Every person has needs, a routine, plans and wants of their own, and lives on when you are not there.
+- Time, places and who is where are kept by the machine, not by the model's memory.
+
+### Share and import
+- Share a **world** (no characters, plot or play) or a **whole campaign** (without your play) as `.ppcamp`,
+  with or without the Wingman chat that built it. Import it as a new campaign.
+- **Lock the world** to keep a save point; **Reset to the world** goes back to it.
+- Share one character as a `.ppcard` with their picture, usable in any world. Bring it into another world with
+  📎 — the Wingman proposes a home, a job and a routine that fit, and asks first.
+- Characters can have a picture. A model that can see pictures describes the looks from one you attach;
+  one that cannot asks you to describe them.
+
+### Double-click to play
+- **Windows**: `PulsarPrime.exe`, no Python needed · **Windows / Linux**: the `.py` package · **Linux**: an AppImage.
+- The starter campaigns are gone from the download; a sample world (`.ppcamp`) is on the Releases page instead.
+
+---
+
 ## 1.0.2 — 2026-09-06
 
 The first release since 1.0.1 (2026-08-31). Everything below is about the world holding

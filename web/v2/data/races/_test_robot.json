@@ -1,0 +1,22 @@
+{
+ "schema": "v2.race.1",
+ "id": "_test_robot",
+ "label": "หุ่นทดสอบ (ไม่กิน ไม่นอน ไม่มีเลือด)",
+ "src": "เทส 1.9 — พิสูจน์ว่า 'ไม่มี' คือไม่มี ไม่ใช่ 0",
+ "has": {
+  "needs": [],
+  "blood": false
+ },
+ "values": {
+  "vital.stamina": {
+   "range": [
+    0,
+    100
+   ],
+   "init": 100
+  }
+ },
+ "life": {
+  "day_hours": 24
+ }
+}

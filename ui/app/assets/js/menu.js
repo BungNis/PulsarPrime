@@ -53,8 +53,9 @@
 
   function metaText(c) {
     // A brand-new campaign has nothing to count yet — "New" reads better than "0 turns · 0.0 MB".
-    if (!c.turns) return I18N.t('menu.stat_new');
-    return I18N.t(c.turns === 1 ? 'menu.stat_turn' : 'menu.stat_turns', { n: c.turns, size: fmtSize(c.sizeMB) });
+    const base = !c.turns ? I18N.t('menu.stat_new')
+      : I18N.t(c.turns === 1 ? 'menu.stat_turn' : 'menu.stat_turns', { n: c.turns, size: fmtSize(c.sizeMB) });
+    return c.worldLock ? base + ' · ' + I18N.t('menu.stat_locked') : base;   // SHAREKIT Q14 · the world is locked
   }
   function cardHTML(c) {
     return `
@@ -174,7 +175,7 @@
   }
   function openCampaign(c) { enter(`campaign.html?id=${encodeURIComponent(c.id)}`, c); }
   function openPlay(c)     { enter(`play.html?id=${encodeURIComponent(c.id)}`, c); }
-  function openEdit(c)     { enter(`edit.html?id=${encodeURIComponent(c.id)}`, c); }
+  function openEdit(c)     { enter(`${c.engine === 'v2' ? 'wingman' : 'edit'}.html?id=${encodeURIComponent(c.id)}`, c); }   // UIPASS A11
   function openShare(c)    { enter(`share.html?id=${encodeURIComponent(c.id)}`, c); }
 
   // ---- context menu ----
@@ -185,7 +186,7 @@
     ctxEl = document.createElement('div');
     ctxEl.className = 'ctx';
     ctxEl.innerHTML =
-      `<button data-a="edit">${I18N.t('common.edit')}</button>
+      `<button data-a="edit">${c.engine === 'v2' ? I18N.t('menu.wingman') : I18N.t('common.edit')}</button>
        <button data-a="share">${I18N.t('common.share')}</button>
        <button data-a="rename">${I18N.t('common.rename')}</button>
        <button data-a="duplicate">${I18N.t('menu.duplicate')}</button>
@@ -193,6 +194,8 @@
        <button data-a="reset">${I18N.t('menu.reset_play')}</button>
        <button data-a="reset-maincharacter">${I18N.t('menu.reset_maincharacter')}</button>
        <button data-a="reset-character">${I18N.t('menu.reset_character')}</button>
+       <button data-a="reset-plot">${I18N.t('menu.reset_plot')}</button>
+       ${c.engine === 'v2' ? `<button data-a="reset-world"${c.worldLock ? '' : ` aria-disabled="true" class="muted" title="${I18N.t('menu.reset_world_none')}"`}>${I18N.t('menu.reset_world')}</button>` : ''}
        <button data-a="delete" class="danger">${I18N.t('common.delete')}</button>`;
     document.body.appendChild(ctxEl);
     const r = anchor.getBoundingClientRect();
@@ -229,9 +232,34 @@
         if (!confirm(I18N.t('menu.reset_' + kind + '_confirm', { name: c.name }))) return;
         if (isDemo) { toast(I18N.t('menu.reset_' + kind + '_done')); return; }
         try {
-          await Store.resetCharacter(c.id, scope);
+          const r = await Store.resetCharacter(c.id, scope);
           toast(I18N.t('menu.reset_' + kind + '_done'));
+          namesLeft(r);
         } catch (e) { toast(I18N.t('menu.reset_failed')); console.warn('[menu] reset-character failed', e); }
+        reload();
+      } else if (a === 'reset-plot') {
+        // RSET 10-13 · the plot the author built goes (premise too); world, characters and cover stay.
+        if (!confirm(I18N.t('menu.reset_plot_confirm', { name: c.name }))) return;
+        if (isDemo) { toast(I18N.t('menu.reset_plot_done')); return; }
+        try {
+          await Store.resetPlot(c.id);
+          toast(I18N.t('menu.reset_plot_done'));
+        } catch (e) { toast(I18N.t('menu.reset_failed')); console.warn('[menu] reset-plot failed', e); }
+        reload();
+      } else if (a === 'reset-world') {
+        // SHAREKIT ① · back to the locked world: characters, plot and play go (web/v2/worldlock.py)
+        if (!c.worldLock) { toast(I18N.t('menu.reset_world_none')); return; }
+        let n = 0;
+        try { const li = await Store.worldLockInfo(c.id); n = (li && li.lock && li.lock.rounds) || 0; } catch (_e) { /* the server says no_lock below */ }
+        if (!confirm(I18N.t('menu.reset_world_confirm', { name: c.name, n }))) return;
+        try {
+          const r = await Store.resetWorld(c.id);
+          toast(I18N.t('menu.reset_world_done'));
+          namesLeft(r);
+        } catch (e) {
+          toast(I18N.t(e && e.message === 'no_lock' ? 'menu.reset_world_none' : 'menu.reset_failed'));
+          console.warn('[menu] reset-world failed', e);
+        }
         reload();
       } else if (a === 'duplicate') {
         // Copy the WHOLE campaign to a new "<name> (copy)"; the copy is inert (not made active).
@@ -311,18 +339,81 @@
     }
   }
   densitySel.addEventListener('change', refreshWarn);
-  sourceInput.addEventListener('blur', probeSource);
-  sourceInput.addEventListener('change', probeSource);
+  // 10-09 · v2 only: no v1 Codex probe on the source title (it counted v1 research results)
   let mode = 'oc';
+  // 10-09 · v2 only: the fanfic box keeps just the source title (density/depth/must/entry fed v1's research loop) and
+  // Import is hidden (a .ppcamp bundle is v1's shape — the server refuses it until v2 import, 8F)
+  ['#fanfic-count', '#fanfic-must', '#fanfic-entry', '#fanfic-warn'].forEach(sel => { const n = $(sel); if (n) n.hidden = true; });
+  { const r = document.querySelector('#fanfic-fields .ff-row'); if (r) r.style.display = 'none'; }   // .ff-row's display:flex beats [hidden]
+  // SHAREKIT ② (12-05) · Import is back: a v2 bundle (format 2) — the top-bar button opens the create box on "Import"
+
+  // v2 phase 8A: a third way in — an empty v2 save built on the Wingman page (POST /api/v2/wingman/create).
+  // Added here rather than in menu.html so the v1 modal markup stays exactly as it was.
+  // 10-09 · the app is v2 only: BOTH cards above now make a v2 save (confirmCreate) — this third card would only repeat them
+  (function addWingmanCard() {
+    return;
+    if (!modePick || modePick.querySelector('[data-mode="wingman"]')) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mode-card'; b.dataset.mode = 'wingman';
+    b.style.gridColumn = '1 / -1';
+    const t = document.createElement('span'); t.className = 'mode-t'; t.textContent = T('wm2.mode_create');
+    const d = document.createElement('span'); d.className = 'mode-d'; d.textContent = T('wm2.mode_create_desc');
+    b.append(t, d);
+    modePick.appendChild(b);
+  })();
+
+  // ---- SHAREKIT ② import mode: pick a .ppcamp → peek (kind · has a chat) → name optional → import ----
+  const impFields = $('#import-fields'), impFileEl = $('#imp-file'), impInfo = $('#imp-info'), impErr = $('#imp-err');
+  const impChat = $('#imp-chat'), impNameHint = $('#imp-name-hint');
+  let impFile = null, impPeek = null;
+  function impErrText(code) {
+    const known = ['not-a-bundle', 'bad-format', 'old-format', 'too-big', 'too-many-files', 'empty', 'bad-entry', 'name-taken', 'no-file'];
+    return known.indexOf(code) >= 0 ? T('menu.import_err_' + code.replace(/-/g, '_')) : T('menu.import_failed');
+  }
+  function impReset() {
+    impFile = null; impPeek = null;
+    impFileEl.textContent = T('menu.imp_none');
+    impInfo.hidden = true; impErr.hidden = true; impChat.hidden = true;
+  }
+  async function impPick(file) {
+    impReset();
+    if (!file) { refreshCreateEnabled(); return; }
+    impFile = file; impFileEl.textContent = file.name;
+    try {
+      const fd = new FormData(); fd.append('file', file);
+      const r = await fetch('/api/campaigns/import/peek', { method: 'POST', body: fd });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw Object.assign(new Error(d.error || 'peek'), { code: d.code || '' });
+      impPeek = d;
+      const c = d.counts || {};
+      impInfo.textContent = T(d.kind === 'world' ? 'menu.imp_info_world' : 'menu.imp_info_campaign',
+                              { name: (d.campaign && d.campaign.name) || '', places: c.places || 0, people: c.people || 0 });
+      impInfo.hidden = false;
+      impChat.hidden = !d.wing;
+      const keep = impChat.querySelector('input[value="1"]'); if (keep) keep.checked = true;
+    } catch (e) {
+      impFile = null; impErr.textContent = impErrText(e.code); impErr.hidden = false;
+    }
+    refreshCreateEnabled();
+  }
+  $('#imp-choose').addEventListener('click', () => importInput.click());
 
   function setMode(m) {
-    mode = (m === 'fanfic') ? 'fanfic' : 'oc';
+    mode = (m === 'fanfic' || m === 'wingman' || m === 'import') ? m : 'oc';
     modePick.querySelectorAll('.mode-card').forEach(c =>
       c.classList.toggle('active', c.dataset.mode === mode));
     fanficFields.hidden = (mode !== 'fanfic');
+    impFields.hidden = (mode !== 'import');
+    impNameHint.hidden = (mode !== 'import');
+    createBtn.textContent = T(mode === 'import' ? 'menu.imp_go' : 'common.create');
     refreshCreateEnabled();
   }
   function refreshCreateEnabled() {
+    if (mode === 'import') {                     // the name is optional here: empty = the file's own name
+      const bad = input.value.trim() ? refreshNameErr() : (refreshNameErr(), '');
+      createBtn.disabled = !(impFile && impPeek) || !!bad;
+      return;
+    }
     const okName = !!input.value.trim() && !refreshNameErr();
     createBtn.disabled = mode === 'fanfic' ? !(okName && sourceInput.value.trim()) : !okName;
   }
@@ -332,6 +423,7 @@
     probedSource = ''; probedCount = null;
     if (countEl) countEl.hidden = true;
     if (nameErrEl) { nameErrEl.hidden = true; nameErrEl.textContent = ''; }
+    impReset();
     setMode('oc'); refreshWarn();
     setTimeout(() => input.focus(), 60);
   }
@@ -339,8 +431,15 @@
 
   async function confirmCreate() {
     const name = input.value.trim();
+    if (mode === 'import') {
+      const chat = impChat.hidden ? '1' : ((impChat.querySelector('input[name="imp-chat"]:checked') || {}).value || '1');
+      return doImport(impFile, name, chat);
+    }
     if (!name) return;
-    if (mode === 'fanfic') return confirmFanfic(name);
+    // 10-09 · v2 only: an original world and a fanfic world are both an empty v2 save built on the Wingman page (the v1
+    // research loop of confirmFanfic made a v1 campaign — it comes back with v2 import, 8F)
+    if (mode === 'fanfic') return confirmWingman(name, 'fanfic', sourceInput.value.trim());
+    return confirmWingman(name, 'oc', '');
     if (isDemo) {
       campaigns.unshift({ id: name, name, turns: 0, sizeMB: 0, active: false });
       closeCreate(); resetGrid(); toast(T('menu.created', { name })); return;
@@ -358,6 +457,25 @@
       toast(PPUI.nameReasonText(e.code) || e.message || I18N.t('menu.create_failed'));
       PPUI.btnBusy(createBtn, false);
     }
+  }
+
+  // v2 Wingman: create the empty v2 save, then straight to its page. No select — wingman.html names its
+  // campaign per request (campaignctx.js), so creating one must not move the shared pointer either.
+  async function confirmWingman(name, ctype, source) {
+    if (isDemo) { toast(T('wm2.create_failed')); return; }
+    PPUI.btnBusy(createBtn, true);
+    let d = {}, r = null;
+    try {
+      r = await fetch('/api/v2/wingman/create', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                                   body: JSON.stringify({ name, campaign_type: ctype || 'oc', source: source || '' }) });
+      try { d = await r.json(); } catch (_e) { /* non-JSON */ }
+    } catch (_e) { /* network — reported below */ }
+    if (!r || !r.ok || d.ok === false) {
+      PPUI.btnBusy(createBtn, false);
+      toast(PPUI.nameReasonText(d.code || d.error_code) || d.error || T('wm2.create_failed'));
+      return;
+    }
+    location.href = 'wingman.html?id=' + encodeURIComponent(d.name || name);
   }
 
   // ---- fanfic: create → select → stream the Codex research loop ----
@@ -462,36 +580,42 @@
   // one you already have (a clashing name gets " (2)") and is not made active — it just appears
   // in the grid ready to open. Errors come back as short codes the dictionary translates.
   const importInput = $('#import-input');
-  async function doImport(file) {
+  async function doImport(file, name, chat) {
     if (!file) return;
     if (isDemo) { toast(T('menu.import_failed')); return; }
-    const btn = $('#import-btn');
-    PPUI.btnBusy(btn, true);
+    PPUI.btnBusy(createBtn, true);
     try {
-      const r = await Store.importBundle(file);
-      const parts = (r.parts || []).map(p => T('share.part_' + p)).join(' · ');
-      toast(T('menu.imported', { name: r.name }) + (parts ? ' — ' + parts : ''));
+      const r = await Store.importBundle(file, name, chat);
+      closeCreate();
+      toast(T(r.kind === 'world' ? 'menu.imported_world' : 'menu.imported', { name: r.name }));
       await reload();
       $('#scroll').scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e) {
-      const known = ['not-a-bundle', 'bad-format', 'too-big', 'too-many-files', 'empty',
-                     'bad-entry', 'name-taken', 'no-file'];
-      toast(known.indexOf(e.code) >= 0 ? T('menu.import_err_' + e.code.replace(/-/g, '_'))
-                                       : (e.message || T('menu.import_failed')));
+      impErr.textContent = impErrText(e.code); impErr.hidden = false;
       console.warn('[menu] import failed', e);
     }
-    PPUI.btnBusy(btn, false);
+    PPUI.btnBusy(createBtn, false);
   }
-  $('#import-btn').addEventListener('click', () => importInput.click());
+  // the top-bar Import = the create box opened on "Import a world", straight to the file picker
+  $('#import-btn').addEventListener('click', () => { openCreate(); setMode('import'); importInput.click(); });
   importInput.addEventListener('change', () => {
     const f = importInput.files && importInput.files[0];
     importInput.value = '';                    // reset so picking the same file twice still fires
-    doImport(f);
+    impPick(f);
   });
 
   // ---- top-bar nav ----
   $('#brand').addEventListener('click', () => location.href = 'menu.html');
   $('#settings-btn').addEventListener('click', () => location.href = 'settings.html');
+
+  // RSET 10-13 · a character reset reports the old names still sitting in free text (the author decides what to do)
+  function namesLeft(r) {
+    const hits = (r && r.names_left) || [];
+    if (!hits.length) return;
+    const list = hits.slice(0, 12).map((h) => '• ' + h.file + (h.key ? ' › ' + h.key : '') + ' — …' + h.text + '…').join('\n')
+      + (hits.length > 12 ? '\n• … +' + (hits.length - 12) : '');
+    alert(I18N.t('menu.reset_names_left', { n: hits.length, list }));
+  }
 
   // ---- toast ----
   let toastTimer;

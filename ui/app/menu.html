@@ -68,8 +68,29 @@
           <span class="mode-t" data-i18n="menu.mode_fanfic">Fanfic world</span>
           <span class="mode-d" data-i18n="menu.mode_fanfic_desc">Play in a world that already exists — we research it for you.</span>
         </button>
+        <!-- SHAREKIT ② · a world or a whole campaign someone shared (.ppcamp) -->
+        <button type="button" class="mode-card" data-mode="import">
+          <span class="mode-t" data-i18n="menu.mode_import">Import a world</span>
+          <span class="mode-d" data-i18n="menu.mode_import_desc">From a .ppcamp file someone shared — a world, or a whole campaign.</span>
+        </button>
+      </div>
+      <div id="import-fields" class="imp-fields" hidden>
+        <div class="imp-pick">
+          <button type="button" class="btn" id="imp-choose" data-i18n="menu.imp_choose">Choose file…</button>
+          <span class="imp-file" id="imp-file" data-i18n="menu.imp_none">No file chosen</span>
+        </div>
+        <p class="hint" id="imp-info" hidden></p>
+        <p class="hint warn" id="imp-err" hidden></p>
+        <div class="imp-chat" id="imp-chat" hidden role="radiogroup" data-i18n-aria="menu.imp_chat_title" aria-label="Wingman chat">
+          <div class="imp-chat-title" data-i18n="menu.imp_chat_title">This file carries the Wingman chat</div>
+          <label class="imp-opt"><input type="radio" name="imp-chat" value="1" checked>
+            <span><b data-i18n="menu.imp_chat_keep">Bring the chat too</b><br><span class="imp-d" data-i18n="menu.imp_chat_keep_desc">Carry on talking with the Wingman where the creator left off.</span></span></label>
+          <label class="imp-opt"><input type="radio" name="imp-chat" value="0">
+            <span><b data-i18n="menu.imp_chat_fresh">Only the data — start the chat fresh</b><br><span class="imp-d" data-i18n="menu.imp_chat_fresh_desc">The world and everything in it come in; the Wingman starts at round 1.</span></span></label>
+        </div>
       </div>
       <input id="camp-name" type="text" maxlength="60" data-i18n-ph="menu.campaign_name_ph" placeholder="Campaign name…" autocomplete="off">
+      <p class="hint" id="imp-name-hint" data-i18n="menu.imp_name_hint" hidden>Leave the name empty to keep the name from the file.</p>
       <p class="hint warn" id="camp-name-err" hidden></p>
       <div id="fanfic-fields" hidden>
         <input id="fanfic-source" type="text" maxlength="80" data-i18n-ph="menu.fanfic_source_ph" placeholder="Anime, game, or novel…" autocomplete="off">

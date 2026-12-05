@@ -1,0 +1,892 @@
+{
+ "schema": "v2.body.1",
+ "race": "human",
+ "about": "แผนที่ร่างกายมนุษย์ (เฟส 3 · 3-a) — แผนร่างกายรายส่วน 4 + ร่างตัวเลข ส่วน A · ซ้าย/ขวานับจากตัวละคร",
+ "regions": {
+  "head": "หัว",
+  "neck": "คอ",
+  "torso": "ลำตัว",
+  "arm_l": "แขนซ้าย",
+  "arm_r": "แขนขวา",
+  "leg_l": "ขาซ้าย",
+  "leg_r": "ขาขวา"
+ },
+ "functions": {
+  "see": "มองเห็น",
+  "hear": "ได้ยิน",
+  "grasp_l": "มือซ้ายจับของ",
+  "grasp_r": "มือขวาจับของ",
+  "walk": "เดิน",
+  "breathe": "หายใจ",
+  "pump": "หัวใจสูบฉีด",
+  "conscious": "สติ",
+  "speak": "พูด",
+  "eat": "กิน",
+  "lift_l": "แขนซ้ายยก/ออกแรง",
+  "lift_r": "แขนขวายก/ออกแรง"
+ },
+ "root": "body",
+ "parts": [
+  {
+   "id": "head",
+   "th": "ศีรษะ",
+   "parent": "body",
+   "region": "head",
+   "weight": 0,
+   "back_ok": true
+  },
+  {
+   "id": "skull",
+   "th": "กะโหลก/หนังศีรษะ",
+   "parent": "head",
+   "region": "head",
+   "weight": 35,
+   "back_ok": true,
+   "bone": true,
+   "no_function": true
+  },
+  {
+   "id": "forehead",
+   "th": "หน้าผาก",
+   "parent": "head",
+   "region": "head",
+   "weight": 15,
+   "bone": true,
+   "no_function": true
+  },
+  {
+   "id": "eye_l",
+   "th": "ตาซ้าย",
+   "parent": "head",
+   "region": "head",
+   "weight": 2.5,
+   "tags": {
+    "see": 50
+   }
+  },
+  {
+   "id": "ear_l",
+   "th": "หูซ้าย",
+   "parent": "head",
+   "region": "head",
+   "weight": 2.5,
+   "tags": {
+    "hear": 50
+   },
+   "severable": true
+  },
+  {
+   "id": "cheek_l",
+   "th": "แก้มซ้าย",
+   "parent": "head",
+   "region": "head",
+   "weight": 7,
+   "bone": true,
+   "no_function": true
+  },
+  {
+   "id": "eye_r",
+   "th": "ตาขวา",
+   "parent": "head",
+   "region": "head",
+   "weight": 2.5,
+   "tags": {
+    "see": 50
+   }
+  },
+  {
+   "id": "ear_r",
+   "th": "หูขวา",
+   "parent": "head",
+   "region": "head",
+   "weight": 2.5,
+   "tags": {
+    "hear": 50
+   },
+   "severable": true
+  },
+  {
+   "id": "cheek_r",
+   "th": "แก้มขวา",
+   "parent": "head",
+   "region": "head",
+   "weight": 7,
+   "bone": true,
+   "no_function": true
+  },
+  {
+   "id": "nose",
+   "th": "จมูก",
+   "parent": "head",
+   "region": "head",
+   "weight": 8,
+   "bone": true,
+   "severable": true,
+   "no_function": true
+  },
+  {
+   "id": "mouth",
+   "th": "ปาก/ริมฝีปาก",
+   "parent": "head",
+   "region": "head",
+   "weight": 8,
+   "tags": {
+    "speak": 30,
+    "eat": 30
+   }
+  },
+  {
+   "id": "teeth",
+   "th": "ฟัน",
+   "parent": "mouth",
+   "region": "head",
+   "weight": 0,
+   "tags": {
+    "eat": 20
+   },
+   "bone": true
+  },
+  {
+   "id": "tongue",
+   "th": "ลิ้น",
+   "parent": "mouth",
+   "region": "head",
+   "weight": 0,
+   "tags": {
+    "speak": 40,
+    "eat": 10
+   },
+   "severable": true
+  },
+  {
+   "id": "jaw",
+   "th": "ขากรรไกร",
+   "parent": "head",
+   "region": "head",
+   "weight": 10,
+   "tags": {
+    "speak": 15,
+    "eat": 20
+   },
+   "bone": true
+  },
+  {
+   "id": "neck",
+   "th": "คอ",
+   "parent": "body",
+   "region": "neck",
+   "weight": 70,
+   "back_ok": true,
+   "no_function": true
+  },
+  {
+   "id": "throat",
+   "th": "ลำคอ (หลอดลม/คอหอย)",
+   "parent": "neck",
+   "region": "neck",
+   "weight": 30,
+   "tags": {
+    "breathe": 20,
+    "speak": 15,
+    "eat": 20
+   },
+   "vital": true
+  },
+  {
+   "id": "torso",
+   "th": "ลำตัว",
+   "parent": "body",
+   "region": "torso",
+   "weight": 0
+  },
+  {
+   "id": "shoulder_l",
+   "th": "ไหล่ซ้าย",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "back_ok": true,
+   "bone": true,
+   "tags": {
+    "lift_l": 20
+   }
+  },
+  {
+   "id": "chest_l",
+   "th": "อกซ้าย",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 17.5,
+   "back_ok": true,
+   "bone": true,
+   "no_function": true
+  },
+  {
+   "id": "flank_l",
+   "th": "สีข้างซ้าย",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 10,
+   "no_function": true
+  },
+  {
+   "id": "hip_l",
+   "th": "สะโพกซ้าย",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 5,
+   "back_ok": true,
+   "bone": true,
+   "no_function": true
+  },
+  {
+   "id": "shoulder_r",
+   "th": "ไหล่ขวา",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "back_ok": true,
+   "bone": true,
+   "tags": {
+    "lift_r": 20
+   }
+  },
+  {
+   "id": "chest_r",
+   "th": "อกขวา",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 17.5,
+   "back_ok": true,
+   "bone": true,
+   "no_function": true
+  },
+  {
+   "id": "flank_r",
+   "th": "สีข้างขวา",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 10,
+   "no_function": true
+  },
+  {
+   "id": "hip_r",
+   "th": "สะโพกขวา",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 5,
+   "back_ok": true,
+   "bone": true,
+   "no_function": true
+  },
+  {
+   "id": "abdomen_upper",
+   "th": "ท้องบน",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 17.5,
+   "back_ok": true,
+   "no_function": true
+  },
+  {
+   "id": "abdomen_lower",
+   "th": "ท้องล่าง",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 17.5,
+   "back_ok": true,
+   "no_function": true
+  },
+  {
+   "id": "groin",
+   "th": "ขาหนีบ",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "no_function": true
+  },
+  {
+   "id": "genitals_m",
+   "th": "อวัยวะเพศ (ชาย)",
+   "parent": "groin",
+   "region": "torso",
+   "weight": 0,
+   "sex": "m",
+   "severable": true,
+   "no_function": true
+  },
+  {
+   "id": "genitals_f",
+   "th": "อวัยวะเพศ (หญิง)",
+   "parent": "groin",
+   "region": "torso",
+   "weight": 0,
+   "sex": "f",
+   "no_function": true
+  },
+  {
+   "id": "upper_arm_l",
+   "th": "ต้นแขนซ้าย",
+   "parent": "shoulder_l",
+   "region": "arm_l",
+   "weight": 40,
+   "back_ok": true,
+   "bone": true,
+   "severable": true,
+   "tags": {
+    "lift_l": 30
+   }
+  },
+  {
+   "id": "elbow_l",
+   "th": "ข้อศอกซ้าย",
+   "parent": "upper_arm_l",
+   "region": "arm_l",
+   "weight": 0,
+   "bone": true,
+   "tags": {
+    "lift_l": 15
+   }
+  },
+  {
+   "id": "forearm_l",
+   "th": "แขนท่อนล่างซ้าย",
+   "parent": "elbow_l",
+   "region": "arm_l",
+   "weight": 35,
+   "back_ok": true,
+   "bone": true,
+   "severable": true,
+   "tags": {
+    "lift_l": 25
+   }
+  },
+  {
+   "id": "wrist_l",
+   "th": "ข้อมือซ้าย",
+   "parent": "forearm_l",
+   "region": "arm_l",
+   "weight": 0,
+   "bone": true,
+   "tags": {
+    "lift_l": 10
+   }
+  },
+  {
+   "id": "hand_l",
+   "th": "มือซ้าย",
+   "parent": "wrist_l",
+   "region": "arm_l",
+   "weight": 20,
+   "tags": {
+    "grasp_l": 60
+   },
+   "back_ok": true,
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "thumb_l",
+   "th": "นิ้วโป้งซ้าย",
+   "parent": "hand_l",
+   "region": "arm_l",
+   "weight": 1,
+   "tags": {
+    "grasp_l": 15
+   },
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "index_l",
+   "th": "นิ้วชี้ซ้าย",
+   "parent": "hand_l",
+   "region": "arm_l",
+   "weight": 1,
+   "tags": {
+    "grasp_l": 6.25
+   },
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "middle_l",
+   "th": "นิ้วกลางซ้าย",
+   "parent": "hand_l",
+   "region": "arm_l",
+   "weight": 1,
+   "tags": {
+    "grasp_l": 6.25
+   },
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "ring_l",
+   "th": "นิ้วนางซ้าย",
+   "parent": "hand_l",
+   "region": "arm_l",
+   "weight": 1,
+   "tags": {
+    "grasp_l": 6.25
+   },
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "pinky_l",
+   "th": "นิ้วก้อยซ้าย",
+   "parent": "hand_l",
+   "region": "arm_l",
+   "weight": 1,
+   "tags": {
+    "grasp_l": 6.25
+   },
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "upper_arm_r",
+   "th": "ต้นแขนขวา",
+   "parent": "shoulder_r",
+   "region": "arm_r",
+   "weight": 40,
+   "back_ok": true,
+   "bone": true,
+   "severable": true,
+   "tags": {
+    "lift_r": 30
+   }
+  },
+  {
+   "id": "elbow_r",
+   "th": "ข้อศอกขวา",
+   "parent": "upper_arm_r",
+   "region": "arm_r",
+   "weight": 0,
+   "bone": true,
+   "tags": {
+    "lift_r": 15
+   }
+  },
+  {
+   "id": "forearm_r",
+   "th": "แขนท่อนล่างขวา",
+   "parent": "elbow_r",
+   "region": "arm_r",
+   "weight": 35,
+   "back_ok": true,
+   "bone": true,
+   "severable": true,
+   "tags": {
+    "lift_r": 25
+   }
+  },
+  {
+   "id": "wrist_r",
+   "th": "ข้อมือขวา",
+   "parent": "forearm_r",
+   "region": "arm_r",
+   "weight": 0,
+   "bone": true,
+   "tags": {
+    "lift_r": 10
+   }
+  },
+  {
+   "id": "hand_r",
+   "th": "มือขวา",
+   "parent": "wrist_r",
+   "region": "arm_r",
+   "weight": 20,
+   "tags": {
+    "grasp_r": 60
+   },
+   "back_ok": true,
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "thumb_r",
+   "th": "นิ้วโป้งขวา",
+   "parent": "hand_r",
+   "region": "arm_r",
+   "weight": 1,
+   "tags": {
+    "grasp_r": 15
+   },
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "index_r",
+   "th": "นิ้วชี้ขวา",
+   "parent": "hand_r",
+   "region": "arm_r",
+   "weight": 1,
+   "tags": {
+    "grasp_r": 6.25
+   },
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "middle_r",
+   "th": "นิ้วกลางขวา",
+   "parent": "hand_r",
+   "region": "arm_r",
+   "weight": 1,
+   "tags": {
+    "grasp_r": 6.25
+   },
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "ring_r",
+   "th": "นิ้วนางขวา",
+   "parent": "hand_r",
+   "region": "arm_r",
+   "weight": 1,
+   "tags": {
+    "grasp_r": 6.25
+   },
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "pinky_r",
+   "th": "นิ้วก้อยขวา",
+   "parent": "hand_r",
+   "region": "arm_r",
+   "weight": 1,
+   "tags": {
+    "grasp_r": 6.25
+   },
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "thigh_l",
+   "th": "ต้นขาซ้าย",
+   "parent": "hip_l",
+   "region": "leg_l",
+   "weight": 45,
+   "tags": {
+    "walk": 15
+   },
+   "back_ok": true,
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "knee_l",
+   "th": "หัวเข่าซ้าย",
+   "parent": "thigh_l",
+   "region": "leg_l",
+   "weight": 0,
+   "tags": {
+    "walk": 10
+   },
+   "bone": true
+  },
+  {
+   "id": "shin_l",
+   "th": "หน้าแข้งซ้าย",
+   "parent": "knee_l",
+   "region": "leg_l",
+   "weight": 40,
+   "tags": {
+    "walk": 10
+   },
+   "back_ok": true,
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "ankle_l",
+   "th": "ข้อเท้าซ้าย",
+   "parent": "shin_l",
+   "region": "leg_l",
+   "weight": 0,
+   "tags": {
+    "walk": 7
+   },
+   "bone": true
+  },
+  {
+   "id": "foot_l",
+   "th": "เท้าซ้าย",
+   "parent": "ankle_l",
+   "region": "leg_l",
+   "weight": 12,
+   "tags": {
+    "walk": 7
+   },
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "toes_l",
+   "th": "นิ้วเท้าซ้าย",
+   "parent": "foot_l",
+   "region": "leg_l",
+   "weight": 3,
+   "tags": {
+    "walk": 1
+   },
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "thigh_r",
+   "th": "ต้นขาขวา",
+   "parent": "hip_r",
+   "region": "leg_r",
+   "weight": 45,
+   "tags": {
+    "walk": 15
+   },
+   "back_ok": true,
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "knee_r",
+   "th": "หัวเข่าขวา",
+   "parent": "thigh_r",
+   "region": "leg_r",
+   "weight": 0,
+   "tags": {
+    "walk": 10
+   },
+   "bone": true
+  },
+  {
+   "id": "shin_r",
+   "th": "หน้าแข้งขวา",
+   "parent": "knee_r",
+   "region": "leg_r",
+   "weight": 40,
+   "tags": {
+    "walk": 10
+   },
+   "back_ok": true,
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "ankle_r",
+   "th": "ข้อเท้าขวา",
+   "parent": "shin_r",
+   "region": "leg_r",
+   "weight": 0,
+   "tags": {
+    "walk": 7
+   },
+   "bone": true
+  },
+  {
+   "id": "foot_r",
+   "th": "เท้าขวา",
+   "parent": "ankle_r",
+   "region": "leg_r",
+   "weight": 12,
+   "tags": {
+    "walk": 7
+   },
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "toes_r",
+   "th": "นิ้วเท้าขวา",
+   "parent": "foot_r",
+   "region": "leg_r",
+   "weight": 3,
+   "tags": {
+    "walk": 1
+   },
+   "bone": true,
+   "severable": true
+  },
+  {
+   "id": "brain",
+   "th": "สมอง",
+   "parent": "head",
+   "region": "head",
+   "weight": 0,
+   "tags": {
+    "conscious": 100
+   },
+   "internal": true,
+   "vital": true
+  },
+  {
+   "id": "heart",
+   "th": "หัวใจ",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "tags": {
+    "pump": 100
+   },
+   "internal": true,
+   "vital": true
+  },
+  {
+   "id": "lung_l",
+   "th": "ปอดซ้าย",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "tags": {
+    "breathe": 35
+   },
+   "internal": true
+  },
+  {
+   "id": "kidney_l",
+   "th": "ไตซ้าย",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "internal": true
+  },
+  {
+   "id": "lung_r",
+   "th": "ปอดขวา",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "tags": {
+    "breathe": 35
+   },
+   "internal": true
+  },
+  {
+   "id": "kidney_r",
+   "th": "ไตขวา",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "internal": true
+  },
+  {
+   "id": "liver",
+   "th": "ตับ",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "internal": true
+  },
+  {
+   "id": "stomach",
+   "th": "กระเพาะ",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "internal": true
+  },
+  {
+   "id": "intestines",
+   "th": "ลำไส้",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "internal": true
+  },
+  {
+   "id": "spleen",
+   "th": "ม้าม",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "internal": true
+  },
+  {
+   "id": "bladder",
+   "th": "กระเพาะปัสสาวะ",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "internal": true
+  },
+  {
+   "id": "ribs",
+   "th": "ซี่โครง",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "tags": {
+    "breathe": 10
+   },
+   "internal": true,
+   "bone": true
+  },
+  {
+   "id": "spine_neck",
+   "th": "กระดูกสันหลังส่วนคอ",
+   "parent": "neck",
+   "region": "neck",
+   "weight": 0,
+   "internal": true,
+   "bone": true
+  },
+  {
+   "id": "spine_chest",
+   "th": "กระดูกสันหลังส่วนอก",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "internal": true,
+   "bone": true
+  },
+  {
+   "id": "spine_lower",
+   "th": "กระดูกสันหลังส่วนเอว",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "internal": true,
+   "bone": true
+  },
+  {
+   "id": "uterus",
+   "th": "มดลูก",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "internal": true,
+   "sex": "f"
+  },
+  {
+   "id": "ovary_l",
+   "th": "รังไข่ซ้าย",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "internal": true,
+   "sex": "f"
+  },
+  {
+   "id": "ovary_r",
+   "th": "รังไข่ขวา",
+   "parent": "torso",
+   "region": "torso",
+   "weight": 0,
+   "internal": true,
+   "sex": "f"
+  },
+  {
+   "id": "testes",
+   "th": "อัณฑะ",
+   "parent": "genitals_m",
+   "region": "torso",
+   "weight": 0,
+   "sex": "m",
+   "severable": true,
+   "no_function": true
+  }
+ ]
+}

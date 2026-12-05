@@ -17,7 +17,7 @@
 
   <div class="app">
     <header class="topbar">
-      <button class="brand" onclick="location.href='menu.html'" data-i18n-title="menu.back_home" title="Back to Main Menu">PulsarPrime.AI</button>
+      <a class="brand" href="menu.html" data-i18n-title="menu.back_home" title="Back to Main Menu">PulsarPrime.AI</a>
       <div class="page-title" data-i18n="share.page_title">Share</div>
       <div class="actions">
         <button class="act" onclick="history.length > 1 ? history.back() : location.href='menu.html'" data-i18n-title="common.back" title="Back">
@@ -36,8 +36,63 @@
           <p class="share-lede" data-i18n="share.lede">Pack this campaign into one file your friend can import and play. Tick what travels with it.</p>
         </div>
 
+        <!-- SHAREKIT ② · a v2 save: share the world, or the whole campaign without its playthrough -->
+        <div class="slot" id="v2-kind-slot" hidden>
+          <div class="slot-title" data-i18n="share.v2_what">What to share</div>
+          <div class="picks" id="v2-kind" role="radiogroup" data-i18n-aria="share.v2_what" aria-label="What to share">
+            <label class="pick on" data-kind="world">
+              <input type="radio" name="v2kind" value="world" checked>
+              <span class="pick-body">
+                <span class="pick-name" data-i18n="share.kind_world">The world</span>
+                <span class="pick-desc" data-i18n="share.kind_world_desc">Places, factions, laws, money, jobs, the opening and the cover — no characters, plot or play. Your friend builds their own characters in it.</span>
+              </span>
+              <span class="pick-size" id="v2-world-size"></span>
+            </label>
+            <label class="pick" data-kind="campaign">
+              <input type="radio" name="v2kind" value="campaign">
+              <span class="pick-body">
+                <span class="pick-name" data-i18n="share.kind_campaign">The whole campaign</span>
+                <span class="pick-desc" data-i18n="share.kind_campaign_desc">The world, every character, the plot and the cover — everything you built, without your play. Your friend starts at turn 1 straight away.</span>
+              </span>
+              <span class="pick-size" id="v2-camp-size"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="slot" id="v2-from-slot" hidden>
+          <div class="slot-title" data-i18n="share.v2_from">Which world</div>
+          <div class="picks" id="v2-from" role="radiogroup" data-i18n-aria="share.v2_from" aria-label="Which world">
+            <label class="pick" data-from="lock">
+              <input type="radio" name="v2from" value="lock">
+              <span class="pick-body">
+                <span class="pick-name" data-i18n="share.from_lock">As locked</span>
+                <span class="pick-desc" id="v2-lock-desc"></span>
+              </span>
+              <button type="button" class="btn small" id="v2-lock-now" hidden data-i18n="share.lock_now">Lock now</button>
+            </label>
+            <label class="pick" data-from="now">
+              <input type="radio" name="v2from" value="now">
+              <span class="pick-body">
+                <span class="pick-name" data-i18n="share.from_now">As it is now</span>
+                <span class="pick-desc" data-i18n="share.from_now_desc">The world today, with whatever play has added to it. People named in it are taken out.</span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="slot" id="v2-wing-slot" hidden>
+          <label class="pick" id="v2-wing-pick">
+            <input type="checkbox" id="v2-wing">
+            <span class="pick-body">
+              <span class="pick-name" data-i18n="share.wing">Add the Wingman chat</span>
+              <span class="pick-desc" data-i18n="share.wing_desc">The talk you had while building. Your friend can carry on from it — but it may hold your own notes and ideas, so it is off unless you tick it.</span>
+            </span>
+            <span class="pick-size" id="v2-wing-size"></span>
+          </label>
+        </div>
+
         <!-- what to include -->
-        <div class="slot">
+        <div class="slot" id="v1-slot">
           <div class="slot-title" data-i18n="share.include_title">What to include</div>
           <div class="picks" id="picks">
             <label class="pick" data-part="world">

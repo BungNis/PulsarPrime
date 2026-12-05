@@ -1,0 +1,16 @@
+{
+ "schema": "v2.tiers.1",
+ "about": "เฟส 5 5A.1 · ระดับความสำคัญ NPC — ค่าตั้งต้น · โลกทับได้ที่ World/rules/tiers.json (เจ้านาย: \"ปรับให้ยืดหยุ่นดีกว่า\") · คะแนน = Σ วันในหน้าต่าง min(เทิร์นที่อยู่ในฉากวันนั้น, cap_per_day) × scene + ครั้งที่ผู้เล่นเรียกชื่อ × named + ผูกพล็อต × plot + ผูกพัน × bond (5C) · ขึ้น/ลงเมื่อคำนวณได้ระดับใหม่ติดกัน hysteresis_days วันเกม · ผู้เขียนล็อกได้ (identity.tier_lock) · คนที่ผู้เขียนสร้างไม่ต่ำกว่า floor",
+ "window_days": 30,
+ "cap_per_day": 5,
+ "weights": {"scene": 1, "named": 3, "plot": 5, "bond": 0.1},
+ "up": {"main": 25, "support": 5},
+ "hysteresis_days": 3,
+ "main_cap": 10,
+ "floor_authored": "support",
+ "default_authored": "support",
+ "elsewhere_tiers": ["main"],
+ "eligible_cap": 8,
+ "scene_sources": {"extra": ["need", "schedule", "idle", "danger"]},
+ "scene_sources_about": "5.10 · ตัวประกอบในฉากที่ผู้เล่นไม่ได้หันไปคุยด้วย (และไม่ได้คุยกันเมื่อเทิร์นก่อน) คิดแค่เมนูเหล่านี้ — social (คุยกับทุกคนในฉาก) โตแบบ n² ในฝูงคน · ผู้เล่นทักเมื่อไหร่ได้เมนูเต็ม"
+}

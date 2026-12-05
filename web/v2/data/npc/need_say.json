@@ -1,0 +1,26 @@
+{
+ "schema": "v2.need_say.1",
+ "about": "NEEDFIX 2026-11-07 · the player's words for a body act — used ONLY to ASK the Auditor once when its plan has no need label (turn.need_unlabelled + prompt/build.need_note). The words never move a meter themselves (unlike wake_say.json sleep): the planner decides whether the act really happened this turn. Thai is matched as a plain substring (no spaces); an English word is matched against the lowercased line. Keep the words concrete — a broad verb ('กิน') would fire on every meal conversation.",
+ "acts": {
+  "relieve": {
+   "words": ["เข้าห้องน้ำ", "ห้องน้ำ", "ส้วม", "สุขา", "ชักโครก", "ฉี่", "ปัสสาวะ", "ขับถ่าย", "ปลดทุกข์", "pee", "toilet", "restroom", "relieve myself"],
+   "not_words": ["ไม่ต้องเข้าห้องน้ำ", "ยังไม่ปวด", "พูดถึงห้องน้ำ"]
+  },
+  "bathe": {
+   "words": ["อาบน้ำ", "ล้างตัว", "สรงน้ำ", "อาบ", "bath", "shower", "wash myself"],
+   "not_words": ["ยังไม่อาบ", "จะอาบน้ำพรุ่งนี้"]
+  },
+  "ate.meal": {
+   "words": ["กินข้าว", "กินอาหาร", "ทานข้าว", "มื้อเช้า", "มื้อเที่ยง", "มื้อเย็น", "กินอิ่ม", "eat a meal", "have breakfast", "have lunch", "have dinner"],
+   "not_words": []
+  },
+  "ate.snack": {
+   "words": ["กินขนม", "ของว่าง", "snack"],
+   "not_words": []
+  },
+  "drank.cup": {
+   "words": ["ดื่มน้ำ", "จิบน้ำ", "ซดน้ำ", "ดื่ม", "drink water", "take a drink"],
+   "not_words": ["ไม่ดื่ม"]
+  }
+ }
+}

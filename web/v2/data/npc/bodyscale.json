@@ -1,0 +1,618 @@
+{
+ "schema": "v2.bodyscale.1",
+ "about": "SIZEFRAME 11-12 · how two bodies' sizes sit against each other in an intimate turn. Ratios are fractions of height; support heights in cm come from props.json (285 rows) with support_guess as the estimate for furniture an imagined world names during play. 28 arrangement codes; a pose's code comes from pose_align.json (230 non-group poses), else its poses.json frame{give,get}, else the posture pair. No save is written here. Numbers are for the engine and the prompt; the prose never states one.",
+ "min_gap": 8,
+ "strong_gap": 25,
+ "tol": 6,
+ "bands": [
+  [
+   25,
+   "ท่าที่ใช้ไม่ได้ตามปกติ — ต้องอุ้ม ยก หรือเปลี่ยนท่า"
+  ],
+  [
+   15,
+   "ต่างชัด — ต้องย่อ/เขย่ง/ก้มตัวจริง"
+  ],
+  [
+   8,
+   "ต่างพอให้เห็น — ระดับหัว ไหล่ อก สะโพก ไม่ตรงกัน"
+  ]
+ ],
+ "ratios": {
+  "standing": {
+   "M": {
+    "top": 1.0,
+    "eyes": 0.935,
+    "chin": 0.87,
+    "mouth": 0.86,
+    "shoulder": 0.82,
+    "chest": 0.72,
+    "navel": 0.6,
+    "hip": 0.52,
+    "groin": 0.48,
+    "mid_thigh": 0.28,
+    "knee": 0.27,
+    "hand": 0.55
+   },
+   "F": {
+    "top": 1.0,
+    "eyes": 0.935,
+    "chin": 0.87,
+    "mouth": 0.86,
+    "shoulder": 0.81,
+    "chest": 0.73,
+    "navel": 0.6,
+    "hip": 0.52,
+    "groin": 0.47,
+    "mid_thigh": 0.28,
+    "knee": 0.27,
+    "hand": 0.55
+   }
+  },
+  "sitting": {
+   "M": {
+    "top": 0.52,
+    "eyes": 0.485,
+    "chin": 0.45,
+    "mouth": 0.44,
+    "shoulder": 0.42,
+    "chest": 0.36,
+    "navel": 0.27,
+    "hip": 0.06,
+    "groin": 0.06,
+    "mid_thigh": 0.15,
+    "knee": 0.06,
+    "hand": 0.3
+   },
+   "F": {
+    "top": 0.52,
+    "eyes": 0.485,
+    "chin": 0.45,
+    "mouth": 0.44,
+    "shoulder": 0.415,
+    "chest": 0.37,
+    "navel": 0.27,
+    "hip": 0.06,
+    "groin": 0.06,
+    "mid_thigh": 0.15,
+    "knee": 0.06,
+    "hand": 0.3
+   }
+  },
+  "kneeling": {
+   "M": {
+    "top": 0.76,
+    "eyes": 0.705,
+    "chin": 0.66,
+    "mouth": 0.65,
+    "shoulder": 0.62,
+    "chest": 0.55,
+    "navel": 0.45,
+    "hip": 0.25,
+    "groin": 0.245,
+    "mid_thigh": 0.12,
+    "knee": 0.03,
+    "hand": 0.36
+   },
+   "F": {
+    "top": 0.76,
+    "eyes": 0.705,
+    "chin": 0.66,
+    "mouth": 0.65,
+    "shoulder": 0.62,
+    "chest": 0.55,
+    "navel": 0.45,
+    "hip": 0.25,
+    "groin": 0.245,
+    "mid_thigh": 0.12,
+    "knee": 0.03,
+    "hand": 0.36
+   }
+  },
+  "lying": {
+   "M": {
+    "top": 0.14,
+    "eyes": 0.14,
+    "chin": 0.13,
+    "mouth": 0.13,
+    "shoulder": 0.15,
+    "chest": 0.16,
+    "navel": 0.14,
+    "hip": 0.16,
+    "groin": 0.15,
+    "mid_thigh": 0.12,
+    "knee": 0.1,
+    "hand": 0.14
+   },
+   "F": {
+    "top": 0.14,
+    "eyes": 0.14,
+    "chin": 0.13,
+    "mouth": 0.13,
+    "shoulder": 0.15,
+    "chest": 0.16,
+    "navel": 0.14,
+    "hip": 0.16,
+    "groin": 0.15,
+    "mid_thigh": 0.12,
+    "knee": 0.1,
+    "hand": 0.14
+   }
+  }
+ },
+ "lengths": {
+  "torso": 0.34,
+  "arm": 0.44,
+  "leg": 0.53,
+  "head": 0.13
+ },
+ "width": {
+  "M": {
+   "shoulder": 0.235,
+   "hip": 0.19,
+   "arm_span": 1.0,
+   "chest_depth": 0.16
+  },
+  "F": {
+   "shoulder": 0.215,
+   "hip": 0.21,
+   "arm_span": 0.98,
+   "chest_depth": 0.15
+  }
+ },
+ "part_alias": {
+  "genitals": "groin",
+  "genital": "groin",
+  "buttocks": "hip",
+  "back": "chest",
+  "face": "chin",
+  "lap": "lap",
+  "wrists": "navel",
+  "torso": "chest"
+ },
+ "support_class": {
+  "floor": 0,
+  "low": 20,
+  "seat": 45,
+  "waist": 60,
+  "chest": 80,
+  "wall": 180,
+  "none": 0
+ },
+ "support_guess": {
+  "bed": 55,
+  "mattress": 55,
+  "futon": 10,
+  "sofa": 45,
+  "couch": 45,
+  "chair": 45,
+  "stool": 45,
+  "bench": 45,
+  "table": 75,
+  "desk": 75,
+  "counter": 90,
+  "bar": 110,
+  "floor": 0,
+  "ground": 0,
+  "rug": 1,
+  "mat": 2,
+  "tatami": 6,
+  "wall": 180,
+  "lap": "lap",
+  "back": "landmark",
+  "shoulder": "landmark"
+ },
+ "arrangements": {
+  "stand_face": {
+   "th": "ยืนชนหน้า-หน้า",
+   "posture": {
+    "give": "standing",
+    "get": "standing"
+   },
+   "contact": [
+    [
+     "face",
+     "face"
+    ],
+    [
+     "groin",
+     "groin"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "stand_behind": {
+   "th": "ยืนซ้อนหลัง",
+   "posture": {
+    "give": "standing",
+    "get": "standing"
+   },
+   "contact": [
+    [
+     "groin",
+     "buttocks"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "stand_side": {
+   "th": "ยืนข้าง",
+   "posture": {
+    "give": "standing",
+    "get": "standing"
+   },
+   "contact": [
+    [
+     "groin",
+     "groin"
+    ],
+    [
+     "shoulder",
+     "shoulder"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "stand_carry": {
+   "th": "ยืนอุ้ม",
+   "posture": {
+    "give": "standing",
+    "get": "held"
+   },
+   "contact": [
+    [
+     "groin",
+     "groin"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "stand_lift_hip": {
+   "th": "ยืนยกสะโพก",
+   "posture": {
+    "give": "standing",
+    "get": "kneeling"
+   },
+   "contact": [
+    [
+     "groin",
+     "buttocks"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "kneel_front_stand": {
+   "th": "คุกเข่าหน้าคนยืน",
+   "posture": {
+    "give": "kneeling",
+    "get": "standing"
+   },
+   "contact": [
+    [
+     "mouth",
+     "groin"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "kneel_behind_stand": {
+   "th": "คุกเข่าหลังคนยืน",
+   "posture": {
+    "give": "kneeling",
+    "get": "standing"
+   },
+   "contact": [
+    [
+     "mouth",
+     "buttocks"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "sit_receive_kneel": {
+   "th": "นั่งรับ-คนคุกเข่า",
+   "posture": {
+    "give": "sitting",
+    "get": "kneeling"
+   },
+   "contact": [
+    [
+     "mouth",
+     "groin"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "kneel_over_lie": {
+   "th": "คุกเข่าคร่อมคนนอน",
+   "posture": {
+    "give": "kneeling",
+    "get": "lying"
+   },
+   "contact": [
+    [
+     "chest",
+     "chest"
+    ],
+    [
+     "groin",
+     "groin"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "kneel_behind_lie": {
+   "th": "คุกเข่าหลังคนก้ม",
+   "posture": {
+    "give": "kneeling",
+    "get": "kneeling"
+   },
+   "contact": [
+    [
+     "groin",
+     "buttocks"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "kneel_side_lie": {
+   "th": "คุกเข่าข้างคนนอน",
+   "posture": {
+    "give": "kneeling",
+    "get": "lying"
+   },
+   "contact": [
+    [
+     "mouth",
+     "groin"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "lie_front_above": {
+   "th": "นอนทับหน้า-หน้า",
+   "posture": {
+    "give": "lying",
+    "get": "lying"
+   },
+   "contact": [
+    [
+     "chest",
+     "chest"
+    ],
+    [
+     "groin",
+     "groin"
+    ]
+   ],
+   "axis": "length"
+  },
+  "lie_back_above": {
+   "th": "นอนทับหลัง",
+   "posture": {
+    "give": "lying",
+    "get": "lying"
+   },
+   "contact": [
+    [
+     "chest",
+     "back"
+    ]
+   ],
+   "axis": "length"
+  },
+  "lie_side_spoon": {
+   "th": "ตะแคงช้อน",
+   "posture": {
+    "give": "lying",
+    "get": "lying"
+   },
+   "contact": [
+    [
+     "groin",
+     "buttocks"
+    ]
+   ],
+   "axis": "length"
+  },
+  "lie_side_face": {
+   "th": "ตะแคงหน้า-หน้า",
+   "posture": {
+    "give": "lying",
+    "get": "lying"
+   },
+   "contact": [
+    [
+     "mouth",
+     "groin"
+    ]
+   ],
+   "axis": "length"
+  },
+  "lie_edge_hang": {
+   "th": "นอนคอพาดขอบ",
+   "posture": {
+    "give": "lying",
+    "get": "standing"
+   },
+   "contact": [
+    [
+     "mouth",
+     "groin"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "lie_side_hand": {
+   "th": "นอนข้างใช้มือ",
+   "posture": {
+    "give": "lying",
+    "get": "lying"
+   },
+   "contact": [
+    [
+     "hand",
+     "genitals"
+    ]
+   ],
+   "axis": "length"
+  },
+  "lie_under_ride": {
+   "th": "นอนใต้คนคร่อม",
+   "posture": {
+    "give": "lying",
+    "get": "sitting"
+   },
+   "contact": [
+    [
+     "genitals",
+     "mouth"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "sit_straddle_lap": {
+   "th": "นั่งคร่อมตัก",
+   "posture": {
+    "give": "lying",
+    "get": "sitting"
+   },
+   "contact": [
+    [
+     "groin",
+     "groin"
+    ],
+    [
+     "chest",
+     "chest"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "sit_face_face": {
+   "th": "นั่งชนหน้า-หน้า",
+   "posture": {
+    "give": "sitting",
+    "get": "sitting"
+   },
+   "contact": [
+    [
+     "face",
+     "face"
+    ],
+    [
+     "chest",
+     "chest"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "sit_on_lap": {
+   "th": "นั่งบนตัก",
+   "posture": {
+    "give": "sitting",
+    "get": "sitting"
+   },
+   "contact": [
+    [
+     "hand",
+     "genitals"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "sit_edge_dangle": {
+   "th": "นั่งขอบห้อยขา",
+   "posture": {
+    "give": "kneeling",
+    "get": "sitting"
+   },
+   "contact": [
+    [
+     "mouth",
+     "groin"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "sit_behind": {
+   "th": "นั่งซ้อนหลัง",
+   "posture": {
+    "give": "sitting",
+    "get": "sitting"
+   },
+   "contact": [
+    [
+     "chest",
+     "back"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "sit_on_lie": {
+   "th": "นั่งบนคนนอน",
+   "posture": {
+    "give": "sitting",
+    "get": "lying"
+   },
+   "contact": [
+    [
+     "genitals",
+     "mouth"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "over_lap": {
+   "th": "พาดตัก",
+   "posture": {
+    "give": "sitting",
+    "get": "lying"
+   },
+   "contact": [
+    [
+     "torso",
+     "lap"
+    ]
+   ],
+   "axis": "length"
+  },
+  "restrained_lying": {
+   "th": "พันธนาการนอน",
+   "posture": {
+    "give": "lying",
+    "get": "lying"
+   },
+   "contact": [
+    [
+     "wrists",
+     "bed"
+    ]
+   ],
+   "axis": "length"
+  },
+  "tied_stand": {
+   "th": "มัดยืน/ติดผนัง",
+   "posture": {
+    "give": "standing",
+    "get": "standing"
+   },
+   "contact": [
+    [
+     "wrists",
+     "wall"
+    ]
+   ],
+   "axis": "vertical"
+  },
+  "group_primary": {
+   "th": "หลายคน (คู่หลัก)",
+   "posture": {
+    "give": "standing",
+    "get": "standing"
+   },
+   "contact": [],
+   "axis": "vertical"
+  }
+ }
+}

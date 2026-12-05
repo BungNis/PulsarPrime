@@ -29,24 +29,17 @@ as facts it does not get to invent.
 
 So when a character says they will meet you in four hours, something is actually counting.
 
-## The three modes
-
-|  |  |
-|---|---|
-| **Play** | Play the story. Free-form text, no menus to fight. |
-| **World** | Build the setting together with the AI, then commit it into the campaign's worldbook. |
-| **Character** | Build characters with the AI, then commit them into the NPC profiles Play mode uses. |
-
-World and Character are not a separate authoring app — they write into the *same* campaign
-data Play mode reads. Anything you build shows up in the next turn you play.
+## Build it with the Wingman
 
 ![Building a world with the Wingman](docs/images/07-wingman.png)
 
-Each mode has two sides: **Manual**, where you write the setting by hand in Markdown, and
-**Wingman**, where you describe what you want and the AI drafts it with you. Both end at
-the same place — the campaign's structured canon.
+The **Wingman** is an AI co-author with its own tools. Tell it what you want — a world, a city, a cast,
+a plot — and it drafts it straight into the campaign's data: places, factions, laws, money, jobs,
+characters with looks, personality, speech, skills and routines. It talks first and builds only when
+you say so; every change waits on a card you confirm, and any round can be rolled back.
 
-![Manual editing](docs/images/06-edit-manual.png)
+What it builds is the *same* data Play mode reads, so it shows up in the very next turn.
+The 📖 story book shows the whole campaign, and what is still missing before the story can start.
 
 ## Two AI cores, not one
 
@@ -93,59 +86,51 @@ Alongside these: an optional **Story calendar**, a **Showrunner** that plans lon
 inspecting what the engine believes, and a **Mature content** toggle that is off by default
 (see [SECURITY.md](SECURITY.md)).
 
-## Starter campaigns
+## Download and run
 
-Four campaigns ship with the app, already built and ready to open:
+Pick the file for your computer from the **[Releases](../../releases)** page:
 
-| Campaign | Language |
-|---|---|
-| `Modern Fantasy-EN` / `Modern Fantasy-TH` | English / Thai |
-| `Space science fiction-EN` / `Space science fiction-TH` | English / Thai |
+| File | For | How |
+|---|---|---|
+| `PulsarPrime-<version>-windows.zip` | Windows, no Python needed | Extract, double-click `PulsarPrime.exe` |
+| `PulsarPrime-<version>-python.zip` | Windows or Linux with Python 3.9+ | Extract, double-click `PulsarPrime.py` (Linux: `python3 PulsarPrime.py`) |
+| `PulsarPrime-<version>-x86_64.AppImage` | Linux | Allow it to run as a program, then double-click |
 
-![The campaign menu](docs/images/02-menu.png)
-
-They include the Wingman conversation that built them, so you can read how a world gets
-made — not just the finished result. None of them has been played, so turn 1 is yours.
-
-Story language is set per campaign, so a Thai campaign stays Thai even if the interface is
-in English.
-
-> The starter campaigns ship without cover art. The covers used during development were
-> artwork by other people, which is fine to keep on your own machine and not ours to
-> redistribute. Drop any image in a campaign's `PP_Page/` folder as `cover.jpg` and it
-> becomes that campaign's cover.
-
-![Creating a campaign](docs/images/05-new-campaign.png)
-
-New campaigns start one of two ways: **Original world**, built from scratch with you, or
-**Fanfic world**, where the app researches an existing setting first.
-
-## Requirements
-
-- **Python 3.9 or newer.** Windows users: Python 3.12 from the Microsoft Store or
-  python.org both work. If you install from python.org, tick **Add python.exe to PATH**.
-- **An API key** for any OpenAI-compatible provider — DeepSeek, OpenAI, OpenRouter, Groq,
-  or a local endpoint such as Ollama.
-
-There is no bundled model. The app is the game; the AI is yours to choose.
-
-## Install and run
-
-```bash
-python PulsarPrime.py
-```
-
-Then open **<http://127.0.0.1:8091/pp/>** in your browser.
-
-On Windows the packaged release is meant to be double-clicked. Keep the console window
+A console window opens and your browser shows **<http://127.0.0.1:8091/pp/>**. Keep the window
 open while you play — closing it stops the local server. Your saves are not affected.
 
-Dependencies ship in `vendor/`, so the app runs with no install step. If you would rather
-use your own environment:
+> **Windows warns the first time you open the `.exe`.** It has no paid code-signing certificate, so
+> SmartScreen says *"Windows protected your PC"* — click **More info → Run anyway**, once.
+> If **Smart App Control** is on, Windows blocks unsigned programs with no way through: use the
+> `-python.zip` instead (install Python from the Microsoft Store or python.org, then double-click
+> `PulsarPrime.py`).
 
-```bash
-pip install -r requirements.txt
-```
+From source (this repository): `python PulsarPrime.py` — the libraries ship in `vendor/`, so there is
+no install step. Or `pip install -r requirements.txt` into your own environment.
+
+You need an **API key** for any OpenAI-compatible provider — DeepSeek, OpenAI, OpenRouter, Groq, or
+a local endpoint such as Ollama. There is no bundled model: the app is the game; the AI is yours to choose.
+
+## Share worlds and characters
+
+| File | What it carries | Where |
+|---|---|---|
+| `.ppcamp` — a world | places, factions, laws, money, jobs, the opening and the cover · no characters, no plot, no play | the campaign's **Share** page |
+| `.ppcamp` — a whole campaign | the world, every character, the plot · without your play | the campaign's **Share** page |
+| `.ppcard` | one character and their picture, usable in **any** world (home, job, routine, items and relations stay behind) | **Share card** on a character card |
+
+- **Import** a `.ppcamp` from **Create → Import a world**: keep the Wingman chat that built it, or take
+  only the data and start the chat fresh. It always lands as a new campaign.
+- **Lock the world** (Wingman, world room) to keep a save point. Later, **Reset to the world** (menu ⋮)
+  takes the campaign back to that point — no characters, no plot, no play.
+- **Bring a character in** with 📎 in the Wingman: a `.ppcard`, a SillyTavern card (`.json`/`.png`), or a
+  picture. The Wingman proposes a home, a job and a routine that fit *this* world, and asks before it builds.
+- A model that can **see pictures** (some on OpenRouter) describes the looks from an image you attach;
+  if yours cannot, the app tells you and asks you to describe them instead.
+- A shared file never carries your API key.
+
+A sample world, `PulsarPrime-sample-world-scifi-space.ppcamp`, is on the Releases page — import it
+and build your own characters in it.
 
 ## Point it at an AI provider
 
@@ -176,7 +161,7 @@ PulsarPrime.py       launcher — starts the local server and opens the browser
 web/app.py           the engine: Flask server, both AI cores, all /api/* endpoints
 Prompts/             prompts for the Narrator and Auditor, split into part files
 Config/              settings and model calibration (your keys live here, ignored by git)
-Database/Campaigns/  campaign save data — the four starters, plus whatever you create
+Database/Campaigns/  your campaigns (empty in a fresh copy)
 ui/app/              the front end: plain HTML, CSS, and JavaScript
 vendor/              bundled dependencies, so the app runs without pip
 ```
@@ -206,7 +191,8 @@ you wrote and everything the AI wrote back.
 
 | Symptom | Fix |
 |---|---|
-| Double-clicking does nothing | Install Python 3.9+ and associate `.py` files with it |
+| Double-clicking does nothing | `.py`: install Python 3.9+ and associate `.py` files with it · AppImage: allow it to run as a program |
+| Windows blocks `PulsarPrime.exe` | SmartScreen: **More info → Run anyway** · Smart App Control: use the `-python.zip` |
 | Page won't load | Open `http://127.0.0.1:8091/pp/` — opening the HTML file directly cannot work; the UI needs the server's origin |
 | "AI offline" badge | Check the URL, model name, and key in Settings |
 | Port already in use | Another copy is already running — close it, or use its window |

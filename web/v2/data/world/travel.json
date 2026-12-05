@@ -1,0 +1,31 @@
+{
+ "schema": "v2.0",
+ "about": "เฟส 6A.2 · สมุดกฎการเดินทางค่าตั้งต้น — โลกทับได้ทีละคีย์ที่ World/rules/travel.json · ระดับระยะ → กม. · วิธีเดินทาง (กม./ชม. · ต้องมีของป้ายอะไร · ใช้บนเส้นแบบไหน) · ส่วน A ของร่างตัวเลข: เดิน 5 · ม้า 10 · เกวียน 4 กม./ชม. · ไม่ถึงนาทีปัดขึ้นเป็น 1",
+ "dist_km": {"adjacent": 0.02, "near": 0.2, "cross_town": 1.5, "far": 40, "cross_realm": 300},
+ "dist_words": {"adjacent": "ติดกัน", "near": "ใกล้ ๆ", "cross_town": "อีกฟากเมือง", "far": "ไกล", "cross_realm": "ข้ามแดน"},
+ "methods": {
+  "walk":  {"kmh": 5,  "th": "เดิน", "on": ["road", "path", "inside"]},
+  "horse": {"kmh": 10, "th": "ขี่ม้า", "needs_tag": "mount", "on": ["road", "path"]},
+  "cart":  {"kmh": 4,  "th": "นั่งเกวียน", "on": ["road"]},
+  "boat":  {"kmh": 6,  "th": "นั่งเรือ", "on": ["water"]}
+ },
+ "default_way": "path",
+ "tree_edge": {"dist": "adjacent", "way": "inside"},
+ "siblings_near": true,
+ "sibling_edge": {"dist": "near", "way": "path"},
+ "in_turn_max_min": 60,
+ "scene_near_max_min": 10,
+ "prompt_known_max": 40,
+ "stay_th": "{who}ยังอยู่ที่{here} ไปไม่ถึง{to}ในเทิร์นนี้ (จบฉากที่นี่ รอผู้เล่น)",
+ "refuse_th": {
+  "shut_now": "ทางไป{to}ปิดในเวลานี้ — ไปตอนนี้ไม่ได้",
+  "closed": "{to}ปิดอยู่ เข้าไปไม่ได้",
+  "destroyed": "{to}ไม่เหลือให้ไปแล้ว",
+  "hidden": "ไม่รู้ทางไป{to}",
+  "no_way": "ไม่มีทางที่ไปถึง{to}ได้",
+  "unknown_place": "ไม่รู้ว่า{to}อยู่ที่ไหน",
+  "needs": "ต้องมี{thing}ก่อนถึงจะไป{to}แบบนี้ได้",
+  "not_allowed": "ไม่ได้รับอนุญาตให้ผ่านทางไป{to}",
+  "unknown_method": "ไปแบบนั้นไม่ได้"
+ }
+}

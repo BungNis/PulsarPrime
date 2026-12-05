@@ -32,7 +32,7 @@ window.Store = (function () {
   function _map(c) {
     return { id: c.name, name: c.name, turns: c.turns || 0, sizeMB: c.size_mb || 0,
              active: !!c.active, hasCover: !!c.has_cover, coverVer: c.cover_ver || 0,
-             campaignType: c.campaign_type || 'oc' };
+             campaignType: c.campaign_type || 'oc', engine: c.engine || 'v1', worldLock: !!c.world_lock };
   }
 
   // List all campaigns (folders). Returns UI-shaped objects.
@@ -93,6 +93,13 @@ window.Store = (function () {
   // keeping the rest of the world. The playthrough is wiped too (a blank character can't back an
   // ongoing story). Resolves to { ok, scope }.
   function resetCharacter(name, scope) { return _post('/api/campaigns/reset-character', { name, scope }); }
+  // RSET 10-13 · clear the plot the author built (premise · arcs · beats · their schedule cards · the plot room);
+  // world, characters and cover kept. v2 saves only. Resolves to { ok, beats, cards, … }.
+  function resetPlot(name) { return _post('/api/campaigns/reset-plot', { name }); }
+  // SHAREKIT ① · freeze the world now / read the lock / everything but the locked world goes
+  function worldLock(name) { return _post('/api/campaigns/world-lock', { name }); }
+  function worldLockInfo(name) { return _json('/api/campaigns/world-lock?name=' + encodeURIComponent(name)); }
+  function resetWorld(name) { return _post('/api/campaigns/reset-world', { name }); }
   // Make `name` the active campaign the engine reads/writes (the engine has ONE
   // active db at a time). Call this before entering play / build for a campaign.
   function select(name) { return _post('/api/campaigns/select', { name }); }
@@ -131,14 +138,34 @@ window.Store = (function () {
       throw new Error(d.error || ('HTTP ' + r.status));
     }
     const blob = await r.blob();
-    return { blob, filename: name + '.ppcamp', size: blob.size };
+    return { blob, filename: _dlName(r, name + '.ppcamp'), size: blob.size };
+  }
+  // the server's own file name (RFC 5987 filename*), so "<name> (โลก).ppcamp" reaches the download
+  function _dlName(r, fallback) {
+    const cd = r.headers.get('Content-Disposition') || '';
+    const m = cd.match(/filename\*=UTF-8''([^;]+)/i);
+    try { return m ? decodeURIComponent(m[1]) : fallback; } catch (_e) { return fallback; }
+  }
+  // SHAREKIT ② · the v2 share: kind 'world' | 'campaign' · from 'lock' | 'now' (world) · wing = the Wingman chat rides
+  async function shareExportV2(name, opts) {
+    const r = await fetch('/api/campaigns/share/export', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ name }, opts || {})),
+    });
+    if (!r.ok) {
+      let d = {}; try { d = await r.json(); } catch (_e) { /* non-JSON */ }
+      throw Object.assign(new Error(d.error || ('HTTP ' + r.status)), { code: d.code || '' });
+    }
+    const blob = await r.blob();
+    return { blob, filename: _dlName(r, name + '.ppcamp'), size: blob.size };
   }
   // Install a friend's .ppcamp as a NEW campaign (never overwrites; the name gets ' (2)' if taken).
   // Resolves to { name, parts, counts }. On failure the Error carries .code for a translated message.
-  function importBundle(file, name) {
+  function importBundle(file, name, chat) {
     const fd = new FormData();
     fd.append('file', file);
     if (name) fd.append('name', name);
+    if (chat != null) fd.append('chat', String(chat));   // SHAREKIT ② · '0' = leave the Wingman chat behind
     return _json('/api/campaigns/import', { method: 'POST', body: fd });
   }
 
@@ -155,6 +182,9 @@ window.Store = (function () {
   // where the setting is actually reached for; the campaign page no longer carries it.
   function mature() { return _json('/api/campaigns/mature'); }
   function setMature(patch) { return _post('/api/campaigns/mature', patch || {}); }
+  // W12 · v2 inner voice (Meta.inner_voice) — the per-story box in the play screen's story settings
+  function innerVoice() { return _json('/api/v2/inner_voice'); }
+  function setInnerVoice(on) { return _post('/api/v2/inner_voice', { inner_voice: !!on }); }
 
   // The web-lookup ("search mode") switch for this campaign, off by default. The setter sends a
   // real boolean on purpose — the endpoint rejects null rather than reading it as "off".
@@ -180,5 +210,5 @@ window.Store = (function () {
   function premiseScan() { return _post('/api/premise/scan', {}); }
   function premiseSave(events, tempo) { return _post('/api/premise/save', { events, tempo }); }
 
-  return { list, get, create, rename, remove, duplicate, resetPlay, resetCharacter, select, codexBuild, codexDeepen, codexProbe, codexStop, sharePreview, shareExport, importBundle, modelKeys, modelCurrent, switchModel, mature, setMature, refLookup, setRefLookup, calendar, setCalendar, setClimate, showrunner, setShowrunner, narratorAudit, setNarratorAudit, premiseScan, premiseSave };
+  return { list, get, create, rename, remove, duplicate, resetPlay, resetCharacter, resetPlot, worldLock, worldLockInfo, resetWorld, select, codexBuild, codexDeepen, codexProbe, codexStop, sharePreview, shareExport, shareExportV2, importBundle, modelKeys, modelCurrent, switchModel, mature, setMature, innerVoice, setInnerVoice, refLookup, setRefLookup, calendar, setCalendar, setClimate, showrunner, setShowrunner, narratorAudit, setNarratorAudit, premiseScan, premiseSave };
 })();

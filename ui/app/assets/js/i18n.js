@@ -5,7 +5,7 @@
    including topbar/pill code that builds text before the page's own <script> runs.
 
    Base language is English (the dictionaries' source of truth is en.js). The saved
-   choice lives in localStorage 'pp.lang' next to 'pp.theme'; unknown/absent → en.
+   choice lives in localStorage 'pp.lang' next to 'pp.theme'; unknown/absent → the browser's language (th or en).
 
    Two ways strings reach the DOM:
      · Static markup — tag the element and applyDOM() fills it on load:
@@ -26,9 +26,15 @@
 
   function supported(l) { return LANGS.indexOf(l) >= 0; }
 
+  // UIPASS A12 · nothing chosen yet → the browser's own language (Thai → th, anything else → en); a choice made stays
+  function browserLang() {
+    var ls = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+    for (var i = 0; i < ls.length; i++) { var b = String(ls[i] || '').toLowerCase().split('-')[0]; if (supported(b)) return b; }
+    return DEFAULT;
+  }
   function saved() {
-    try { var l = localStorage.getItem(KEY); return supported(l) ? l : DEFAULT; }
-    catch (e) { return DEFAULT; }
+    try { var l = localStorage.getItem(KEY); return supported(l) ? l : browserLang(); }
+    catch (e) { return browserLang(); }
   }
 
   var lang = saved();

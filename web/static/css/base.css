@@ -1,0 +1,76 @@
+/* ============================================================
+   Echo Protocol V8 — Base CSS
+   PulsarPrime shell. Single theme system via [data-theme]:
+   dark (default) · light · cream (sepia, easy reading).
+   Provider-specific themes removed — theme is a UI choice now.
+   ============================================================ */
+
+:root, [data-theme="dark"] {
+  --bg:          #0f1011;   /* app background            */
+  --bg2:         #171819;   /* sidebar / elevated bars   */
+  --bg3:         #26282b;   /* inputs / hover / chips    */
+  --bg-elev:     #1f2123;   /* cards / ai bubble         */
+  --accent:      #6c8cff;
+  --accent2:     #5570e6;
+  --text:        #ececf1;
+  --text2:       #a6a8af;
+  --text-faint:  #74767c;
+  --border:      #2d2f33;
+  --bubble-ai:   #1c1e20;
+  --bubble-user: #2f3133;
+  --radius:      14px;
+  --radius-sm:   10px;
+  --shadow:      0 8px 30px rgba(0,0,0,.45);
+  --font: "Inter", "Segoe UI", "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+}
+
+[data-theme="light"] {
+  --bg:          #ffffff;
+  --bg2:         #f7f7f8;
+  --bg3:         #ececee;
+  --bg-elev:     #f4f4f6;
+  --accent:      #4f6bed;
+  --accent2:     #3b54c4;
+  --text:        #1f2023;
+  --text2:       #6b6d73;
+  --text-faint:  #9a9ca2;
+  --border:      #e3e3e6;
+  --bubble-ai:   #f4f4f6;
+  --bubble-user: #e7ecff;
+  --shadow:      0 8px 30px rgba(20,20,30,.12);
+}
+
+[data-theme="cream"] {              /* warm sepia — low blue light, comfy for long reading */
+  --bg:          #f4ecd8;
+  --bg2:         #efe5cd;
+  --bg3:         #e6dabb;
+  --bg-elev:     #f0e7d2;
+  --accent:      #a96f37;
+  --accent2:     #8a5a2a;
+  --text:        #463c2b;
+  --text2:       #897a5c;
+  --text-faint:  #a4936f;
+  --border:      #dccda9;
+  --bubble-ai:   #efe6cf;
+  --bubble-user: #ecdcb4;
+  --shadow:      0 8px 30px rgba(90,70,30,.16);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; }
+
+body {
+  background:  var(--bg);
+  color:       var(--text);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }

@@ -13,9 +13,9 @@ Config/Signature.json
 *.env
 
 # ── ข้อมูลการเล่นของผู้ใช้ ───────────────────────────────────
-#    แคมเปญตัวอย่าง 4 ใบถูก track ไว้แล้ว ของที่งอกใหม่ตอนเล่นไม่ต้องขึ้น
-Database/Campaigns/*/Snapshots/
-Database/Campaigns/*/Build/Snapshots/
+#    v2: ไม่มีแคมเปญใน repo — โฟลเดอร์ว่าง มีแค่ README · แคมเปญของคุณไม่ขึ้น git
+Database/Campaigns/*
+!Database/Campaigns/README.txt
 Database/Events/
 Backups/
 

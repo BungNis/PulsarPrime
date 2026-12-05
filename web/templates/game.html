@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="{{ theme }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PulsarPrime</title>
+<!-- apply saved theme before paint (no flash) -->
+<script>(function(){try{var t=localStorage.getItem('echo_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<link rel="stylesheet" href="/static/css/base.css">
+<link rel="stylesheet" href="/static/css/game.css">
+<link rel="stylesheet" href="/static/css/build.css">
+</head>
+<body data-tab="play">
+
+<!-- ===== 3-mode tab bar ===== -->
+<nav class="mode-tabs">
+  <button data-tab="play" class="active" onclick="setTab('play')"><span class="tab-ic">🎮</span>เล่น</button>
+  <button data-tab="world" onclick="setTab('world')"><span class="tab-ic">🌍</span>โลก</button>
+  <button data-tab="character" onclick="setTab('character')"><span class="tab-ic">👤</span>ตัวละคร</button>
+</nav>
+
+<div class="screens">
+<div class="app" id="app">
+
+  <!-- ===== Sidebar ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M12 12 3 7M12 12l9-5M12 12v10"/></svg>
+        </span>
+        <span>PulsarPrime</span>
+      </div>
+      <button class="icon-btn" onclick="toggleSidebar()" title="ย่อแถบข้าง">‹</button>
+    </div>
+
+    <div class="sidebar-scroll">
+
+      <!-- Character status -->
+      <details class="panel" open>
+        <summary>สถานะผู้เล่น
+          <svg class="chev" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </summary>
+        <div class="panel-body">
+          <div class="stat-row" id="s-pc-wrap"><span class="k">ตัวละคร</span><span class="v accent" id="s-pc">{{ stats.pc }}</span></div>
+          <div class="stat-row"><span class="k">เทิร์น</span><span class="v" id="s-turn">{{ stats.turn }}</span></div>
+          <div class="stat-row"><span class="k">📅 วัน</span><span class="v" id="s-gdate">{{ stats.gdate }}</span></div>
+          <div class="stat-row"><span class="k">🕐 เวลา</span><span class="v" id="s-gtime">{{ stats.gtime }}</span></div>
+          <div class="divider"></div>
+          <div class="stat-row vital">
+            <div class="vital-top"><span class="k">❤ HP</span><span class="v" id="s-hp">{{ stats.hp }}</span></div>
+            <div class="stat-bar" id="s-hp-bar"></div>
+          </div>
+          <div class="stat-row vital">
+            <div class="vital-top"><span class="k">⚡ ST</span><span class="v" id="s-st">{{ stats.stamina }}</span></div>
+            <div class="stat-bar" id="s-st-bar"></div>
+          </div>
+          <div class="stat-row vital">
+            <div class="vital-top"><span class="k">🧠 MN</span><span class="v" id="s-mn">{{ stats.mental }}</span></div>
+            <div class="stat-bar" id="s-mn-bar"></div>
+          </div>
+          <div class="divider"></div>
+          <div class="stat-row"><span class="k">📍 ที่อยู่</span><span class="v" id="s-loc">{{ stats.location }}</span></div>
+          <div class="stat-row" id="s-fx-wrap" style="display:none"><span class="k">✨ สถานะ</span><span class="v" id="s-fx"></span></div>
+          <div class="stat-row"><span class="k">🎒 ของ</span><span class="v" id="s-items">{{ stats.items }}</span></div>
+          <div class="stat-row"><span class="k">💰 เงิน</span><span class="v" id="s-currency">{{ stats.currency }}</span></div>
+          <div class="stat-row"><span class="k">⚖ กฎ</span><span class="v" id="s-laws">{{ stats.laws }}</span></div>
+        </div>
+      </details>
+
+      <button class="side-btn" onclick="toggleTracker()">📊 แทร็กเกอร์ — เทิร์นก่อน</button>
+
+      <!-- Theme -->
+      <div class="side-label">ธีม</div>
+      <div class="theme-row">
+        <button class="theme-btn" data-theme="dark"  onclick="applyTheme('dark')"><span class="swatch sw-dark"></span>มืด</button>
+        <button class="theme-btn" data-theme="light" onclick="applyTheme('light')"><span class="swatch sw-light"></span>สว่าง</button>
+        <button class="theme-btn" data-theme="cream" onclick="applyTheme('cream')"><span class="swatch sw-cream"></span>ครีม</button>
+      </div>
+
+      <!-- Models -->
+      <div class="side-label">โมเดล</div>
+      <div class="model-badge"><span class="dot"></span>{{ pri.name }} · {{ pri.model }}</div>
+      <div class="model-badge"><span class="dot"></span>{{ sec.name }} · {{ sec.model }}</div>
+
+      <div style="flex:1"></div>
+      <button class="side-btn" onclick="location.href='/setup'">⚙ ตั้งค่า</button>
+    </div>
+  </aside>
+
+  <div class="backdrop" onclick="toggleSidebar()"></div>
+
+  <!-- ===== Main ===== -->
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn open-sidebar" onclick="toggleSidebar()" title="เปิดแถบข้าง">☰</button>
+      <div class="title"><span class="mark">⬡</span> PulsarPrime</div>
+      <button class="icon-btn" onclick="toggleTracker()" title="แทร็กเกอร์">📊</button>
+      <button class="icon-btn" onclick="location.href='/setup'" title="ตั้งค่า">⚙</button>
+    </header>
+
+    <section class="chat" id="chat"></section>
+    <button class="scroll-bottom" id="scroll-bottom" onclick="scrollDown()" title="เลื่อนลงล่างสุด"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
+
+    <div class="composer">
+      <div class="composer-inner">
+        <div class="composer-box">
+          <button class="btn-undo" id="btn-undo" onclick="undoTurn()" title="ย้อนเทิร์น (ลบเทิร์นล่าสุด)"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-1"/></svg></button>
+          <textarea id="input" rows="1" placeholder="พิมพ์การกระทำของคุณ…"></textarea>
+          <button class="btn-send" id="btn-send" onclick="sendMessage()" title="ส่ง"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        </div>
+        <div class="composer-foot">PulsarPrime — เรื่องราวขับเคลื่อนด้วยการกระทำของคุณ</div>
+      </div>
+    </div>
+  </main>
+</div><!-- /.app (Play) -->
+
+  <!-- ===== World co-builder ===== -->
+  <section class="build-panel" id="panel-world" data-mode="world">
+    <div class="build-head">
+      <div class="bh-title"><span class="mark">🌍</span>สร้างโลก — ช่วยกันวางโลก แล้วโหมดเล่นจะใช้ทันที</div>
+      <span class="bh-stat">🌍 canon: 0</span>
+      <button class="bh-undo" disabled onclick="undoBuild('world')">↶ ย้อน</button>
+    </div>
+    <div class="b-chat"></div>
+    <div class="b-composer">
+      <div class="b-box">
+        <textarea rows="1" placeholder="บอกหรือถามเรื่องโลก… (สร้างเมือง ประวัติศาสตร์ กลุ่มอำนาจ กฎของโลก)"></textarea>
+        <button class="b-send" onclick="sendBuild('world')" title="ส่ง">➤</button>
+      </div>
+      <div class="b-foot">โลกที่บันทึกจะถูกป้อนให้โหมดเล่นทุกเทิร์น</div>
+    </div>
+  </section>
+
+  <!-- ===== Character co-builder ===== -->
+  <section class="build-panel" id="panel-character" data-mode="character">
+    <div class="build-head">
+      <div class="bh-title"><span class="mark">👤</span>สร้างตัวละคร — ช่วยกันปั้นตัวละคร/NPC</div>
+      <span class="bh-stat">👤 ตัวละคร: 0</span>
+      <button class="bh-undo" disabled onclick="undoBuild('character')">↶ ย้อน</button>
+    </div>
+    <div class="b-chat"></div>
+    <div class="b-composer">
+      <div class="b-box">
+        <textarea rows="1" placeholder="บอกหรือถามเรื่องตัวละคร… (สร้างตัวละคร นิสัย น้ำเสียง ปูมหลัง ความสัมพันธ์)"></textarea>
+        <button class="b-send" onclick="sendBuild('character')" title="ส่ง">➤</button>
+      </div>
+      <div class="b-foot">ตัวละครที่บันทึกจะกลายเป็น NPC ที่ผู้เล่นพบในโหมดเล่น</div>
+    </div>
+  </section>
+</div><!-- /.screens -->
+
+<!-- Tracker drawer -->
+<div class="tracker-overlay" id="tracker-overlay" onclick="toggleTracker()"></div>
+<aside class="tracker-panel" id="tracker-panel">
+  <div class="tracker-head">
+    <span>📊 แทร็กเกอร์ — เทิร์นก่อน</span>
+    <button class="icon-btn" onclick="toggleTracker()" title="ปิด">✕</button>
+  </div>
+  <div class="tracker-body" id="tracker-body"></div>
+</aside>
+
+<script>
+  const STATS = {{ stats | tojson }};
+  function toggleSidebar(){ document.getElementById('app').classList.toggle('collapsed'); }
+  function applyTheme(t){
+    if(['dark','light','cream'].indexOf(t)<0) t='dark';
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem('echo_theme', t); } catch(e){}
+    document.querySelectorAll('.theme-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.theme===t); });
+    fetch('/api/ui-theme', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({theme:t})}).catch(function(){});
+  }
+  // highlight the active theme button on load
+  (function(){
+    var t = document.documentElement.getAttribute('data-theme') || 'dark';
+    document.querySelectorAll('.theme-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.theme===t); });
+  })();
+</script>
+<script src="/static/js/game.js"></script>
+<script src="/static/js/build.js"></script>
+</body>
+</html>

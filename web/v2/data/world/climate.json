@@ -1,0 +1,31 @@
+{
+  "_doc": "V1IN B5 · climate → season → the day's weather (web/v2/climate.py). Ported from v1 CLIMATE_PRESETS / SEASON_WEATHER (app.py 2026-08-21). A preset's seasons start on (month, day) of a 12-month year; a world with another number of months is scaled onto it. A season's weather list is drawn from once per story day (the same day always reads the same). Ordinary weather is common on purpose — a world where it storms every third day is a weather report.",
+  "presets": {
+    "temperate4": [{"code": "spr", "month": 2, "day": 1}, {"code": "sum", "month": 5, "day": 1},
+                   {"code": "aut", "month": 8, "day": 1}, {"code": "win", "month": 11, "day": 1}],
+    "tropical3":  [{"code": "hot", "month": 2, "day": 1}, {"code": "rain", "month": 5, "day": 1}, {"code": "cool", "month": 10, "day": 1}],
+    "dry2":       [{"code": "wet", "month": 4, "day": 1}, {"code": "dry", "month": 10, "day": 1}],
+    "none":       []
+  },
+  "seasons": {
+    "spr":  {"th": "ฤดูใบไม้ผลิ", "en": "spring", "weather": ["clear", "clear", "cloudy", "rain", "windy", "clear"]},
+    "sum":  {"th": "ฤดูร้อน", "en": "summer", "weather": ["clear", "clear", "hot", "hot", "cloudy", "storm"]},
+    "aut":  {"th": "ฤดูใบไม้ร่วง", "en": "autumn", "weather": ["clear", "cloudy", "cloudy", "rain", "windy", "fog"]},
+    "win":  {"th": "ฤดูหนาว", "en": "winter", "weather": ["cold", "cold", "clear", "cloudy", "snow", "windy"]},
+    "hot":  {"th": "ฤดูร้อน", "en": "hot season", "weather": ["hot", "hot", "clear", "clear", "hazy", "cloudy"]},
+    "rain": {"th": "ฤดูฝน", "en": "rainy season", "weather": ["rain", "rain", "cloudy", "storm", "clear", "humid"]},
+    "cool": {"th": "ฤดูหนาว", "en": "cool season", "weather": ["cool", "clear", "clear", "cloudy", "fog", "windy"]},
+    "wet":  {"th": "ฤดูฝน", "en": "wet season", "weather": ["rain", "cloudy", "storm", "rain", "clear", "humid"]},
+    "dry":  {"th": "ฤดูแล้ง", "en": "dry season", "weather": ["clear", "clear", "hot", "dusty", "windy", "hazy"]}
+  },
+  "custom_weather": ["clear", "clear", "cloudy", "cloudy", "rain", "windy"],
+  "weather": {
+    "clear": {"th": "ฟ้าโปร่ง", "en": "clear"}, "cloudy": {"th": "เมฆครึ้ม", "en": "cloudy"},
+    "rain": {"th": "ฝนตก", "en": "rain"}, "storm": {"th": "พายุฝนฟ้าคะนอง", "en": "storm"},
+    "windy": {"th": "ลมแรง", "en": "windy"}, "fog": {"th": "หมอกลง", "en": "fog"},
+    "hot": {"th": "แดดจัด อากาศร้อน", "en": "hot"}, "cold": {"th": "อากาศหนาวจัด", "en": "cold"},
+    "snow": {"th": "หิมะตก", "en": "snow"}, "hazy": {"th": "ฟ้าหม่น", "en": "hazy"},
+    "humid": {"th": "อากาศชื้นอบอ้าว", "en": "humid"}, "cool": {"th": "อากาศเย็นสบาย", "en": "cool"},
+    "dusty": {"th": "ฝุ่นตลบ", "en": "dusty"}
+  }
+}

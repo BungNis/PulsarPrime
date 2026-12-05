@@ -475,6 +475,20 @@
       plot:          I18N.t('edit.wingman_ph_plot'),
     };
     const threads = { world: null, maincharacter: null, character: null, plot: null };
+    // 10-18 older · each sub-mode opens on its newest 100 turns; "load the 100 before" at the top of its log shows
+    // 100 more (the server hands every turn — the page just stops drawing all of them). A page reload starts over.
+    const PAGE = 100;
+    const shown = { world: PAGE, maincharacter: PAGE, character: PAGE, plot: PAGE };
+    const olderBtns = {};
+    function olderBtn(m) {
+      if (olderBtns[m]) return olderBtns[m];
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn load-older'; b.hidden = true;
+      b.textContent = I18N.t('common.load_older', { n: PAGE });
+      b.addEventListener('click', () => loadOlder(m));
+      logEl(m).before(b);                 // outside the log, so log rows ↔ thread stay 1:1
+      return (olderBtns[m] = b);
+    }
     let mode = 'world';                 // the sub-mode the input bar currently drives
     let busy = false;
 
@@ -484,6 +498,7 @@
 
     function render(m) {
       const log = logEl(m); log.textContent = '';
+      olderBtn(m).hidden = !threads[m] || !threads[m].more;
       const arr = threads[m] || [];
       const regenIdx = K.lastRegenAiIndex(arr);
       arr.forEach((msg, i) => log.appendChild(
@@ -529,16 +544,27 @@
 
     async function ensureLoaded(m, force) {
       if (threads[m] && !force) return;
-      let msgs = [];
+      let msgs = [], more = false;
       try {
         const d = await (await fetch('/api/build/history?mode=' + m)).json();
-        (d.turns || []).forEach(t => {
+        const all = d.turns || [];
+        more = all.length > shown[m];
+        all.slice(-shown[m]).forEach(t => {
           if (t.author)   msgs.push({ role: 'user', text: t.author,   bt: t.build_turn, field: 'author' });
           if (t.narrator) msgs.push({ role: 'ai',   text: t.narrator, bt: t.build_turn, field: 'narrator' });
         });
       } catch (e) { console.warn('[edit] wingman history load failed', m, e); }
       if (msgs.length === 0) msgs = [{ role: 'ai', text: INTRO[m] }];
       threads[m] = msgs;
+      msgs.more = more;                   // rides on the array: push/splice by send/undo keep it
+    }
+    async function loadOlder(m) {
+      if (busy) return;
+      const sc = $('.edit-scroll'), h0 = sc.scrollHeight, top0 = sc.scrollTop;
+      shown[m] += PAGE;
+      await ensureLoaded(m, true);
+      render(m);
+      sc.scrollTop = top0 + (sc.scrollHeight - h0);    // stay on the turn the author was reading
     }
 
     async function doSend(overrideText) {
@@ -857,6 +883,13 @@
 
   // ---- boot: make this campaign the engine's active db, load its saved settings ----
   (async function boot() {
+    // v2 phase 8A: a v2 save is built on its own Wingman page (wingman.html), not here. Asked BEFORE the
+    // select below so a v2 save never moves the shared pointer on its way past. /api/play/status is the same
+    // question play.js asks (`engine` is only sent by v2_status); if it cannot answer, stay on the v1 page.
+    try {
+      const st = await getJSON('/api/play/status');
+      if (st && st.engine === 'v2') { location.replace('wingman.html?id=' + encodeURIComponent(id)); return; }
+    } catch (_e) { /* unknown → the classic page, as before */ }
     try { await Store.select(id); }
     catch (e) { toast(I18N.t('edit.open_campaign_failed')); console.warn('[edit] select failed', e); }
     await Promise.all([worldApi.load(), mainCharApi.load(), charApi.load(), openApi.load()]);

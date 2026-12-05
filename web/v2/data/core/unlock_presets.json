@@ -1,0 +1,188 @@
+{
+ "_doc": "UNLK L7 · ready-made unlock shapes — EXAMPLES the author's numbers replace (data, not code: a new shape is a new row). `toward` is filled with the person it is about. The Wingman shows the numbers before saving.",
+ "presets": {
+  "หลงรัก": {
+   "note": "ใจตกไปแล้ว: ความชอบขึ้นเร็ว ไม่หายง่าย",
+   "when": {
+    "all": [
+     {
+      "v": "rel.like",
+      "gte": 75
+     },
+     {
+      "v": "rel.bond",
+      "gte": 55
+     },
+     {
+      "v": "rel.trust",
+      "gte": 50
+     }
+    ]
+   },
+   "then": [
+    {
+     "kind": "set",
+     "v": "rel.label",
+     "value": "หลงรัก"
+    },
+    {
+     "kind": "speed",
+     "v": "rel.like",
+     "x": 1.5,
+     "dir": "up"
+    },
+    {
+     "kind": "floor",
+     "v": "rel.like",
+     "n": 60
+    },
+    {
+     "kind": "narrate",
+     "text": "{name}หลงรัก{toward}แล้ว แต่ยังไม่พูดออกมาตรงๆ"
+    },
+    {
+     "kind": "moment",
+     "text": "{name}รู้ตัวว่าใจตกไปแล้ว"
+    }
+   ],
+   "undo": {
+    "v": "rel.resent",
+    "gte": 60
+   }
+  },
+  "ยอมรับ": {
+   "note": "ยอมรับอีกฝ่ายเป็นคนของตัวเอง: ไว้ใจไม่ตกง่าย",
+   "when": {
+    "hold": {
+     "all": [
+      {
+       "v": "rel.trust",
+       "gte": 60
+      },
+      {
+       "v": "rel.respect",
+       "gte": 55
+      }
+     ]
+    },
+    "days": 2
+   },
+   "then": [
+    {
+     "kind": "floor",
+     "v": "rel.trust",
+     "n": 50
+    },
+    {
+     "kind": "speed",
+     "v": "rel.trust",
+     "x": 0.5,
+     "dir": "down"
+    },
+    {
+     "kind": "narrate",
+     "text": "{name}ยอมรับ{toward}แล้ว ปฏิบัติเหมือนคนกันเอง"
+    }
+   ]
+  },
+  "ไว้ใจสุดใจ": {
+   "note": "เคยผ่านเรื่องใหญ่ด้วยกัน",
+   "when": {
+    "any": [
+     {
+      "v": "count.rel.save_life",
+      "gte": 1
+     },
+     {
+      "v": "rel.trust",
+      "gte": 85
+     }
+    ]
+   },
+   "then": [
+    {
+     "kind": "floor",
+     "v": "rel.trust",
+     "n": 70
+    },
+    {
+     "kind": "speed",
+     "v": "rel.fear",
+     "x": 0.5,
+     "dir": "up"
+    }
+   ]
+  },
+  "แฝงตื่น (ผู้ใหญ่)": {
+   "note": "ตัวกระตุ้นที่ซ่อนอยู่ตื่นเมื่อเจอซ้ำ — เช่นมาโซคิสต์ที่ยังไม่รู้ตัว",
+   "adult": true,
+   "when": {
+    "all": [
+     {
+      "v": "count.sex",
+      "gte": 3
+     },
+     {
+      "v": "intim.corrupt",
+      "gte": 40
+     }
+    ]
+   },
+   "then": [
+    {
+     "kind": "set",
+     "v": "intim.likes.pain",
+     "value": "ชอบมาก"
+    },
+    {
+     "kind": "speed",
+     "v": "intim.pair.submit",
+     "x": 1.5,
+     "dir": "up"
+    },
+    {
+     "kind": "moment",
+     "text": "{name}เพิ่งรู้ตัวว่าชอบสิ่งที่ไม่เคยกล้ายอมรับ"
+    }
+   ]
+  },
+  "ชอบออรัล (ใช้ปากเอง)": {
+   "note": "BADGEFX · ชอบใช้ปากกับอีกฝ่าย — ยิ่งทำยิ่งติด (ป้ายถือพื้นไว้ ตอนติดตั้งระดับ)",
+   "when": {
+    "v": "count.sex.give.oral",
+    "gte": 3
+   },
+   "then": [
+    {
+     "kind": "like",
+     "act": "oral",
+     "side": "give",
+     "level": "หมกมุ่น"
+    },
+    {
+     "kind": "narrate",
+     "text": "{name}ติดใจการใช้ปากกับ{toward} — ชอบให้อีกฝ่ายเห็นตอนตัวเองใช้ปาก ศึกษา/หาเทคนิคใหม่ ๆ เอง"
+    }
+   ]
+  },
+  "ชอบให้ออรัล (ให้คนอื่นใช้ปาก)": {
+   "note": "BADGEFX · ชอบให้อีกฝ่ายใช้ปากกับตัวเอง — ป้ายถือพื้นไว้ ตอนติดตั้งระดับ",
+   "when": {
+    "v": "count.sex.get.oral",
+    "gte": 3
+   },
+   "then": [
+    {
+     "kind": "like",
+     "act": "oral",
+     "side": "get",
+     "level": "หมกมุ่น"
+    },
+    {
+     "kind": "narrate",
+     "text": "{name}อยากให้{toward}ใช้ปากกับตัวเองบ่อย ๆ — ชอบบอก/ชี้ว่าตรงไหน เก็บรายละเอียดทุกครั้ง"
+    }
+   ]
+  }
+ }
+}

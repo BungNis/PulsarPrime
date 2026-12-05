@@ -1,0 +1,57 @@
+{
+ "schema": "v2.jobs.1",
+ "about": "เฟส 5 5D.2-5D.3 · อาชีพประกอบจากชิ้นส่วน (แผน NPC มาตรฐาน 10.1) + ตารางชีวิต (6) — เครื่องไม่ต้องรู้ชื่ออาชีพ: อาชีพของโลก = ชื่อ + ชิ้นส่วน (World/jobs.json) → ตารางกลาง · ทักษะตั้งต้น · รายได้ · ที่ทำงาน · บริการ · ความเคารพเริ่มต้น · ชิ้นส่วนไม่พอ → โลกประกาศเพิ่มเป็นข้อมูล",
+ "parts": {
+  "pattern":  {"th": "รูปแบบการทำงาน", "ids": {"day": "กะกลางวัน", "night": "กะกลางคืน", "rotating": "หมุนเวียน", "on_call": "ถูกเรียกเมื่อต้องการ", "roaming": "เร่ร่อน", "none": "ไม่มี"}},
+  "workplace":{"th": "ที่ทำงาน", "about": "ป้ายสถานที่อิสระ (ร้าน · คอกสัตว์ · วิหาร · ถนน …) — หาห้องจริงจาก routine.places.work ก่อน แล้วจากสถานที่ที่มีป้ายนี้ใน `tags`"},
+  "income":   {"th": "รายได้", "ids": {"wage": "ค่าจ้าง", "share": "ส่วนแบ่ง", "sell": "ขายของ", "loot": "ของปล้น", "tribute": "บรรณาการ", "none": "ไม่มี"}},
+  "services": {"th": "บริการที่ให้", "ids": {"sell": "ขายของ", "lodging": "ที่พัก", "heal": "รักษา", "transport": "ขนส่ง", "news": "ข่าวสาร", "craft": "สร้าง/ซ่อม", "guard": "คุ้มกัน", "entertain": "บันเทิง", "teach": "สอน", "rite": "ประกอบพิธี"}},
+  "skill_cats":{"th": "หมวดทักษะ", "about": "หมวดใน data/skills/skills.json (ต่อสู้ · ช่างฝีมือ · สังคม · ความรู้ · ร่างกาย · สัตว์ · โมดูล)"},
+  "status":   {"th": "สถานะทางสังคม", "ids": {"outcast": 10, "low": 30, "common": 50, "respected": 65, "high": 80}, "about": "ความเคารพเริ่มต้นที่คนแปลกหน้ามีให้ตอนเจอกันครั้งแรก (แทนค่า first_meet ของแกนเคารพ)"},
+  "risk":     {"th": "ความเสี่ยง", "ids": {"low": "ต่ำ", "mid": "กลาง", "high": "สูง"}}
+ },
+ "slots": {
+  "about": "ช่องตาราง: [ชั่วโมงเริ่ม, ชั่วโมงจบ, กิจกรรม (action id ของแหล่ง schedule), ป้ายหน้าที่ของสถานที่] · ชั่วโมงจบ ≤ 24 · ไม่ทับกัน · ช่องที่ไม่มีกิจกรรม = ว่าง (เมนูไม่มีข้อเสนอจากตาราง)",
+  "fn": {"work": "ที่ทำงาน", "eat": "ที่กิน", "sleep": "ที่นอน", "home": "บ้าน", "leisure": "ที่พักผ่อน", "near": "ที่ใกล้ ๆ"}
+ },
+ "patterns": {
+  "day": {
+   "work": [[0, 6, "bed", "sleep"], [6, 7, "meal", "eat"], [7, 12, "work", "work"], [12, 13, "meal", "eat"], [13, 18, "work", "work"], [18, 19, "meal", "eat"], [19, 22, "leisure", "leisure"], [22, 24, "bed", "sleep"]],
+   "rest": [[0, 7, "bed", "sleep"], [7, 8, "meal", "eat"], [8, 12, "leisure", "leisure"], [12, 13, "meal", "eat"], [13, 18, "home", "home"], [18, 19, "meal", "eat"], [19, 23, "leisure", "leisure"], [23, 24, "bed", "sleep"]],
+   "week": ["work", "work", "work", "work", "work", "work", "rest"]
+  },
+  "night": {
+   "work": [[0, 5, "work", "work"], [5, 6, "meal", "eat"], [6, 14, "bed", "sleep"], [14, 15, "meal", "eat"], [15, 19, "leisure", "leisure"], [19, 20, "meal", "eat"], [20, 24, "work", "work"]],
+   "rest": [[0, 3, "leisure", "leisure"], [3, 11, "bed", "sleep"], [11, 12, "meal", "eat"], [12, 18, "home", "home"], [18, 19, "meal", "eat"], [19, 24, "leisure", "leisure"]],
+   "week": ["work", "work", "work", "work", "work", "work", "rest"]
+  },
+  "rotating": {"same_as": "day", "night_weeks": "odd"},
+  "on_call": {
+   "work": [[0, 7, "bed", "sleep"], [7, 8, "meal", "eat"], [8, 12, "home", "work"], [12, 13, "meal", "eat"], [13, 18, "home", "work"], [18, 19, "meal", "eat"], [19, 22, "leisure", "leisure"], [22, 24, "bed", "sleep"]],
+   "week": ["work"]
+  },
+  "roaming": {"same_as": "day"},
+  "none": {
+   "work": [[0, 7, "bed", "sleep"], [7, 8, "meal", "eat"], [8, 12, "leisure", "leisure"], [12, 13, "meal", "eat"], [13, 18, "leisure", "near"], [18, 19, "meal", "eat"], [19, 22, "home", "home"], [22, 24, "bed", "sleep"]],
+   "week": ["work"]
+  }
+ },
+ "living": {
+  "about": "ค่าครองชีพก้อนรายวันของตัวรอง (4.9 · ร่างตัวเลข A 'วัด') — หักจากกระเป๋าทุกวันเกม · รายได้ค่าจ้างเข้าเมื่อวันนั้นเป็นวันทำงาน · หน่วย = หน่วยเงินฐานของโลก (economy.json) · ตัวประกอบไม่หัก (ของเกิดเมื่อแตะ)",
+  "cost_by_status": {"outcast": 1, "low": 3, "common": 6, "respected": 12, "high": 30},
+  "wage_by_status": {"outcast": 2, "low": 5, "common": 9, "respected": 18, "high": 40}
+ },
+ "prices": {
+  "about": "10.3 · ราคา = ฐาน × เศรษฐกิจ × ความสัมพันธ์ × ชื่อเสียง — ความสัมพันธ์ของผู้ขาย (NPC) ต่อผู้ซื้อ: ชอบ/ผูกพันสูง → ลด · แค้นสูง → ขึ้น · ชื่อเสียงยังไม่มีระบบ (= 1 จนเฟส 6)",
+  "discount_from": {"like": 61, "bond": 61},
+  "discount_per_point": 0.004,
+  "max_discount": 0.15,
+  "surcharge_from": {"resent": 31},
+  "surcharge_per_point": 0.006,
+  "max_surcharge": 0.30
+ },
+ "carry": {
+  "about": "ของที่ตัวประกอบพกตามอาชีพ (4.9 เกิดเมื่อแตะ แหล่งที่สาม) — purse ตามสถานะ [ต่ำ, สูง]",
+  "purse_by_status": {"outcast": [0, 2], "low": [1, 8], "common": [5, 20], "respected": [15, 60], "high": [50, 200]}
+ }
+}

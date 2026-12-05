@@ -1,0 +1,4 @@
+{
+ "_doc": "PLANSHORT P5 (11-09) · the intimate-scene window. `scene.intimate` stays true for N story minutes after a person's last intimate act (any act — kiss, hand, oral, sex, their own body), so a mark can run DURING a scene instead of only on the turn of a climax. Set by intim.apply_sex / intim.arouse on Actors/<id>/intim.json (last_act_at · last_act_with), which a snapshot/undo carries.",
+ "intimate_min": 15
+}

@@ -1,0 +1,637 @@
+{
+ "schema": "v2.treatments.1",
+ "about": "วิธีรักษา (แผนร่างกายรายส่วน 6 · เฟส 3 3.6) · fits = ชนิดแผลที่ใช้ได้ ('*…' = กฎพิเศษ) · effect = ตัวคูณ/การเปลี่ยน · needs = ของที่ต้องมี (เฟส 4 4-f): ของที่มีป้าย supply:<ชื่อ> ในตัวผู้รักษา · ผู้ป่วย · หรือบนสถานที่นี้ · consume = ใช้หมด 1 · tool = สึก 1 · place_can = สถานที่ที่มีป้าย can นี้ใช้แทนได้ · [] = ไม่ต้องใช้ของ",
+ "treatments": [
+  {
+   "id": "pressure",
+   "th": "ห้ามเลือด/กดแผล",
+   "step": "first_aid",
+   "fits": [
+    "abrasion",
+    "scratch",
+    "laceration",
+    "deep_cut",
+    "stab",
+    "slash",
+    "bite",
+    "graze",
+    "bullet_lodged",
+    "bullet_through",
+    "shrapnel",
+    "impaled",
+    "fracture",
+    "open_fracture",
+    "crush",
+    "burn_3",
+    "sever",
+    "tooth_loss",
+    "internal_bleed",
+    "organ_tear",
+    "lung_collapse"
+   ],
+   "effect": {
+    "bleed_x": 0.5
+   },
+   "needs": []
+  },
+  {
+   "id": "tourniquet",
+   "th": "รัดสายห้ามเลือด",
+   "step": "first_aid",
+   "fits": [
+    "abrasion",
+    "scratch",
+    "laceration",
+    "deep_cut",
+    "stab",
+    "slash",
+    "bite",
+    "graze",
+    "bullet_lodged",
+    "bullet_through",
+    "shrapnel",
+    "impaled",
+    "fracture",
+    "open_fracture",
+    "crush",
+    "burn_3",
+    "sever",
+    "tooth_loss",
+    "internal_bleed",
+    "organ_tear",
+    "lung_collapse"
+   ],
+   "effect": {
+    "bleed_x": 0,
+    "limb_only": true,
+    "pain_add": 10
+   },
+   "needs": [
+    {
+     "any": [
+      "cord",
+      "cloth"
+     ],
+     "use": "consume"
+    }
+   ]
+  },
+  {
+   "id": "wash",
+   "th": "ล้างแผล",
+   "step": "first_aid",
+   "fits": [
+    "abrasion",
+    "scratch",
+    "laceration",
+    "deep_cut",
+    "stab",
+    "slash",
+    "bite",
+    "graze",
+    "bullet_lodged",
+    "bullet_through",
+    "shrapnel",
+    "impaled",
+    "open_fracture",
+    "crush",
+    "burn_2",
+    "burn_3",
+    "chemical",
+    "sever",
+    "tooth_loss"
+   ],
+   "effect": {
+    "infect_x": 0.5
+   },
+   "needs": [
+    {
+     "any": [
+      "water",
+      "alcohol"
+     ],
+     "use": "consume",
+     "place_can": [
+      "drink",
+      "wash",
+      "water"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "disinfect",
+   "th": "ฆ่าเชื้อ",
+   "step": "first_aid",
+   "fits": [
+    "abrasion",
+    "scratch",
+    "laceration",
+    "deep_cut",
+    "stab",
+    "slash",
+    "bite",
+    "graze",
+    "bullet_lodged",
+    "bullet_through",
+    "shrapnel",
+    "impaled",
+    "open_fracture",
+    "crush",
+    "burn_2",
+    "burn_3",
+    "chemical",
+    "sever",
+    "tooth_loss"
+   ],
+   "effect": {
+    "infect_x": 0.3
+   },
+   "needs": [
+    {
+     "any": [
+      "alcohol",
+      "antiseptic"
+     ],
+     "use": "consume"
+    }
+   ]
+  },
+  {
+   "id": "bandage_clean",
+   "th": "พันแผล (ผ้าสะอาด)",
+   "step": "close",
+   "fits": [
+    "abrasion",
+    "scratch",
+    "laceration",
+    "deep_cut",
+    "stab",
+    "slash",
+    "bite",
+    "graze",
+    "bullet_lodged",
+    "bullet_through",
+    "shrapnel",
+    "impaled",
+    "open_fracture",
+    "crush",
+    "burn_2",
+    "burn_3",
+    "chemical",
+    "sever",
+    "tooth_loss"
+   ],
+   "effect": {
+    "bleed_x": 0.25,
+    "infect_x": 0.5,
+    "bandage": "clean"
+   },
+   "needs": [
+    {
+     "any": [
+      "bandage"
+     ],
+     "use": "consume"
+    }
+   ]
+  },
+  {
+   "id": "bandage_dirty",
+   "th": "พันแผล (ผ้าสกปรก)",
+   "step": "close",
+   "fits": [
+    "abrasion",
+    "scratch",
+    "laceration",
+    "deep_cut",
+    "stab",
+    "slash",
+    "bite",
+    "graze",
+    "bullet_lodged",
+    "bullet_through",
+    "shrapnel",
+    "impaled",
+    "open_fracture",
+    "crush",
+    "burn_2",
+    "burn_3",
+    "chemical",
+    "sever",
+    "tooth_loss"
+   ],
+   "effect": {
+    "bleed_x": 0.25,
+    "infect_x": 2,
+    "bandage": "dirty"
+   },
+   "needs": [
+    {
+     "any": [
+      "cloth",
+      "bandage"
+     ],
+     "use": "consume"
+    }
+   ]
+  },
+  {
+   "id": "change_bandage",
+   "th": "เปลี่ยนผ้าพันแผล",
+   "step": "close",
+   "fits": [
+    "abrasion",
+    "scratch",
+    "laceration",
+    "deep_cut",
+    "stab",
+    "slash",
+    "bite",
+    "graze",
+    "bullet_lodged",
+    "bullet_through",
+    "shrapnel",
+    "impaled",
+    "open_fracture",
+    "crush",
+    "burn_2",
+    "burn_3",
+    "chemical",
+    "sever",
+    "tooth_loss"
+   ],
+   "effect": {
+    "bandage": "clean"
+   },
+   "needs": [
+    {
+     "any": [
+      "bandage"
+     ],
+     "use": "consume"
+    }
+   ]
+  },
+  {
+   "id": "stitch",
+   "th": "เย็บแผล",
+   "step": "close",
+   "fits": [
+    "laceration",
+    "deep_cut",
+    "stab",
+    "slash",
+    "bite"
+   ],
+   "effect": {
+    "bleed_x": 0,
+    "heal_x": 1.5,
+    "infect_x": 0.7
+   },
+   "needs": [
+    {
+     "any": [
+      "needle"
+     ],
+     "use": "tool"
+    },
+    {
+     "any": [
+      "thread"
+     ],
+     "use": "consume"
+    }
+   ]
+  },
+  {
+   "id": "cauterize",
+   "th": "จี้ปิดแผล",
+   "step": "close",
+   "fits": [
+    "abrasion",
+    "scratch",
+    "laceration",
+    "deep_cut",
+    "stab",
+    "slash",
+    "bite",
+    "graze",
+    "bullet_lodged",
+    "bullet_through",
+    "shrapnel",
+    "impaled",
+    "fracture",
+    "open_fracture",
+    "crush",
+    "burn_3",
+    "sever",
+    "tooth_loss",
+    "internal_bleed",
+    "organ_tear",
+    "lung_collapse"
+   ],
+   "effect": {
+    "bleed_x": 0,
+    "infect_x": 0.5,
+    "pain_add": 15,
+    "scars": true
+   },
+   "needs": [
+    {
+     "any": [
+      "blade"
+     ],
+     "use": "tool"
+    }
+   ]
+  },
+  {
+   "id": "extract",
+   "th": "คีบกระสุน/เศษออก",
+   "step": "lodged",
+   "fits": [
+    "bullet_lodged",
+    "shrapnel",
+    "impaled"
+   ],
+   "effect": {
+    "unlodge": true,
+    "bleed_x": 1.3
+   },
+   "needs": [
+    {
+     "any": [
+      "tongs",
+      "blade"
+     ],
+     "use": "tool"
+    }
+   ]
+  },
+  {
+   "id": "splint",
+   "th": "ดาม",
+   "step": "bone",
+   "fits": [
+    "sprain",
+    "crack",
+    "fracture"
+   ],
+   "effect": {
+    "heal_x": 1.3,
+    "dmg_x": 0.7
+   },
+   "needs": [
+    {
+     "any": [
+      "splint",
+      "wood"
+     ],
+     "use": "consume"
+    },
+    {
+     "any": [
+      "cloth",
+      "cord",
+      "bandage"
+     ],
+     "use": "consume"
+    }
+   ]
+  },
+  {
+   "id": "cast",
+   "th": "เข้าเฝือก",
+   "step": "bone",
+   "fits": [
+    "crack",
+    "fracture",
+    "open_fracture"
+   ],
+   "effect": {
+    "heal_x": 1.5,
+    "dmg_x": 0.6
+   },
+   "needs": [
+    {
+     "any": [
+      "plaster"
+     ],
+     "use": "consume"
+    }
+   ]
+  },
+  {
+   "id": "reduce",
+   "th": "ดึงข้อเข้าที่",
+   "step": "bone",
+   "fits": [
+    "dislocation"
+   ],
+   "effect": {
+    "becomes": "sprain",
+    "pain_add": 20
+   },
+   "needs": []
+  },
+  {
+   "id": "antiseptic",
+   "th": "ยาฆ่าเชื้อ",
+   "step": "infection",
+   "fits": [
+    "*infect<=1"
+   ],
+   "effect": {
+    "infect_stop": true
+   },
+   "needs": [
+    {
+     "any": [
+      "antiseptic"
+     ],
+     "use": "consume"
+    }
+   ]
+  },
+  {
+   "id": "antibiotic",
+   "th": "ยาปฏิชีวนะ",
+   "step": "infection",
+   "fits": [
+    "*infect>=1"
+   ],
+   "effect": {
+    "infect_reverse_per_day": 1
+   },
+   "needs": [
+    {
+     "any": [
+      "antibiotic"
+     ],
+     "use": "consume"
+    }
+   ]
+  },
+  {
+   "id": "debride",
+   "th": "ตัดเนื้อตาย",
+   "step": "infection",
+   "fits": [
+    "*infect==2"
+   ],
+   "effect": {
+    "infect_to": 1,
+    "pain_add": 20
+   },
+   "needs": [
+    {
+     "any": [
+      "blade"
+     ],
+     "use": "tool"
+    }
+   ]
+  },
+  {
+   "id": "surgery",
+   "th": "ผ่าตัด",
+   "step": "major",
+   "fits": [
+    "internal_bleed",
+    "organ_tear",
+    "lung_collapse",
+    "bullet_lodged",
+    "impaled",
+    "crush"
+   ],
+   "effect": {
+    "bleed_x": 0,
+    "heal_x": 1.5,
+    "unlodge": true
+   },
+   "needs": [
+    {
+     "any": [
+      "surgical_kit"
+     ],
+     "use": "tool"
+    }
+   ]
+  },
+  {
+   "id": "amputate",
+   "th": "ตัดส่วนที่เน่าทิ้ง",
+   "step": "major",
+   "fits": [
+    "*severable"
+   ],
+   "effect": {
+    "becomes": "sever"
+   },
+   "needs": [
+    {
+     "any": [
+      "saw",
+      "blade"
+     ],
+     "use": "tool"
+    }
+   ]
+  },
+  {
+   "id": "close_stump",
+   "th": "ปิดตอ",
+   "step": "after_loss",
+   "fits": [
+    "sever"
+   ],
+   "effect": {
+    "bleed_x": 0,
+    "infect_x": 0.3
+   },
+   "needs": [
+    {
+     "any": [
+      "bandage",
+      "needle"
+     ],
+     "use": "consume"
+    }
+   ]
+  },
+  {
+   "id": "eyepatch",
+   "th": "ผ้าปิดตา",
+   "step": "after_loss",
+   "fits": [
+    "blind"
+   ],
+   "effect": {
+    "infect_x": 0.2
+   },
+   "needs": [
+    {
+     "any": [
+      "cloth",
+      "eyepatch"
+     ],
+     "use": "consume"
+    }
+   ]
+  },
+  {
+   "id": "prosthetic",
+   "th": "อวัยวะเทียม (ตามโลก)",
+   "step": "after_loss",
+   "fits": [
+    "sever"
+   ],
+   "effect": {
+    "restore_share": 0.5,
+    "world_gate": "prosthetics"
+   },
+   "needs": [
+    {
+     "any": [
+      "prosthetic"
+     ],
+     "use": "consume"
+    }
+   ]
+  },
+  {
+   "id": "field_care",
+   "th": "ผู้ช่วยห้ามเลือดจนหยุด (หลังรอดจากใกล้ตาย)",
+   "step": "first_aid",
+   "fits": [
+    "abrasion",
+    "scratch",
+    "laceration",
+    "deep_cut",
+    "stab",
+    "slash",
+    "bite",
+    "graze",
+    "bullet_lodged",
+    "bullet_through",
+    "shrapnel",
+    "impaled",
+    "fracture",
+    "open_fracture",
+    "crush",
+    "burn_3",
+    "sever",
+    "tooth_loss",
+    "internal_bleed",
+    "organ_tear",
+    "lung_collapse"
+   ],
+   "effect": {
+    "bleed_x": 0
+   },
+   "note": "ใส่โดยเครื่องตอนรอดชีวิต (3.7.4) — ไม่ใช่ป้ายที่ Auditor เลือกในเทิร์นปกติ",
+   "needs": []
+  }
+ ]
+}

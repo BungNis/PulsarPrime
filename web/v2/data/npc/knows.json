@@ -1,0 +1,14 @@
+{
+ "schema": "v2.knows.1",
+ "about": "เฟส 5 5E.3 · ความรู้ · ข่าวลือ (แผน NPC มาตรฐาน 8) — ที่มา → ความมั่นใจ · ข่าวใหญ่เดินตามผังสังคมที่ขอบวัน: โอกาส/วัน = ผูกพัน/100 × share × ความช่างคุยของคนเล่า (นิสัย social) · บิดเบือนตามนิสัยคนเล่า (ชอบเม้าท์ ×2 · ซื่อตรง ×0.3) · เรื่องเล็กลืมจากใจหลัง forget_small_days (ข้อมูลไม่ถูกลบ) · ร่าง — วัดเมื่อเล่นจริง",
+ "src_conf": {"saw": 100, "heard": 80, "rumor": 60, "guess": 30},
+ "src_th": {"saw": "เห็นเอง", "heard": "ได้ยินมา", "rumor": "ข่าวลือ", "guess": "เดาเอา"},
+ "sure_from": 70,
+ "forget_small_days": 7,
+ "spread": {"min_bond": 31, "share": 0.5, "conf_x": 0.8, "min_conf": 20, "twist_base": 0.25, "twist_conf": 15, "settle_lag": 30},
+ "events": {
+  "about": "เหตุการณ์ในฉากที่เกิดเป็นเรื่องที่คนรู้ (5C แคตตาล็อก) — big = เดินเป็นข่าว · small = รู้เฉพาะคนที่เห็น แล้วลืม",
+  "big": ["betray", "harm", "save_life", "lie_caught"],
+  "small": ["help", "insult", "kindness", "make_amends", "keep_promise", "show_skill"]
+ }
+}

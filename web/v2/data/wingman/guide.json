@@ -1,0 +1,455 @@
+{
+ "_doc": "LOOPWING LW3 (10-18) · the Wingman's guide — the hand-written half (recipes the author asks for often · where each thing lives). The other half is built from the registries at load (wingman/guide.py: skills and how to remove · counts in words · the act catalog), so it never lags the code. A new recipe = a new row here. · BOOK 10-22: homes for cross-room things (items · factions · jobs) + /จัดหมวด + the 📖 story book",
+ "homes": [
+  {
+   "what": "how well someone holds back from acting on desire (ยับยั้งชั่งใจ · ใจง่าย · ห้ามใจไม่อยู่ · เป็นฝ่ายเข้าหาเอง) · what they do when the one they want says no (ถอย ตื๊อ ใช้อำนาจ ฉวยโอกาส ใช้กำลัง)",
+   "home": "intim (/ใกล้ชิด) restraint word · refusal word (NPC only) · values intim.restraint (number: set/push/floor/cap) · intim.restraint_state (ยั้งได้/สั่นคลอน/หลุด) · intim.style (to = the one refusing)",
+   "why": "RESTRAIN 10-25: restraint − pressure (the want ar · desire for them · being seduced this turn: cause seduced · alone together · drunk · pent up) = the margin → ยั้งได้ ≥ 20 · สั่นคลอน 0-19 · หลุด < 0 = they make the move (one rung above the ladder) and it holds until they come or ar < 55 · the ladder still decides consent · ใช้กำลัง only ever from the author's own word · the PC has none"
+  },
+  {
+   "what": "loyalty to a partner against a third person, wearing down each time (NTR · นอกใจ · ถูกแย่ง · แย่งคนมีคู่)",
+   "home": "intim (/ใกล้ชิด) loyal word (มั่นคงมาก…ไม่สนใจ) · values intim.loyal (to = the third) · intim.worn · intim.partner · count.cheat (to = the third person: how many times)",
+   "why": "a partner = a heart คนรัก/คู่หมั้น/คู่ครอง, or the ladder ≥ kiss with bond ≥ 61 · loyal = word × bond/100 − worn, added to restraint toward anyone else · each act with a third: worn +10 (mends 2/week), shame (more the first two times), desire for the third, corruption, bond/like to the partner down · a secret fact + [SECRET] behaviour beside the partner · asked straight they lie unless the card has the line ไม่โกหก · off the page it happens too and always leaves a trace · an unlock on count.cheat writes their own arc (3rd time → another outfit)"
+  },
+  {
+   "what": "a person's day running late (กิจวัตรเลื่อน · ยังไม่ได้กินข้าวเย็น · ทำต่อจนเสร็จ)",
+   "home": "nowhere to set — the machine keeps it (brain.json rt · STABLE 3 10-25)",
+   "why": "a flexible slot (meal · leisure · home) they began runs its own length · one they could not start comes late while it still means something (≤ one slot length late · a meal when full is skipped) · work, an unlock's duty and bed are on time and cut what slid · the card's 'ตารางตอนนี้' says เลื่อนมา / ทำต่อจนครบ"
+  },
+  {
+   "what": "how a body comes / ejaculates / squirts / how much (ลักษณะการเสร็จ · การหลั่ง · น้ำ · ปริมาณ)",
+   "home": "intim (/ใกล้ชิด) cum_vol (น้อย…มหาศาล) · cum_force (ไหลเบา…พุ่งไกล) · cum_len (ปกติ/นาน/ไม่หยุด) for a male body · form or drive on the card for the rest",
+   "why": "CUMFX 12-05: the three words drive the machine — the amount (× ml), the reach (where it can land outside: face, hair, chest, sheets, the wall — the first spurt farthest; strong never only on the hand), an overflow when the place is full, and a release that keeps coming 1-3 turns · empty = by his size · old cards that say it in words: read the words and propose the three as cards · PEAKSTYLE still sends the card's own words to the Narrator at every climax"
+  },
+  {
+   "what": "how quickly the body finishes once touched / lasts long (เสร็จไว · อึด · ทนนาน)",
+   "home": "intim (/ใกล้ชิด) pace cl (ช้ามาก…เร็วมาก) — NPC and PC",
+   "why": "CLIMAX 10-24: the climax is the near-finish meter intim.cl (climbs only while an act touches the body, by game minutes × the want ar); pace.cl is its speed · arousal (ar) never finishes anyone"
+  },
+  {
+   "what": "the voice they always have / moan register / timbre",
+   "home": "voice (/เสียง)",
+   "why": "the machine's moan cue already reads it each turn · a man (card sex male) always moans from the male bank — no setting needed; a man with no register is treated as resonant (low), set bright/reedy only for a higher man's voice (it cracks/hisses, never shrieks) · never a mark for 'moans like a man'"
+  },
+  {
+   "what": "outfits by place and time",
+   "home": "wardrobe (/ชุด)",
+   "why": "the machine picks and changes the look"
+  },
+  {
+   "what": "a named state tied to a moment or a level (ahegao at the 2nd climax · panic stutter · berserk)",
+   "home": "mark (/ป้ายพิเศษ)",
+   "why": "words for the Narrator while it is on — NOT for what the card or the machine already says"
+  },
+  {
+   "what": "a change that grows over the story (after N times · after day N · a value set/raised/floored)",
+   "home": "unlock (/ปลดล็อก)",
+   "why": "it turns values; narrate effects are words"
+  },
+  {
+   "what": "the 2nd/3rd climax in a row being faster/stronger",
+   "home": "nothing — the machine already tells the Narrator \"ครั้งที่ n ติดกัน\" every repeat",
+   "why": "a mark only for something specific the author names (ahegao, convulsing)"
+  },
+  {
+   "what": "a person's name inside a mark / unlock / outfit's words",
+   "home": "nowhere — write {self} (the owner) · {to} (the one it is toward) · {<id>} (anyone else · {pc})",
+   "why": "the machine names them where they are read, so /โคลน gives the words to whoever gets them (10-18 คุโรเอะ carried ยูจิ's words and ids)"
+  },
+  {
+   "what": "the chance someone comes to the PC while the PC sleeps (ลักหลับ) · how that scene ends",
+   "home": "intim (/ใกล้ชิด) sneak word on the NPC card",
+   "why": "the machine rolls once per sleep and asks the player watch/skip · in the watched scene the player's lines DIRECT it (third person, the PC sleeps on) · it ends by itself: a time skip (PC wakes · 'วันต่อมา' while asleep lands at 07:00) · the body waking · the NPC leaving · a wake word · /เล่นต่อ (play screen) lets the others carry on with no line — nothing to set for any of this"
+  },
+  {
+   "what": "cutting away to another character while the PC stays put (สลับมุมมอง · ตัดไปดูคนอื่น)",
+   "home": "nowhere — a play-screen command: /มุมมอง <name> (or a line that starts 'ตัดไปที่ <name>' / 'ขณะเดียวกัน <name>') · the words live in data/world/cutaway.json",
+   "why": "CUTAWAY (10-19): the camera follows that character, the clock runs, the PC is off-page and learns nothing of it · the player's lines direct the scene · /เล่นต่อ lets it run · it ends with /กลับ, a line where the PC's name or 'I' is the doer (\"…\"ผมเอ่ย), or when the one followed reaches the PC · the play screen's strip over the input shows the mode — nothing to set on any card"
+  },
+  {
+   "what": "an unlock that stops a special mark from working, or lets one start (ปลดล็อกปิด/เปิดป้ายพิเศษ · ป้ายชนกับปลดล็อก)",
+   "home": "unlock (/ปลดล็อก) effect mark_off / mark_on {mark, who?, for?} · a mark that waits for an unlock: start_off on the mark (/ป้ายพิเศษ)",
+   "why": "MARKSW (10-19): off = the mark goes out now and its condition does nothing · on = it may come on again by its own condition (never at once) · for: unlock (back when the unlock is undone — default) · forever · {min: n} · {until: condition} · the later switch wins · anyone's mark (who) · a turn's undo puts it back · /ปลดล็อก warns when an unlock moves a value a mark reads and offers mark_off · 📊 shows 🚫/🔒 and why · conditions may read mark.<id>.off"
+  },
+  {
+   "what": "how the player's own words move the clock (time skips · 'วันต่อมา' · 'บ่ายโมง ผม…' · 'ตื่นมาอีกที')",
+   "home": "the world's rule book skip.json (vague = the vague numbers · read = soft_max_min / wake_at / night_from / night_to / nap_min) — a world may override in World/rules/skip.json",
+   "why": "the machine reads clock times, a part of day bound to the next day (one night, not +24 h), a scene header within 16 h, and a sleep that ends; what it cannot read the Auditor may label (time) with the player's exact words as the receipt — nothing to set per character"
+  },
+  {
+   "what": "arousal from looking / being looked at / the PC's clothes or pose (แอบมอง · เบือนหน้า · ชุดยั่ว) · how fast it cools",
+   "home": "nothing per person to set: the machine asks the Auditor every mature turn ([AROUSAL_READ]) and sparks a look the plan wrote but no label carried; how much it moves = the card's pace (/ใกล้ชิด ar · ar_cool) and likes (voyeur · gazed)",
+   "why": "cooling numbers are the world's table (data/npc/intimacy.json arousal: hold_min 120 · decay_per_hour 5 · together_holds — with the PC nobody cools); words that count as a look / as the PC on show = intimacy.json gaze"
+  },
+  {
+   "what": "lewd things an NPC does ON THEIR OWN when they think nobody sees (sniffing/stealing/wearing someone's underwear · lying in their bed · peeping at the bath or a sleeper · touching themselves · leaving a stain/scent · being caught · the PC finding a trace) · how often · which acts · who it is about",
+   "home": "lewd (/ลามก) in the NPC room: word (chance per game hour) · bold · fav.<act> · never.<act> · to.<id> — the world's own acts: /ลามก in the WORLD room (World/lewd_acts.json)",
+   "why": "the MACHINE rolls each game hour (arousal ≥ 70 = 100%: they seek until they release · arousal ≥ 90 = FORCED: they excuse themselves and leave the scene even while the PC talks to them, release at once in a private room, back ≥ 30 min later — never during a sex scene; data/npc/lewd.json force), picks the act that fits the room and who is awake, leaves the trace, takes the thing FOR REAL (gone until found); an unlock turns it with speed/floor/cap on lewd.pct or set lewd.word/lewd.bold — a narrate text alone is 🟠 words and never makes it happen"
+  },
+  {
+   "what": "sexual positions — how the bodies are arranged (missionary · doggy · cowgirl · 69 · spitroast …) · a person's favourite / refused positions · body traits that change them (tail · wings · horns · tentacles …) · what they lie/lean on (bed · desk · wall) · where a man's climax lands",
+   "home": "poses (/ท่า) in the NPC room: fav.<pose> · never.<pose> · traits.<trait> — the world's positions: /ท่า in the WORLD room (World/poses.json: add · off · on) · a race's traits: /เผ่า bodytraits · supports: /ของรองรับ in the world room (World/props.json · rooms)",
+   "why": "the MACHINE filters the 255 positions per pair (experience tier · lift · flexibility · height · traits · sex mix), LOCKS the player's named position, keeps the held one going, counts it (count.pose.<id> · count.pose.first · count.pose_cat.<cat>) and gives the Narrator the arrangement; all are open (เปิดหมด) — a world switches one off itself; conditions: now.pose = <id> · now.pose_cat · now.finish_at · count.sex.finish_at.<x>; a narrate text alone never makes a position happen"
+  },
+  {
+   "what": "a person's daily life changing once something comes true — their routine (other hours · another place · a NEW duty they did not have) · moving in somewhere · another job or side · coming to know something · a new goal · getting / losing a thing · putting on an outfit",
+   "home": "unlock (/ปลดล็อก) effects routine {slots, places} · home {place} · job {id} · faction {id} · know {what} · goal {goal} · give/take {item} · wear {look} (UNLK2 10-20)",
+   "why": "the MACHINE plays them: a routine/home/job/faction holds while the unlock is on (read on top of routine.json and the job — undo or a rewound turn leaves the schedule as it was · the later unlock wins an hour two change) · a slot may carry its own `if` (only on rest days · only when the PC is home) · a new duty = act duty + duty {name, text}: the NPC is offered it on the brain's menu like work and the Auditor sees its name in [MIND] · know/goal/give/take/wear happen once when it fires · /ปลดล็อก warns when two unlocks change the same hours · a narrate text alone is 🟠 words and never moves anyone"
+  },
+  {
+   "what": "conditions about the day and the room — a weekday · a working day / a day off · a time to the minute (19:30) · morning/evening/night · a calendar date or month · being alone · how many are around · a stranger present · what the room affords · asleep",
+   "home": "any condition (unlock · special mark · wardrobe · plot beat): clock.dow · clock.daykind · clock.min · clock.part · clock.date · clock.month · alone · here.count · here.stranger · room.can.<tag> · asleep (UNLK2 10-20)",
+   "why": "read live by the machine: clock.min takes \"HH:MM\" · clock.part words are data/world/dayparts.json (a world may set its own) · clock.dow/month use the world calendar's own names (none without one — the condition then waits) · clock.daykind = work | rest | a special day from their own week"
+  },
+  {
+   "what": "how fast a value moves or where it is held while something is true — arousal rising faster / cooling slower, hunger or tiredness slower, a feeling fading faster or never past a level, a shorter rest after a climax, personality shifting faster, standing with a side, the sneak-in chance — and a skill level held or raised",
+   "home": "unlock (/ปลดล็อก) effects speed {v, x, dir: up|down|both} · floor {v, n} · cap {v, n} on meter.<id> · intim.ar · intim.exp · intim.refractory · intim.broken (floor/cap) · emo.<id> · persona.<axis> · faction.<id>.rep · sneak.pct · skill.<id> (floor/cap/push/set) (UNLK3 10-20)",
+   "why": "the systems that move them ask the unlocks every time (the hourly body walk from the next game hour · the arousal step and its cooling · a feeling's fade · the slow persona shift · a rep move · the sneak roll): nothing is stored apart, so when the unlock is undone it is back to normal · speed dir up = rises, dir down = falls (a need meter like satiety FALLS as hunger grows) · the PC's own values are the player's · 📊 shows 🎚 ×2↑ ≥30 per held value"
+  },
+  {
+   "what": "how long someone is gone when they step out of the scene on an errand (fetching water · the toilet · a bath · cooking · changing) before they can walk back in",
+   "home": "engine table data/npc/away.json (rows: words → minimum minutes · max_min · lewd = the forced slip-away) — the same for everyone, not a per-NPC setting; no Wingman room writes it (🟡 tell the author it is an engine table)",
+   "why": "10-20 AWAY · the exit label carries for + min, the machine raises min to the floor of the first row whose word is in the errand; till then they are off [ELIGIBLE], an enter is refused, and the day's walk never puts them back where the PC is (the PC may go to them)"
+  },
+  {
+   "what": "an item a person carries / a shop sells that the world's catalog lacks (a laptop, a phone, a work bag)",
+   "home": "world:items (/ของ in the world room) — from the PC/NPC room it is a delegate row, or just list it in /ของติดตัว with a new id + name: the machine has /ของ make it first",
+   "why": "BOOK 10-22: /ของติดตัว used to drop it in silence and the Wingman wrote it into the background instead (มาสเตอร์เทมเมอร์2 ริมุรุ) — never 'the system does not count it as an item'"
+  },
+  {
+   "what": "a faction / an organisation a person belongs to that has no card yet",
+   "home": "world:faction (/ฝ่าย) — /สังกัด with a new faction id + name hands it there itself",
+   "why": "BOOK 10-22: membership of a faction with no card was dropped in silence"
+  },
+  {
+   "what": "a job a person does that the world's jobs lack",
+   "home": "world:jobs (/อาชีพ) — /อาชีพ in the NPC room with a new id + job_name hands it there itself",
+   "why": "BOOK 10-22: a missing job used to leave identity.job empty with only a note"
+  },
+  {
+   "what": "where a world-book entry is filed (its topic) · entries stuck under 'other'",
+   "home": "lore_sort (/จัดหมวด in the world room) — moves the topic only, one bundle, one press; the 📖 story book offers it when 'other' ≥ 10",
+   "why": "BOOK 10-22: topics society · org · people · tech added (74 of 142 entries sat under other)"
+  },
+  {
+   "what": "what is still missing across the whole story (every room, every NPC)",
+   "home": "the 📖 story book on the Wingman page (button on the right panel) — each gap has a 'let Wingman fill it' button that runs in the right room",
+   "why": "BOOK 10-22: เจ้านาย 'ผู้ใช้งานไม่รู้ว่าขาดอะไรบ้างในระหว่างสร้าง'"
+  },
+  {
+   "what": "a ladder of climax looks (ครั้งที่ 1 เบา · 2 กลาง · 3 หนัก · 4+ ahegao)",
+   "home": "special marks on now.chain — one group 'peak'",
+   "why": "MKUL MK4a: only the highest rung that comes true shows, and the built-in rung words step aside that climax"
+  },
+  {
+   "what": "how often they choose to do something (ขอบ่อยขึ้น · รุกเอง · ทำทุกครั้งที่ทำได้)",
+   "home": "unlock/mark effect speed on brain.act.<act>",
+   "why": "MKUL MK3f: ×x on that act's score in the NPC's brain menu"
+  },
+  {
+   "what": "a wish the machine cannot do yet",
+   "home": "the skill's `missing` → _Durable/wingman/gaps.jsonl",
+   "why": "MKUL MK3g: told back as [NOW_POSSIBLE] when it becomes possible; the 📖 ป้าย + ปลดล็อก tab lists it"
+  },
+  {
+   "what": "an NPC who slips away to see to themselves: how long it takes, being walked in on, being peeped at (ช่วยตัวเองนานแค่ไหน · โดนจับได้ · แอบดูแล้วรู้ตัวไหม)",
+   "home": "engine tables: data/npc/intimacy.json climax.solo_max_min / solo_arm_min (the length comes from the want × sensitivity × pace, 1–120 min) · data/npc/lewd.json peek (the chance to notice: ear/crack/inside · jumpy/easy-going · near the finish · dark · a noise · cap · react words) — the same for everyone, no Wingman room writes them (🟡 tell the author they are engine tables) · per person the existing words still count: /ใกล้ชิด likes 'ถูกจ้องมอง' (gazed) and the restraint · values intim.solo (bool) · intim.solo_left (minutes)",
+   "why": "PEEK 10-25 (เจ้านาย 'ป้ายช่วยตัวเองติด ส่งสถานะว่าช่วยตัวเองอยู่ เว้นหนึ่งเทิร์น…'): the label turn is the walk to the room, the minutes start the next turn, the card shows 🔥 กำลังช่วยตัวเอง · walked in on = it stops short (no release, the want stays) · peeped at = the machine rolls whether they notice; someone who likes being watched and whose restraint is shaky may pretend not to and go on faster · walking past is no peep",
+   "adult": true
+  },
+  {
+   "what": "special powers and what each kind does (ล่องหน · ทะลุผนัง · ประสาทไว · สะกดจิต · ทำให้หลับ · เสน่ห์ · ลบความจำ · อ่านใจ · มองทะลุ · แปลงร่าง · วาร์ป · ทำให้กลัว · สงบใจ · พูดในหัว)",
+   "home": "world room /พลัง — each power PICKS 1–2 types from the registry (data/world/powers.json `types`; a world may add its own in World/rules/powers.json) + a level 1–3 + an override of only what differs (notice_x · detect_x · target_notice_x · lasts_min · enters · seen_as · breaks_on · resist · detect · consent) · who holds it = the PC/NPC card's powers",
+   "why": "PEEK 10-25 (เจ้านาย 'ทำเป็นตัวแปลรวมประเภทพลังให้วิงแมนเลือกมาใส่เลย'): the type carries the effects (who notices · counts as entering · broken by a touch · how long · consent), the machine reads the fields, never the name · 🟢 all 15 types work in play · 🟡 'invisible' works for noticing/peeping and the Auditor is told nobody sees the PC — other machines (stealing unseen, following someone) do not read it yet · 🔴 time stop does not exist (waits for its own plan) · charm/control/sleep keep consent void: a yes they make is no yes (sexual_assault on the holder)"
+  },
+  {
+   "what": "who someone is drawn to and whom they want (สนใจผู้หญิง/ผู้ชาย/ทั้งสองเพศ · อยากได้ X · หมายตาภรรยาเพื่อนบ้าน · หลงคนนี้)",
+   "home": "npc room /ใกล้ชิด: attract (ชาย/หญิง/ทั้งสอง/ไม่สนใจ · คิดเอง = the table guesses the other sex) · desire_to {person: 0-100} (Actors/<a>/intim/<x>.json desire) · values intim.attract (word) · intim.attracted (pair) · intim.want (pair score) · intim.pair.desire",
+   "why": "WANT 10-25: one place (web/v2/want.py) every system asks who to aim at — restraint, sneaking in at night, lewd acts, the hand's daydream, peeping, off the page. Nobody they want = no pull toward anyone (never the PC by default) · the overview warns 🟡 when a drive line or a goal names someone while the desire is 0",
+   "adult": true
+  },
+  {
+   "what": "sneaking in on someone asleep who is NOT the player (ลักหลับ NPC ด้วยกัน · ลักหลับภรรยา/สามีของ PC)",
+   "home": "nowhere new to set — the same /ใกล้ชิด sneak word + whom they want (desire_to) · engine table data/npc/sneak.json npc (scene_min · target_wake_pct · pc_wake_pct)",
+   "why": "WANT W5: the target is the one they want who sleeps where they can get to · the PC asleep in that room → the watch/skip box (watch = the view cuts to the one doing it; skip = it really happens, unseen) · the PC elsewhere → a warning + a chip to switch the view before it is over · consent asleep = a crime, traces, a secret; the target or the PC may wake",
+   "adult": true
+  },
+  {
+   "what": "conditions that name a role instead of a person (กับคนที่ไม่ใช่สามี · กับคู่ของเธอ · กับคนที่หลงอยู่ · กับ PC)",
+   "home": "any unlock/mark condition: \"to\": \"@partner\" · \"@not_partner\" (count.* only — everyone but the partner, added up) · \"@pc\" · \"@wanted\"",
+   "why": "WANT W8: the same condition fits every save — e.g. {\"v\":\"count.sex.sex\",\"to\":\"@not_partner\",\"gte\":4} = four times with someone other than her partner",
+   "adult": true
+  },
+  {
+   "what": "finishing fast / lasting long as a real effect (เสร็จเร็ว · หลั่งไว · อึด · ทนนาน)",
+   "home": "the pace word cl on /ใกล้ชิด (NPC) or /เพศ (PC): เร็วมาก…ช้ามาก · an NPC's unlock/mark effect speed on intim.cl (×2 faster · ×0.5 longer)",
+   "why": "WANT W7: a mark's text alone ('finishes too soon') moves nothing — the pace word or a speed effect does (the PC's body is the player's: pace only, no unlock)",
+   "adult": true
+  },
+  {
+   "what": "a short plan of action for a character (แผนระยะสั้น · เป้าหมายหลักของฉาก · เข้าหาเอง · ปลดเสื้อผ้า · จับ · ทำต่อเนื่องโดยผู้เล่นไม่ต้องสั่ง)",
+   "home": "plan (/แผน) · goal (ท่าเป้าหมาย: oral · sex · anal … — ไม่ใส่ได้ เครื่องตั้งให้) · steps = act · touch · dress · item · talk · move · hide · wait · reveal · words · stop · turns (least turns a step takes, default 1) · target (pc or another id) · 5-12 steps for continuous action · an NPC starts one himself when he wants someone here (want ≥ 60) and no plan runs",
+   "why": "PLANGOAL 11-10: a plan is a short queue of steps under ONE aim (goal), the act the run is heading for. The player's own line outranks it: when the player names an act the Auditor reports lead and the person does that act this turn, the plan adapting after it; when the player gives no direction the current step is what the person does. A step advances only on its own label (or its `need`) and waits up to 3 turns — a first time with that pair waits the full 3 — so a penetration step is never burned on the turn it was written. After the author's last step the machine appends the next act towards the aim from the five-tier chain hand → body → mouth → sex → anal, one tier at a time (hand/finger · breast/grind/thigh/paizuri/kiss · oral/rim/sixty_nine · sex · anal); fetish variants (armpit, foot, hair, butt) live inside the body tier and are never appended by themselves; anal is gated (the player's lead, or a pair that has done it while hot and not resisting). An act tops its whole tier, so the ladder never tours every variant. The aim reached does NOT stop the scene dead: the plan plays at most two closing steps (withdraw if the bodies are still joined, then one aftercare turn) and hands the scene back to the world; /เล่นต่อ never re-opens a closed run, so the story moves on instead of touring acts. While the bodies are still joined the plan stays in that channel or adds a withdraw step first, and a label that is not the joined act clears the connection. It follows the target to another room of the same house and ends if the target is in another building. A refusal does not stop it by itself (RESTRAIN decides), and a clear stop from the player ('หยุด' 'ไม่เอา' 'พอแล้ว') ends it. It rides to the Auditor as [SHORTPLAN] and the Narrator as [DRIVE]; the machine never writes a label for it."
+  },
+  {
+   "what": "a person's sides — how they are with most people, with someone close, with a lover, in an intimate moment, under pressure (นิสัยหลายหน้า · ต่อหน้าคนสนิทเป็นอีกแบบ · กับแฟนอ่อนโยน · จนตรอกแล้วใจร้อน) · what they want in a sentence (อยากได้อะไร ระยะสั้น/ยาว)",
+   "home": "persona (/นิสัย) in BOTH rooms (the PC too) · faces.{normal,close,lover,intimate,pressure} = {traits: 2-4 catalog ids, text} · lines · goal_short/goal_long → goals.json short/long · free notes: /ภูมิหลัง notes (identity) · /ใกล้ชิด notes (intim)",
+   "why": "CARDSTANDARD C3 12-03: words only — the Big Five numbers are hidden and come from the words (an old card's numbers stay the base) · normal rides on every card; another side shows only toward the right person (card.face: intimate = a consenting scene between adults → pressure = anger/fear at the top or fear ≥ 61 → lover = a close heart or bond ≥ 86 → close = bond ≥ 31 or trust ≥ 61) · an empty side shows normal · a minor never has an intimate side · the machine's walkable goals are still /เป้าหมาย"
+  },
+  {
+   "what": "a character's picture (รูปประจำการ์ด)",
+   "home": "PP_Page/portraits/<id>.<ext> — NOT a card field: the author sets it with the card window's ใส่รูป button, or by attaching a picture (📎) while that person is chosen",
+   "why": "SHAREKIT 12-05: a picture is not text, it rides with the card when shared · you cannot write it; if asked, tell the author which button"
+  },
+  {
+   "what": "a character card from another world (.ppcard) or a SillyTavern card",
+   "home": "📎 attach → its files arrive as waiting cards (a new id; home, job, routine, items and relations are NOT on it) · the author then asks you for a home, a job and a routine that fit THIS world",
+   "why": "SHAREKIT 12-05 Q8: talk first — propose the fit (where they live, what they do, their day, anything on the card that clashes with this world: a place, a faction, a power) and build only when the author says so"
+  },
+  {
+   "what": "the looks read from a picture the author attached",
+   "home": "looks (/รูปพรรณ) of the person named in the source — when the source says 'รูปลักษณ์ของ X (id: …) จากรูปที่ผู้เขียนแนบ'",
+   "why": "SHAREKIT 12-05 Q10: the model that sees described only what the picture shows; keep it to looks, never invent a name, a personality or a past from it"
+  },
+  {
+   "what": "lock the world / reset back to the locked world / share a world or a whole campaign",
+   "home": "not yours to do: the ล็อกโลก button in the world room · menu ⋮ รีเซ็ตเหลือแค่โลก · the แชร์ page",
+   "why": "SHAREKIT 12-05: tell the author where the button is when asked"
+  }
+ ],
+ "recipes": [
+  {
+   "ask": "เสียง/อาการเฉพาะตอนมีเซ็กซ์ (ตอนถูกสอดใส่)",
+   "when": {
+    "v": "now.inside",
+    "eq": true
+   },
+   "say": "the one entered · the man inside: {\"v\":\"now.give.sex\",\"eq\":true} · NEVER now.act ≠ \"\" (= any act: a kiss, a hug, giving a handjob)"
+  },
+  {
+   "ask": "ตอนเป็นฝ่ายรับท่านี้เท่านั้น (ไม่ใช่ตอนทำให้เขา)",
+   "when": {
+    "v": "now.get.oral",
+    "eq": true
+   },
+   "say": "now.get.<act> (received) · now.give.<act> (gave) · hand = a hand on the genitals · oral = mouth on them"
+  },
+  {
+   "ask": "ตอนเสร็จจากการสอดใส่",
+   "when": {
+    "all": [
+     {
+      "v": "now.peak",
+      "eq": true
+     },
+     {
+      "v": "now.inside",
+      "eq": true
+     }
+    ]
+   },
+   "say": "now.peak alone = a climax from ANY act (fingers, a kiss, a hand)"
+  },
+  {
+   "ask": "ตอนเสร็จครั้งที่ 2 ติดกันขึ้นไป",
+   "when": {
+    "all": [
+     {
+      "v": "now.peak",
+      "eq": true
+     },
+     {
+      "v": "now.chain",
+      "gte": 2
+     }
+    ]
+   },
+   "say": "one mark per moment: two marks on the same chain step stack on the page"
+  },
+  {
+   "ask": "ลบป้ายพิเศษ / ปลดล็อก / ชุด",
+   "when": null,
+   "say": "a row for THAT skill (mark · unlock · wardrobe) with drop=[id] — the id is the key in [LIVE]/the card (yuji_big_load), not the name · /ลบ (delete) cannot reach them and saves nothing"
+  },
+  {
+   "ask": "มือ หรือ ปาก หรือ เซ็กซ์ รวมกันครบ N ครั้ง",
+   "when": {
+    "v": "count.sex",
+    "gte": 2
+   },
+   "say": "count.sex = every finish, hand and mouth too — alone it already means \"any of them\" · counted only when the prose wrote the climax (10-20) — the climax is the body's near-finish meter (intim.cl at 100), never the want (intim.ar)"
+  },
+  {
+   "ask": "มีเซ็กซ์จริง (สอดใส่) ครบ N ครั้ง",
+   "when": {
+    "v": "count.sex.sex",
+    "gte": 6
+   },
+   "say": "count.sex.sex (anal: count.sex.anal) — count.sex would count handjobs too"
+  },
+  {
+   "ask": "ทำมือให้ครบ N ครั้ง",
+   "when": {
+    "v": "count.sex.hand",
+    "gte": 2
+   },
+   "say": "count.sex.<act> = finishes the act was in · finished BY the hand: count.sex.fin.hand"
+  },
+  {
+   "ask": "PC/ใครคนหนึ่ง ใช้ปาก/มือ ให้เขาครบ N ครั้ง (แยกว่าใครเป็นฝ่ายให้)",
+   "when": {
+    "v": "count.sex.get.oral",
+    "to": "pc",
+    "gte": 3
+   },
+   "say": "PCACT · count.sex.get.<act> = times this person RECEIVED that act · count.sex.give.<act> = times they GAVE it · to=<partner> says from/to whom — 'the PC uses her mouth on him' on HIS card = count.sex.get.oral to=pc (never count.sex.oral: that counts both directions) · this turn only: now.get.<act> + now.with.pc"
+  },
+  {
+   "ask": "เปลี่ยน id ของป้าย / ปลดล็อก / ชุด (เช่น id ยังมีชื่อคน)",
+   "when": null,
+   "say": "one answer of THAT skill: drop=[<old id>] + the same entry (same when/text/name) under the new id — the machine keeps no person in an id (big_load, never kuroe_big_load) · ids are per person: the same id on two people (both twins' out_of_control) is fine and expected · NEVER rename an unlock that has already fired (its fired state is kept under the id: a new id fires it AGAIN — its pushes apply twice); say so and keep that id"
+  },
+  {
+   "ask": "ลามกบ่อยขึ้นเมื่อ… / ปลดล็อกแล้วทำเรื่องลามกมากขึ้น / กล้าทำต่อหน้า",
+   "when": null,
+   "say": "an unlock effect on lewd.pct while on: {\"kind\":\"speed\",\"v\":\"lewd.pct\",\"x\":2} (×2) · {\"kind\":\"floor\",\"v\":\"lewd.pct\",\"n\":5} (at least 5%/hour) · once: {\"kind\":\"set\",\"v\":\"lewd.bold\",\"value\":true} · count.lewd = every lewd act done on their own · count.lewd.<act id> · count.lewd_caught = times the PC caught them · count.lewd_found = their traces the PC found"
+  },
+  {
+   "ask": "ตอนอยู่ท่าด็อกกี้ / ท่าขี่ม้า (ท่าที่กำลังทำอยู่)",
+   "when": {
+    "v": "now.pose",
+    "eq": "doggy"
+   },
+   "say": "now.pose = the pose id this turn (doggy · cowgirl · missionary … from poses.json) · a category: now.pose_cat = pen | mouth | hand | group … · NEVER now.act for a position (act = what is done, pose = how)"
+  },
+  {
+   "ask": "เสร็จใน / ราดหน้า / แตกในปาก",
+   "when": {
+    "v": "now.finish_at",
+    "eq": "inside"
+   },
+   "say": "now.finish_at = where HIS climax landed this turn (inside in_condom pull_out back buttocks thighs chest face mouth hair hands elsewhere) — on the man; count.sex.finish_at.<x> counts them"
+  },
+  {
+   "ask": "ทุกวันหยุดตอนเย็นไปหา PC / หลังปลดล็อกมานอนห้อง PC",
+   "when": {
+    "v": "unlock.lover",
+    "eq": true
+   },
+   "say": "not a condition — an EFFECT of the unlock: routine {slots: [{days: [\"วันหยุด\"], from: \"17:00\", to: \"21:00\", act: \"leisure\", at: \"with:pc\"}]} · sleep in the PC's room = routine {places: {sleep: <room id>}} · a new duty = act \"duty\" + duty {name, text}"
+  },
+  {
+   "ask": "ตอนอยู่กันสองคน / ตอนหนึ่งทุ่มครึ่งขึ้นไป / วันเสาร์",
+   "when": {
+    "all": [
+     {
+      "v": "alone",
+      "eq": false
+     },
+     {
+      "v": "here.count",
+      "eq": 1
+     },
+     {
+      "v": "clock.min",
+      "gte": "19:30"
+     },
+     {
+      "v": "clock.dow",
+      "eq": "วันเสาร์"
+     }
+    ]
+   },
+   "say": "just the two of them = here.count eq 1 (with to: the other) · alone = nobody else at all · clock.min takes \"19:30\" · the weekday is the world's own word (reads.life.week)"
+  },
+  {
+   "ask": "เสร็จครั้งแรก มือ ปาก หรือสอดใส่ อย่างใดอย่างหนึ่ง",
+   "when": {
+    "recipe": "first_finish"
+   },
+   "say": "MKUL · the recipe book (reads.vars.recipes): first_finish = count.sex ≥ 1 — NEVER count.sex.hand (เรนะ: saved as hand only)"
+  },
+  {
+   "ask": "ทำอะไรก็ได้ N ครั้ง (รวมทุกท่า)",
+   "when": {
+    "recipe": "finish_total",
+    "n": 6
+   },
+   "say": "finish_total = count.sex ≥ N — never one counter per act (ยูจิ: 'fixed' 3 times as hand 6 · mouth 6 …)"
+  },
+  {
+   "ask": "N ครั้งในวันเดียว",
+   "when": {
+    "recipe": "finish_today",
+    "n": 3
+   },
+   "say": "a count with days:1 (an unlock) · peak_today for the climax mark itself — NEVER a judge (a judge fires once and stays for ever)"
+  },
+  {
+   "ask": "ครั้งที่ N ติดกัน",
+   "when": {
+    "recipe": "peak_nth_up",
+    "n": 3
+   },
+   "say": "now.chain = the run: each climax within 60 game min of the last, ACROSS turns (not 'this turn only')"
+  },
+  {
+   "ask": "ตอนเสร็จ รวมทั้งถูกใช้มือ ถูกใช้ปาก และสอดใส่",
+   "when": {
+    "recipe": "peak_by_acts",
+    "acts": [
+     "sex",
+     "hand",
+     "oral"
+    ],
+    "side": "any"
+   },
+   "say": "peak + any of those acts (เกนโซ: the 'or' was lost and it fired on every climax)"
+  },
+  {
+   "ask": "ตอนติดป้ายนี้ อารมณ์ขึ้นไว / ขอบ่อยขึ้น / ได้นิสัยเพิ่ม",
+   "when": null,
+   "say": "a mark's `then` (while on, ends with it): speed intim.ar · speed brain.act.<act> · add persona.traits/lines · add looks.signature — anything that must STAY is an unlock's"
+  },
+  {
+   "ask": "ตอนท้องนูน / คอนูน (ขนาดเข้าลึกจนเห็นรูปจากข้างนอก)",
+   "when": {
+    "v": "now.bulge",
+    "eq": "belly"
+   },
+   "say": "ANATOMY 11-08 · now.bulge = neck (the throat shows it) | belly (the belly shows it) · '' none · the fine level is now.bulge_level: neck_low ใต้คาง · neck_mid กลางคอ · neck_notch หลุมคอ · neck_chest ร่องอก · belly_low ท้องน้อย · belly ถึงสะดือ · belly_high เหนือสะดือ — the machine decides it from the size, the card's inches, the body's height and how deep it went (data/npc/depth.json), never the Auditor"
+  },
+  {
+   "ask": "ตอนอมลงคอ / ดีพโทรต / เข้าสุดทาง",
+   "when": {
+    "v": "now.depth",
+    "eq": "down"
+   },
+   "say": "now.depth keeps the old ladder keys where they exist: mouth tip mouthful throat down base · vagina/anus entrance half end press beyond (old campaigns keep working) · the fine zone is now.depth_zone: mouth lips palate oropharynx larynx esophagus esophagus_deep · vagina introitus lower mid fornix cervix cervix_press through uterus · anus anus_out sphincter rectum rectum_deep bend colon · e.g. 'past the cervix' = {\"v\":\"now.depth_zone\",\"eq\":\"uterus\"}"
+  },
+  {
+   "ask": "ตอนน้ำหลั่งคั่งอยู่ข้างใน (นูนจากปริมาณ)",
+   "when": {
+    "v": "now.cum",
+    "eq": "มาก"
+   },
+   "say": "ANATOMY 11-08 · now.cum = น้อย/ปกติ/มาก/มหาศาล (ml inside, computed: base × size × days pent up × the repeat decay) · now.cum_where = vagina uterus rectum colon mouth throat stomach · it leaks out after 2–4 h; a condom means nothing goes inside"
+  },
+  {
+   "ask": "ตอนใส่ถุงยาง",
+   "when": {
+    "v": "now.condom",
+    "eq": "on"
+   },
+   "say": "ANATOMY 11-08 · now.condom = on (protected: nothing goes inside; the shape of what is inside still shows) · used (finished in it) · broke (the player said so — not rolled) · '' none · set by the player's words (ใส่ถุงยาง / ถอดถุง) or the Wingman, on the body with the penis"
+  },
+  {
+   "ask": "ตอนใกล้จะเสร็จ (ก่อนถึง)",
+   "when": {
+    "v": "intim.cl",
+    "gte": 80
+   },
+   "say": "intim.cl = the near-finish meter (0-100 · climbs only while an act touches the body) · ≥ 80 = the edge, the machine always gives one warning turn there · NEVER intim.ar for 'about to come' (ar = how much they want it)"
+  }
+ ]
+}

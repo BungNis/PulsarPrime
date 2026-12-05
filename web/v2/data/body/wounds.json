@@ -1,0 +1,560 @@
+{
+ "schema": "v2.wounds.1",
+ "about": "ชนิดแผล 9 หมวด (แผนร่างกายรายส่วน 5.1) · ตัวเลขตามความหนัก = ร่างตัวเลข ส่วน A · ตัวคูณต่อชนิดเป็นจุดเริ่ม เคาะด้วยตาราง sim (3.9) · clot_h = เลือดหยุดเองหลังกี่ชั่วโมงถ้าไม่รักษา (null = ไม่หยุดเอง · sim 3.9: แผลปานกลางเคยไหลไม่หยุดจนตายใน 5 วัน) · 2026-09-30 เจ้านายเคาะ sim 3.9: 8 ข้อโอเค · ข้อ 1 (แทงหนักไม่รักษา ใกล้ตาย 15 ชม.) 'ช้าไป' → หนัก 4→8 · วิกฤต 10→20",
+ "severity": {
+  "light": {
+   "th": "เบา",
+   "pain": 10,
+   "bleed_h": 0,
+   "heal_days": [
+    3,
+    5
+   ],
+   "dmg": 0.1,
+   "clot_h": 1
+  },
+  "moderate": {
+   "th": "ปานกลาง",
+   "pain": 25,
+   "bleed_h": 1,
+   "heal_days": [
+    10,
+    14
+   ],
+   "dmg": 0.3,
+   "clot_h": 6
+  },
+  "severe": {
+   "th": "หนัก",
+   "pain": 45,
+   "bleed_h": 8,
+   "heal_days": [
+    28,
+    42
+   ],
+   "dmg": 0.6,
+   "clot_h": null
+  },
+  "critical": {
+   "th": "วิกฤต",
+   "pain": 70,
+   "bleed_h": 20,
+   "heal_days": [
+    42,
+    63
+   ],
+   "dmg": 0.9,
+   "clot_h": null
+  }
+ },
+ "stages": [
+  [
+   "fresh",
+   "สด",
+   0
+  ],
+  [
+   "healing",
+   "กำลังหาย",
+   0.25
+  ],
+  [
+   "closing",
+   "ตกสะเก็ด/ประสาน",
+   0.6
+  ],
+  [
+   "healed",
+   "หาย",
+   1.0
+  ]
+ ],
+ "stage_pain": {
+  "fresh": 1.0,
+  "healing": 0.7,
+  "closing": 0.3
+ },
+ "infection": {
+  "th": [
+   "อักเสบ",
+   "ติดเชื้อ",
+   "เนื้อตาย",
+   "ติดเชื้อในกระแสเลือด"
+  ],
+  "ids": [
+   "inflamed",
+   "infected",
+   "necrosis",
+   "sepsis"
+  ],
+  "chance_per_day_open_untreated": "1/20",
+  "dirty_bandage_x": 2,
+  "bandage_stale_days": 2,
+  "stage_days": [
+   1,
+   3
+  ],
+  "pain_add": [
+   10,
+   20,
+   35,
+   50
+  ],
+  "bleed_h": [
+   0,
+   0,
+   1,
+   3
+  ]
+ },
+ "on_kinds": {
+  "surface": "ส่วนภายนอก",
+  "bone": "ส่วนที่มีกระดูก",
+  "internal": "อวัยวะภายใน",
+  "severable": "ส่วนที่ขาดได้",
+  "eye": "ตา",
+  "ear": "หู",
+  "teeth": "ฟัน",
+  "brain": "สมอง",
+  "lung": "ปอด",
+  "spine": "กระดูกสันหลัง",
+  "any": "ทุกส่วน"
+ },
+ "types": [
+  {
+   "id": "abrasion",
+   "cat": "skin",
+   "th": "ถลอก",
+   "on": "surface",
+   "bleed": 0.2,
+   "pain": 0.5,
+   "dmg": 0.1,
+   "open": true
+  },
+  {
+   "id": "scratch",
+   "cat": "skin",
+   "th": "ขีดข่วน",
+   "on": "surface",
+   "bleed": 0.2,
+   "pain": 0.4,
+   "dmg": 0.1,
+   "open": true
+  },
+  {
+   "id": "bruise",
+   "cat": "skin",
+   "th": "ฟกช้ำ",
+   "on": "surface",
+   "bleed": 0,
+   "pain": 0.6,
+   "dmg": 0.3,
+   "open": false
+  },
+  {
+   "id": "hematoma",
+   "cat": "skin",
+   "th": "ห้อเลือด",
+   "on": "surface",
+   "bleed": 0,
+   "pain": 0.8,
+   "dmg": 0.4,
+   "open": false
+  },
+  {
+   "id": "rash",
+   "cat": "skin",
+   "th": "ผื่น/แพ้",
+   "on": "surface",
+   "bleed": 0,
+   "pain": 0.3,
+   "dmg": 0,
+   "open": false
+  },
+  {
+   "id": "laceration",
+   "cat": "sharp",
+   "th": "แผลฉีก",
+   "on": "surface",
+   "bleed": 1,
+   "pain": 1,
+   "dmg": 0.6,
+   "open": true
+  },
+  {
+   "id": "deep_cut",
+   "cat": "sharp",
+   "th": "แผลลึก",
+   "on": "surface",
+   "bleed": 1.5,
+   "pain": 1.2,
+   "dmg": 0.8,
+   "open": true
+  },
+  {
+   "id": "stab",
+   "cat": "sharp",
+   "th": "ถูกแทง",
+   "on": "surface",
+   "bleed": 1.5,
+   "pain": 1.2,
+   "dmg": 0.8,
+   "open": true,
+   "internal_risk": true
+  },
+  {
+   "id": "slash",
+   "cat": "sharp",
+   "th": "ถูกฟัน",
+   "on": "surface",
+   "bleed": 1.5,
+   "pain": 1.2,
+   "dmg": 0.9,
+   "open": true,
+   "can_sever": true
+  },
+  {
+   "id": "bite",
+   "cat": "sharp",
+   "th": "ถูกกัด",
+   "on": "surface",
+   "bleed": 1,
+   "pain": 1,
+   "dmg": 0.6,
+   "open": true,
+   "infect_mult": 2
+  },
+  {
+   "id": "graze",
+   "cat": "projectile",
+   "th": "กระสุนเฉียด",
+   "on": "surface",
+   "bleed": 0.5,
+   "pain": 0.8,
+   "dmg": 0.3,
+   "open": true
+  },
+  {
+   "id": "bullet_lodged",
+   "cat": "projectile",
+   "th": "กระสุนฝัง",
+   "on": "surface",
+   "bleed": 1.2,
+   "pain": 1.2,
+   "dmg": 0.8,
+   "open": true,
+   "lodged": true,
+   "internal_risk": true
+  },
+  {
+   "id": "bullet_through",
+   "cat": "projectile",
+   "th": "กระสุนทะลุ",
+   "on": "surface",
+   "bleed": 2,
+   "pain": 1.2,
+   "dmg": 0.8,
+   "open": true,
+   "internal_risk": true
+  },
+  {
+   "id": "shrapnel",
+   "cat": "projectile",
+   "th": "เศษแก้ว/สะเก็ดฝัง",
+   "on": "surface",
+   "bleed": 0.8,
+   "pain": 1,
+   "dmg": 0.5,
+   "open": true,
+   "lodged": true
+  },
+  {
+   "id": "impaled",
+   "cat": "projectile",
+   "th": "ของปักคา",
+   "on": "surface",
+   "bleed": 0.5,
+   "pain": 1.3,
+   "dmg": 0.9,
+   "open": true,
+   "lodged": true,
+   "internal_risk": true
+  },
+  {
+   "id": "sprain",
+   "cat": "bone",
+   "th": "เคล็ด",
+   "on": "bone",
+   "bleed": 0,
+   "pain": 0.8,
+   "dmg": 0.4,
+   "open": false,
+   "heal_days": [
+    7,
+    14
+   ]
+  },
+  {
+   "id": "dislocation",
+   "cat": "bone",
+   "th": "ข้อเคลื่อน",
+   "on": "bone",
+   "bleed": 0,
+   "pain": 1.3,
+   "dmg": 0.9,
+   "open": false,
+   "heal_days": [
+    14,
+    28
+   ]
+  },
+  {
+   "id": "crack",
+   "cat": "bone",
+   "th": "กระดูกร้าว",
+   "on": "bone",
+   "bleed": 0,
+   "pain": 1,
+   "dmg": 0.6,
+   "open": false,
+   "heal_days": [
+    28,
+    42
+   ]
+  },
+  {
+   "id": "fracture",
+   "cat": "bone",
+   "th": "หักธรรมดา",
+   "on": "bone",
+   "bleed": 0.3,
+   "pain": 1.3,
+   "dmg": 0.9,
+   "open": false,
+   "heal_days": [
+    42,
+    56
+   ]
+  },
+  {
+   "id": "open_fracture",
+   "cat": "bone",
+   "th": "หักแบบกระดูกโผล่",
+   "on": "bone",
+   "bleed": 2,
+   "pain": 1.5,
+   "dmg": 1.0,
+   "open": true,
+   "heal_days": [
+    56,
+    84
+   ]
+  },
+  {
+   "id": "crush",
+   "cat": "bone",
+   "th": "ถูกบดขยี้",
+   "on": "bone",
+   "bleed": 1.5,
+   "pain": 1.5,
+   "dmg": 1.0,
+   "open": true,
+   "heal_days": [
+    56,
+    84
+   ],
+   "can_sever": true
+  },
+  {
+   "id": "burn_1",
+   "cat": "burn",
+   "th": "ไฟไหม้ระดับ 1",
+   "on": "surface",
+   "bleed": 0,
+   "pain": 0.8,
+   "dmg": 0.1,
+   "open": false,
+   "heal_days": [
+    3,
+    7
+   ]
+  },
+  {
+   "id": "burn_2",
+   "cat": "burn",
+   "th": "ไฟไหม้ระดับ 2",
+   "on": "surface",
+   "bleed": 0,
+   "pain": 1.2,
+   "dmg": 0.4,
+   "open": true,
+   "heal_days": [
+    14,
+    28
+   ],
+   "scars": true
+  },
+  {
+   "id": "burn_3",
+   "cat": "burn",
+   "th": "ไฟไหม้ระดับ 3",
+   "on": "surface",
+   "bleed": 0.3,
+   "pain": 1.0,
+   "dmg": 0.9,
+   "open": true,
+   "heal_days": [
+    42,
+    84
+   ],
+   "scars": true
+  },
+  {
+   "id": "chemical",
+   "cat": "burn",
+   "th": "สารเคมี",
+   "on": "surface",
+   "bleed": 0,
+   "pain": 1.2,
+   "dmg": 0.5,
+   "open": true
+  },
+  {
+   "id": "electric",
+   "cat": "burn",
+   "th": "ไฟฟ้าช็อต",
+   "on": "any",
+   "bleed": 0,
+   "pain": 1,
+   "dmg": 0.3,
+   "open": false,
+   "internal_risk": true
+  },
+  {
+   "id": "frostbite",
+   "cat": "burn",
+   "th": "หิมะกัด",
+   "on": "surface",
+   "bleed": 0,
+   "pain": 0.8,
+   "dmg": 0.5,
+   "open": false,
+   "can_sever": true
+  },
+  {
+   "id": "sever",
+   "cat": "loss",
+   "th": "ขาด",
+   "on": "severable",
+   "bleed": 3,
+   "pain": 1.5,
+   "dmg": 1.0,
+   "open": true,
+   "permanent": true
+  },
+  {
+   "id": "blind",
+   "cat": "loss",
+   "th": "ตาบอด",
+   "on": "eye",
+   "bleed": 0,
+   "pain": 0.5,
+   "dmg": 1.0,
+   "open": false,
+   "permanent": true,
+   "keeps_part": true
+  },
+  {
+   "id": "deaf",
+   "cat": "loss",
+   "th": "หูหนวก",
+   "on": "ear",
+   "bleed": 0,
+   "pain": 0.2,
+   "dmg": 1.0,
+   "open": false,
+   "permanent": true,
+   "keeps_part": true
+  },
+  {
+   "id": "tooth_loss",
+   "cat": "loss",
+   "th": "ฟันหัก/หลุด",
+   "on": "teeth",
+   "bleed": 0.3,
+   "pain": 0.8,
+   "dmg": 0.2,
+   "open": true,
+   "permanent": true,
+   "keeps_part": true
+  },
+  {
+   "id": "internal_bleed",
+   "cat": "internal",
+   "th": "เลือดออกภายใน",
+   "on": "internal",
+   "bleed": 2,
+   "pain": 1,
+   "dmg": 0.5,
+   "open": false
+  },
+  {
+   "id": "organ_tear",
+   "cat": "internal",
+   "th": "อวัยวะฉีก/ช้ำ",
+   "on": "internal",
+   "bleed": 1.5,
+   "pain": 1.3,
+   "dmg": 0.8,
+   "open": false
+  },
+  {
+   "id": "concussion",
+   "cat": "internal",
+   "th": "กระทบกระเทือนสมอง",
+   "on": "brain",
+   "bleed": 0,
+   "pain": 0.8,
+   "dmg": 0.4,
+   "open": false,
+   "heal_days": [
+    7,
+    21
+   ]
+  },
+  {
+   "id": "lung_collapse",
+   "cat": "internal",
+   "th": "ปอดแฟบ",
+   "on": "lung",
+   "bleed": 0.5,
+   "pain": 1.3,
+   "dmg": 1.0,
+   "open": false,
+   "heal_days": [
+    14,
+    28
+   ]
+  },
+  {
+   "id": "spinal",
+   "cat": "internal",
+   "th": "กระดูกสันหลังบาดเจ็บ",
+   "on": "spine",
+   "bleed": 0,
+   "pain": 1.3,
+   "dmg": 0.8,
+   "open": false,
+   "heal_days": [
+    42,
+    120
+   ]
+  }
+ ],
+ "marks": {
+  "scar": "แผลเป็น",
+  "burn_scar": "รอยไหม้",
+  "stiff_joint": "ข้อติด",
+  "numb": "ชาถาวร"
+ }
+}
