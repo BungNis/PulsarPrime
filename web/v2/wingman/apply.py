@@ -14,6 +14,7 @@
    way every author edit does. World/rules/<kind>.json always goes through rulebook.lock (6D: the stamp in `_src`).
 """
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -158,6 +159,21 @@ def confirm(db, ids, *, by: str = "author", edits=None) -> list:
             results[cid] = {"id": cid, "ok": False, "read_back_ok": False, "actual": None, "seq": None,
                             "at": _hms(), "error": "unknown"}
             continue
+        if cid not in edits:                    # STALECARD 12-19 · the file moved on since the card was made / the value is already there
+            fr = CARDS.freshness(db, c)         # (an author-edited value is the author's choice — it still writes)
+            if fr == "stale":
+                live = read_back(db, c["file"], c["key"])
+                err = "stale: the value changed after this card was made"
+                CARDS.update(db, [dict(c, status="failed", error=err)])
+                results[cid] = {"id": cid, "ok": False, "read_back_ok": False,
+                                "actual": live["value"] if live["exists"] else None, "seq": None,
+                                "at": _hms(), "error": "stale"}
+                continue
+            if fr == "landed":
+                CARDS.drop(db, [cid])
+                results[cid] = {"id": cid, "ok": True, "read_back_ok": True, "actual": c.get("after"), "seq": None,
+                                "at": _hms(), "error": None}
+                continue
         g = (c.get("room"), c.get("skill"))
         if c.get("skill") == "agent":           # WINGAGENT W4 · G9 · one agent run confirmed together = ONE author-log row
             g = ("*", "agent", c.get("run"))    # across rooms (one "undo the whole task")
@@ -166,6 +182,13 @@ def confirm(db, ids, *, by: str = "author", edits=None) -> list:
             order.append(g)
         groups[g].append(c)
 
+    if order:                               # WINGCLAUDE W4 · snapshot before a confirmed write (restore = ย้อนกลับ)
+        try:
+            from . import snapshot as SNAP
+            SNAP.take(db, "confirm")
+        except Exception as e:
+            from web.engine.storage import _swallow
+            _swallow("wingman.snapshot", e)
     for g in order:
         room, skill = g[0], g[1]
         group = groups[g]
@@ -196,6 +219,15 @@ def confirm(db, ids, *, by: str = "author", edits=None) -> list:
                 cid = c["id"]
                 value = _jsonish(edits[cid]) if cid in edits else c["after"]
                 stamp_by = "author" if cid in edits else "wingman"
+                try:                                # FB9 F2 · the one door: a mark/unlock/outfit/card word the machine cannot
+                    from .. import readcheck as RCK  # read is refused (with what to write instead) · a certain rewrite is saved AS it
+                    value, gerrs = RCK.guard_write(root, c["file"], c["key"], value)
+                except Exception:
+                    gerrs = []
+                if gerrs:
+                    part[cid] = {"ok": False, "read_back_ok": False, "actual": None,
+                                 "error": "🔴 ไม่บันทึก — เครื่องอ่านไม่ออก: " + " · ".join(dict.fromkeys(gerrs))[:600]}
+                    continue
                 was = read_back(root, c["file"], c["key"])
                 was_src = SRC.exact(root, c["file"], c["key"])       # the stamp an undo must put back — read BEFORE
                 try:
@@ -215,6 +247,23 @@ def confirm(db, ids, *, by: str = "author", edits=None) -> list:
                     SRC.set(root, c["file"], c["key"], stamp_by, skill=skill, **(c.get("prov") or {}))
                 part[cid] = {"ok": rb_ok, "read_back_ok": rb_ok, "actual": got["value"],
                              "error": None if rb_ok else "read_back_mismatch", "value": value}
+            # NPCGEN N3+ · a person the system drew (/สุ่มตัวละคร) gets its adult group even when mature mode hides it
+            for c in group:
+                m = re.fullmatch(r"Actors/([a-z0-9_]{1,40})/identity\.json", str(c["file"]))
+                if skill == "gen" and m and c["key"] == "gen" and (part.get(c["id"]) or {}).get("ok"):
+                    try:
+                        from .skills.npc import gen as _GEN
+                        hid = _GEN.hidden_intim(root, m.group(1))
+                    except Exception:
+                        hid = []
+                    for k, v in hid:
+                        f_ = f"Actors/{m.group(1)}/intim.json"
+                        was = read_back(root, f_, k)
+                        was_src = SRC.exact(root, f_, k)
+                        if _write_one(root, f_, k, v, by="wingman"):
+                            SRC.set(root, f_, k, "wingman", skill=skill)
+                            extra["before"].append({"file": f_, "key": k, "value": was["value"], "exists": was["exists"],
+                                                    "src": was_src, "card": c["id"]})
             extra["read_back_ok"] = bool(part) and all(p["read_back_ok"] for p in part.values())
 
         A.author_write(db, fn, op=op, by="wingman", extra=extra)     # AuthorTurnInFlight rises from here
@@ -240,6 +289,15 @@ def confirm(db, ids, *, by: str = "author", edits=None) -> list:
         if gone:
             from .. import refs as REFS
             REFS.remember_gone(db, gone)
+    if any((results.get(cid) or {}).get("ok") for cid in ids or []):   # W4 · health after the write batch
+        try:
+            from . import health as HE
+            run_ = next((c.get("run") for c in store.values()
+                         if c.get("skill") == "agent" and c.get("id") in (ids or [])), None)
+            HE.after_write(db, run=run_)
+        except Exception as e:
+            from web.engine.storage import _swallow
+            _swallow("wingman.health.after_confirm", e)
     return [results[cid] for cid in ids or [] if cid in results]
 
 
@@ -299,6 +357,12 @@ def undo(db, seq) -> dict:
     new = next((r for r in sorted(A.read_author_log(db), key=lambda r: r.get("seq", 0), reverse=True)
                 if r.get("op") == UNDO_OP and r.get("undo_of") == seq), {})
     ok = extra["read_back_ok"]
+    if ok:                                      # W4 · undo may have repaired a broken save
+        try:
+            from . import health as HE
+            HE.after_write(db)
+        except Exception:
+            pass
     return {"ok": ok, "read_back_ok": ok, "seq": new.get("seq"), "undo_of": seq, "results": res, "at": _hms(),
             "error": None if ok else "read_back_mismatch"}
 

@@ -118,18 +118,30 @@ def active(db, who) -> list:
     return out
 
 
-def list_now(db, who, path: str, base) -> list:
-    """MKUL MK3d · a list value as it is now: the stored items, then every on mark's / unlock's add and remove (in order)."""
-    out = list(base or [])
+def list_src(db, who, path: str, base, face=None):
+    """MARKCARD 12-07 · `list_now` plus where each added item came from: (items, {item: unlock/mark name}).
+    An add/remove on persona.traits may carry `face` (one of card.FACES; none = every face): it applies only when
+    `face` is None (every reader that never asks) or equals it."""
+    out, src = list(base or []), {}
     for _uid, _d, e in active(db, who):
         if e.get("v") != path or (e.get("who") or who) != who or e.get("kind") not in E.LIST_KINDS:
+            continue
+        ef = e.get("face")
+        if ef and face is not None and ef != face:
             continue
         it = e.get("item")
         if e["kind"] == "add" and it not in out:
             out.append(it)
+            src[it] = _d.get("name") or _uid
         elif e["kind"] == "remove":
             out = [x for x in out if x != it]
-    return out
+            src.pop(it, None)
+    return out, src
+
+
+def list_now(db, who, path: str, base, face=None) -> list:
+    """MKUL MK3d · a list value as it is now: the stored items, then every on mark's / unlock's add and remove (in order)."""
+    return list_src(db, who, path, base, face)[0]
 
 
 def latest(db, who, kind: str):

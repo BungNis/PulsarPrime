@@ -1,0 +1,11 @@
+{
+  "_doc": "PLAYAID R (12-16) · story recap + AI-requested recall. every = logged turns per recap block (matches the Auditor's 5-turn history window) · max_chars = a recap block's cap · keep_blocks = newest complete blocks kept verbatim · past_chars = the rolled-up long-term memory cap · recall_ask_* = the Auditor's own recall ask (queries per turn · total chars appended · snippets per query · chars per snippet).",
+  "every": 5,
+  "max_chars": 600,
+  "keep_blocks": 4,
+  "past_chars": 450,
+  "recall_ask_max": 2,
+  "recall_ask_chars": 1800,
+  "recall_ask_k": 3,
+  "recall_ask_snippet": 500
+}

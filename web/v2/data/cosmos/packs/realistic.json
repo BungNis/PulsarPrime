@@ -1,0 +1,538 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · ชุดกฎสมจริง · ฟิสิกส์ตามที่รู้ · ดาวแคระแดงเกือบทั้งหมด ดาวเคราะห์อยู่ได้หายากมาก · ไม่มีกระโดดเร็วกว่าแสง (ล่องช้าที่ 0.1 เท่าความเร็วแสง · ผู้เขียนเปิดกระโดดได้ถ้าต้องการ) · ระยะทางจริงทำให้การเมืองและข่าวช้าเป็นปี · มีแถบอยู่อาศัยของกาแล็กซี่ · โครงเดียวกับสเปซโอเปร่าเป๊ะ ต่างแค่ค่า · วิธีเสียบชุดกฎใหม่ดูที่ about ของ spaceopera.json",
+ "id": "realistic",
+ "th": "สมจริง",
+ "extends": null,
+ "is_default": false,
+ "sliders": {
+  "realism": {
+   "th": "ความสมจริง",
+   "default": 100,
+   "min": 0,
+   "max": 100,
+   "about_th": "0 = ใช้ความถี่ของชุดกฎนี้เต็ม ๆ · 100 = ดึงความถี่และเกณฑ์เข้าหาค่าจริงทั้งหมด (freq_real)"
+  },
+  "strangeness": {
+   "th": "ความแปลก",
+   "default": 10,
+   "min": 0,
+   "max": 100,
+   "about_th": "คุมความถี่ของวัตถุแปลก (odd=true) และของแปลก/ความลับ"
+  },
+  "strangeness_curve": {
+   "at_0": 0.2,
+   "at_50": 1.0,
+   "at_100": 3.0
+  }
+ },
+ "tables": {
+  "catalog": {
+   "freq_base": "freq_real",
+   "kinds_disabled": [],
+   "add": {},
+   "patch": {}
+  },
+  "habit": {
+   "hz_sqrtL": {
+    "inner": 0.95,
+    "outer": 1.37,
+    "frost": 2.7
+   },
+   "colony_min_score": 65,
+   "dome_bonus_score": 8,
+   "terraform": {
+    "allowed": false,
+    "bonus_score": 0
+   },
+   "gravity_ok_g": [
+    0.7,
+    1.5
+   ],
+   "tidal_lock_twilight_ok": false,
+   "lethal_radiation_level": 3,
+   "galactic_zone": {
+    "enabled": true,
+    "inner_frac": 0.3,
+    "outer_frac": 0.8,
+    "outside_rocky_mult": 0.4,
+    "reasons": [
+     "galzone_core_radiation",
+     "galzone_edge_low_metal"
+    ]
+   },
+   "life_min_age_gyr": {
+    "microbial": 0.8,
+    "animal": 3.5,
+    "sapient": 4.5
+   },
+   "life_chance_if_habitable": {
+    "microbial": 0.1,
+    "animal": 0.05,
+    "sapient": 0.01
+   },
+   "add": {},
+   "patch": {}
+  },
+  "resources": {
+   "enabled": [
+    "ore",
+    "gas",
+    "water_ice",
+    "food",
+    "rare_earth",
+    "heavy_metal",
+    "energy",
+    "salvage"
+   ],
+   "value_mult": {
+    "ore": 1.0,
+    "gas": 1.0,
+    "water_ice": 1.0,
+    "food": 1.0,
+    "rare_earth": 1.5,
+    "heavy_metal": 1.0,
+    "energy": 1.0,
+    "salvage": 0.5
+   },
+   "add": {},
+   "patch": {}
+  },
+  "hazards": {
+   "physical_mult": {
+    "radiation": 1.2,
+    "flare": 1.2,
+    "gravity": 1.0,
+    "wind": 1.0,
+    "time_dilation": 1.0,
+    "debris": 1.0,
+    "nav_disrupt": 1.0,
+    "tidal": 1.0
+   },
+   "social": {
+    "pirate_base": {
+     "chance_mult": 0.3,
+     "gates": [
+      "gate_pirate_near_trade",
+      "gate_pirate_out_of_patrol",
+      "gate_pirate_cover",
+      "gate_pirate_black_market_reach"
+     ]
+    },
+    "smuggling_ring": {
+     "chance_mult": 0.6,
+     "gates": [
+      "gate_smuggle_border",
+      "gate_smuggle_price_gap",
+      "gate_smuggle_customs"
+     ]
+    },
+    "war_zone": {
+     "chance_mult": 0.5,
+     "gates": [
+      "gate_war_disputed",
+      "gate_war_hostile_relation"
+     ]
+    },
+    "derelict_zone": {
+     "chance_mult": 0.5,
+     "gates": [
+      "gate_derelict_cut_route",
+      "gate_derelict_dying_star",
+      "gate_derelict_post_collapse"
+     ]
+    }
+   },
+   "add": {},
+   "patch": {}
+  },
+  "travel": {
+   "methods": {
+    "jump": {
+     "th": "กระโดด",
+     "enabled": false,
+     "kmh": 3153566666667.0,
+     "ly_per_day": 8,
+     "hop_overhead_h": 4,
+     "needs_tag": "jump_drive",
+     "on": [
+      "space"
+     ],
+     "fixed_min": 0
+    },
+    "cruise": {
+     "th": "ล่องช้าข้ามดาว",
+     "enabled": true,
+     "kmh": 107925285,
+     "ly_per_day": 0.000274,
+     "hop_overhead_h": 0,
+     "needs_tag": "interstellar_hull",
+     "on": [
+      "space"
+     ],
+     "fixed_min": 0
+    },
+    "flight": {
+     "th": "บินในระบบ",
+     "enabled": true,
+     "kmh": 300000,
+     "ly_per_day": null,
+     "hop_overhead_h": 0,
+     "needs_tag": "ship",
+     "on": [
+      "system"
+     ],
+     "fixed_min": 0
+    },
+    "orbit": {
+     "th": "ขึ้นลงวงโคจร",
+     "enabled": true,
+     "kmh": 28000,
+     "ly_per_day": null,
+     "hop_overhead_h": 0,
+     "needs_tag": "ship",
+     "on": [
+      "surface",
+      "orbit"
+     ],
+     "fixed_min": 90
+    },
+    "hyperlane": {
+     "th": "ไฮเปอร์เลนส์",
+     "en": "Hyperlane",
+     "enabled": true,
+     "cosmos": true,
+     "needs_ship": true,
+     "on": [
+      "space"
+     ],
+     "ly_per_hour": 1,
+     "charge_h": 12,
+     "no_range_limit": true,
+     "fixed_min": 0
+    }
+   },
+   "jump_range_ly": {
+    "default": 5,
+    "min": 1,
+    "max": 10,
+    "upgrade_step_ly": 0.5
+   },
+   "hop_graph_ly": 5,
+   "emerge": {
+    "base_au": 20,
+    "mass_exp": 0.5,
+    "min_au": 5
+   },
+   "stand_off_au": 40,
+   "news_ly_per_day": 0.00274,
+   "era_jump_scale": {
+    "stone_nomad": 0.0,
+    "neolithic": 0.0,
+    "ancient": 0.0,
+    "medieval": 0.0,
+    "gunpowder": 0.0,
+    "industrial": 0.0,
+    "modern": 0.0,
+    "space_local": 0.0,
+    "interstellar": 0.3,
+    "post_collapse": 0.1
+   },
+   "add": {},
+   "patch": {},
+   "space_method": "jump"
+  },
+  "civ": {
+   "levels": [
+    {
+     "id": "none",
+     "th": "ไม่มีคน",
+     "gates": [
+      "level_none_default"
+     ]
+    },
+    {
+     "id": "checkpoint",
+     "th": "ด่าน / จุดเติมเชื้อเพลิง",
+     "gates": [
+      "level_checkpoint_on_route"
+     ]
+    },
+    {
+     "id": "mine_lab",
+     "th": "เหมือง / สถานีวิจัย",
+     "gates": [
+      "level_mine_resource_or_odd",
+      "level_mine_within_supply"
+     ]
+    },
+    {
+     "id": "colony",
+     "th": "อาณานิคม",
+     "gates": [
+      "level_colony_habitable",
+      "level_colony_in_faction_zone"
+     ]
+    },
+    {
+     "id": "city",
+     "th": "เมือง",
+     "gates": [
+      "level_city_habitable_good",
+      "level_city_hub_or_choke"
+     ]
+    },
+    {
+     "id": "centre",
+     "th": "ศูนย์กลาง",
+     "gates": [
+      "level_centre_capital",
+      "level_centre_3_entrances"
+     ]
+    }
+   ],
+   "services": {
+    "refuel": {
+     "th": "เติมเชื้อเพลิง",
+     "min_level": "checkpoint",
+     "gates": [
+      "svc_refuel_on_route"
+     ]
+    },
+    "repair": {
+     "th": "ซ่อมยาน",
+     "min_level": "colony",
+     "gates": [
+      "svc_repair_colony_or_choke"
+     ]
+    },
+    "shipyard": {
+     "th": "อู่ต่อยาน",
+     "min_level": "city",
+     "gates": [
+      "svc_shipyard_city_metal"
+     ]
+    },
+    "market": {
+     "th": "ตลาด",
+     "min_level": "colony",
+     "gates": [
+      "svc_market_trade_passes"
+     ]
+    },
+    "customs": {
+     "th": "ศุลกากร / ด่านทหาร",
+     "min_level": "checkpoint",
+     "gates": [
+      "svc_customs_choke_border"
+     ]
+    },
+    "black_market": {
+     "th": "ตลาดมืด",
+     "min_level": "checkpoint",
+     "gates": [
+      "svc_black_market_border_strict"
+     ]
+    },
+    "institution": {
+     "th": "โรงพยาบาล / วิหาร / สถาบัน",
+     "min_level": "city",
+     "gates": [
+      "svc_institution_city_up"
+     ]
+    }
+   },
+   "sanity": {
+    "island_max_level": "checkpoint",
+    "centre_min_entrances": 3,
+    "shipyard_metal_hops": 2,
+    "city_ban_lethal_radiation": true,
+    "border_tie_is_disputed": true,
+    "reasons": [
+     "sane_island_max_checkpoint",
+     "sane_centre_3_entrances",
+     "sane_shipyard_metal_2hops",
+     "sane_city_no_lethal_radiation",
+     "sane_pop_within_author_cap",
+     "sane_low_tech_short_jump"
+    ]
+   },
+   "add": {},
+   "patch": {}
+  },
+  "oddities": {
+   "chance_per_system": 0.004,
+   "add": {},
+   "patch": {}
+  },
+  "names": {
+   "lang": "th",
+   "style": "th_syllable",
+   "syllable_set": "default",
+   "ban_check": true,
+   "pair_chance": 0.25,
+   "add": {},
+   "patch": {}
+  },
+  "ship_profiles": {
+   "transport": {
+    "th": "เรือขนส่ง",
+    "en": "transport ship",
+    "flight_au_day": 1.0,
+    "lane_ly_h": 1.0,
+    "charge_h": 12.0,
+    "warmup_min": 30.0
+   },
+   "warship": {
+    "th": "เรือรบ/เรือส่งสารด่วน",
+    "en": "warship / fast courier",
+    "flight_h_per_au": 7.0,
+    "lane_ly_h": 1.0,
+    "charge_h": 12.0,
+    "warmup_min": 30.0
+   }
+  }
+ },
+ "ratios": {
+  "occupied_share": 0.05,
+  "area_per_system_ly2": 40,
+  "tier_factor": 8,
+  "pop_per_tier": {
+   "centre": 8000000000,
+   "core_world": 1000000000,
+   "city": 50000000,
+   "colony": 2000000,
+   "outpost": 50000
+  },
+  "expansion_years": 800,
+  "max_expansion_ly_per_year": 0.05,
+  "rank_size_exponent": 1.0,
+  "faction_count_default": 3,
+  "main_trade_routes_default": 3,
+  "source_reasons": [
+   "ratio_locked_by_author",
+   "ratio_derived",
+   "ratio_default",
+   "ratio_conflict"
+  ],
+  "relations": [
+   {
+    "id": "occupied",
+    "out": "systems_occupied",
+    "expr": "systems_total * occupied_share",
+    "inputs": [
+     "systems_total",
+     "occupied_share"
+    ],
+    "reasons": []
+   },
+   {
+    "id": "area",
+    "out": "area_ly2",
+    "expr": "systems_total * area_per_system_ly2",
+    "inputs": [
+     "systems_total",
+     "area_per_system_ly2"
+    ],
+    "reasons": []
+   },
+   {
+    "id": "radius",
+    "out": "radius_ly",
+    "expr": "sqrt(area_ly2 / pi)",
+    "inputs": [
+     "area_ly2"
+    ],
+    "reasons": []
+   },
+   {
+    "id": "tier_centre",
+    "out": "n_centre",
+    "expr": "1",
+    "inputs": [],
+    "reasons": []
+   },
+   {
+    "id": "tier_core",
+    "out": "n_core_world",
+    "expr": "systems_occupied / tier_factor ** 3",
+    "inputs": [
+     "systems_occupied",
+     "tier_factor"
+    ],
+    "reasons": []
+   },
+   {
+    "id": "tier_city",
+    "out": "n_city",
+    "expr": "systems_occupied / tier_factor ** 2",
+    "inputs": [
+     "systems_occupied",
+     "tier_factor"
+    ],
+    "reasons": []
+   },
+   {
+    "id": "tier_colony",
+    "out": "n_colony",
+    "expr": "systems_occupied / tier_factor",
+    "inputs": [
+     "systems_occupied",
+     "tier_factor"
+    ],
+    "reasons": []
+   },
+   {
+    "id": "tier_outpost",
+    "out": "n_outpost",
+    "expr": "systems_occupied - n_centre - n_core_world - n_city - n_colony",
+    "inputs": [
+     "systems_occupied",
+     "n_core_world",
+     "n_city",
+     "n_colony"
+    ],
+    "reasons": []
+   },
+   {
+    "id": "pop_total",
+    "out": "population_total",
+    "expr": "n_centre*pop_centre + n_core_world*pop_core_world + n_city*pop_city + n_colony*pop_colony + n_outpost*pop_outpost",
+    "inputs": [
+     "n_core_world",
+     "n_city",
+     "n_colony",
+     "n_outpost"
+    ],
+    "reasons": []
+   },
+   {
+    "id": "speed",
+    "out": "expansion_ly_per_year",
+    "expr": "radius_ly / expansion_years",
+    "inputs": [
+     "radius_ly",
+     "expansion_years"
+    ],
+    "check_max": "max_expansion_ly_per_year",
+    "reasons": [
+     "ratio_expansion_too_fast",
+     "ratio_expansion_ok"
+    ]
+   }
+  ]
+ },
+ "fuel": {
+  "per_ly": 50,
+  "tank": 2000,
+  "refuel_at": [
+   "checkpoint",
+   "mine_lab",
+   "colony",
+   "city",
+   "centre",
+   "gas_refinery"
+  ]
+ },
+ "extra": {}
+}

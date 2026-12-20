@@ -18,6 +18,7 @@ or the app, so every stage can be driven by a test with a stub host. Each stage 
 one TurnCtx and never reads another stage's files itself; each is timed (`v2_stage`).
 """
 import difflib
+from fractions import Fraction
 import json
 import re
 import time
@@ -43,10 +44,13 @@ from . import persona as PERSONA
 from . import life as LIFE
 from . import knows as KNOWS
 from . import skipper as SKIP
+from .beat.types import timejump as TJ
 from . import gate as GATE
 from . import intim as INTIM
-from . import peaksay as PEAKSAY
 from . import lifecycle as LIFECYCLE
+from . import lifeevents as LIFEEV
+from . import media as MEDIA                               # LIVINGWORLD W3
+from . import tidings as TIDINGS                           # LIVINGWORLD W3
 from . import speech as SPEECH
 from . import atlas as ATLAS
 from . import schedule as SCH
@@ -54,8 +58,10 @@ from . import realm as REALM
 from . import law as LAW
 from . import factions as FACT
 from . import population as POP
+from . import shadow as SHADOW                            # LIVINGWORLD W1
 from . import powers as POWERS
 from . import tally as TALLY
+from . import peakcatch as PEAKCATCH                    # PEAKCATCH 12-07 · a finish the prose wrote, booked after
 from . import sneak as SNEAK
 from . import cutaway as CUT
 from . import lewd as LEWD
@@ -157,6 +163,7 @@ class TurnCtx:
         self.skip_plan = None            # 6C · {t0, minutes, choice} — a mid/long skip the player answered the window for
         self.skip_res = None             # 6C · skipper.run's result (the news card rides in the log)
         self.crowd = []                  # 6D.4 · who is around here (made when looked at) — [{slot, th, look …}]
+        self.locals = []                 # LIVINGWORLD W1 · the regulars of this place nobody has met (shadow rows, ≤ 8) — [LOCALS]
         self.crimes = []                 # 6D.2 · crimes committed this turn (ledger rows)
         self.power_lines = []            # 6E · what a power showed / did — the machine's words for the Narrator
 
@@ -175,6 +182,21 @@ def s0_receive(host, tc):
     host.snapshot(tc.turn)                     # before anything of this turn writes (phase 0 0.5.2)
     tc.skip = host.parse_skip(tc.player_input, now_clock=host.abs_min(tc.index) % 1440)   # TSKIP · soft/wake need the hour
     tc.carry_on = SNEAK.is_carry_on(tc.player_input)    # 10-19 SNEAKOUT SO4 · /เล่นต่อ: the player adds nothing
+    # 12-11 BARESKIP · "ข้ามเวลา" alone: the table cannot read it → the Auditor is told to land it ([SKIP_ORDER]) and the
+    # machine lands it itself when no `time` label comes back (s1 clock gate below)
+    tc.skip_order = bool(TJ.bare_order(tc.player_input)) and not (tc.skip and tc.skip[2])
+    # PLAYAID T (12-16) · an unmeasured skip ("เวลาผ่านไปจนงานเสร็จ" / "หลายชั่วโมง") is not priced by the table's round
+    # default: the Auditor estimates the minutes from the scene and the engine clamps it through the same gate.
+    tc.time_est = None
+    if tc.skip and tc.skip[2] and not tc.skip[1] and tc.skip[3] in ("bare", "vague"):
+        try:
+            from web.engine.clock import time_span_min
+            _mins = int(time_span_min(tc.skip[0]) or 0)
+        except Exception:
+            _mins = 0
+        if 0 < _mins <= 1440:                       # short skips only — a longer jump keeps the skipper path
+            tc.time_est = {"kind": tc.skip[3], "table": tc.skip[0], "fallback": _mins}
+            tc.skip = None
     # 10-19 CUTAWAY · where the camera is this turn (enter · cut · back · pc · none) — after the snapshot: an undo gives it back
     tc.cut = CUT.decide(tc.save, tc.player_input, tc.turn, carry=tc.carry_on)
     # SLEEPSKIP 11-08 · the player's own sleep words, read once: "slept through it" (whole gap asleep, wake at its
@@ -185,6 +207,7 @@ def s0_receive(host, tc):
     if tc.cut["mode"] == "back" or (tc.cut.get("note") and tc.player_input.strip().startswith("/")):
         tc.carry_on = True                              # /กลับ picks the PC up where they were · a / command that found no one
     tc.clock0 = host.abs_min(tc.index)                  # GAZE G3 · the minute the turn began (a stated skip moves it at ①)
+    tc.here0 = tc.save.here()                           # LIVINGWORLD W3 · where the PC stood when the turn began (a skip may take them home)
     # SNEAKOUT ข้อ ง · asleep + "วันต่อมา" with no hour (or a morning word) → the clock lands on the morning, not +1440
     st = store.load(tc.save.db, "actor", PC) or {}
     tc.morning_min = SNEAK.morning_minutes(tc.skip, tc.player_input, host.abs_min(tc.index)) \
@@ -206,7 +229,11 @@ def s1_world(host, tc, collector):
         cut0 = getattr(tc, "cut", None) or {}
         sw = SNEAK.npc_for(save.db, cut0.get("npc")) if CUT.away(cut0) else None
         if sw:                                          # the player switched the view to it: this turn writes it
-            if not sw["watched"]:
+            if not sw["watched"] and INTIM.weak_stay(save, sw["npc"], save.where(sw["target"]), host.abs_min(tc.index)):
+                SNEAK.npc_mark(save.db, sw["id"], done=True)      # FACEHAB H2 12-12 · weak legs: the sneak never starts (cutaway view stays off it)
+                host.record({"tag": "v2_tremor_hold", "turn": tc.turn, "who": sw["npc"], "path": "sneak_view"})
+                sw = None
+            if sw and not sw["watched"]:
                 SNEAK.npc_mark(save.db, sw["id"], watched=True)
                 if save.where(sw["npc"]) != save.where(sw["target"]) and save.where(sw["target"]):
                     save.set_where(sw["npc"], save.where(sw["target"]))
@@ -296,6 +323,7 @@ def s1_world(host, tc, collector):
     tc.minds = think(host, tc, states)
     tc.restrain = restrain_now(tc)                      # RESTRAIN · how well each adult here holds back, before the plan
     tc.crowd = POP.crowd(save, tc.here, tc.now_min, town_cond(save, tc.here))
+    tc.locals = SHADOW.locals_at(save, tc.here)
     tc.events += list(getattr(host, "inject_events", []) or [])   # 3.7: survived / died — told by the machine
     for key, line, kws in getattr(host, "inject_forced", []) or []:
         tc.forced.append((key, line, kws))
@@ -366,12 +394,14 @@ def skip_in_hold(host, tc) -> bool:
     """FB8 P5 (Q5) · the PC asleep and someone came in (the hold): a skip now does not jump past them — the clock stays,
     the PC half-wakes to them still at it, and what the PC does is the player's (the wake-word rule stays)."""
     save = tc.save
-    if not ((tc.skip and tc.skip[2]) or getattr(tc, "morning_min", None)) or not SNEAK.watching(save.db):
+    if not getattr(tc, "time_est", None) and not ((tc.skip and tc.skip[2]) or getattr(tc, "morning_min", None) or getattr(tc, "skip_order", False)) \
+            or not SNEAK.watching(save.db):                # 12-11 BARESKIP · a bare "ข้ามเวลา" waits in the hold too
         return False
     if not BRAIN.is_asleep((store.load(save.db, "actor", PC) or {}).get("values")):
         return False
     npc = SNEAK.watch_npc(save.db)
-    tc.skip, tc.morning_min, tc.skip_min = None, None, 0
+    tc.skip, tc.morning_min, tc.skip_min, tc.skip_order = None, None, 0, False
+    tc.time_est = None                                 # PLAYAID T · the estimate waits in the hold too
     tc.skip_held = {"npc": npc}
     if npc:
         pc, nn = save.name(PC), save.name(npc)
@@ -396,12 +426,14 @@ def skip_stay(host, tc):
 NEWS_DAY = ("Turn", "news_day.json")
 
 
-def spread_news(host, tc):
-    """5E.3 · each day boundary since the last turn: big news passes along the social graph (knows.spread)."""
+def spread_news(host, tc, now=None):
+    """5E.3 · each day boundary since the last turn: big news passes along the social graph (knows.spread).
+    `now` (W3): a long road made inside the turn walks the days it crossed before the away card is built (the next turn's
+    pass then finds the marker already at today — the same days, once)."""
     save = tc.save
     fp = save.db.joinpath(*NEWS_DAY)
     last = int((save_read(fp, {}) or {}).get("day", tc.now_min // 1440))
-    today = tc.now_min // 1440
+    today = (tc.now_min if now is None else int(now)) // 1440
     for d in range(last + 1, today + 1):
         moved = KNOWS.spread(save, d, tc.seed)
         if moved:
@@ -410,6 +442,8 @@ def spread_news(host, tc):
             for f in {m[2] for m in moved}:
                 INTIM.jealousy(save, fs[f], [m[1] for m in moved if m[2] == f], d, tc.turn, host.record)
         LIFECYCLE.day_pass(save, d, tc.seed, tc.turn, host.record)     # 5F.2 · births at term · old age
+        LIFEEV.day_pass(save, d, tc.seed, tc.turn, host.record, now_min=tc.now_min if now is None else int(now))   # LIVINGWORLD W2 · life events of the people near the PC
+        MEDIA.day_pass(save, d, host.record, tc.turn)                  # LIVINGWORLD W3 · big public news reaches the PC by the world's medium
     if last != today or not fp.exists():
         save_write(fp, {"day": today})
 
@@ -735,12 +769,36 @@ def said_prep(host, tc):
     names = [tc.save.name(a) for a in tc.save.actors] + [tc.save.name("pc")]
     tc.worn_auditor = postcheck.worn_waks([t.get("narrator") or "" for t in rec], names)
     tc.last_pos = last_pos(rec)
-    # 10-16 PEAKSAY · what the player's line says about a body — read once, for the plan here and the engine at ④
-    tc.peak_says = (PEAKSAY.read(tc.player_input, tc.save, getattr(tc, "present", ()), getattr(tc, "now_min", 0))
-                    if getattr(tc, "player_input", "") and (getattr(tc.save, "meta", None) or {}).get("mature") is True else {})
     # POSES · the player's own words for a pose / how / where it lands — locked onto the PC's labels at ④ (sex_op)
     tc.pose_pick = (POSES.player_pick(tc.player_input, tc.save.db)
                     if getattr(tc, "player_input", "") and (getattr(tc.save, "meta", None) or {}).get("mature") is True else {})
+
+
+def _recall_request(raw, cap: int = 2) -> list:
+    """PLAYAID R (12-16) · the Auditor's own ask for past detail instead of a plan: [{"q","p","why"}] sorted by p.
+    Only a reply with a `recall` list and NO plan shape — a plan is never delayed by a recall ask."""
+    if not isinstance(raw, dict) or REG.plan_ok(raw):
+        return []
+    qs = raw.get("recall")
+    if not isinstance(qs, list):
+        return []
+    out = []
+    for x in qs:
+        if isinstance(x, str):
+            q, p, why = x.strip(), 0.5, ""
+        elif isinstance(x, dict):
+            q = str(x.get("q") or x.get("query") or "").strip()
+            try:
+                p = max(0.0, min(1.0, float(x.get("p", 0.5))))
+            except Exception:
+                p = 0.5
+            why = str(x.get("why") or "")[:120]
+        else:
+            continue
+        if q:
+            out.append({"q": q[:240], "p": p, "why": why})
+    out.sort(key=lambda r: -r["p"])
+    return out[:max(1, int(cap))]
 
 
 def s3_auditor(host, tc):
@@ -763,8 +821,32 @@ def s3_auditor(host, tc):
         bc = REG.BeatCtx(tc.save, tc.turn, tc.here, tc.present, tc.eligible, tc.now_min)
         bc.player_input = tc.player_input
         bc.skip_read = bool(tc.skip and tc.skip[2])                 # TSKIP T6 · the table already moved the clock
+        bc.time_est = bool(getattr(tc, "time_est", None))           # PLAYAID T · the Auditor estimates the length
         bc.waking = getattr(tc, "auto", "") == "wake"
         raw = host.auditor_json(msgs, attempt)
+        if attempt == 1 and not getattr(tc, "recall_asked", False) and hasattr(host, "recall_ask"):
+            from . import recap as _RC
+            _rq = _recall_request(raw, _RC.table().get("recall_ask_max", 2))
+            if _rq:
+                tc.recall_asked = True
+                _parts, _hit = [], set()
+                for _it in _rq:
+                    try:
+                        _got = host.recall_ask(_it["q"], tc.save, tc.here)
+                    except Exception:
+                        _got = []
+                    for _t, _ln in _got or []:
+                        _hit.add(_t)
+                        _parts.append(f"[T{_t}] {_ln}")
+                tc.ai_recall_text = "\n".join(_parts)[: int(_RC.table().get("recall_ask_chars", 1800))]
+                host.record({"tag": "v2_recall_ask", "turn": tc.turn, "queries": len(_rq),
+                             "p": [round(x["p"], 2) for x in _rq], "turns": len(_hit),
+                             "chars": len(tc.ai_recall_text)})
+                _res = tc.ai_recall_text or "(nothing found in the earlier turns)"
+                msgs = msgs + [{"role": "assistant", "content": json.dumps(raw, ensure_ascii=False)},
+                               {"role": "user", "content": "[RECALLED]\n" + _res
+                                + "\n\nNow answer with the plan JSON only."}]
+                continue
         if REG.plan_ok(raw):
             tc.auditor_raw = raw
             tc.checked = REG.check_plan(raw, bc)
@@ -827,7 +909,8 @@ def s3_auditor(host, tc):
             if dress and attempt == 1 and not away and not goes:
                 # VOICEFIX DRESSFIX2 · the beats undress but no label: the state would stay "worn" and the next turn
                 # undresses again. Asked once, in the same retry language as every other missing label.
-                host.record({"tag": "beat_repair", "turn": tc.turn, "dress": [a for a, _w in dress]})
+                host.record({"tag": "beat_repair", "turn": tc.turn,
+                             "dress": [[a, d] for a, _w, d in dress]})
                 first = (tc.checked, bc, raw)
                 msgs = msgs + [{"role": "assistant", "content": json.dumps(raw, ensure_ascii=False)},
                                {"role": "user", "content": PB.dress_note(tc, dress) + hx}]
@@ -945,22 +1028,106 @@ def s3_auditor(host, tc):
         if n != "fallback":
             host.record({"tag": "beat_note", "turn": tc.turn, "note": n})
     tc.plan = tc.checked["plan"]
+    from . import force as FORCE                         # PCFORCE P1 · tendency plan → veto / cool-down / cap
+    tc.plan, finfo = FORCE.screen_plan(tc.save, tc.plan, present=tc.present, now=tc.now_min,
+                                       turn=tc.turn, here=tc.here)
+    tc.force_scene = bool(tc.plan.get("force"))          # P2 · this turn plays a forced-PC scene
+    if finfo:
+        host.record({"tag": "v2_force_plan", "turn": tc.turn, **finfo})
     return REG.BeatCtx(tc.save, tc.turn, tc.here, tc.present, tc.eligible, tc.now_min) if tc.fallback else bc
 
 
+def _where_far(host, tc, op, was, wops) -> bool:
+    """LWFIX 12-13 · an Auditor where-op of an NPC is a walk, not a teleport: the machine's way (gates as if open) decides.
+    → True when there is no way at all (not moved · tc.where_held). The far-but-possible case moves and is held by _where_hold."""
+    save, who, to = tc.save, op[1], op[2]
+    frm = was.get(who)
+    tc.where_far = getattr(tc, "where_far", {})
+    if who == PC or not frm or frm == to or frm not in save.places or to not in save.places:
+        return False
+    if any(w == PC and d == to and was.get(PC) == frm for w, d in wops) \
+            or any(o[0] == "travel" and o[2] == to for o in tc.ops) and getattr(tc, "here", None) == frm:
+        return False                                      # carried with the PC: the PC's own travel already counts the minutes
+    r = ATLAS.find(save, frm, to, who=who, t_min=tc.now_min, _free=True)
+    if not r["ok"]:
+        tc.where_held.append(who)
+        host.record({"tag": "v2_where_noway", "turn": tc.turn, "who": who, "from": frm, "to": to, "why": r["why"]})
+        return True
+    if int(r["min"]) > int(ATLAS.table(save.db)["in_turn_max_min"]):
+        tc.where_far[who] = int(r["min"])
+    return False
+
+
+def _where_hold(host, tc, op, was):
+    """LWFIX 12-13 · …the far one arrives, and is on an arrival hold (away) for the minutes of the way."""
+    mins = (getattr(tc, "where_far", None) or {}).get(op[1])
+    if not mins:
+        return
+    save = tc.save
+    what = "เดินทางไป" + str((save.places.get(op[2]) or {}).get("name") or op[2])
+    AWAY.mark(save.db, op[1], tc.now_min, mins, what, op[2])
+    tc.where_travel = getattr(tc, "where_travel", []) + [(op[1], op[2], what, int(tc.now_min) + mins)]
+    tc.away_new = getattr(tc, "away_new", []) + [(op[1], op[2], what, int(tc.now_min) + mins)]   # same end-of-turn line as an errand: still gone
+    host.record({"tag": "v2_where_travel", "turn": tc.turn, "who": op[1], "from": was.get(op[1]), "to": op[2], "min": mins})
+
+
+def apply_where_ops(host, tc):
+    """④ · the where-ops (they decide who is here) and the PC's travel. FACEHAB H2 12-12: the one place an Auditor/brain walk moves an NPC."""
+    save = tc.save
+    wops = [(op[1], op[2]) for op in tc.ops if op[0] == "where"]
+    tc.tremor_held = []
+    tc.where_held = []                                    # LWFIX 12-13 · no way there at all: the where-op is dropped
+    was = {w: save.where(w) for w, _d in wops}            # where each stood BEFORE any move of this turn (the PC's move may come first)
+    for op in tc.ops:
+        if op[0] == "where":
+            # FACEHAB H2 12-12 · weak legs (tremor >= weak_lv): an NPC is not walked off on their own — unless carried: another body
+            # that stood in the same place goes to the same place this turn (the PC's own where-op counts)
+            carried = [w for w, d in wops if w != op[1] and d == op[2] and was[w] == was[op[1]]]
+            if INTIM.weak_stay(save, op[1], op[2], tc.now_min, carried):
+                tc.tremor_held.append(op[1])
+                host.record({"tag": "v2_tremor_hold", "turn": tc.turn, "who": op[1], "path": "auditor_where"})
+                continue
+            if _where_far(host, tc, op, was, wops):       # LWFIX 12-13 · no way there → stays · far → moved, but gone for the way's minutes
+                continue
+            save.set_where(op[1], op[2])
+            _where_hold(host, tc, op, was)
+        elif op[0] == "travel":                          # 6A.2 · the machine's minutes for the way the PC went
+            tc.travel = {"to": op[2], "min": op[3], "by": op[4], "legs": op[5]}
+            from .cosmos import journey as _jr           # MAPGEN G5.1 · fuel moves with the journey (no-op without World/cosmos)
+            _jr.after_travel(save, tc.travel)
+
+
+def long_trip_of(save, travel) -> bool:
+    """MAPGEN G5b · a cosmos journey longer than the table's long_trip_min (hours to days)."""
+    from .cosmos import world as _cw, journey as _jr
+    return _cw.enabled(save.db) and int(travel.get("min") or 0) > int(_jr.cfg()["long_trip_min"])
+
+
+def run_long_trip(host, tc):
+    """MAPGEN G5b (G5.9) · the PC's journey over long_trip_min lives through skipper.run - the code a player's time skip uses - for exactly the
+    journey's minutes: bodies, routines, away, off-screen life advance day by day, NPCs cross space only by the part-A guard (never earlier
+    than real time). The PC is already at the destination (the where-op) and the fuel already moved (after_travel); the `travel` act keeps the
+    skipper from sending them 'home'. The clock moves ONCE, by what the skipper lived; the Narrator opens on the arrival like after a skip."""
+    save, mins = tc.save, int(tc.travel["min"])
+    t0 = host.abs_min(tc.index)
+    choice = {"acts": [{"id": "travel", "share": 1, "place": save.here()}], "stop": None}
+    res = SKIP.run(save, t0, t0 + mins, save.seed(), tc.turn, choice, call_json=getattr(host, "gate_call", None), record=host.record)
+    went = int(res["to"]) - t0
+    host.add_minutes(tc.index, went)
+    tc.elapsed_min += went
+    tc.skip_min = (tc.skip_min or 0) + went
+    tc.skip_plan, tc.skip_res, tc.long_trip = {"t0": t0, "minutes": mins, "choice": choice}, res, True
+    card = skip_card(tc)
+    tc.events.append({"label": "time_skip", "who": PC, "text": skip_line(card)})
+    tc.forced.append(("skip", f"เปิดฉากเมื่อมาถึง{save.place_name(save.here())}หลังเดินทางด้วยการกระโดดนาน{card['words']} (การเดินทางจบแล้ว ตัวละครอยู่ที่หมายแล้ว)",
+                      ("เดินทาง", "กระโดด", "มาถึง", "ถึงแล้ว", "ผ่านไป")))
+    host.record({"tag": "v2_long_trip", "turn": tc.turn, "to": tc.travel["to"], "min": mins, "lived": went})
+
+
 # ── ④ ─────────────────────────────────────────────────────────────────────────────────────────
-def peak_sets(tc) -> tuple:
-    """PCPEAK2 11-14 · the player's line, attributed by PEAKSAY.read: `done` = this person finishes, `hold` = this
-    person is kept at 99. The old whole-line flags could not tell "ให้เธอเสร็จ" from the PC's own finish. → (peaks, holds),
-    sets of actor ids (empty sets, never None)."""
-    says = getattr(tc, "peak_says", None) or {}
-    return ({a for a, s in says.items() if (s or {}).get("state") == "done"},
-            {a for a, s in says.items() if (s or {}).get("state") == "hold"})
-
-
 def s4_apply(host, tc, bc, collector):
     save, plan = tc.save, tc.plan
-    tc.peak_set, tc.hold_set = peak_sets(tc)
+    tc.collector = collector                             # STATFREEZE 12-21 · body_op / the skill cost book their reasons here
     types = REG.load_types()
     mid = plan["beats"].get("mid")
     two_way = isinstance(mid, dict)
@@ -993,11 +1160,7 @@ def s4_apply(host, tc, bc, collector):
     tc.intim_once["givers"] = INTIM.givers_of([(op[0], op[1]) for op in tc.ops if op[0] == "sex"], save)   # CLIMAX · solo while giving
     tc.intim_once["getters"], tc.intim_once["solos"] = INTIM.getters_of([(op[0], op[1]) for op in tc.ops if op[0] == "sex"], save)  # PEAKINFER
     # where-ops first (they decide who is here), then events on the actors, then fills
-    for op in tc.ops:
-        if op[0] == "where":
-            save.set_where(op[1], op[2])
-        elif op[0] == "travel":                          # 6A.2 · the machine's minutes for the way the PC went
-            tc.travel = {"to": op[2], "min": op[3], "by": op[4], "legs": op[5]}
+    apply_where_ops(host, tc)
     away_marks(host, tc, labels)                         # 10-20 AWAY · an errand takes its time
     intent_marks(host, tc)                               # STABLE 2 · what they said they go off to do
     skip_stay(host, tc)                                  # FB8 P1 · the Auditor kept someone with the PC through the skip
@@ -1007,6 +1170,7 @@ def s4_apply(host, tc, bc, collector):
     tc.present_after = save.present(tc.here_after)
     if tc.here_after != tc.here:                         # 6D.4 · the crowd where the PC ends up
         tc.crowd = POP.crowd(save, tc.here_after, tc.now_min, town_cond(save, tc.here_after))
+        tc.locals = SHADOW.locals_at(save, tc.here_after)
     if not (tc.skip and tc.skip[2]):         # one clock gate per turn: a stated skip already moved it at ①
         size = plan["act"]["size"]
         mins = plan["act"].get("min")        # NODETIME 11-09 · the director's own minutes (0-120), None when it sent none
@@ -1018,16 +1182,32 @@ def s4_apply(host, tc, bc, collector):
         if tc.travel and tc.travel["min"] >= int(ATLAS.table(save.db)["scene_near_max_min"]) and size in ("scene", "task", "long"):
             size = "beat"
             mins = None                     # the road is the turn's time: a director's number would charge it twice
-        jump = next((op[1] for op in tc.ops if op[0] == "time"), None)
+        jump = None if getattr(tc, "skip_held", None) else next((op[1] for op in tc.ops if op[0] == "time"), None)   # FB8 P5 · the hold beats a label
+        _est = getattr(tc, "time_est", None)
+        if not jump and getattr(tc, "skip_order", False):    # 12-11 BARESKIP · ordered, no label came → the machine lands it
+            jump = TJ.bare_fallback(host.abs_min(tc.index))
+            host.record({"tag": "v2_bare_skip_fallback", "turn": tc.turn, "jump": jump})
+        if not jump and _est:                            # PLAYAID T · no estimate came → the table's own default
+            jump = {"t": TJ.T, "min": int(_est.get("fallback") or 30), "quote": "(table fallback)"}
+            host.record({"tag": "v2_time_est_fallback", "turn": tc.turn, "min": jump["min"], "kind": _est.get("kind")})
+        if jump and jump.get("min") is not None:         # PLAYAID T · clamp the estimated length (1 min – 12 h)
+            try:
+                jump = dict(jump, min=max(1, min(int(jump["min"]), TJ.EST_MAX_MIN)))
+            except Exception:
+                pass
         if jump and hasattr(host, "jump_clock"):         # TSKIP T6 · the Auditor read a jump the table could not (receipt-checked)
             tc.elapsed_min = host.jump_clock(tc.index, jump)
             tc.jumped = tc.elapsed_min
             host.record({"tag": "v2_time_jump", "turn": tc.turn, "to": jump.get("to"), "days": jump.get("days"),
-                         "min": jump.get("min"), "quote": jump.get("quote"), "moved": tc.elapsed_min})
+                         "min": jump.get("min"), "quote": jump.get("quote"), "moved": tc.elapsed_min,
+                         **({"est": True, "kind": _est.get("kind")} if _est else {})})
         else:
             tc.elapsed_min = host.advance_clock(tc.index, pace, size, "" if getattr(tc, "skip_held", None) else tc.player_input,
                                                 minutes=mins)    # FB8 P5 · the held skip's words must not move it here
-    if tc.travel and tc.travel["min"]:       # the way itself, on top of what the turn's action cost
+    tc.long_trip = False
+    if tc.travel and tc.travel["min"] and long_trip_of(save, tc.travel):
+        run_long_trip(host, tc)              # MAPGEN G5b · a journey of hours to days: the skipper lives it (needs, routines, off-screen life)
+    elif tc.travel and tc.travel["min"]:     # the way itself, on top of what the turn's action cost
         host.add_minutes(tc.index, tc.travel["min"])
         tc.elapsed_min += tc.travel["min"]
         host.record({"tag": "v2_travel", "turn": tc.turn, **{k: v for k, v in tc.travel.items() if k != "legs"},
@@ -1044,11 +1224,19 @@ def s4_apply(host, tc, bc, collector):
             tc.plan["beats"]["end"] = f"{tc.plan['beats']['end']} — ({save.name(a)}ยังอยู่ที่{save.place_name(to)} {what} ยังไม่กลับมาในเทิร์นนี้)"
     ids = [PC] + tc.present_after + [op[1] for op in tc.ops if op[0] == "event"] \
         + [op[1]["who"] for op in tc.ops if op[0] == "item"]
+    from . import stamina as STAMINA
+    tc.stam_pre, _stam_t0 = STAMINA.snapshot(save, ids), STAMINA.starts(save, ids)   # FB9 F3 · strength before the walk: a body at work regains nothing
     states = bodies.walk_all(save.db, save.actors, ids, tc.now_after, tc.seed, collector, care=True,
                              sleep_through={PC} if getattr(tc, "said_sleep", False) else (),
                              no_sleep={PC} if getattr(tc, "says_no_sleep", False) else (),
                              night_sleep={PC})
-    if tc.travel:                                    # STATUSCORE S2 (ค) · on the road: only what needs no place
+    if STAMINA.after_walk(save, tc.stam_pre, _stam_t0, tc.now_after):   # …and none for lock_min minutes after the last act
+        STAMINA.sync_states(save, states)
+    if skill_effort(save, tc, collector):                # STATFREEZE 12-21 · S2 · a skilled effort costs strength (once · talk turns pay nothing)
+        STAMINA.sync_states(save, states)
+    if int(getattr(tc, "skip_min", 0) or 0) > 0:          # FB9 F3 · a time skip = the face is back to normal (sleep: face_level reads asleep as 0)
+        INTIM.face_reset(save, ids)
+    if tc.travel and not tc.long_trip:               # STATUSCORE S2 (ค) · on the road: only what needs no place (a long trip: the skipper did it)
         offscreen_care(host, tc, states, int(tc.travel.get("min") or 0), None, "travel")
     led = ITEMS.ledger_for(save, tc.now_min, tc.turn)
     sl = BRAIN.table()["asleep"]
@@ -1076,14 +1264,18 @@ def s4_apply(host, tc, bc, collector):
         elif op[0] == "arouse":                          # W22 · one adult's own meter (alone · watching · a thought)
             ev = op[1]
             out = INTIM.arouse(save, ev["who"], ev["level"], tc.now_after, cause=ev.get("cause"),
-                               by=ev.get("by"),                                                    # WANTBOOT · ใครเป็นเหตุ
-                               player_peak=ev["who"] in (getattr(tc, "peak_set", None) or ()),     # PCPEAK2 · named person
-                               player_hold=ev["who"] in (getattr(tc, "hold_set", None) or ()),     # …never the whole line
+                               by=ev.get("by"), auto=bool(ev.get("auto")),                          # WANTBOOT · ใครเป็นเหตุ
                                share=getattr(tc, "intim_share", None), once=getattr(tc, "intim_once", None))
             tc.intim_out = (getattr(tc, "intim_out", None) or []) + [out]
+            if out.get("flash"):                         # FACEHAB H1 12-11 · the face slips outside the act (once a game day)
+                tc.face_flash = (getattr(tc, "face_flash", None) or []) + [(ev["who"], out["flash"])]
             host.record({"tag": "v2_arouse", "turn": tc.turn, "who": ev["who"], "level": ev["level"], "cause": ev.get("cause"),
-                         "peaked": out["peaked"], "held": out["held"], "chain": out["chain"], "ar": INTIM.body(save.db, ev["who"]).get("ar"),
-                         "cl": INTIM.body(save.db, ev["who"]).get("cl"), "auto": out["auto"]})
+                         "peaked": out["peaked"], "chain": out["chain"], "ar": INTIM.body(save.db, ev["who"]).get("ar"),
+                         "cl": INTIM.body(save.db, ev["who"]).get("cl")})
+        elif op[0] == "lewd":                            # FB9 F5 · the Auditor's lewd act in the PC's scene (no dice)
+            ev = op[1]
+            LEWD.scene_label(save, ev["who"], ev["act"], ev.get("to"), ev.get("open") == "open", tc.now_after, tc.turn,
+                             record=host.record)
         elif op[0] == "die":                             # 5F.2 · a death decided in the scene
             ev = op[1]
             LIFECYCLE.die(save, ev["who"], ev["cause"], tc.now_after, tc.turn, by=ev.get("by"), record=host.record)
@@ -1131,6 +1323,8 @@ def s4_apply(host, tc, bc, collector):
                              "changed": [s for s, _v in got]})
         elif op[0] in ("wound", "treat", "diagnose"):
             body_op(host, tc, op, n, bc=bc, led=led)
+        elif op[0] == "extra":                           # STATFREEZE 12-21 · S4 · a nameless one in the scene is hurt / dies — a note, never a card
+            extra_op(host, tc, op[1])
         elif op[0] == "appt":                            # 6B.3-6B.4 · the schedule
             appt_op(host, tc, op[1])
         elif op[0] == "plot":                            # 8E · the Auditor's stand-in / cancel for a story beat
@@ -1146,6 +1340,14 @@ def s4_apply(host, tc, bc, collector):
             host.record({"tag": "v2_place", "turn": tc.turn, **r})
         elif op[0] == "faction":                         # 6D.2-6D.3 · the realm's catalog / the PC's standing
             faction_op(host, tc, op[1])
+        elif op[0] == "first_contact":                   # NR · R3 · the world meets a race: contact moves, a big fact tells everyone here
+            from . import races as RACES
+            ev = op[1]
+            if RACES.set_contact(save.db, ev["race"], ev["to"]):
+                f = KNOWS.add_fact(save.db, "first_contact", [PC], f"{RACES.name(save.db, ev['race'])} — พบครั้งแรก ({ev['to']})",
+                                   "big", tc.now_after, tc.turn)
+                KNOWS.witness(save, f, [PC] + list(tc.present_after), tc.now_after)
+                host.record({"tag": "v2_first_contact", "turn": tc.turn, "race": ev["race"], "to": ev["to"]})
         elif op[0] == "law":                             # 6D.2 · a crime · a fine paid · a pardon
             law_op(host, tc, op[1], led)
         elif op[0] == "power":                           # 6E · a special power
@@ -1154,6 +1356,10 @@ def s4_apply(host, tc, bc, collector):
             ev = op[1]
             if UNLOCK.judge(save, ev["who"], ev["id"], ev["key"], tc.turn):
                 host.record({"tag": "v2_cond", "turn": tc.turn, "who": ev["who"], "id": ev["id"], "key": ev["key"]})
+        elif op[0] == "mark":                            # PLAYAID M · the Auditor judged a [MARKS] state reached
+            ev = op[1]
+            tc.mark_ask = (getattr(tc, "mark_ask", None) or []) + [(ev["who"], ev["id"])]
+            host.record({"tag": "v2_mark_ask", "turn": tc.turn, "who": ev["who"], "id": ev["id"]})
         elif op[0] == "call":                            # UNLK 9 · the player asked to be called something
             call_op(host, tc, op[1])
         elif op[0] == "status":                          # GROW B · a pair's heart / role changes in the story
@@ -1189,9 +1395,10 @@ def s4_apply(host, tc, bc, collector):
     for op in tc.ops:                                    # 5E.3 · someone told someone what they know
         if op[0] == "tell":
             ev = op[1]
-            line = KNOWS.lines(save.db, ev["from"]).get(ev["fact"]) or {}
+            crowd = str(ev["from"]).startswith("crowd:")          # LIVINGWORLD W5b · a local (shadow) told it: no card, no name
+            line = ({"conf": KNOWS.table()["spread"]["min_conf"]} if crowd else KNOWS.lines(save.db, ev["from"]).get(ev["fact"])) or {}
             conf = min(int(KNOWS.table()["src_conf"]["heard"]), int(line.get("conf", 0)))
-            if KNOWS.learn(save.db, ev["to"], ev["fact"], "heard", tc.now_after, frm=ev["from"], conf=conf, twist=int(line.get("twist", 0))):
+            if KNOWS.learn(save.db, ev["to"], ev["fact"], "heard", tc.now_after, frm=None if crowd else ev["from"], conf=conf, twist=int(line.get("twist", 0))):
                 host.record({"tag": "v2_tell", "turn": tc.turn, "from": ev["from"], "to": ev["to"], "fact": ev["fact"]})
                 f = KNOWS.facts(save.db).get(ev["fact"])
                 if f:
@@ -1204,7 +1411,7 @@ def s4_apply(host, tc, bc, collector):
     rel_effects(host, tc)
     restrain_after(host, tc)                           # RESTRAIN · the state this turn's labels left
     power_breaks(host, tc)                             # PEEK P4 · the unseen who touched/struck shows
-    DEPTH.condom_turn(save, tc)                        # ANATOMY · the condom goes on/off by the player's words, label or not
+    DEPTH.condom_turn(save, tc)                        # ANATOMY · FB9 F1 · a label's own condom row · the old-scene sweep (on/off = the Auditor's field)
     tc.cum_runs = DEPTH.cum_run_turn(save, tc)         # CUMFX · a release still going from an earlier turn
     sneak_npc_close(host, tc)                          # WANT W5 · the watched sneak on an NPC: written, or done by the tables
     machine_crimes(host, tc)                           # 6D.2 · theft · a wound · a death by someone = a crime where it is one
@@ -1219,35 +1426,12 @@ def s4_apply(host, tc, bc, collector):
         tc.intim_out = (getattr(tc, "intim_out", None) or []) + [f["out"] for f in tc.first_sight if f["out"]]
         host.record({"tag": "v2_first_sight", "turn": tc.turn, "pairs": [[f["viewer"], f["owner"], f["size"], f["taste"], f["strain"]]
                                                                           for f in tc.first_sight]})
-    # 10-16 PEAKSAY · the player's own words decide a climax (done · near · plea) — after every label and the first sight,
-    # so a climax a label already gave is not given twice
-    tc.peak_res = {}
-    says = getattr(tc, "peak_says", None) or {}
-    if says and INTIM.mature(save) and PEAKSAY.hot(tc):
-        outs, tc.peak_res = PEAKSAY.apply(save, says, tc.now_after, tc.intim_once if getattr(tc, "intim_once", None) is not None
-                                          else INTIM.new_once(), record=lambda r: host.record({"turn": tc.turn, **r}))
-        tc.intim_out = (getattr(tc, "intim_out", None) or []) + outs
-    # PCPEAK2 11-14 · the player-character's own near-finish: the 80 badge once, the 99 hold clock (2 safe turns, a
-    # warning on the last, then the engine's finish), and the finish itself when the clock expires. After PEAKSAY, so the
-    # player's own word (or hold) of this turn always comes first.
-    tc.pc_grace, tc.pc_warn80, tc.pc_peaked = None, 0, False
-    if INTIM.mature(save) and INTIM.adult(save, PC, tc.now_after):
-        tc.pc_grace = INTIM.pc_grace(save, tc.now_after, tc.turn, getattr(tc, "hold_set", None) or (),
-                                     reset=bool(getattr(tc, "skip_min", 0)) or bool(getattr(tc, "asleep_turn", False)))
-        if tc.pc_grace.get("state") == "expired":
-            o = INTIM.arouse(save, PC, "peak", tc.now_after, player_peak=True,
-                             once=tc.intim_once if getattr(tc, "intim_once", None) is not None else INTIM.new_once())
-            tc.intim_out = (getattr(tc, "intim_out", None) or []) + [o]
-            tc.pc_peaked = PC in (o.get("peaked") or [])
-            tc.pc_grace["peaked"] = o.get("peaked") or []
-            tc.pc_grace["held"] = o.get("held") or []
-        tc.pc_warn80 = INTIM.pc_warn_band(save, tc.now_after)   # after the clock: a pinned 99 keeps its 80 badge without repeating
-        host.record({"tag": "v2_pc_grace", "turn": tc.turn, **tc.pc_grace})
-    JOINED.turn(save, tc)                              # JOINED · after every label AND PEAKSAY: who is still inside whom
+    JOINED.turn(save, tc)                              # JOINED · after every label: who is still inside whom
     # SIZEFRAME 11-12 · the size difference in this turn's arrangement (pose registry → position → player's line)
     tc.frames = INTIM.frames_for(save, plan["cast"], tc.player_input, getattr(tc, "intim_out", None) or [], tc.first_sight,
                                  pose_out=getattr(tc, "pose_out", None), plan=plan, place=tc.here_after, turn=tc.turn,
-                                 last=last_pos(host.recent_turns(3)) if hasattr(host, "recent_turns") else None)
+                                 last=last_pos(host.recent_turns(3)) if hasattr(host, "recent_turns") else None,
+                                 close=close_pairs(tc, plan))
     if tc.frames:
         from . import bodyscale as BSCALE
         log = host.story_log() if hasattr(host, "story_log") else []
@@ -1261,12 +1445,14 @@ def s4_apply(host, tc, bc, collector):
         for f in tc.frames:                              # a real change = the arrangement changed, not its name
             f["changed"] = prev_code.get(frozenset(f["pair"])) != f["code"]
         changed = any(f.get("changed") for f in tc.frames)
-        tc.frames_due = tc.frames if BSCALE.due(tc.frames, tc.turn, 3, first=not prev_int, changed=changed) else []
+        tc.frames_due = tc.frames if BSCALE.due(tc.frames, tc.turn, first=not prev_int, changed=changed) else []   # FB9 F3 · no cadence
+        BSCALE.attach_examples(save, tc.frames_due, tc.turn)      # FB9 F3 · 2–3 images that fit the pose, never last turn's
         tc.scale_waks = tuple(dict.fromkeys(x for f in (tc.frames_due or []) for x in
                                             (list((f.get("lines") or {}).values()) + list(f.get("adjust") or [])) if x))
         host.record({"tag": "v2_frame", "turn": tc.turn, "frames": [{"pair": f["pair"], "gap": f["gap"], "pose": f["pose"],
                                                                      "code": f.get("code"), "poses": f["poses"], "strong": f["strong"],
-                                                                     "due": f in (tc.frames_due or [])} for f in tc.frames]})
+                                                                     "due": f in (tc.frames_due or []),
+                                                                     "ex": f.get("example_ids")} for f in tc.frames]})
     else:
         tc.frames_due = []
     # 6B live run b (T14): a card past its grace was forced AND, in the same turn, moved by a label (the same promise said
@@ -1280,6 +1466,7 @@ def s4_apply(host, tc, bc, collector):
             continue
         if SCH.finish(save.db, c["id"], "done", tc.now_after, tc.turn, "forced"):
             host.record({"tag": "v2_appt", "turn": tc.turn, "op": "forced", "id": c["id"]})
+    STAMINA.sync_states(save, states)                  # FB9 F3 · the strength the acts/walk-hold wrote (the file) is the one these states carry
     tc.words_after = {a: bodies.words(st) for a, st in states.items()}
     tc.told_after = {a: bodies.told(st) for a, st in states.items()}   # STATEALL · the Narrator's [STATUS] …
     for a, st in states.items():                                      # …then remember what a hint said (told once)
@@ -1307,6 +1494,23 @@ def s4_apply(host, tc, bc, collector):
     tc.cast_seen = save.note_seen([c.get("id") for c in plan["cast"] if c.get("id")] + tc.present_after)
     tc.forbid_line = PB.forbid_line(tc)
     host.save_index(tc.index)
+
+
+def close_pairs(tc, plan) -> list:
+    """FB9 F3 ข้อ 9 · who is together WITHOUT an act this turn (a hug · standing talking · walking side by side), read from the
+    Auditor's plan — never from words: a cast member here whose line/act is aimed at someone here (`to`, the PC by default).
+    Pairs with an act or a pose are framed by their own labels already; the size gate (min_gap) is the frame's."""
+    save = tc.save
+    here = set(getattr(tc, "present_after", None) or []) | {PC}
+    out = []
+    for c in (plan or {}).get("cast") or []:
+        a = c.get("id")
+        if not a or a == PC or a not in save.actors or a not in here:
+            continue
+        to = c.get("to") if c.get("to") in save.actors or c.get("to") == PC else PC
+        if to in here and to != a and (a, to) not in out and (to, a) not in out:
+            out.append((a, to))
+    return out
 
 
 def wardrobe_now(host, tc):
@@ -1375,14 +1579,8 @@ def unlocks_now(host, tc):
     recs = getattr(tc, "recs", None)
     noted = {}
     if recs is not None:
-        tm = TALLY.times(tc.save, getattr(tc, "intim_out", None) or [],      # 10-18 TIMES · a time = a finish, not a turn
-                         [r for r in recs if r.get("tag") == "v2_sex"], tc.now_after)
-        # 10-20 PROSE (เจ้านาย: "ต้องเสร็จจริงๆ เท่านั้น … ต้องมีคำบรรยายออกมาถึงจะนับ") · a climax is counted after the
-        # Narrator wrote it (times_after) — sex.fin / sex.finish_at wait with it; the rest of the turn is counted now
-        tc.times_pending = tm
-        tc.fin_pending = [{"tag": "v2_sex", "who": r.get("who"), "with": r.get("with"), "fin": r.get("fin") or {},
-                           "fat": r.get("fat") or {}} for r in recs if r.get("tag") == "v2_sex" and (r.get("fin") or r.get("fat"))]
-        noted = TALLY.note(tc.save, [dict(r, fin={}, fat={}) if r.get("tag") == "v2_sex" else r for r in recs], tc.now_after)
+        # FB9 F1 · no climax is booked before the prose any more: a finish is counted by peakcatch after it (v2_times caught)
+        noted = TALLY.note(tc.save, recs, tc.now_after)
         tc.recs_noted = len(recs)
     from . import marks as MK
     ne = MK.now_events(tc.save, getattr(tc, "intim_out", None) or [], noted,      # ACTS AC3 · every act, both sides
@@ -1511,11 +1709,12 @@ def plans_now(host, tc, recs, ne=None):
     plan = (getattr(tc, "checked", None) or {}).get("plan") or {}
     cast = {c.get("id"): c for c in plan.get("cast") or [] if isinstance(c, dict) and c.get("id")}
     said = getattr(tc, "player_input", "") or ""
+    fscene = bool(getattr(tc, "force_scene", False))     # PCFORCE P2 · "หยุด" is in-scene here; the safe word stops (P3)
     # PLANFREE 11-14 · the Auditor's `halt` is the semantic stop, read from narration/prose only (dialogue in quotes
     # is inert). hard=true ends the plan now; a soft resist (hard=false) is a cue for the NPC, never a stop.
     halt = plan.get("halt") if isinstance(plan.get("halt"), dict) else {}
     halted = set()
-    if halt and halt.get("hard"):
+    if halt and halt.get("hard") and not (fscene and str(halt.get("who") or PC) == PC):
         hw = str(halt.get("who") or PC)
         # a stop from the PC applies to everyone who was here this turn — present_after may already have lost the
         # one who was about to leave, and their plan must end too.
@@ -1545,7 +1744,7 @@ def plans_now(host, tc, recs, ne=None):
     scene_lead = {}
     if (said or "").strip() and not getattr(tc, "carry_on", False) and isinstance(plan.get("lead"), dict):
         scene_lead = plan.get("lead") or {}
-    if SP.stop_words(said):
+    if SP.stop_words(said) and not fscene:
         for a in present:
             if a != PC:
                 try:
@@ -1576,7 +1775,7 @@ def plans_now(host, tc, recs, ne=None):
                 p["migrated_reported"] = True
                 SP.save_state(tc.save.db, a, p)
             target = p.get("target") or PC
-            if target == PC and SP.stop_words(said):          # Q10 · the player's own stop ends it
+            if target == PC and SP.stop_words(said) and not fscene:   # Q10 · the player's own stop ends it (not in force)
                 SP.set_pursue_cool(tc.save, a, tc.now_after)  # APPROACH · and keeps them from opening another
                 ev = SP.interrupt(tc.save, a, tc.turn, "ผู้เล่นสั่งหยุด", tc.now_after)
                 host.record({"tag": "v2_shortplan", "turn": tc.turn, **ev})
@@ -1637,46 +1836,34 @@ def _badge(tc, who, icon, what):
     return {"type": "unlock", "text": f"{icon} {nm}: {what}{where}"}
 
 
-def unpeak(save, dropped, peaked):
-    """CLIMAX 10-24 (เจ้านาย 10-20 "ต้องมีคำบรรยายออกมาถึงจะนับ") · a climax the Narrator never wrote did not happen: that body
-    goes back to the edge (cl max − 1) with the want it had, the chain and the last climax time as they were — the next
-    turn can take them there at once. The ones the page did write just drop their undo note."""
-    c = INTIM.ctable()
-    for a in peaked:
-        bd = INTIM.body(save.db, a)
-        u = bd.pop("_undo", None)
-        if a in dropped and isinstance(u, dict):
-            INTIM.set_cl(bd, int(c["max"]) - 1, bd.get("t_min"))
-            bd["ar"] = int(u.get("ar") or bd["ar"])
-            bd["peak_at"], bd["chain"] = u.get("peak_at"), u.get("chain")
-        INTIM.save_body(save.db, a, bd)
-
-
-def times_after(host, tc) -> list:
-    """10-20 PROSE · after the Narrator: this turn's climaxes (TIMES) are kept only for the bodies the prose shows coming
-    (peaksay.prose_peaks) → the v2_times record (counted by the note after it) + the fin/finish_at rows to count."""
-    tm = getattr(tc, "times_pending", None) or {}
-    fins = getattr(tc, "fin_pending", None) or []
-    tc.times_pending, tc.fin_pending = None, None
-    if not tm and not fins:
-        return []
-    peaked = [p["who"] for p in tm.get("peaks") or []] + [a for r in fins for a in list(r["fin"]) + list(r["fat"])]
-    ok = PEAKSAY.prose_peaks(getattr(tc, "narration", "") or "", tc.save, peaked)
-    peaks = [p for p in tm.get("peaks") or [] if p["who"] in ok]
-    # a time: the anchor's climax (who[0]) · two NPCs of one sex: either of them
-    def kept(x):
-        w = x.get("who") or []
-        sx = [(tc.save.actors.get(a) or {}).get("sex") for a in w]
-        if len(w) == 2 and TALLY._anchor(w[0], w[1], sx[0], sx[1]) is None:
-            return bool(set(w) & ok)                     # two NPCs of one sex: either one coming on the page
-        return bool(w) and w[0] in ok                    # the anchor's own climax made it
-    times = [x for x in tm.get("times") or [] if kept(x)]
-    dropped = sorted(set(peaked) - ok)
-    unpeak(tc.save, dropped, set(peaked))            # CLIMAX · the page did not have it: the body is still at the edge
-    if peaks or times or dropped:
-        host.record({"tag": "v2_times", "turn": tc.turn, "peaks": peaks, "times": times, "unwritten": dropped})
-    return [dict(r, fin={k: v for k, v in r["fin"].items() if k in ok}, fat={k: v for k, v in r["fat"].items() if k in ok})
-            for r in fins if any(k in ok for k in list(r["fin"]) + list(r["fat"]))]
+def peak_events_after(host, tc, noted, extra=()):
+    """FB9 F1 · after the prose: peakcatch booked climaxes AFTER unlocks_now/marks_now had read this turn's events, so those
+    two readers run once more with the caught finishes in `now.*` (peak · chain · rung) and the tally's own counts. An
+    unlock/mark that already came on this turn stays as it is (their own once-a-turn guards)."""
+    from . import marks as MK
+    recs = getattr(tc, "recs", None) or []
+    ne = MK.now_events(tc.save, getattr(tc, "intim_out", None) or [], noted,   # + the caught rows (fat = where it landed)
+                       labels=[r for r in list(recs) + list(extra or ()) if r.get("tag") == "v2_sex"],
+                       present=list(tc.present_after or []))
+    tc.now_ev = ne
+    evs = UNLOCK.check(tc.save, tc.now_after, tc.turn, record=host.record, now_ev=ne)
+    tc.unlock_events = list(getattr(tc, "unlock_events", None) or []) + evs
+    tc.unlock_floats = (getattr(tc, "unlock_floats", None) or []) + [
+        b for e in evs if e.get("show") == "toast"
+        for b in [_badge(tc, e["who"], "🔓", e["name"] + ("" if e["op"] == "on" else " (ย้อนกลับ)"))] if b]
+    marks_now(host, tc, recs, noted, ne)
+    # PEAKCLOSE × FB9 F1 · an open intimate aim waits for a climax (shortplan._peak_done) — the climax is now known only
+    # after the prose, so the caught ones go into each open plan's own memory; the next turn's plans_now moves it on.
+    from . import shortplan as SP
+    caught = PEAKCATCH.machine_done(tc)
+    if caught and SP.ENABLED:
+        for a in dict.fromkeys(list(tc.present_after or []) + list(getattr(tc, "present", None) or [])):
+            p = SP.state(tc.save.db, a) if a != PC else None
+            if p:
+                got = p.setdefault("peak_people", {})
+                for x in caught:
+                    got[x] = True
+                SP.save_state(tc.save.db, a, p)
 
 
 def marks_now(host, tc, recs, noted, ne=None):
@@ -1687,7 +1874,8 @@ def marks_now(host, tc, recs, noted, ne=None):
     if ne is None:
         ne = MK.now_events(tc.save, getattr(tc, "intim_out", None) or [], noted,
                            labels=[r for r in recs or [] if r.get("tag") == "v2_sex"], present=list(tc.present_after or []))
-    evs = MK.check(tc.save, tc.now_after, tc.turn, ne, record=host.record)
+    evs = MK.check(tc.save, tc.now_after, tc.turn, ne, record=host.record,
+                   forced=getattr(tc, "mark_ask", None))     # PLAYAID M · marks the Auditor judged this turn
     tc.mark_events = evs
     tc.unlock_floats = (getattr(tc, "unlock_floats", None) or []) + mark_badges(tc, evs)
 
@@ -1704,34 +1892,30 @@ def mark_badges(tc, evs) -> list:
             for b in [_badge(tc, who, "🏷", " · ".join(dict.fromkeys(names)))] if b]
 
 
-def pc_peak_floats(tc) -> list:
-    """PCPEAK2 11-14 (เจ้านาย: "เมื่อผู้เล่นใกล้เสร็จในเทิร์นหน้าให้เด้งป้ายขึ้นมาเตือนทันที") · the PC's two warnings —
-    the 80 band once, and the last safe turn at 99 (the clock expires next turn unless the player holds). One line each,
-    through the same float lane as a mark; the number is never shown."""
-    out = []
-    if getattr(tc, "pc_warn80", 0) >= int(INTIM.ctable().get("near") or 80):     # PEAKINFER · the ใกล้ stage
-        out.append({"type": "peak", "text": "🔥 ใกล้จะเสร็จแล้ว"})
-    gr = getattr(tc, "pc_grace", None) or {}
-    if gr.get("state") == "warn":
-        out.append({"type": "peak", "text": "⚠️ ใกล้เสร็จ — เทิร์นหน้า ถ้าไม่กลั้นจะเสร็จ"})
-    return out
-
-
 def lewd_floats(tc) -> list:
     """10-23 (เจ้านาย: "เมื่อค่าลามกติดให้เด้งเหมือนป้ายพิเศษ") · this turn's lewd acts float like a special mark's toast —
     one line per person (the release first, else their last act), and the one forced out by arousal past 90."""
     from . import lewd as LEWD
-    save, by, out = tc.save, {}, []
+    save, by, out, n = tc.save, {}, [], {}
     for r in getattr(tc, "recs", None) or []:
         if r.get("tag") == "v2_lewd" and r.get("who") and r.get("act"):
+            n[r["who"]] = n.get(r["who"], 0) + 1           # FB9 F5 · a time skip's many acts: ONE badge per person, ×count
             if not (by.get(r["who"]) or {}).get("release"):
                 by[r["who"]] = r
+    bw = LEWD.table().get("badge") or {}
     for a, r in by.items():
-        b = _badge(tc, a, "🫣", LEWD.act_text(save, a, r["act"], r.get("to")))
+        bits = [LEWD.act_text(save, a, r["act"], r.get("to"))]
+        if r.get("place") and r["place"] in save.places:   # FB9 F5 · where · hidden or open
+            bits.append(bw.get("at", "ที่") + save.place_name(r["place"]))
+        bits.append(bw.get("open", "เปิดเผย") if r.get("open") else bw.get("hidden", "แอบ"))   # off-screen = they think nobody sees
+        if n.get(a, 0) > 1:
+            bits.append(bw.get("times", "×{n}").replace("{n}", str(n[a])))
+        b = _badge(tc, a, "🫣", " · ".join(x for x in bits if x))
         if b:
             out.append(b)
     for r in getattr(tc, "recs", None) or []:
-        if r.get("tag") == "v2_force_out" and r.get("who") and r["who"] not in by:
+        # 12-07 · only when the exit really went in — a forced try whose exit was refused left them in the scene
+        if r.get("tag") == "v2_force_out" and r.get("who") and r["who"] not in by and "exit" in (r.get("added") or []):
             b = _badge(tc, r["who"], "🫣", (LEWD.table().get("force") or {}).get("name", "") + " — ขอตัวออกไปช่วยตัวเอง")
             if b:
                 out.append(b)
@@ -1865,7 +2049,7 @@ def machine_crimes(host, tc):
             if cr:                                       # PEEK P4 · by a power: its holder did it, to the one under it
                 commit_crime(host, tc, cr, ev.get("power_by") or ev["who"], ev.get("power_to") or ev["with"], seen=True)
     for ev in tc.checked["labels"]["always"] + tc.checked["labels"][tc.path]:   # the wound op carries no `by`; its label does
-        if ev.get("t") == "wound" and ev.get("by") and ev["by"] != ev.get("who"):
+        if ev.get("t") == "wound" and ev.get("by") and ev["by"] != ev.get("who") and (ev.get("who") in tc.save.actors or ev.get("who") == PC):
             if not any(c["act"] == "murder" and c["by"] == ev["by"] and c["to"] == ev["who"] for c in tc.crimes):
                 commit_crime(host, tc, "assault", ev["by"], ev["who"])
 
@@ -2084,21 +2268,63 @@ def stay_put(host, tc):
 
 
 def promote(host, tc, ev):
+    """5A.1 · an extra becomes someone the world keeps. NPCGEN N2: the card is npcgen's (a crowd slot's locks + what the label
+    states) — written here, in the turn, after the s0 checkpoint (an undo takes the person away with it)."""
     save = tc.save
-    card = {"id": ev["id"], "name": ev["name"], "role": ev["role"], "sex": ev["sex"], "src": "born", "turn": tc.turn,
-            **({"age": int(ev["age"])} if ev.get("age") else {}), **({"life_stage": ev["stage"]} if ev.get("stage") else {})}
-    save_write(save.db / "Actors" / ev["id"] / "identity.json", card)
+    from . import npctouch as NT
+    if ev.get("_shadow_miss"):                           # LIVINGWORLD W1 · the label named a regular who is not here (or already met): the old road
+        host.record({"tag": "v2_promote_shadow_miss", "turn": tc.turn, "sid": ev["_shadow_miss"], "id": ev["id"], "place": tc.here})
+    slot = NT.norm_slot(ev.get("crowd"))
+    if slot.startswith("sh"):
+        return promote_shadow(host, tc, ev, slot)
+    had = NT.actor_for(save, NT.seed_key(tc.here, slot)) if slot else None
+    if had:                                              # the same crowd person touched again = the same person, never a second
+        host.record({"tag": "v2_promote_dup", "turn": tc.turn, "id": had, "wanted": ev["id"]})
+        return
+    try:
+        files = NT.build(save, ev["id"], ev, tc.here, tc.now_min, tc.turn, present=tc.present)
+        card = files["identity.json"]
+        NT.write_card(save.db, ev["id"], files)
+    except Exception as e:                               # a maker that fails must not cost the turn: the old five-field card
+        host.record({"tag": "v2_promote_gen_fail", "turn": tc.turn, "id": ev["id"], "why": f"{type(e).__name__}: {e}"[:200]})
+        card = {"id": ev["id"], "name": ev["name"], "role": ev["role"], "sex": ev["sex"], "src": "born", "turn": tc.turn,
+                **({"age": int(ev["age"])} if str(ev.get("age") or "").lstrip("-").isdigit() else {})}
+        save_write(save.db / "Actors" / ev["id"] / "identity.json", card)
+        if ev.get("signature"):
+            LOOKS.save(save.db, ev["id"], {"signature": [ev["signature"]]})
     save.actors[ev["id"]] = card
     save.set_where(ev["id"], tc.here_after or tc.here)
-    if ev.get("signature"):
-        LOOKS.save(save.db, ev["id"], {"signature": [ev["signature"]]})
     if ev.get("told", True) is not False:
         RV.learn(save.db, ev["id"], "name", ev["name"], tc.turn, truth=ev["name"])
         tc.revealed.append(ev["id"])
     ITEMS.log_born(save.db, [{"what": "person", "id": ev["id"], "name": ev["name"], "role": ev["role"], "turn": tc.turn}])
     tc.present_after = save.present(tc.here_after)
     tc.change_lines.append(f"{ev['role']}คนนั้นชื่อ{ev['name']}" if ev.get("told", True) is not False else f"{ev['role']}คนนั้นยังอยู่ในฉาก")
-    host.record({"tag": "v2_promote", "turn": tc.turn, "id": ev["id"]})
+    host.record({"tag": "v2_promote", "turn": tc.turn, "id": ev["id"], **({"crowd": slot} if slot else {})})
+
+
+def promote_shadow(host, tc, ev, sid):
+    """LIVINGWORLD W1 · a regular of this place becomes a person: shadow.touch writes the card (npcgen, the slot's own role),
+    inside the turn after the s0 checkpoint — an undo takes the card away. The label's name/role/sex never overwrite it;
+    the actor id IS the sid. The tail is promote()'s: the name is told, the change line, the born log, who is here."""
+    from . import shadow as SH
+    save = tc.save
+    if sid not in {r["sid"] for r in SH.at(save, tc.here)}:      # a second promote of the same sid in one turn (or after a touch)
+        host.record({"tag": "v2_promote_dup", "turn": tc.turn, "id": sid, "wanted": ev["id"]})
+        return
+    aid = SH.touch(save, sid, tc.turn)
+    card = save.actors[aid]
+    name, role = card.get("name") or ev["name"], card.get("role") or ev["role"]
+    if ev.get("name") and ev["name"] != name:
+        host.record({"tag": "v2_promote_shadow_name_kept", "turn": tc.turn, "id": aid, "label": ev["name"], "kept": name})
+    save.set_where(aid, tc.here_after or tc.here)
+    if ev.get("told", True) is not False:
+        RV.learn(save.db, aid, "name", name, tc.turn, truth=name)
+        tc.revealed.append(aid)
+    ITEMS.log_born(save.db, [{"what": "person", "id": aid, "name": name, "role": role, "turn": tc.turn}])
+    tc.present_after = save.present(tc.here_after)
+    tc.change_lines.append(f"{role}คนนั้นชื่อ{name}" if ev.get("told", True) is not False else f"{role}คนนั้นยังอยู่ในฉาก")
+    host.record({"tag": "v2_promote", "turn": tc.turn, "id": aid, "crowd": sid, "shadow": sid})
 
 
 def dose_op(host, tc, ev, led):
@@ -2197,7 +2423,7 @@ def rel_effects(host, tc):
             to = c.get("to") if c.get("to") in save.actors or c.get("to") == PC else PC
             fire(c["id"], to, c["rel"], (c.get("do") or "")[:80], "cast")
     for ev in labels:
-        if ev.get("t") == "wound" and ev.get("by"):
+        if ev.get("t") == "wound" and ev.get("by") and (ev["who"] in save.actors or ev["who"] == PC):   # STATFREEZE 12-21 · a nameless victim feels nothing in the books
             fire(ev["who"], ev["by"], "harm", "", "wound")
     for op in tc.ops:
         if op[0] == "item" and op[1].get("op") == "give" and op[1].get("to") in save.actors:
@@ -2323,6 +2549,14 @@ def _force_out(host, tc, bc, types, labels, a, o, had) -> list:
     if any(e.get("t") == "sex" and a in (e.get("who"), e.get("with"), e.get("into")) for e in had):
         host.record({"tag": "v2_force_skip", "turn": tc.turn, "who": a, "why": "sex_label"})
         return []
+    # 12-07 (เจ้านาย: "ข้ามเวลา ... ขึ้นป้ายแต่ตัวละครยังอยู่กับเรา") · a time skip or a sleep is not the moment to slip
+    # away mid-scene: the skip/sleep systems own where people are then
+    if int(tc.skip_min or 0) + int(getattr(tc, "jumped", 0) or 0) >= JUMP_FLOAT_MIN:
+        host.record({"tag": "v2_force_skip", "turn": tc.turn, "who": a, "why": "time_skip"})
+        return []
+    if any(BRAIN.is_asleep((store.load(save.db, "actor", x) or {}).get("values")) for x in (a, PC)):
+        host.record({"tag": "v2_force_skip", "turn": tc.turn, "who": a, "why": "asleep"})
+        return []
     out = []
     for ev in _effect_labels(tc, a, o, had):
         why = REG.check_label(ev, bc, types)
@@ -2391,6 +2625,10 @@ def away_marks(host, tc, labels):
         if ev.get("t") != "exit" or ev.get("who") == PC:
             continue
         a = ev["who"]
+        if a in (getattr(tc, "where_held", None) or []):    # LWFIX 12-13 · their where-op had no way: they never left, no errand
+            continue
+        if a in (getattr(tc, "tremor_held", None) or []):   # FACEHAB H2 12-12 · their exit was held (weak legs): no errand, no forced release
+            continue
         if a in forced:
             lw = AWAY.table()["lewd"]
             e = LEWD.release_now(save, a, tc.now_min, tc.seed, tc.turn, record=host.record) if LEWD.forced(save, a, tc.now_min) \
@@ -2400,6 +2638,8 @@ def away_marks(host, tc, labels):
             mins, what = AWAY.minutes(ev.get("for"), ev.get("min"), (cast.get(a) or {}).get("do"))
             if not mins and not ev.get("for") and _asked(tc, a):   # probe A3: "ช่วยไปเอาน้ำในครัวมาให้หน่อย" — her line
                 mins, what = AWAY.minutes(None, None, tc.player_input)   # only 'went toward the kitchen'
+        if mins and AWAY.until(save.db, a, tc.now_min) >= int(tc.now_min) + mins:
+            continue                                      # LWFIX 12-13 · already on a longer hold (a far where-op): an errand never shortens it
         if mins:
             AWAY.mark(save.db, a, tc.now_min, mins, what, ev.get("to"))
             if a not in forced:
@@ -2533,40 +2773,33 @@ def sex_op(host, tc, ev, states):
     pose_prep(tc, ev)                                    # POSES · the player's pose wins · a held one goes on
     power_consent(host, tc, ev)                          # PEEK P4 · a yes made by a power is no yes
     out = INTIM.apply_sex(save, ev, tc.now_after, tc.seed, tc.turn, witnesses=here,
-                          player_peaks=getattr(tc, "peak_set", None) or (),              # PCPEAK2 · attributed by PEAKSAY
-                          player_holds=getattr(tc, "hold_set", None) or (),              # (never the whole line)
                           share=getattr(tc, "intim_share", None), once=getattr(tc, "intim_once", None),   # MULTI
                           mins=int(getattr(tc, "elapsed_min", 0) or 0) - int((getattr(tc, "travel", None) or {}).get("min") or 0),   # EXPMIN · the act's time, not the road
-                          pc_asleep=PC in asleep,                                 # PCPEAK Q9 · an NPC may finish a sleeping PC
                           cl_mins=act_cl_mins(tc))                                 # CLIMAX C7 · a beat is a few minutes
     DEPTH.attach(save, ev, out, tc.player_input, tc.turn, now_min=tc.now_after, place=tc.here_after)   # SIZEPLAY · ANATOMY · DEPTHFIX
     DEPTH.spray(save, ev, out, tc.player_input, tc.turn, now_min=tc.now_after)   # CUMFX · force · reach · outside · overflow · a long release
     tc.intim_out = (getattr(tc, "intim_out", None) or []) + [out]
+    INTIM.face_turn(save, ev, out, tc.now_after, tc.turn, mins=max(0, int(getattr(tc, "elapsed_min", 0) or 0) - int((getattr(tc, "travel", None) or {}).get("min") or 0)))   # FB9 F3 · the face level, every intimate turn (held · climbs · never jumps back)
     # DEPTHFIX · a gate the story just opened inside this scene — one badge, the receiver named
     for _who, _f in (out.get("fit") or {}).items():
         if ((_f.get("depth") or {}).get("opened_this_turn")):
-            _b = _badge(tc, _who, "🔓", "ฝ่าได้แล้ว")
+            _b = _badge(tc, _who, "🔓", DEPTH.gate_badge(_f["depth"]))     # DEPTH2 12-07 · names the gate
             if _b:
                 tc.unlock_floats = (getattr(tc, "unlock_floats", None) or []) + [_b]
     rl = out.get("roles") or {}                          # ACTS · what the act was for each body (counted: sex.fin · TIMES come from tally.times)
-    fin = {}
-    for me in out["peaked"]:
-        r = rl.get(me) or {}
-        o = rl.get(r.get("with")) if r.get("with") else r
-        part = ((o.get("used") if r.get("get") else o.get("got")) or [""])[0] if o else ""
-        if part:
-            fin[me] = part
     pres = pose_after(host, tc, ev, out)                 # POSES · held on both bodies · first time · stamina · where it landed
+    from . import stamina as STAMINA
+    STAMINA.sync_states(tc.save, states)                # FB9 F3 · a later event op must not save the strength from before the act
     group_after(host, tc)                                # POSES · 3-4 people in this turn's labels → their group arrangement
     host.record({"tag": "v2_sex", "turn": tc.turn, **{k: v for k, v in ev.items() if k != "t"}, "act": out.get("act") or ev["act"],
                  "fat": pres.get("fat") or None,
                  "peaked": out["peaked"],
-                 "faked": out["faked"], "rungs": out["rungs"], "row": out["row"], "stage": out["stage"],
-                 "conceived": bool(out["conceived"]), "sti": out["sti"], "moved": out["moved"], "held": out["held"], "chain": out["chain"],
-                 "relabeled": out.get("relabeled"), "auto": out["auto"], "fit": out.get("fit"), "cl": out.get("cl"),
-                 "cum": out.get("cum"), "condom": out.get("condom"),
-                 "denied": out.get("denied"), "ar": {x: INTIM.body(save.db, x).get("ar") for x in (out.get("cl") or {})},
-                 "gave": [a for a, r in rl.items() if r.get("give")], "got": [a for a, r in rl.items() if r.get("get")], "fin": fin,
+                 "rungs": out["rungs"], "row": out["row"], "stage": out["stage"],
+                 "conceived": bool(out["conceived"]), "sti": out["sti"], "moved": out["moved"], "chain": out["chain"],
+                 "relabeled": out.get("relabeled"), "fit": out.get("fit"), "cl": out.get("cl"),
+                 "cum": out.get("cum"), "condom": out.get("condom"), "face": out.get("face"),
+                 "ar": {x: INTIM.body(save.db, x).get("ar") for x in (out.get("cl") or {})},
+                 "gave": [a for a, r in rl.items() if r.get("give")], "got": [a for a, r in rl.items() if r.get("get")],
                  "lead": next((a for a, r in rl.items() if r.get("lead")), None),
                  "into": next((a for a, r in rl.items() if r.get("inside")), None)})
     weight = "small" if ev.get("consent") in ("willing", "asleep") else "big"   # SNEAK · asleep: no news of it travels
@@ -2681,7 +2914,7 @@ def pose_after(host, tc, ev, out) -> dict:
     mins = int(getattr(tc, "elapsed_min", 0) or 0) - int((getattr(tc, "travel", None) or {}).get("min") or 0)
     if res:
         tc.pose_out = (getattr(tc, "pose_out", None) or []) + [res]
-        res["stamina"] = POSES.stamina_cost(save, res, mins)
+        res["stamina"] = POSES.stamina_cost(save, res, mins, pre=getattr(tc, "stam_pre", None), now=tc.now_after)
         if res.get("changed"):
             for me, other in ((res["give"], res["get"]), (res["get"], res["give"])):
                 if me:
@@ -2692,7 +2925,7 @@ def pose_after(host, tc, ev, out) -> dict:
             host.record({"tag": "v2_prop_new", "turn": tc.turn, "place": tc.here_after, "prop": res["on"]["id"],
                          "h": ev.get("on_h")})
     else:                                                  # NEEDFIX · no pose applied (the pair's first turns, an act the
-        st = POSES.act_stamina_cost(save, ev, out, mins)   # catalog has no pose for): the act itself still tires them
+        st = POSES.act_stamina_cost(save, ev, out, mins, pre=getattr(tc, "stam_pre", None), now=tc.now_after)   # catalog has no pose for): the act itself still tires them
         if st:
             tc.act_stamina = (getattr(tc, "act_stamina", None) or []) + [st]
     fat = {}
@@ -3004,30 +3237,68 @@ def _word_in(text: str, low: str, w: str) -> bool:
     return w in text if thai else w.lower() in low
 
 
-DRESS_WORDS = ("ถอด", "ปลด", "เปิด", "รูด", "ดึง", "หลุด", "เปลือย")
-GARMENT_WORDS = ("เสื้อ", "กางเกง", "กระโปรง", "ชุด", "ชั้นใน", "บรา", "กางเกงใน", "กกน", "ผ้า", "นุ่ง", "ห่ม")
+DRESS_WORDS = ("ถอด", "ปลด", "เปิด", "รูด", "ดึง", "หลุด", "เปลือย")   # kept for older callers; DRESS2 reads dress.DETECT_*
+GARMENT_WORDS = ("เสื้อ", "กางเกง", "กระโปรง", "ชุด", "ชั้นใน", "บรา", "กางเกงใน", "กกน", "ผ้า", "นุ่ง", "ห่ม", "ซิป", "กระดุม")
+
+
+def dress_direction(text: str, slots=None):
+    """DRESS2 · off / open / on from one bit of prose (the state settles "ดึงขึ้น"), or "" — never a guess."""
+    from . import dress as DR
+    return DR.resolve_direction(DR.directions(text), slots or {}, DR.slots_named(text))
 
 
 def dress_unlabelled(tc) -> list:
-    """VOICEFIX DRESSFIX2 · the plan's own beats/cast take a garment off but no `dress` label is in it → [(who, words)].
-    The state only moves through the label; without it the next turn re-narrates the same undressing. The words only
-    ASK: the planner may send the label or take the undressing out of the beats."""
+    """DRESS2 (VOICEFIX DRESSFIX2 extended) · the plan's own beats/cast change a garment but no `dress` label is in it
+    → [(who, words, direction)]. Direction comes from the words (off · open = pulled aside/up · on = put back); a
+    sentence that names two directions is left alone. The words only ASK: the planner sends the label or takes the
+    change out of the beats. วัฒน์ 12-14: *"ลืมเรื่องการถอด หรือถกขึ้นเพื่อเปิดทางไปฉากอื่น"*."""
+    from . import dress as DR
     ch = getattr(tc, "checked", None) or {}
     labels = [e for p in (ch.get("labels") or {}).values() for e in p or [] if e.get("t") == "dress"]
     plan = getattr(tc, "auditor_raw", None) or {}
     beats = plan.get("beats") or {}
     text = " ".join(str(beats.get(k) or "") for k in ("start", "mid", "end"))
     present = [a for a in (tc.present or []) if a != PC]
+    save = tc.save
+
+    def worth_fix(a, do):
+        """The label to ask for, by the words + that person's state — "" when two directions are named or none."""
+        from . import dress as DR
+        dirs = DR.directions(do)
+        if not dirs:
+            return ""
+        try:
+            slots = DR.load(save.db, a)["slots"]
+        except Exception:
+            return ""
+        return DR.resolve_direction(dirs, slots, DR.slots_named(do))
+
     out = []
     for c in (ch.get("plan") or {}).get("cast") or []:
         a, do = c.get("id"), str(c.get("do") or "")
         if not a or a == PC or a not in present or any(e.get("who") == a for e in labels):
             continue
-        if any(w in do for w in DRESS_WORDS) and any(g in do for g in GARMENT_WORDS):
-            out.append((a, do[:60]))
-    if not out and len(present) == 1 and any(w in text for w in DRESS_WORDS) and any(g in text for g in GARMENT_WORDS) \
-            and not any(e.get("who") == present[0] for e in labels):
-        out.append((present[0], text[:60]))
+        d = worth_fix(a, do) if any(g in do for g in GARMENT_WORDS) else ""
+        if d:
+            out.append((a, do[:60], d))
+    pi = str(getattr(tc, "player_input", "") or "")          # DRESS2 · the player's own line undresses/dresses the PC
+    if pi and not any(e.get("who") in (PC, None) for e in labels) and any(g in pi for g in GARMENT_WORDS):
+        d = worth_fix(PC, pi)
+        if d:                                            # a repeated "ถอด" on an already-off PC changes nothing — no repair
+            names = DR.slots_named(pi)
+            try:
+                slots = DR.load(save.db, PC)["slots"]
+                if names and ((d in ("off", "open") and all(slots.get(s) in ("off", "none") for s in names))
+                              or (d == "on" and all(slots.get(s) == "worn" for s in names))):
+                    d = ""
+            except Exception:
+                pass
+        if d:
+            out.append((PC, pi[:60], d))
+    if not out and len(present) == 1 and not any(e.get("who") == present[0] for e in labels):
+        d = worth_fix(present[0], text) if any(g in text for g in GARMENT_WORDS) else ""
+        if d:
+            out.append((present[0], text[:60], d))
     return out
 
 
@@ -3411,6 +3682,70 @@ def names_unlabelled(tc) -> list:
     return list(dict.fromkeys(who))
 
 
+def _put_value(save, who, vid, new_fn):
+    """STATFREEZE 12-21 · write one actor value through the state store → (before, after) | None when no state / no such value."""
+    from . import store
+    from .values import num
+    st = store.load(save.db, "actor", who)
+    if not st or vid is None or st["values"].get(vid) is None:
+        return None
+    old = num(st["values"][vid])
+    new = max(Fraction(0), new_fn(old))
+    st["values"][vid] = new
+    store.save(save.db, st)
+    return old, new
+
+
+def wound_hit(host, tc, who, sev):
+    """S1 · severity.hp_hit / mind_hit (data/body/wounds.json) taken off vital.hp / mind.state the moment a wound is placed (floor 0).
+    The value ids are the race's own (death.vitals) / the intimacy table's mind value; a reason line is booked on the collector."""
+    from . import death as DEATH
+    sv = BODY.wound_table()["severity"].get(sev) or {}
+    race = (tc.save.actors.get(who) or {}).get("race") or "human"
+    for key, vid, lid in (("hp_hit", DEATH.vitals(race).get("hp"), "wound.hp_hit"),
+                          ("mind_hit", INTIM.table().get("mind_value"), "wound.mind_hit")):
+        hit = int(sv.get(key) or 0)
+        if hit <= 0:
+            continue
+        got = _put_value(tc.save, who, vid, lambda v: v - hit)
+        if got and got[0] != got[1] and getattr(tc, "collector", None) is not None:
+            tc.collector.add(who, vid, lid, got[1] - got[0])
+        if got:
+            host.record({"tag": "v2_wound_hit", "turn": tc.turn, "who": who, "value": vid, "from": str(got[0]), "to": str(got[1])})
+
+
+def skill_effort(save, tc, collector) -> bool:
+    """S2 · plan.act.skill set + diff in skills.json stamina_cost → the PC's vital.stamina drops once (floor 0). A skill-less
+    (talk) turn pays nothing · a turn that carries an intimate (sex) label is the intimate stamina code's — no second charge."""
+    act = (tc.plan or {}).get("act") or {}
+    cost = int((SK.table().get("stamina_cost") or {}).get(act.get("diff")) or 0)
+    if not act.get("skill") or cost <= 0 or any(op[0] == "sex" for op in tc.ops):
+        return False
+    from . import stamina as STAMINA
+    got = _put_value(save, PC, STAMINA._vid(), lambda v: v - cost)
+    if not got or got[0] == got[1]:
+        return False
+    collector.add(PC, STAMINA._vid(), "skill.effort", got[1] - got[0])
+    tc.effort_cost = int(got[0] - got[1])
+    return True
+
+
+def extra_op(host, tc, ev):
+    """S4 · Turn/extras.json = [{name, what: wound|die, sev?, turn}] — an extra with no card (cap 200 rows, newest kept)."""
+    from web.engine.storage import _atomic_write_path
+    fp = Path(tc.save.db) / "Turn" / "extras.json"
+    try:
+        rows = json.loads(fp.read_text(encoding="utf-8")) if fp.exists() else []
+    except ValueError:
+        rows = []
+    rows = (rows if isinstance(rows, list) else []) + [
+        {k: v for k, v in (("name", ev["who"]), ("what", ev["t"]), ("sev", ev.get("sev")), ("turn", tc.turn)) if v is not None}]
+    fp.parent.mkdir(parents=True, exist_ok=True)
+    data = json.dumps(rows[-200:], ensure_ascii=False, indent=1).encode("utf-8")
+    _atomic_write_path(fp, lambda f: f.write(data))
+    host.record({"tag": "v2_extra", "turn": tc.turn, "name": ev["who"], "what": ev["t"]})
+
+
 def body_op(host, tc, op, n, bc=None, led=None):
     """wound · treat · diagnose — placed on the body AFTER the clock moved, at now_after (phase 3 3.4 · 3.6)."""
     save, now = tc.save, tc.now_after
@@ -3425,6 +3760,7 @@ def body_op(host, tc, op, n, bc=None, led=None):
             host.record({"tag": "beat_ev_rejected", "turn": tc.turn, "t": "wound", "why": why, "path": "apply"})
             return
         tc.change_lines.append(f"{name} บาดเจ็บ: {BODY.words(w, now, truth=False)}")
+        wound_hit(host, tc, who, op[4])                  # STATFREEZE 12-21 · S1 · the blow itself takes hp / mind now (bleeding stays as it was)
     elif op[0] == "treat":
         used = []
         if bc is not None and led is not None:           # 4-f · the supplies the check found are used up now
@@ -3549,6 +3885,94 @@ def rewrite_hits(host, tc, text: str) -> dict:
     return {}
 
 
+# ── STATFREEZE 12-21 · S5/S6/S7 · sound density gate · loop guard · foreign-word log ──────────────────
+from .soundgate import _SND_STAR, _SND_DASH, _SND_RE, _QUOTE_RE, sound_gate   # HISTSOUND 12-21 · moved to soundgate.py, re-exported here
+
+
+def sound_cap(tc) -> int:
+    """S5 · 1 transcribed sound for a non-body turn; 2 + the climax sounds (≤ 2) for a body turn."""
+    try:
+        if not PB.sound_plan(tc).get("body"):
+            return 1
+    except Exception:
+        return 1
+    ne = getattr(tc, "now_ev", None) or {}
+    return 2 + min(2, sum(1 for s_ in ne.values() if (s_ or {}).get("peak")))
+
+
+LOOP_MIN = 12          # S6 · a short token sequence repeated back-to-back more than this many times = a degenerate loop
+LOOP_EVERY = 200       # S6 · chars of new prose between two looks
+
+
+def loop_start(text: str):
+    """S6 · index where a back-to-back repeat of a 1-6 token sequence (tokens ≤ 14 chars) began, or None. Cheap: only the
+    last ~1500 chars are looked at."""
+    base = max(0, len(text) - 1500)
+    toks = [(m.start() + base, m.group()) for m in re.finditer(r"\S+", text[base:])]
+    n = len(toks)
+    if n < LOOP_MIN * 2:
+        return None
+    for L in range(1, 7):
+        if n < L * (LOOP_MIN + 1):
+            continue
+        blk = [t for _, t in toks[n - L:]]
+        if any(len(t) > 14 for t in blk):
+            continue
+        i, k = n - L, 1
+        while i - L >= 0 and [t for _, t in toks[i - L:i]] == blk:
+            i -= L
+            k += 1
+        if k > LOOP_MIN:
+            return toks[i][0]
+    return None
+
+
+def loop_cut(text: str, start: int) -> str:
+    """S6 · the prose back to the end of the last sentence/paragraph before the repetition began."""
+    head = text[:start]
+    m = None
+    for m in re.finditer(r"[\n.!?\u2026\"\u201d]", head):
+        pass
+    return (head[:m.end()] if m else head).rstrip()
+
+
+def foreign_words(tc, text: str) -> list:
+    """S7 · Latin words ≥3 letters in a Thai campaign's prose that no actor / place / item / world name accounts for."""
+    from . import vox as _VX
+    save = tc.save
+    if not _VX.thai(save):
+        return []
+    words = {w.lower() for w in re.findall(r"[A-Za-z]{3,}", text)}
+    if not words:
+        return []
+    known = set()
+    blob = [tc.player_input or ""]
+    for obj in (save.actors, save.places, save.meta):
+        try:
+            blob.append(json.dumps(obj, ensure_ascii=False))
+        except Exception:
+            pass
+    try:
+        blob.append(json.dumps(ITEMS.catalog(save.db), ensure_ascii=False))
+    except Exception:
+        pass
+    for b in blob:
+        known.update(w.lower() for w in re.findall(r"[A-Za-z]{3,}", b))
+    return sorted(words - known)
+
+
+def _sound_trim(host, tc, text: str) -> str:
+    """S5 · the sound gate on finalized prose (see sound_gate); logs a row only when something was found."""
+    try:
+        new, found, kept, conv = sound_gate(text, sound_cap(tc))
+    except Exception:
+        return text
+    if found and (new != text):
+        host.record({"tag": "sound_trim", "turn": tc.turn, "found": found, "kept": kept, "converted": conv})
+        return new
+    return text
+
+
 def s5_narrate(host, tc):
     """Generator of SSE dicts. Two attempts; a transport failure is never shown as prose. Returns
     through tc.narration / tc.rolled_back."""
@@ -3568,8 +3992,19 @@ def s5_narrate(host, tc):
         # a rewrite no longer wipes prose the player was reading. The last draft (no check after it) streams live.
         hold = attempt == 1
         text, held, kept = "", [], []
-        for d in host.narrate_stream(msgs, tc.turn):
+        gen, chk, looped = host.narrate_stream(msgs, tc.turn), 0, None
+        for d in gen:
             text += d
+            if len(text) - chk >= LOOP_EVERY:          # STATFREEZE 12-21 · S6 · loop guard: the same short sequence over and over
+                chk = len(text)
+                ls = loop_start(text)
+                if ls is not None:
+                    looped = (len(text), ls)
+                    try:
+                        gen.close()                    # closes the HTTP response; the cut prose finishes the turn (no retry, no rollback)
+                    except Exception:
+                        pass
+                    break
             if d.lstrip().startswith("[Error:"):  # the transport's failure chunk is never prose on screen
                 continue
             if hold:
@@ -3583,6 +4018,10 @@ def s5_narrate(host, tc):
             shown = True
             tc.partial = text
             yield {"type": "narrator_chunk", "text": d}
+        if looped:
+            cut = loop_cut(text, looped[1])
+            host.record({"tag": "narr_loop_cut", "turn": tc.turn, "chars_before": looped[0], "chars_after": len(cut)})
+            text = cut or text[:looped[1]]
         if _failed(text):
             host.record({"tag": "v2_narrator_fail", "turn": tc.turn, "attempt": attempt, "got": text[-160:]})
             if shown:
@@ -3604,12 +4043,14 @@ def s5_narrate(host, tc):
             text, dinfo = DD.apply(text, dd_before, dd_names, protect=dd_protect(tc))      # NARRDETAIL · cut before it is shown OR saved
             if dinfo:
                 host.record({"tag": "v2_dedupe", "turn": tc.turn, "screen": "held", **dinfo})
+            text = _sound_trim(host, tc, text)                                              # STATFREEZE 12-21 · S5
             tc.partial = ""
             yield from let_out(tc, kept if text == raw else _rechunk(text, max(1, len(kept))))
         else:                                          # the last draft streamed live — the save is cut, the screen was not
             text, dinfo = DD.apply(text, dd_before, dd_names, protect=dd_protect(tc))
             if dinfo:
                 host.record({"tag": "v2_dedupe", "turn": tc.turn, "screen": "live_uncut", **dinfo})
+            text = _sound_trim(host, tc, text)                                              # S5 · the save is trimmed, the screen was not
         tc.narration = text
         return
     tc.narration = ""
@@ -3629,6 +4070,15 @@ def s6_postcheck(host, tc):
     # CLARITY5 C4 · "ถอดซ้ำ" — a sentence undressing a part that was already off before this turn. Recorded only.
     tc.post["dress"] = postcheck.dress_repeat(tc.save, tc.narration, tc.turn,
                                               [a for a in tc.present_after if a != PC] + ([PC] if PC in tc.present_after else []))
+    # DRESS2 · the other direction: "ใส่กลับ" while off/open · "ถกขึ้น" while worn. Recorded only.
+    tc.post["dress_mismatch"] = postcheck.dress_mismatch(tc.save, tc.narration, tc.turn,
+                                                         [a for a in tc.present_after if a != PC] + ([PC] if PC in tc.present_after else []))
+    try:                                                   # STATFREEZE 12-21 · S7 · foreign-word leak: logged, the prose is never touched
+        fw = foreign_words(tc, tc.narration or "")
+        if fw:
+            host.record({"tag": "foreign_leak", "turn": tc.turn, "words": fw[:30]})
+    except Exception:
+        pass
     host.record({"tag": "v2_postcheck", "turn": tc.turn, **tc.post})
 
 
@@ -3644,6 +4094,7 @@ def auditor_out_for_log(tc) -> dict:
                    "skip_min": tc.skip_min, "post": tc.post, "stage_secs": tc.stage_secs,
                    "now": tc.now_after,                         # V1IN A5 · the spine's clock
                    **({"skip": skip_card(tc)} if tc.skip_res else {}),
+                   **({"away": tc.away_card} if getattr(tc, "away_card", None) else {}),   # LIVINGWORLD W3 ④ · the away card (never "skip": that one fixes the turn's time)
                    **({"auto": tc.auto} if getattr(tc, "auto", "") else {})}}
 
 
@@ -3678,6 +4129,11 @@ def where_record(host, tc):
 
 
 def s8_record(host, tc):
+    fin = []
+    try:                                                 # PEAKCATCH · FB9 F1 · who REALLY finished on the page (the PC too) — FIRST in
+        fin = PEAKCATCH.run(host, tc)                    # the record, so every reader below (log · JOINED · marks · tally) sees them
+    except Exception as _e:                              # …never costs the turn: nothing changed, the log says why
+        host.record({"tag": "v2_peakcatch", "turn": tc.turn, "who": [], "why": f"crash:{type(_e).__name__}: {_e}"[:160]})
     BS.commit(tc)                                        # BODYSIGN · sign:{turn,band} for the bodies the prose was told to show
     moved = tc.here_after != tc.here
     in_out = any(op[0] == "where" and op[1] != PC for op in tc.ops)
@@ -3699,9 +4155,6 @@ def s8_record(host, tc):
     grow = getattr(host, "grow_jobs", None)              # GROW A · a person who matters now gets their card written —
     if grow:                                             # after the log (the sheet reads this turn too), in the background
         grow(tc.save, [c.get("id") for c in tc.plan["cast"] if c.get("id")] + list(tc.present_after), tc.now_after, tc.turn)
-    fin = times_after(host, tc)                          # 10-20 PROSE · only the climaxes the prose wrote
-    DEPTH.condom_turn(tc.save, tc, text=tc.narration)    # VOICEFIX · the prose's own condom (วัฒน์ T36: the AI put
-                                                          # it on, the body state stayed empty, and it forgot it)
     JOINED.after_prose(tc.save, tc, text=tc.narration)   # JOINEDNEXT · a withdrawal the Narrator wrote ends the state
     # CONDOMSTATE 11-13 (Q3) · outside an intimate scene a condom is not worn: close it at the end of the turn.
     _intimate = bool(getattr(tc, "intim_out", None)) \
@@ -3710,11 +4163,19 @@ def s8_record(host, tc):
         or bool(getattr(tc, "pose_out", None))
     DEPTH.condom_sweep(tc.save, tc, _intimate)
     if getattr(tc, "recs", None) is not None:          # UNLK · what happened after ④ is counted too (goal steps …)
-        TALLY.note(tc.save, tc.recs[getattr(tc, "recs_noted", 0):] + fin, tc.now_after)
+        noted_late = TALLY.note(tc.save, tc.recs[getattr(tc, "recs_noted", 0):] + fin, tc.now_after)
+        if PEAKCATCH.machine_done(tc):                   # FB9 F1 · a finish only the read of the prose confirmed: the unlocks/marks
+            peak_events_after(host, tc, noted_late, fin)  # that wait on "a climax this turn" see it now, not a turn late
     gate = getattr(host, "gate_day", None)               # 5E.2 · a closed day with queued matters → one call, after the turn
     if gate and GATE.due(tc.save.db, tc.now_after // 1440) != ([], []):
         gate(tc.save, tc.now_after, tc.turn)
-    open_slots = {o: tc.save.open_slots(o) for o in [f"place:{tc.here_after}", PC] + tc.present_after}
+    me = getattr(host, "media_era", None)                # LIVINGWORLD W3 · a world with no medium → one guess from its Meta.json, once
+    if me and MEDIA.needs_guess(tc.save):
+        me(tc.save, tc.turn)
+    sl = getattr(host, "shadow_layers", None)            # LIVINGWORLD W1 · author layer names no model has classified yet → one call, once
+    if sl and SHADOW.unclassified(tc.save):
+        sl(tc.save, tc.turn)
+    open_slots = {o: tc.save.open_slots(o) + tc.save.gen_open(o) for o in [f"place:{tc.here_after}", PC] + tc.present_after}   # N3 · + a made person's blanks
     quotes = SPEECH.quotes_of(tc.narration)
     tc.speech_job = {"quotes": quotes, "speakers": sorted(tc.styles),
                      "cast": {PC: SPEECH.cast_line(tc.save, PC)} | {a: SPEECH.cast_line(tc.save, a)
@@ -3890,11 +4351,13 @@ def gaze_net(host, tc) -> list:
 
 
 def together_hold(tc, carry: bool = False):
-    """G3 (เจ้านาย 'ลดลงเร็วเกินไป'): while adults share the PC's scene their meters do not cool — the hold restarts every
-    turn they are together; apart, the table's hold then decay runs as before.
+    """G3 (เจ้านาย 'ลดลงเร็วเกินไป') · ARCOOL 12-14 (เจ้านาย 12-14: 'ค่าอารมณ์ทางเพศไม่สัมพันธ์กับฉาก'): while adults share
+    the PC's scene their meters cool at the table's `together_cool` rate (half) — slower, never frozen, and without the
+    old stim_at restart that re-fed the clock every together turn. Live ต้นแบบ 4: a night slept in the same room held the
+    meter at 90 through 563 minutes and then the first turn apart dropped it 34 points in four minutes.
+    The tick still runs (day-boundary shame/broken) and the body is only written when something is left in the meter.
     carry=True (before ④'s labels): those together at the turn's start AND end, over a turn of at most a day ("สามชั่วโมง
-    ต่อมา ยังนั่งคุยกันอยู่" moves the clock at ① before anything could hold it) keep the meter they began with — the
-    tick still runs (day-boundary shame/broken), only the cooling is given back."""
+    ต่อมา ยังนั่งคุยกันอยู่" moves the clock at ① before anything could hold it) get the same half rate over that gap."""
     save = tc.save
     if not INTIM.mature(save) or not (INTIM.table()["arousal"].get("together_holds")) or CUT.away(getattr(tc, "cut", None)):
         return                                           # CUTAWAY · the people on camera are not with the PC
@@ -3905,15 +4368,12 @@ def together_hold(tc, carry: bool = False):
         here = [a for a in here if a in (tc.present or []) or a in (getattr(tc, "skip_stayed", None) or [])]
     if not here:
         return
+    cool = INTIM.table()["arousal"].get("together_cool", 0.5)
     for a in [PC] + here:
         if not INTIM.adult(save, a, tc.now_after):
             continue
-        raw = INTIM.body(save.db, a)
-        kept = int(raw.get("ar") or 0) if carry and raw.get("ar_start") is None else 0
-        bd = INTIM.tick(raw, tc.now_after)
-        bd["ar"] = max(int(bd.get("ar") or 0), kept)
+        bd = INTIM.tick(INTIM.body(save.db, a), tc.now_after, cool_x=cool)
         if int(bd.get("ar") or 0) > 0:
-            bd["stim_at"] = int(tc.now_after)
             INTIM.save_body(save.db, a, bd)
 
 
@@ -3976,9 +4436,11 @@ def lewd_scene(host, tc, states):
         due = LEWD.marks_due(st, tc.now_min)
         if not due:
             continue
-        if len(due) > 1:                                 # one roll for the scene however long the turn ran
-            st["t"] = due[-2]
+        # FB9 F5 · no dice in the PC's scene any more — the Auditor's `lewd` label says it (④). The hours here are spent.
+        if awake:
+            st["t"] = due[-1]
             LEWD.save_state(save.db, a, st)
+            continue
         e = LEWD.hour(save, a, due[-1], tc.seed, tc.turn, asleep_of=asleep_of, record=host.record, in_scene=True)
         if e.get("act") and awake:
             LEWD.mark(save, a, e["id"], seen=True)
@@ -4282,6 +4744,10 @@ def run_turn(host, player_input: str):
     collector = Collector()
     yield {"type": "auditor_start", "turn": turn}
     _timed(host, tc, "s0_receive", lambda: s0_receive(host, tc))
+    from . import force as FORCE                         # PCFORCE P3 · the typed safe word ends the scene + turns the mode off
+    tc.force_safe = bool(FORCE.safe_word_hit(tc.save, tc.player_input, now=getattr(tc, "now_min", 0), turn=tc.turn))
+    if tc.force_safe:
+        host.record({"tag": "v2_force_safe", "turn": tc.turn, "source": "typed"})
     win = skip_gate(host, tc)
     if win:                                    # 6C.3 · the window first — the turn waits, nothing else is written
         yield from pause_for_skip(host, tc, win)
@@ -4310,6 +4776,11 @@ def run_turn(host, player_input: str):
             yield from pause_for_death(host, tc)
             completed = True
             return
+        if (getattr(tc, "travel", None) or {}).get("min", 0) >= TIDINGS.TRAVEL_CARD_MIN and not CUT.away(getattr(tc, "cut", None)):
+            spread_news(host, tc, tc.now_after)                    # LIVINGWORLD W3 · the days the road crossed are lived before the PC arrives
+        TIDINGS.prepare(host, tc)                              # LIVINGWORLD W3 · [HEARSAY] · [CHANGED] · the away card (all written inside the turn)
+        if tc.away_card:
+            yield {"type": "away_news", "turn": tc.turn, **tc.away_card}
         t5 = time.perf_counter()
         # BADGES 11-09 · two lanes. A roll's outcome, a new skill word, money and things into the bag are
         # things the prose tells as it goes, so they ride right after its first words (13.3). A mark/unlock,
@@ -4318,7 +4789,8 @@ def run_turn(host, player_input: str):
         # they now come after the prose, with the turn's recap.
         early = ([roll_event(tc)] if tc.roll else []) + [{"type": "skill_up", "text": f"{u['name']} → {u['band']}"}
                                                           for u in tc.skill_ups] + holding_floats(tc.save.db, held)
-        late = (getattr(tc, "unlock_floats", None) or []) + pc_peak_floats(tc) + lewd_floats(tc) \
+        n_uf = len(getattr(tc, "unlock_floats", None) or [])      # FB9 F1 · toasts a caught finish adds after the prose
+        late = (getattr(tc, "unlock_floats", None) or []) + lewd_floats(tc) \
             + clock_float(host, tc) + cut_floats(tc) + sneak_npc_floats(tc) + sneak_npc_closes(tc)
         for ev in s5_narrate(host, tc):
             yield ev
@@ -4339,6 +4811,7 @@ def run_turn(host, player_input: str):
             yield from late                            # BADGES · the turn's own state, after the prose
         _timed(host, tc, "s6_postcheck", lambda: s6_postcheck(host, tc))
         _timed(host, tc, "s8_record", lambda: s8_record(host, tc))
+        yield from (getattr(tc, "unlock_floats", None) or [])[n_uf:]
         host.save_reasons(turn, collector.folded())
         completed = True
         host.record({"tag": "v2_turn", "turn": turn, "risk": tc.risk, "path": tc.path,

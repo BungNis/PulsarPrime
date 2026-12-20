@@ -75,6 +75,13 @@ def load(save, aid: str) -> dict:
                 files[fn] = (save.actors.get(aid) or _file(db, aid, fn)) if fn == "identity.json" else _file(db, aid, fn)
             if g == "persona" and k.startswith("faces."):
                 v = _face_of(files[fn], k.split(".", 1)[1])
+                from . import unlock as UL                       # MARKCARD 12-07 · traits an unlock added/took away show here
+                _fc = k.split(".", 1)[1]
+                _w, _src = UL.list_src(db, aid, "persona.traits", (v or {}).get("traits") or [], face=_fc)
+                if _w != list((v or {}).get("traits") or []):
+                    v = {**(v or {"text": ""}), "traits": _w}
+                if _src and v:
+                    v = {**v, "from": {t: n for t, n in _src.items() if t in _w}}
             else:
                 v = _get(files[fn], k)
             if g == "intim" and k == "refractory_min" and _empty(v):     # C4 · moved to intim.json; the old home still reads
@@ -144,9 +151,11 @@ def face(save, aid: str, toward=None, now_min: int = 0) -> str:
 def face_words(save, aid: str, name: str = "normal") -> str:
     """The face in words — the catalog's Thai word for each trait, then the author's own line. '' when nothing is written."""
     from . import persona as PS
+    from . import unlock as UL
     f = _face_of(_file(save.db, aid, "persona.json"), name) or {}
     known = PS.traits(save.db)
-    tr = [(known.get(t) or {}).get("th") or t for t in f.get("traits") or []]
+    words = UL.list_now(save.db, aid, "persona.traits", f.get("traits") or [], face=name)   # MARKCARD 12-07 · unlock add/remove
+    tr = [(known.get(t) or {}).get("th") or t for t in words]
     return " — ".join(x for x in ("·".join(tr), f.get("text") or "") if x)
 
 

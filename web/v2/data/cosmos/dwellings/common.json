@@ -1,0 +1,2177 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · ทะเบียนกลางของที่อยู่อาศัย (รายงานข้อ 20.1–20.5) · ทุกอย่างเป็น 'ชั้น → ห้อง → ทางเชื่อม' แบบเดียว · room_kinds = ชนิดห้อง · link_kinds = ทางเชื่อม · adjacency_rules = กฎความติดกัน (ข้อ 20.3) · gravity_modes = ทิศลง/แรงโน้มถ่วง (ข้อ 20.5, Q23) · ค่าห้องผู้เขียนทำมือ = หมุด เครื่องไม่ย้าย · ต้นแบบภาพ docs/misc/design/map_roomframe_gen_2026-12-11.py (กรอบห้อง+เงาจากห้อง) อนุมัติแล้ว (Q19–Q21)",
+ "zones": [
+  {
+   "id": "circulation",
+   "th": "ทางสัญจร"
+  },
+  {
+   "id": "outdoor",
+   "th": "นอกร่ม/กลางแจ้ง"
+  },
+  {
+   "id": "living",
+   "th": "ส่วนอยู่อาศัย"
+  },
+  {
+   "id": "service",
+   "th": "ส่วนบริการ"
+  },
+  {
+   "id": "storage",
+   "th": "ส่วนเก็บของ"
+  },
+  {
+   "id": "private",
+   "th": "ส่วนตัว"
+  },
+  {
+   "id": "work",
+   "th": "ส่วนทำงาน"
+  },
+  {
+   "id": "public",
+   "th": "ส่วนสาธารณะ"
+  },
+  {
+   "id": "care",
+   "th": "ส่วนดูแลรักษา"
+  },
+  {
+   "id": "tech",
+   "th": "เทคนิค"
+  },
+  {
+   "id": "ship_ops",
+   "th": "ปฏิบัติการยาน"
+  },
+  {
+   "id": "ship_tech",
+   "th": "เทคนิคยาน"
+  },
+  {
+   "id": "fantastic",
+   "th": "ชนิดแปลก"
+  }
+ ],
+ "room_kinds": [
+  {
+   "id": "entry_hall",
+   "th": "ทางเข้า/โถงหน้า",
+   "zone": "circulation",
+   "privacy": 0,
+   "area_m2": [
+    3,
+    12
+   ],
+   "wet": false
+  },
+  {
+   "id": "corridor",
+   "th": "ทางเดิน",
+   "zone": "circulation",
+   "privacy": 0,
+   "area_m2": [
+    4,
+    40
+   ],
+   "wet": false
+  },
+  {
+   "id": "stair_hall",
+   "th": "โถงบันได",
+   "zone": "circulation",
+   "privacy": 0,
+   "area_m2": [
+    4,
+    12
+   ],
+   "wet": false
+  },
+  {
+   "id": "lift_lobby",
+   "th": "โถงลิฟต์",
+   "zone": "circulation",
+   "privacy": 0,
+   "area_m2": [
+    4,
+    10
+   ],
+   "wet": false
+  },
+  {
+   "id": "veranda",
+   "th": "ระเบียง/ชานบ้าน",
+   "zone": "outdoor",
+   "privacy": 0,
+   "area_m2": [
+    6,
+    24
+   ],
+   "wet": false
+  },
+  {
+   "id": "courtyard",
+   "th": "ลานกลางบ้าน",
+   "zone": "outdoor",
+   "privacy": 1,
+   "area_m2": [
+    12,
+    120
+   ],
+   "wet": false
+  },
+  {
+   "id": "garden",
+   "th": "สวน",
+   "zone": "outdoor",
+   "privacy": 1,
+   "area_m2": [
+    10,
+    400
+   ],
+   "wet": false
+  },
+  {
+   "id": "deck_open",
+   "th": "ดาดฟ้ากลางแจ้ง",
+   "zone": "outdoor",
+   "privacy": 0,
+   "area_m2": [
+    15,
+    200
+   ],
+   "wet": false
+  },
+  {
+   "id": "stilt_space",
+   "th": "ใต้ถุน",
+   "zone": "outdoor",
+   "privacy": 0,
+   "area_m2": [
+    15,
+    60
+   ],
+   "wet": false
+  },
+  {
+   "id": "plaza",
+   "th": "ลานกลาง",
+   "zone": "outdoor",
+   "privacy": 0,
+   "area_m2": [
+    50,
+    1500
+   ],
+   "wet": false
+  },
+  {
+   "id": "living_room",
+   "th": "ห้องนั่งเล่น",
+   "zone": "living",
+   "privacy": 1,
+   "area_m2": [
+    10,
+    40
+   ],
+   "wet": false
+  },
+  {
+   "id": "dining_room",
+   "th": "ห้องกินข้าว",
+   "zone": "living",
+   "privacy": 1,
+   "area_m2": [
+    8,
+    30
+   ],
+   "wet": false
+  },
+  {
+   "id": "kitchen",
+   "th": "ครัว",
+   "zone": "service",
+   "privacy": 1,
+   "area_m2": [
+    6,
+    25
+   ],
+   "wet": true
+  },
+  {
+   "id": "pantry",
+   "th": "ห้องเก็บอาหาร",
+   "zone": "storage",
+   "privacy": 1,
+   "area_m2": [
+    3,
+    10
+   ],
+   "wet": false
+  },
+  {
+   "id": "bedroom",
+   "th": "ห้องนอน",
+   "zone": "private",
+   "privacy": 3,
+   "area_m2": [
+    6,
+    20
+   ],
+   "wet": false
+  },
+  {
+   "id": "master_bedroom",
+   "th": "ห้องนอนใหญ่",
+   "zone": "private",
+   "privacy": 3,
+   "area_m2": [
+    12,
+    30
+   ],
+   "wet": false
+  },
+  {
+   "id": "guest_room",
+   "th": "ห้องพักแขก",
+   "zone": "private",
+   "privacy": 2,
+   "area_m2": [
+    8,
+    18
+   ],
+   "wet": false
+  },
+  {
+   "id": "bathroom",
+   "th": "ห้องอาบน้ำ",
+   "zone": "private",
+   "privacy": 3,
+   "area_m2": [
+    3,
+    8
+   ],
+   "wet": true
+  },
+  {
+   "id": "toilet",
+   "th": "ห้องส้วม",
+   "zone": "private",
+   "privacy": 3,
+   "area_m2": [
+    1,
+    3
+   ],
+   "wet": true
+  },
+  {
+   "id": "outhouse",
+   "th": "ส้วมนอกบ้าน",
+   "zone": "outdoor",
+   "privacy": 2,
+   "area_m2": [
+    1,
+    2
+   ],
+   "wet": true
+  },
+  {
+   "id": "laundry",
+   "th": "ห้องซัก",
+   "zone": "service",
+   "privacy": 1,
+   "area_m2": [
+    4,
+    12
+   ],
+   "wet": true
+  },
+  {
+   "id": "storage",
+   "th": "ห้องเก็บของ",
+   "zone": "storage",
+   "privacy": 1,
+   "area_m2": [
+    3,
+    30
+   ],
+   "wet": false
+  },
+  {
+   "id": "attic",
+   "th": "ใต้หลังคา/ห้องเพดาน",
+   "zone": "storage",
+   "privacy": 2,
+   "area_m2": [
+    6,
+    30
+   ],
+   "wet": false
+  },
+  {
+   "id": "cellar",
+   "th": "ห้องใต้ดิน",
+   "zone": "storage",
+   "privacy": 2,
+   "area_m2": [
+    6,
+    40
+   ],
+   "wet": false
+  },
+  {
+   "id": "workshop",
+   "th": "ห้องช่าง",
+   "zone": "work",
+   "privacy": 1,
+   "area_m2": [
+    8,
+    60
+   ],
+   "wet": false
+  },
+  {
+   "id": "shop_front",
+   "th": "หน้าร้าน",
+   "zone": "work",
+   "privacy": 0,
+   "area_m2": [
+    8,
+    50
+   ],
+   "wet": false
+  },
+  {
+   "id": "office",
+   "th": "ห้องทำงาน",
+   "zone": "work",
+   "privacy": 2,
+   "area_m2": [
+    8,
+    25
+   ],
+   "wet": false
+  },
+  {
+   "id": "study",
+   "th": "ห้องหนังสือ",
+   "zone": "private",
+   "privacy": 2,
+   "area_m2": [
+    8,
+    25
+   ],
+   "wet": false
+  },
+  {
+   "id": "servant_room",
+   "th": "ห้องคนรับใช้",
+   "zone": "private",
+   "privacy": 2,
+   "area_m2": [
+    5,
+    10
+   ],
+   "wet": false
+  },
+  {
+   "id": "stable",
+   "th": "คอกม้า/ที่เก็บยานพาหนะ",
+   "zone": "work",
+   "privacy": 0,
+   "area_m2": [
+    10,
+    60
+   ],
+   "wet": false
+  },
+  {
+   "id": "animal_pen",
+   "th": "คอกสัตว์",
+   "zone": "work",
+   "privacy": 0,
+   "area_m2": [
+    10,
+    60
+   ],
+   "wet": false
+  },
+  {
+   "id": "granary_room",
+   "th": "ยุ้งฉาง",
+   "zone": "storage",
+   "privacy": 0,
+   "area_m2": [
+    10,
+    60
+   ],
+   "wet": false
+  },
+  {
+   "id": "main_room",
+   "th": "ห้องเดียวรวม",
+   "zone": "living",
+   "privacy": 2,
+   "area_m2": [
+    10,
+    50
+   ],
+   "wet": false
+  },
+  {
+   "id": "sleeping_nook",
+   "th": "มุมนอน",
+   "zone": "private",
+   "privacy": 3,
+   "area_m2": [
+    2,
+    6
+   ],
+   "wet": false
+  },
+  {
+   "id": "kitchenette",
+   "th": "ครัวเล็ก",
+   "zone": "service",
+   "privacy": 1,
+   "area_m2": [
+    2,
+    5
+   ],
+   "wet": true
+  },
+  {
+   "id": "wet_cell",
+   "th": "ห้องน้ำเล็กรวม",
+   "zone": "private",
+   "privacy": 3,
+   "area_m2": [
+    2,
+    4
+   ],
+   "wet": true
+  },
+  {
+   "id": "hall",
+   "th": "โถงใหญ่",
+   "zone": "public",
+   "privacy": 0,
+   "area_m2": [
+    40,
+    300
+   ],
+   "wet": false
+  },
+  {
+   "id": "taproom",
+   "th": "โถงเหล้าและโต๊ะอาหาร",
+   "zone": "public",
+   "privacy": 0,
+   "area_m2": [
+    30,
+    120
+   ],
+   "wet": false
+  },
+  {
+   "id": "common_room",
+   "th": "ห้องรวม",
+   "zone": "public",
+   "privacy": 0,
+   "area_m2": [
+    20,
+    80
+   ],
+   "wet": false
+  },
+  {
+   "id": "counter",
+   "th": "เคาน์เตอร์",
+   "zone": "public",
+   "privacy": 0,
+   "area_m2": [
+    4,
+    15
+   ],
+   "wet": false
+  },
+  {
+   "id": "temple_hall",
+   "th": "โถงวิหาร",
+   "zone": "public",
+   "privacy": 0,
+   "area_m2": [
+    60,
+    600
+   ],
+   "wet": false
+  },
+  {
+   "id": "shrine",
+   "th": "ห้องบูชา",
+   "zone": "public",
+   "privacy": 1,
+   "area_m2": [
+    6,
+    40
+   ],
+   "wet": false
+  },
+  {
+   "id": "throne_room",
+   "th": "ห้องบัลลังก์",
+   "zone": "public",
+   "privacy": 0,
+   "area_m2": [
+    60,
+    400
+   ],
+   "wet": false
+  },
+  {
+   "id": "audience_room",
+   "th": "ห้องเข้าเฝ้า",
+   "zone": "public",
+   "privacy": 1,
+   "area_m2": [
+    30,
+    120
+   ],
+   "wet": false
+  },
+  {
+   "id": "guard_room",
+   "th": "ห้องยาม",
+   "zone": "work",
+   "privacy": 0,
+   "area_m2": [
+    8,
+    30
+   ],
+   "wet": false
+  },
+  {
+   "id": "barracks_room",
+   "th": "ห้องทหาร/หอนอนรวม",
+   "zone": "private",
+   "privacy": 2,
+   "area_m2": [
+    25,
+    120
+   ],
+   "wet": false
+  },
+  {
+   "id": "armory",
+   "th": "ห้องอาวุธ",
+   "zone": "storage",
+   "privacy": 3,
+   "area_m2": [
+    10,
+    40
+   ],
+   "wet": false
+  },
+  {
+   "id": "treasury",
+   "th": "ห้องคลัง",
+   "zone": "storage",
+   "privacy": 3,
+   "area_m2": [
+    8,
+    30
+   ],
+   "wet": false
+  },
+  {
+   "id": "vault",
+   "th": "ห้องนิรภัย",
+   "zone": "storage",
+   "privacy": 3,
+   "area_m2": [
+    6,
+    30
+   ],
+   "wet": false
+  },
+  {
+   "id": "library",
+   "th": "ห้องสมุด",
+   "zone": "public",
+   "privacy": 1,
+   "area_m2": [
+    20,
+    120
+   ],
+   "wet": false
+  },
+  {
+   "id": "cell",
+   "th": "ห้องขัง",
+   "zone": "private",
+   "privacy": 3,
+   "area_m2": [
+    4,
+    10
+   ],
+   "wet": false
+  },
+  {
+   "id": "ward",
+   "th": "หอผู้ป่วย",
+   "zone": "care",
+   "privacy": 1,
+   "area_m2": [
+    30,
+    120
+   ],
+   "wet": false
+  },
+  {
+   "id": "operating_room",
+   "th": "ห้องผ่าตัด",
+   "zone": "care",
+   "privacy": 2,
+   "area_m2": [
+    15,
+    40
+   ],
+   "wet": false
+  },
+  {
+   "id": "pharmacy",
+   "th": "ห้องยา",
+   "zone": "care",
+   "privacy": 2,
+   "area_m2": [
+    8,
+    25
+   ],
+   "wet": false
+  },
+  {
+   "id": "dormitory",
+   "th": "หอนอนรวม",
+   "zone": "private",
+   "privacy": 2,
+   "area_m2": [
+    20,
+    100
+   ],
+   "wet": false
+  },
+  {
+   "id": "factory_floor",
+   "th": "พื้นโรงงาน",
+   "zone": "work",
+   "privacy": 0,
+   "area_m2": [
+    100,
+    1500
+   ],
+   "wet": false
+  },
+  {
+   "id": "loading_dock",
+   "th": "ลานขนของ",
+   "zone": "work",
+   "privacy": 0,
+   "area_m2": [
+    40,
+    300
+   ],
+   "wet": false
+  },
+  {
+   "id": "boiler_room",
+   "th": "ห้องหม้อไอน้ำ",
+   "zone": "tech",
+   "privacy": 0,
+   "area_m2": [
+    30,
+    120
+   ],
+   "wet": false
+  },
+  {
+   "id": "cockpit",
+   "th": "ห้องนักบิน",
+   "zone": "ship_ops",
+   "privacy": 2,
+   "area_m2": [
+    6,
+    25
+   ],
+   "wet": false
+  },
+  {
+   "id": "bridge",
+   "th": "สะพานบังคับการ",
+   "zone": "ship_ops",
+   "privacy": 2,
+   "area_m2": [
+    20,
+    80
+   ],
+   "wet": false
+  },
+  {
+   "id": "nav_room",
+   "th": "ห้องนำทาง",
+   "zone": "ship_ops",
+   "privacy": 2,
+   "area_m2": [
+    8,
+    30
+   ],
+   "wet": false
+  },
+  {
+   "id": "observation",
+   "th": "ห้องชมวิว",
+   "zone": "ship_ops",
+   "privacy": 1,
+   "area_m2": [
+    10,
+    50
+   ],
+   "wet": false
+  },
+  {
+   "id": "comms_room",
+   "th": "ห้องสื่อสาร",
+   "zone": "ship_ops",
+   "privacy": 2,
+   "area_m2": [
+    6,
+    20
+   ],
+   "wet": false
+  },
+  {
+   "id": "engine_room",
+   "th": "ห้องเครื่องยนต์",
+   "zone": "ship_tech",
+   "privacy": 1,
+   "area_m2": [
+    20,
+    120
+   ],
+   "wet": false
+  },
+  {
+   "id": "drive_room",
+   "th": "ห้องขับเคลื่อนหลัก",
+   "zone": "ship_tech",
+   "privacy": 1,
+   "area_m2": [
+    15,
+    90
+   ],
+   "wet": false
+  },
+  {
+   "id": "reactor",
+   "th": "ห้องเครื่องปฏิกรณ์",
+   "zone": "ship_tech",
+   "privacy": 0,
+   "area_m2": [
+    15,
+    80
+   ],
+   "wet": false
+  },
+  {
+   "id": "life_support",
+   "th": "ห้องระบบช่วยชีวิต",
+   "zone": "ship_tech",
+   "privacy": 1,
+   "area_m2": [
+    10,
+    60
+   ],
+   "wet": false
+  },
+  {
+   "id": "fuel_tank",
+   "th": "ถังเชื้อเพลิง",
+   "zone": "ship_tech",
+   "privacy": 0,
+   "area_m2": [
+    8,
+    80
+   ],
+   "wet": false
+  },
+  {
+   "id": "water_tank",
+   "th": "ถังน้ำ",
+   "zone": "ship_tech",
+   "privacy": 0,
+   "area_m2": [
+    6,
+    50
+   ],
+   "wet": false
+  },
+  {
+   "id": "cargo_hold",
+   "th": "ห้องบรรทุกสินค้า",
+   "zone": "storage",
+   "privacy": 0,
+   "area_m2": [
+    40,
+    500
+   ],
+   "wet": false
+  },
+  {
+   "id": "cold_hold",
+   "th": "ห้องเย็น",
+   "zone": "storage",
+   "privacy": 0,
+   "area_m2": [
+    12,
+    80
+   ],
+   "wet": false
+  },
+  {
+   "id": "lockup",
+   "th": "ห้องล็อกของมีค่า",
+   "zone": "storage",
+   "privacy": 3,
+   "area_m2": [
+    5,
+    25
+   ],
+   "wet": false
+  },
+  {
+   "id": "airlock",
+   "th": "แอร์ล็อก",
+   "zone": "ship_tech",
+   "privacy": 0,
+   "area_m2": [
+    4,
+    12
+   ],
+   "wet": false
+  },
+  {
+   "id": "docking_port",
+   "th": "ช่องเทียบท่า",
+   "zone": "ship_tech",
+   "privacy": 0,
+   "area_m2": [
+    6,
+    20
+   ],
+   "wet": false
+  },
+  {
+   "id": "hangar",
+   "th": "โรงเก็บยานเล็ก",
+   "zone": "ship_tech",
+   "privacy": 0,
+   "area_m2": [
+    60,
+    600
+   ],
+   "wet": false
+  },
+  {
+   "id": "cargo_ramp",
+   "th": "ทางลาดบรรทุก",
+   "zone": "ship_tech",
+   "privacy": 0,
+   "area_m2": [
+    8,
+    40
+   ],
+   "wet": false
+  },
+  {
+   "id": "medbay",
+   "th": "ห้องพยาบาล",
+   "zone": "care",
+   "privacy": 2,
+   "area_m2": [
+    10,
+    40
+   ],
+   "wet": false
+  },
+  {
+   "id": "armory_ship",
+   "th": "ห้องอาวุธประจำยาน",
+   "zone": "storage",
+   "privacy": 3,
+   "area_m2": [
+    10,
+    40
+   ],
+   "wet": false
+  },
+  {
+   "id": "crew_quarters",
+   "th": "ที่พักลูกเรือ",
+   "zone": "private",
+   "privacy": 3,
+   "area_m2": [
+    8,
+    40
+   ],
+   "wet": false
+  },
+  {
+   "id": "cabin",
+   "th": "ห้องโดยสาร",
+   "zone": "private",
+   "privacy": 3,
+   "area_m2": [
+    6,
+    18
+   ],
+   "wet": false
+  },
+  {
+   "id": "galley",
+   "th": "ครัวยาน",
+   "zone": "service",
+   "privacy": 1,
+   "area_m2": [
+    6,
+    20
+   ],
+   "wet": true
+  },
+  {
+   "id": "mess",
+   "th": "ห้องอาหารลูกเรือ",
+   "zone": "living",
+   "privacy": 1,
+   "area_m2": [
+    10,
+    40
+   ],
+   "wet": false
+  },
+  {
+   "id": "lounge",
+   "th": "ห้องรับรอง",
+   "zone": "living",
+   "privacy": 1,
+   "area_m2": [
+    12,
+    60
+   ],
+   "wet": false
+  },
+  {
+   "id": "recreation",
+   "th": "ห้องพักผ่อน/ออกกำลัง",
+   "zone": "living",
+   "privacy": 1,
+   "area_m2": [
+    15,
+    80
+   ],
+   "wet": false
+  },
+  {
+   "id": "brig",
+   "th": "ห้องกัก",
+   "zone": "private",
+   "privacy": 3,
+   "area_m2": [
+    4,
+    12
+   ],
+   "wet": false
+  },
+  {
+   "id": "escape_pod_bay",
+   "th": "ช่องแคปซูลหนีภัย",
+   "zone": "ship_tech",
+   "privacy": 0,
+   "area_m2": [
+    6,
+    25
+   ],
+   "wet": false
+  },
+  {
+   "id": "hydroponics",
+   "th": "ห้องปลูกพืช",
+   "zone": "service",
+   "privacy": 1,
+   "area_m2": [
+    20,
+    200
+   ],
+   "wet": false
+  },
+  {
+   "id": "lab",
+   "th": "ห้องปฏิบัติการ",
+   "zone": "work",
+   "privacy": 2,
+   "area_m2": [
+    12,
+    60
+   ],
+   "wet": false
+  },
+  {
+   "id": "module_node",
+   "th": "ข้อต่อกลางโมดูล",
+   "zone": "circulation",
+   "privacy": 0,
+   "area_m2": [
+    4,
+    15
+   ],
+   "wet": false
+  },
+  {
+   "id": "habitat_block",
+   "th": "หน่วยที่พักบนสถานี",
+   "zone": "private",
+   "privacy": 3,
+   "area_m2": [
+    8,
+    30
+   ],
+   "wet": false
+  },
+  {
+   "id": "market_deck",
+   "th": "ชั้นตลาด",
+   "zone": "public",
+   "privacy": 0,
+   "area_m2": [
+    100,
+    1000
+   ],
+   "wet": false
+  },
+  {
+   "id": "park_deck",
+   "th": "ชั้นสวน",
+   "zone": "outdoor",
+   "privacy": 0,
+   "area_m2": [
+    100,
+    1500
+   ],
+   "wet": false
+  },
+  {
+   "id": "wheelhouse",
+   "th": "ห้องคุมเรือ",
+   "zone": "ship_ops",
+   "privacy": 2,
+   "area_m2": [
+    5,
+    15
+   ],
+   "wet": false
+  },
+  {
+   "id": "hold",
+   "th": "ท้องเรือ",
+   "zone": "storage",
+   "privacy": 0,
+   "area_m2": [
+    30,
+    300
+   ],
+   "wet": false
+  },
+  {
+   "id": "driver_cab",
+   "th": "ห้องคนขับ",
+   "zone": "ship_ops",
+   "privacy": 1,
+   "area_m2": [
+    3,
+    6
+   ],
+   "wet": false
+  },
+  {
+   "id": "heart_chamber",
+   "th": "ห้องหัวใจ(ชนิดแปลก)",
+   "zone": "fantastic",
+   "privacy": 3,
+   "area_m2": [
+    10,
+    60
+   ],
+   "wet": false
+  },
+  {
+   "id": "grand_hall",
+   "th": "โถงใหญ่เกินตัวอาคาร(ชนิดแปลก)",
+   "zone": "fantastic",
+   "privacy": 0,
+   "area_m2": [
+    100,
+    1000
+   ],
+   "wet": false
+  },
+  {
+   "id": "tunnel",
+   "th": "อุโมงค์",
+   "zone": "circulation",
+   "privacy": 0,
+   "area_m2": [
+    4,
+    60
+   ],
+   "wet": false
+  },
+  {
+   "id": "cavern",
+   "th": "ถ้ำโถง",
+   "zone": "living",
+   "privacy": 1,
+   "area_m2": [
+    20,
+    300
+   ],
+   "wet": false
+  },
+  {
+   "id": "ventilation_room",
+   "th": "ห้องระบายอากาศ",
+   "zone": "ship_tech",
+   "privacy": 0,
+   "area_m2": [
+    4,
+    20
+   ],
+   "wet": false
+  },
+  {
+   "id": "tent_room",
+   "th": "ห้องผ้าใบ",
+   "zone": "living",
+   "privacy": 2,
+   "area_m2": [
+    8,
+    30
+   ],
+   "wet": false
+  }
+ ],
+ "link_kinds": [
+  {
+   "id": "door",
+   "th": "ประตู",
+   "walkable": true,
+   "sealed": false,
+   "default_minutes": 0.1
+  },
+  {
+   "id": "archway",
+   "th": "ซุ้มประตู/ทางโล่ง",
+   "walkable": true,
+   "sealed": false,
+   "default_minutes": 0.05
+  },
+  {
+   "id": "stairs",
+   "th": "บันได",
+   "walkable": true,
+   "sealed": false,
+   "default_minutes": 0.5
+  },
+  {
+   "id": "ladder",
+   "th": "บันไดลิง",
+   "walkable": true,
+   "sealed": false,
+   "default_minutes": 1.0
+  },
+  {
+   "id": "lift",
+   "th": "ลิฟต์",
+   "walkable": true,
+   "sealed": false,
+   "default_minutes": 2.0
+  },
+  {
+   "id": "ramp",
+   "th": "ทางลาด",
+   "walkable": true,
+   "sealed": false,
+   "default_minutes": 0.5
+  },
+  {
+   "id": "hatch",
+   "th": "ช่องฟัก",
+   "walkable": true,
+   "sealed": true,
+   "default_minutes": 0.5
+  },
+  {
+   "id": "airlock",
+   "th": "แอร์ล็อก",
+   "walkable": true,
+   "sealed": true,
+   "default_minutes": 3.0
+  },
+  {
+   "id": "window",
+   "th": "หน้าต่าง (มองผ่านได้ เดินไม่ได้)",
+   "walkable": false,
+   "sealed": false,
+   "default_minutes": 0
+  },
+  {
+   "id": "gangway",
+   "th": "ทางเดินเชื่อมชั่วคราว (ชาน/สะพานเทียบ)",
+   "walkable": true,
+   "sealed": false,
+   "default_minutes": 0.5
+  },
+  {
+   "id": "docking_collar",
+   "th": "ข้อต่อเทียบท่า (ชั่วคราว)",
+   "walkable": true,
+   "sealed": true,
+   "default_minutes": 2.0
+  },
+  {
+   "id": "trapdoor",
+   "th": "ฝาปิดพื้น",
+   "walkable": true,
+   "sealed": false,
+   "default_minutes": 0.4
+  },
+  {
+   "id": "secret_door",
+   "th": "ประตูลับ",
+   "walkable": true,
+   "sealed": false,
+   "default_minutes": 0.1
+  },
+  {
+   "id": "rope_bridge",
+   "th": "สะพานเชือก",
+   "walkable": true,
+   "sealed": false,
+   "default_minutes": 1.0
+  },
+  {
+   "id": "shaft",
+   "th": "ปล่องแนวตั้ง",
+   "walkable": true,
+   "sealed": false,
+   "default_minutes": 2.0
+  },
+  {
+   "id": "porthole",
+   "th": "ช่องมองกลม",
+   "walkable": false,
+   "sealed": true,
+   "default_minutes": 0
+  }
+ ],
+ "circulation_styles": [
+  {
+   "id": "corridor_spine",
+   "th": "ทางเดินกลางแล้วห้องแตกออกสองข้าง"
+  },
+  {
+   "id": "hub",
+   "th": "ห้องโถงกลางแล้วห้องล้อมรอบ"
+  },
+  {
+   "id": "enfilade",
+   "th": "ห้องต่อห้อง เดินผ่านกันไป"
+  },
+  {
+   "id": "courtyard_ring",
+   "th": "ห้องล้อมลานกลางบ้าน"
+  },
+  {
+   "id": "linked_chain",
+   "th": "ต่อเป็นลูกโซ่ (ตู้รถไฟ โมดูลต่อกัน)"
+  },
+  {
+   "id": "single_space",
+   "th": "พื้นที่เดียวไม่มีฝาแบ่ง"
+  },
+  {
+   "id": "compound_decks",
+   "th": "เรือนหลายหลังเชื่อมชาน"
+  },
+  {
+   "id": "deck_stack",
+   "th": "ชั้นซ้อนกันเชื่อมด้วยบันได/ลิฟต์"
+  },
+  {
+   "id": "ring_corridor",
+   "th": "ทางเดินวงแหวนรอบแกน"
+  },
+  {
+   "id": "tree",
+   "th": "กิ่งก้านแตกจากทางเข้า"
+  }
+ ],
+ "gravity_modes": [
+  {
+   "id": "planet_surface",
+   "th": "พื้นดาวเคราะห์",
+   "down": "toward_planet",
+   "g_source": "planet",
+   "reasons": [
+    "dwell_gravity_for_narrator"
+   ]
+  },
+  {
+   "id": "spin",
+   "th": "หมุนสร้างแรงโน้มถ่วงเทียม",
+   "down": "away_from_axis",
+   "g_source": "spin_radius_rpm",
+   "g_falls_toward_axis": true,
+   "reasons": [
+    "dwell_spin_down_away_axis",
+    "dwell_gravity_for_narrator"
+   ]
+  },
+  {
+   "id": "thrust",
+   "th": "แรงขับดันเร่ง",
+   "down": "aft",
+   "g_source": "acceleration",
+   "reasons": [
+    "dwell_gravity_for_narrator"
+   ]
+  },
+  {
+   "id": "artificial_plate",
+   "th": "แผ่นแรงโน้มถ่วงเทียมคงที่",
+   "down": "toward_deck",
+   "g_source": "fixed",
+   "reasons": [
+    "dwell_gravity_for_narrator"
+   ]
+  },
+  {
+   "id": "zero_g",
+   "th": "ไร้น้ำหนัก",
+   "down": "none",
+   "g_source": "none",
+   "reasons": [
+    "dwell_zero_g_no_updown"
+   ]
+  },
+  {
+   "id": "low_g_body",
+   "th": "ดาวแรงโน้มถ่วงต่ำ (ในโพรง/ฐาน)",
+   "down": "toward_body",
+   "g_source": "body",
+   "reasons": [
+    "dwell_gravity_for_narrator"
+   ]
+  }
+ ],
+ "down_directions": [
+  {
+   "id": "toward_planet",
+   "th": "ลงสู่พื้นดาว"
+  },
+  {
+   "id": "away_from_axis",
+   "th": "ออกห่างแกนหมุน"
+  },
+  {
+   "id": "aft",
+   "th": "ไปทางท้ายยาน"
+  },
+  {
+   "id": "toward_deck",
+   "th": "ลงสู่พื้นชั้น"
+  },
+  {
+   "id": "toward_body",
+   "th": "ลงสู่ตัวดาวเคราะห์น้อย/ดวงจันทร์"
+  },
+  {
+   "id": "none",
+   "th": "ไม่มีบนล่าง"
+  }
+ ],
+ "view_modes": [
+  {
+   "id": "side_stack",
+   "th": "มุมข้าง เห็นชั้นซ้อน กดชั้น = มุมบนของชั้นนั้น"
+  },
+  {
+   "id": "top_only",
+   "th": "มุมบนอย่างเดียว + แถบมุมข้างเล็กบอกรูปร่าง"
+  },
+  {
+   "id": "ring_section",
+   "th": "ภาพตัดวงแหวนหมุน"
+  },
+  {
+   "id": "linked_graph",
+   "th": "ผังโมดูลต่อกัน (ไม่มีบนล่าง)"
+  }
+ ],
+ "positions": [
+  {
+   "id": "bow",
+   "th": "หัวยาน/ด้านหน้า"
+  },
+  {
+   "id": "stern",
+   "th": "ท้ายยาน/ด้านหลัง"
+  },
+  {
+   "id": "hub",
+   "th": "แกนกลาง"
+  },
+  {
+   "id": "outer_rim",
+   "th": "ขอบนอก"
+  },
+  {
+   "id": "entry_side",
+   "th": "ด้านทางเข้า"
+  },
+  {
+   "id": "deepest",
+   "th": "ลึกสุดจากทางเข้า"
+  },
+  {
+   "id": "ground_floor",
+   "th": "ชั้นล่างสุดที่ติดพื้น"
+  },
+  {
+   "id": "top_floor",
+   "th": "ชั้นบนสุด"
+  },
+  {
+   "id": "below_ground",
+   "th": "ใต้พื้นดิน"
+  },
+  {
+   "id": "street_front",
+   "th": "หน้าตึกติดถนน"
+  }
+ ],
+ "adjacency_kinds": [
+  {
+   "id": "must_touch",
+   "th": "ต้องติดกันหรือเชื่อมตรง (ผนัง/ประตูร่วม)"
+  },
+  {
+   "id": "should_touch",
+   "th": "ควรติดกัน (คะแนนบวก)"
+  },
+  {
+   "id": "must_not_touch",
+   "th": "ห้ามติดกัน"
+  },
+  {
+   "id": "near",
+   "th": "ไม่เกิน N ห้อง/ก้าว"
+  },
+  {
+   "id": "far",
+   "th": "ห่างอย่างน้อย N ก้าว"
+  },
+  {
+   "id": "position",
+   "th": "ต้องอยู่ที่ตำแหน่งที่กำหนด"
+  }
+ ],
+ "adjacency_rules": [
+  {
+   "id": "kitchen_dining",
+   "kind": "must_touch",
+   "a": "kitchen",
+   "reasons": [
+    "dwell_kitchen_by_dining"
+   ],
+   "applies_to": "ground",
+   "b": "dining_room"
+  },
+  {
+   "id": "kitchen_living",
+   "kind": "should_touch",
+   "a": "kitchen",
+   "reasons": [
+    "dwell_kitchen_by_dining"
+   ],
+   "applies_to": "ground",
+   "b": "living_room"
+  },
+  {
+   "id": "bath_near_bed",
+   "kind": "near",
+   "a": "bathroom",
+   "reasons": [
+    "dwell_bath_near_sleep"
+   ],
+   "applies_to": "ground",
+   "b": "bedroom",
+   "steps": 2
+  },
+  {
+   "id": "bath_near_master",
+   "kind": "should_touch",
+   "a": "bathroom",
+   "reasons": [
+    "dwell_bath_near_sleep"
+   ],
+   "applies_to": "ground",
+   "b": "master_bedroom"
+  },
+  {
+   "id": "toilet_not_kitchen",
+   "kind": "must_not_touch",
+   "a": "toilet",
+   "reasons": [
+    "dwell_bath_not_by_kitchen"
+   ],
+   "applies_to": "ground",
+   "b": "kitchen"
+  },
+  {
+   "id": "toilet_not_pantry",
+   "kind": "must_not_touch",
+   "a": "toilet",
+   "reasons": [
+    "dwell_bath_not_by_kitchen"
+   ],
+   "applies_to": "ground",
+   "b": "pantry"
+  },
+  {
+   "id": "bathroom_not_kitchen",
+   "kind": "must_not_touch",
+   "a": "bathroom",
+   "reasons": [
+    "dwell_bath_not_by_kitchen"
+   ],
+   "applies_to": "ground",
+   "b": "kitchen"
+  },
+  {
+   "id": "shop_front_to_home",
+   "kind": "must_touch",
+   "a": "shop_front",
+   "reasons": [
+    "dwell_shop_front_home_back"
+   ],
+   "applies_to": "ground",
+   "b": "living_room"
+  },
+  {
+   "id": "shop_front_street",
+   "kind": "position",
+   "a": "shop_front",
+   "reasons": [
+    "dwell_shop_front_home_back"
+   ],
+   "applies_to": "ground",
+   "position": "street_front"
+  },
+  {
+   "id": "workshop_not_bedroom",
+   "kind": "must_not_touch",
+   "a": "workshop",
+   "reasons": [
+    "dwell_sleep_away_work"
+   ],
+   "applies_to": "ground",
+   "b": "bedroom"
+  },
+  {
+   "id": "entry_to_living",
+   "kind": "must_touch",
+   "a": "entry_hall",
+   "reasons": [
+    "dwell_public_to_private"
+   ],
+   "applies_to": "ground",
+   "b": "living_room"
+  },
+  {
+   "id": "entry_far_bedroom",
+   "kind": "far",
+   "a": "entry_hall",
+   "reasons": [
+    "dwell_public_to_private"
+   ],
+   "applies_to": "ground",
+   "b": "bedroom",
+   "steps": 2
+  },
+  {
+   "id": "vault_deepest",
+   "kind": "position",
+   "a": "vault",
+   "reasons": [
+    "dwell_vault_inner"
+   ],
+   "applies_to": "any",
+   "position": "deepest"
+  },
+  {
+   "id": "treasury_deepest",
+   "kind": "far",
+   "a": "entry_hall",
+   "reasons": [
+    "dwell_vault_inner"
+   ],
+   "applies_to": "any",
+   "b": "treasury",
+   "steps": 3
+  },
+  {
+   "id": "cell_not_entry",
+   "kind": "far",
+   "a": "entry_hall",
+   "reasons": [
+    "dwell_cell_lockable"
+   ],
+   "applies_to": "any",
+   "b": "cell",
+   "steps": 2
+  },
+  {
+   "id": "servant_near_kitchen",
+   "kind": "near",
+   "a": "servant_room",
+   "reasons": [
+    "dwell_servant_rich"
+   ],
+   "applies_to": "ground",
+   "b": "kitchen",
+   "steps": 2
+  },
+  {
+   "id": "taproom_near_entry",
+   "kind": "must_touch",
+   "a": "taproom",
+   "reasons": [
+    "dwell_inn_hall_below"
+   ],
+   "applies_to": "ground",
+   "b": "entry_hall"
+  },
+  {
+   "id": "guest_room_not_taproom",
+   "kind": "must_not_touch",
+   "a": "guest_room",
+   "reasons": [
+    "dwell_inn_hall_below"
+   ],
+   "applies_to": "ground",
+   "b": "taproom"
+  },
+  {
+   "id": "cockpit_bow",
+   "kind": "position",
+   "a": "cockpit",
+   "reasons": [
+    "dwell_cockpit_bow"
+   ],
+   "applies_to": "ship",
+   "position": "bow"
+  },
+  {
+   "id": "bridge_bow",
+   "kind": "position",
+   "a": "bridge",
+   "reasons": [
+    "dwell_cockpit_bow"
+   ],
+   "applies_to": "ship",
+   "position": "bow"
+  },
+  {
+   "id": "nav_by_bridge",
+   "kind": "should_touch",
+   "a": "nav_room",
+   "reasons": [
+    "dwell_cockpit_bow"
+   ],
+   "applies_to": "ship",
+   "b": "bridge"
+  },
+  {
+   "id": "engine_stern",
+   "kind": "position",
+   "a": "engine_room",
+   "reasons": [
+    "dwell_engine_stern"
+   ],
+   "applies_to": "ship",
+   "position": "stern"
+  },
+  {
+   "id": "drive_stern",
+   "kind": "position",
+   "a": "drive_room",
+   "reasons": [
+    "dwell_engine_stern"
+   ],
+   "applies_to": "ship",
+   "position": "stern"
+  },
+  {
+   "id": "reactor_stern",
+   "kind": "position",
+   "a": "reactor",
+   "reasons": [
+    "dwell_engine_stern"
+   ],
+   "applies_to": "ship",
+   "position": "stern"
+  },
+  {
+   "id": "engine_not_quarters",
+   "kind": "must_not_touch",
+   "a": "engine_room",
+   "reasons": [
+    "dwell_engine_away_living"
+   ],
+   "applies_to": "ship",
+   "b": "crew_quarters"
+  },
+  {
+   "id": "engine_not_cabin",
+   "kind": "must_not_touch",
+   "a": "engine_room",
+   "reasons": [
+    "dwell_engine_away_living"
+   ],
+   "applies_to": "ship",
+   "b": "cabin"
+  },
+  {
+   "id": "reactor_not_quarters",
+   "kind": "far",
+   "a": "reactor",
+   "reasons": [
+    "dwell_engine_away_living"
+   ],
+   "applies_to": "ship",
+   "b": "crew_quarters",
+   "steps": 2
+  },
+  {
+   "id": "fuel_not_quarters",
+   "kind": "must_not_touch",
+   "a": "fuel_tank",
+   "reasons": [
+    "dwell_fuel_away_living"
+   ],
+   "applies_to": "ship",
+   "b": "crew_quarters"
+  },
+  {
+   "id": "fuel_not_galley",
+   "kind": "must_not_touch",
+   "a": "fuel_tank",
+   "reasons": [
+    "dwell_fuel_away_living"
+   ],
+   "applies_to": "ship",
+   "b": "galley"
+  },
+  {
+   "id": "airlock_by_cargo",
+   "kind": "should_touch",
+   "a": "airlock",
+   "reasons": [
+    "dwell_airlock_by_cargo"
+   ],
+   "applies_to": "ship",
+   "b": "cargo_hold"
+  },
+  {
+   "id": "ramp_by_storage",
+   "kind": "must_touch",
+   "a": "cargo_ramp",
+   "reasons": [
+    "dwell_storage_by_ramp"
+   ],
+   "applies_to": "ship",
+   "b": "cargo_hold"
+  },
+  {
+   "id": "lockup_by_cargo",
+   "kind": "should_touch",
+   "a": "lockup",
+   "reasons": [
+    "dwell_storage_by_ramp"
+   ],
+   "applies_to": "ship",
+   "b": "cargo_hold"
+  },
+  {
+   "id": "medbay_by_quarters",
+   "kind": "near",
+   "a": "medbay",
+   "reasons": [
+    "dwell_medbay_by_quarters"
+   ],
+   "applies_to": "ship",
+   "b": "crew_quarters",
+   "steps": 2
+  },
+  {
+   "id": "galley_by_mess",
+   "kind": "must_touch",
+   "a": "galley",
+   "reasons": [
+    "dwell_kitchen_by_dining"
+   ],
+   "applies_to": "ship",
+   "b": "mess"
+  },
+  {
+   "id": "kitchenette_by_main",
+   "kind": "must_touch",
+   "a": "kitchenette",
+   "reasons": [
+    "dwell_kitchen_by_dining"
+   ],
+   "applies_to": "mobile",
+   "b": "main_room"
+  },
+  {
+   "id": "pod_bay_outer",
+   "kind": "position",
+   "a": "escape_pod_bay",
+   "reasons": [
+    "dwell_sealed_compartments"
+   ],
+   "applies_to": "ship",
+   "position": "outer_rim"
+  },
+  {
+   "id": "hydroponics_by_life",
+   "kind": "should_touch",
+   "a": "hydroponics",
+   "reasons": [
+    "dwell_sealed_compartments"
+   ],
+   "applies_to": "space",
+   "b": "life_support"
+  },
+  {
+   "id": "docking_outer",
+   "kind": "position",
+   "a": "docking_port",
+   "reasons": [
+    "dwell_docking_temp_link"
+   ],
+   "applies_to": "space",
+   "position": "outer_rim"
+  },
+  {
+   "id": "market_not_reactor",
+   "kind": "far",
+   "a": "market_deck",
+   "reasons": [
+    "dwell_engine_away_living"
+   ],
+   "applies_to": "space",
+   "b": "reactor",
+   "steps": 3
+  }
+ ],
+ "privacy_gradient": {
+  "levels": [
+   {
+    "n": 0,
+    "th": "สาธารณะ"
+   },
+   {
+    "n": 1,
+    "th": "กึ่งสาธารณะ"
+   },
+   {
+    "n": 2,
+    "th": "จำกัด"
+   },
+   {
+    "n": 3,
+    "th": "ส่วนตัวสุด"
+   }
+  ],
+  "rule": "ลำดับ BFS จากทางเข้า: ความลึกของห้องต้องไม่น้อยลงเมื่อ privacy เพิ่ม (ห้องนอนลึกกว่าห้องรับแขก)",
+  "reasons": [
+   "dwell_public_to_private"
+  ]
+ },
+ "applies_to_groups": [
+  {
+   "id": "any",
+   "th": "ทุกชนิด"
+  },
+  {
+   "id": "ground",
+   "th": "บนพื้น ถาวร"
+  },
+  {
+   "id": "ship",
+   "th": "ยานและสถานีที่มีหัว-ท้าย"
+  },
+  {
+   "id": "space",
+   "th": "ทุกอย่างในอวกาศ"
+  },
+  {
+   "id": "mobile",
+   "th": "โครงเคลื่อนที่เล็ก"
+  }
+ ],
+ "era_culture_rules": [
+  {
+   "id": "outhouse_ancient_medieval",
+   "th": "ส้วมนอกบ้านในยุคโบราณถึงกลาง",
+   "when": {
+    "eras": [
+     "ancient",
+     "medieval"
+    ]
+   },
+   "effect": {
+    "move_room": "toilet",
+    "to": "outhouse"
+   },
+   "reasons": [
+    "dwell_outhouse_outside"
+   ]
+  },
+  {
+   "id": "detached_kitchen_hot",
+   "th": "ครัวแยกเป็นอีกหลังในเมืองร้อนยุคก่อนอุตสาหกรรม",
+   "when": {
+    "eras": [
+     "neolithic",
+     "ancient",
+     "medieval",
+     "gunpowder"
+    ],
+    "cultures": [
+     "moat_river",
+     "desert_courtyard"
+    ]
+   },
+   "effect": {
+    "detach_room": "kitchen"
+   },
+   "reasons": [
+    "dwell_kitchen_detached_hot"
+   ]
+  },
+  {
+   "id": "stilt_workspace",
+   "th": "ใต้ถุนเป็นที่ทำงานและเลี้ยงสัตว์",
+   "when": {
+    "templates": [
+     "stilt_house"
+    ]
+   },
+   "effect": {
+    "add_room": "stilt_space"
+   },
+   "reasons": [
+    "dwell_stilt_workspace"
+   ]
+  },
+  {
+   "id": "servant_rich_house",
+   "th": "บ้านคนรวยมีห้องคนรับใช้",
+   "when": {
+    "wealth": [
+     "rich",
+     "noble"
+    ],
+    "templates": [
+     "manor_house",
+     "courtyard_house",
+     "palace"
+    ]
+   },
+   "effect": {
+    "add_room": "servant_room"
+   },
+   "reasons": [
+    "dwell_servant_rich"
+   ]
+  },
+  {
+   "id": "inn_hall_below",
+   "th": "โรงเตี๊ยมโถงล่าง ห้องพักบน",
+   "when": {
+    "templates": [
+     "inn"
+    ]
+   },
+   "effect": {
+    "floor_rule": {
+     "taproom": "ground_floor",
+     "guest_room": "upper"
+    }
+   },
+   "reasons": [
+    "dwell_inn_hall_below"
+   ]
+  },
+  {
+   "id": "courtyard_ring_hot_dry",
+   "th": "ที่ร้อนแห้งใช้ลานกลางบ้านเป็นแกน",
+   "when": {
+    "cultures": [
+     "desert_courtyard",
+     "grid_capital"
+    ],
+    "templates": [
+     "courtyard_house"
+    ]
+   },
+   "effect": {
+    "circulation": "courtyard_ring"
+   },
+   "reasons": [
+    "dwell_courtyard_hot_dry"
+   ]
+  },
+  {
+   "id": "compound_linked_decks",
+   "th": "เรือนหลายหลังเชื่อมชาน",
+   "when": {
+    "cultures": [
+     "moat_river"
+    ],
+    "templates": [
+     "stilt_house",
+     "houseboat"
+    ]
+   },
+   "effect": {
+    "circulation": "compound_decks"
+   },
+   "reasons": [
+    "dwell_compound_linked_decks"
+   ]
+  },
+  {
+   "id": "wall_thin_by_era",
+   "th": "ผนังบางหนาตามยุค/วัสดุ (ใช้รอบหลัง)",
+   "when": {
+    "eras": [
+     "stone_nomad",
+     "neolithic",
+     "ancient",
+     "medieval",
+     "gunpowder",
+     "industrial"
+    ]
+   },
+   "effect": {
+    "wall_thickness_class": "by_material"
+   },
+   "reasons": [
+    "dwell_wall_thin_era"
+   ]
+  }
+ ],
+ "capacity_rules": {
+  "life_support": {
+   "th": "เพดานจำนวนคนจากระบบช่วยชีวิต",
+   "formula": "cap = sum(life_support units) * persons_per_unit * efficiency(era)",
+   "persons_per_unit": [
+    8,
+    20
+   ],
+   "reasons": [
+    "dwell_life_support_cap"
+   ]
+  },
+  "beds": {
+   "th": "จำนวนที่นอนต้องไม่น้อยกว่าผู้อยู่ประจำ",
+   "min_beds_per_occupant": 1.0,
+   "reasons": [
+    "dwell_beds_cover_occupants"
+   ]
+  }
+ },
+ "geometry_rules": [
+  {
+   "id": "shared_walls",
+   "th": "ห้องติดกันใช้ผนังร่วมกัน ไม่ทับซ้อน ไม่มีช่องว่าง",
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "all_reachable",
+   "th": "ทุกห้องเดินถึงได้จากทางเข้า (ผ่านประตู/บันได/ลิฟต์/ช่องฟัก)",
+   "reasons": [
+    "dwell_all_rooms_reachable"
+   ]
+  },
+  {
+   "id": "pins_stay",
+   "th": "ห้องที่ผู้เขียนทำมือเป็นหมุด เครื่องจัดรอบ ๆ ไม่ย้าย",
+   "reasons": [
+    "dwell_pin_hand_made"
+   ]
+  },
+  {
+   "id": "walk_from_plan",
+   "th": "เวลาเดินจากระยะจริงบนผัง (ห้องติดกัน < 1 นาที)",
+   "reasons": [
+    "dwell_walk_from_plan"
+   ]
+  }
+ ],
+ "walk_model": {
+  "metres_per_minute": 70,
+  "adjacent_rooms_max_minutes": 1.0,
+  "link_minutes_default_from": "link_kinds.default_minutes",
+  "pinned_values_win": true,
+  "reasons": [
+   "dwell_walk_from_plan"
+  ]
+ },
+ "seal_model": {
+  "th": "ห้องแบ่งเป็นช่องปิดผนึก (compartment) ตัวถังรั่วปิดเฉพาะช่อง · แอร์ล็อกและช่องฟักเป็นทางเชื่อมที่ปิดผนึกได้",
+  "applies_to": "space",
+  "reasons": [
+   "dwell_sealed_compartments"
+  ]
+ },
+ "docking_model": {
+  "th": "เทียบท่าหรือจอดชิดกัน = ทางเชื่อมชั่วคราวระหว่างสองโครง · ถอดออก = ทางหาย",
+  "link_kinds": [
+   "docking_collar",
+   "gangway",
+   "airlock"
+  ],
+  "temporary": true,
+  "reasons": [
+   "dwell_docking_temp_link"
+  ]
+ },
+ "reasons": [
+  "dwell_shared_wall"
+ ]
+}

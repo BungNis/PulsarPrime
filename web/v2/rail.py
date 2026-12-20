@@ -1,15 +1,16 @@
 """v2 phase 7 · 7-a — the marks on the three right-edge buttons (plan UI โหมดเล่น 3 · v2 เฟส 7 7.1).
 
     rail(db, now_min, news_seen=None)  {"ok", "npc_n", "alerts": {"pc": [why…], "world": [why…]}, "news_turn"}
-                                        why = {"k": wound|infect|bleed|meter|dying|appt|news, "w": the words, if any}
+                                        why = {"k": wound|infect|bleed|meter|dying|appt|news|headline, "w": the words, if any}
     pc_why(wounds, bleed, meters)       the PC half — also what /api/v2/pc_body's "alert" is made of
 
 THE one rule for the orange "!" — no tab decides it on its own (plan 7.1 "กฎเดียวที่ตัดสิน '!'"):
     👤 PC     a severe/critical wound (not a treated permanent one) · an infection · bleeding · a meter in one of its
               two worst words (hp · stamina · mind · hunger · thirst · sleep… — whatever the race's screen rows are;
               which words are "worst" is read from the bands, never from ids in code) · the death question waiting
-    🌍 world  a promise/deadline/arrival the PC knows of, due within one game day (or already due) · a time-skip's news
-              card the viewer has not seen yet (news_seen = the newest skip turn this viewer has looked at; the
+    🌍 world  a promise/deadline/arrival the PC knows of, due within one game day (or already due) · a time-skip's (or an away) news
+              card the viewer has not seen yet · a headline not yet opened in the news tab
+              (news_seen = the newest skip/away turn this viewer has looked at; the
               screen keeps it — it is the viewer's, not the story's)
     👥 NPC    a number, never a "!": how many people are in the scene with the PC (talking + here)
 
@@ -74,14 +75,20 @@ def _world(db, save, now_min: int, news_seen) -> tuple:
     news = last_news_turn(db)
     if news is not None and (news_seen is None or int(news_seen) < news):
         why.append({"k": "news"})
+    from . import media                              # LIVINGWORLD W3b · a headline nobody has opened (read-only)
+    unseen = int((media.listing(save.db, now_min) or {}).get("unseen") or 0)
+    if unseen:
+        why.append({"k": "headline", "w": str(unseen)})
     return why, news
 
 
 def last_news_turn(db):
-    """The newest turn that carried a time-skip's news card (auditor_output.v2.skip) · None when there is none."""
+    """The newest turn that carried a time-skip's news card (auditor_output.v2.skip) or a "while you were away" card
+    (v2.away, LIVINGWORLD W3b — the same card) · None when there is none."""
     import web.app as A
     for t in reversed(A.all_logged_turns(db)):
-        if ((t.get("auditor_output") or {}).get("v2") or {}).get("skip"):
+        v2 = (t.get("auditor_output") or {}).get("v2") or {}
+        if v2.get("skip") or v2.get("away"):
             return int(t.get("turn_id") or 0)
     return None
 

@@ -18,7 +18,7 @@
   // script) working on another one can no longer redirect our requests. See campaignctx.js.
   PPCampaign.bind(id);
   let camp = null;
-  let meta = { world: '', character: '', has_cover: false };
+  let meta = { world: '', character: '', synopsis: '', has_cover: false };
 
   const HINT = {
     world:     I18N.t('campaign.world_empty'),
@@ -54,12 +54,20 @@
   //    ระหว่างที่ยังเปิดหน้า A ค้างอยู่ — จังหวะที่เกิดจริงคือ *โหลดปกซ้ำหลังอัปโหลด* ข้างล่าง
   //    ซึ่ง Store.select ตอนบูตไม่ได้กลบไว้ให้. `menu.js` ส่ง ?name= อยู่แล้ว — ทำให้เหมือนกัน
   function coverUrl() { return '/api/campaigns/cover?name=' + encodeURIComponent(id) + '&ts=' + Date.now(); }
+  function paintCover(state) {
+    const img = $('#cover-img');
+    $('#cover-empty').hidden = state === 'image';
+    $('#cover-message').textContent = I18N.t(state === 'failed' ? 'campaign.cover_unavailable' : 'campaign.cover_empty');
+    $('#cover-edit-label').textContent = I18N.t(meta.has_cover ? 'campaign.change_cover' : 'campaign.add_cover');
+    img.hidden = state !== 'image';
+    if (state === 'image') img.src = coverUrl();
+    else img.removeAttribute('src');
+  }
+
   function renderCover() {
     const img = $('#cover-img'), edit = $('#edit-image'), input = $('#image-input');
-    edit.hidden = false;
-    if (meta.has_cover) { img.src = coverUrl(); img.hidden = false; }
-    else { img.hidden = true; img.removeAttribute('src'); }
-
+    img.addEventListener('error', () => paintCover('failed'));
+    paintCover(meta.has_cover ? 'image' : 'empty');
     edit.addEventListener('click', () => input.click());
     input.addEventListener('change', async () => {
       const f = input.files && input.files[0]; input.value = '';
@@ -72,25 +80,36 @@
         const r = await fetch('/api/campaigns/cover', { method: 'POST', body: fd });
         const d = await r.json().catch(() => ({}));
         if (!r.ok || !d.ok) { toast(d.error || I18N.t('campaign.upload_failed')); return; }
-        meta.has_cover = true; img.src = coverUrl(); img.hidden = false; toast(I18N.t('campaign.cover_changed'));
+        meta.has_cover = true; paintCover('image'); toast(I18N.t('campaign.cover_changed'));
       } catch (e) { toast(I18N.t('campaign.upload_failed')); console.warn(e); }
       finally { PPUI.btnBusy(edit, false); }
     });
   }
 
-  $('#play').addEventListener('click', () => {
+  $('#play').addEventListener('click', async () => {
+    if (renameRequest) {
+      try { await renameRequest; } catch (e) { return; }
+    }
     toast(I18N.t('campaign.starting', { name: camp.name }));
     setTimeout(() => { location.href = `play.html?id=${encodeURIComponent(camp.id)}`; }, 300);
   });
 
   // ---- name (rename = rename the campaign folder) ----
   const nameValue = $('#name-value'), nameInput = $('#name-input');
-  function renderName() { nameValue.textContent = (camp && camp.name) || I18N.t('common.untitled'); }
+  const renameButton = $('#edit-name');
+  let renameRequest = null;
+  function renderName() {
+    nameValue.textContent = (camp && camp.name) || I18N.t('common.untitled');
+    const query = '?id=' + encodeURIComponent(id);
+    $('#wm2-open').href = 'wingman.html' + query;
+  }
   function startName() {
+    if (renameRequest) return;
     nameInput.value = camp.name || '';
     nameValue.hidden = true; nameInput.hidden = false; nameInput.focus(); nameInput.select();
   }
-  async function commitName(keep) {
+  async function commitName(keep, restoreFocus = false) {
+    if (nameInput.hidden || renameRequest) return;
     if (keep) {
       const v = nameInput.value.trim();
       // the name IS the folder — reject one Windows can't hold before touching the server, and
@@ -99,23 +118,109 @@
       const bad = v ? PPUI.nameReason(v) : '';
       if (bad) { toast(PPUI.nameReasonText(bad)); return; }
       if (v && v !== camp.name) {
+        renameRequest = Store.rename(camp.id, v);
         try {
-          await Store.rename(camp.id, v);
+          await renameRequest;
           camp.id = v; camp.name = v; id = v;
           PPCampaign.bind(v);      // the folder name IS the id — re-aim at it
           history.replaceState(null, '', `campaign.html?id=${encodeURIComponent(v)}`);
           renderName(); toast(I18N.t('campaign.renamed'));
         } catch (e) { toast(PPUI.nameReasonText(e.code) || e.message || I18N.t('common.rename_failed')); }
+        finally { renameRequest = null; }
       }
     }
+    const returnToButton = restoreFocus && document.activeElement === nameInput;
     nameInput.hidden = true; nameValue.hidden = false;
+    if (returnToButton) renameButton.focus();
   }
-  $('#edit-name').addEventListener('click', startName);
+  // A click can commit an edited name on blur. Wait for the new destination in that case.
+  $('#wm2-open').addEventListener('click', async (event) => {
+    if (!renameRequest) return;
+    const link = event.currentTarget;
+    event.preventDefault();
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    try { await renameRequest; } catch (e) { return; }
+    location.href = link.href;
+  });
+  renameButton.addEventListener('click', startName);
   nameInput.addEventListener('blur', () => commitName(true));
   nameInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); nameInput.blur(); }
-    if (e.key === 'Escape') { commitName(false); }
+    if (e.key === 'Enter') { e.preventDefault(); commitName(true, true); }
+    if (e.key === 'Escape') { e.preventDefault(); commitName(false, true); }
   });
+
+  function setupSynopsis() {
+    const view = $('#synopsis-view'), text = $('#synopsis-text'), edit = $('#edit-synopsis');
+    const form = $('#synopsis-form'), input = $('#synopsis-input'), status = $('#synopsis-status');
+    const save = $('#save-synopsis'), cancel = $('#cancel-synopsis');
+    const limit = 1200;
+
+    function render() {
+      text.textContent = meta.synopsis || I18N.t('campaign.synopsis_empty');
+      text.classList.toggle('empty', !meta.synopsis);
+      edit.textContent = I18N.t(meta.synopsis ? 'campaign.synopsis_edit' : 'campaign.synopsis_add');
+    }
+
+    function close() {
+      form.hidden = true;
+      view.hidden = false;
+      edit.focus();
+    }
+
+    render();
+    view.hidden = false;
+    edit.addEventListener('click', () => {
+      input.value = meta.synopsis;
+      status.textContent = '';
+      input.removeAttribute('aria-invalid');
+      view.hidden = true;
+      form.hidden = false;
+      input.focus();
+    });
+
+    cancel.addEventListener('click', close);
+    form.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !save.disabled) {
+        event.preventDefault();
+        close();
+      }
+    });
+    input.addEventListener('input', () => {
+      input.removeAttribute('aria-invalid');
+      status.textContent = '';
+    });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (save.disabled) return;
+      const draft = input.value.trim();
+      if (Array.from(draft).length > limit) {
+        status.textContent = I18N.t('campaign.synopsis_limit', { n: limit });
+        input.setAttribute('aria-invalid', 'true');
+        input.focus();
+        return;
+      }
+      if (draft === meta.synopsis) { close(); return; }
+
+      save.disabled = cancel.disabled = true;
+      input.readOnly = true;
+      status.textContent = I18N.t('common.saving');
+      try {
+        if (renameRequest) await renameRequest;
+        const result = await postJSON('/api/campaigns/meta', { field: 'synopsis', text: draft });
+        if (!result.ok) throw new Error('Synopsis save failed');
+        meta.synopsis = draft;
+        render();
+        close();
+        toast(I18N.t('common.saved'));
+      } catch (e) {
+        status.textContent = I18N.t('campaign.synopsis_error');
+        input.focus();
+      } finally {
+        save.disabled = cancel.disabled = false;
+        input.readOnly = false;
+      }
+    });
+  }
 
   // Markdown → HTML for the World / Main Character blurbs (shared renderer, md.js).
   const renderMd = (t) => window.PPMarkdown.render(t);
@@ -138,17 +243,21 @@
       input.value = text || '';
     }
     function grow() { input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; }
-    function startEdit() { box.classList.add('editing'); grow(); input.focus(); }
+    function setEditing(on) {
+      box.classList.toggle('editing', on);
+      pencil.textContent = I18N.t(on ? 'common.save' : 'common.edit');
+    }
+    function startEdit() { setEditing(true); grow(); input.focus(); }
     async function commit() {
       if (!box.classList.contains('editing')) return;
-      box.classList.remove('editing');
+      setEditing(false);
       const t = input.value.trim();
       paint(t);
       if (t === (meta[field] || '')) return;      // nothing changed
       try { await saveMeta(field, t); toast(I18N.t('common.saved')); }
       catch (e) { toast(I18N.t('common.save_failed')); console.warn(e); }
     }
-    function cancel() { box.classList.remove('editing'); paint(meta[field] || ''); }
+    function cancel() { setEditing(false); paint(meta[field] || ''); pencil.focus(); }
 
     paint(meta[field] || '');
     pencil.hidden = false;
@@ -217,6 +326,7 @@
     if (running) {
       const pct = Math.round(100 * (job.done || 0) / Math.max(1, job.total || 1));
       prog.firstElementChild.style.width = pct + '%';
+      prog.setAttribute('aria-valuenow', String(pct));
       btn.textContent = I18N.t('campaign.translating', { done: job.done || 0, total: job.total || 1 });
     }
   }
@@ -281,15 +391,7 @@
   async function wingmanLink() {
     let st; try { st = await getJSON('/api/play/status'); } catch (_e) { return; }
     if (!st || st.engine !== 'v2') return;
-    const bar = document.querySelector('.topbar .actions');
-    if (!bar || document.getElementById('wm2-open')) return;
-    const b = document.createElement('button');
-    b.className = 'act'; b.id = 'wm2-open'; b.type = 'button'; b.title = I18N.t('wm2.open_btn');
-    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
-      + '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span></span>';
-    b.querySelector('span').textContent = I18N.t('wm2.open_btn');
-    b.addEventListener('click', () => { location.href = 'wingman.html?id=' + encodeURIComponent(id); });
-    bar.insertBefore(b, bar.firstChild);
+    $('#wm2-open').hidden = false;
   }
 
   // ---- boot ----
@@ -304,6 +406,7 @@
     catch (e) { console.warn('[campaign] meta load failed', e); }
     renderName();
     renderCover();
+    setupSynopsis();
     document.querySelectorAll('.box').forEach(setupBox);
     setupLang();
     await loadLang();

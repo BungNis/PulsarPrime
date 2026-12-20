@@ -1,0 +1,1389 @@
+{
+ "schema": "v1.0",
+ "_about": "PLANET P2 (12-19) - what can sit on the ground of an armband world. types = the ST table of the approved sample (+ wildlife, signal); tiers use the engine tier ids (maptiers). rules.F.<form> = the full-colony placement (sample placeSites); rules.L / rules.E = a body with something in the system layer / nothing (sample placeLight). A pick = scored regions: score = (count of labels in region main+mix) x has + base + land share x land + sea_flag [+ bonus labels, + x_lt] ; land_only => 0 on a sea region; sea_mult scales a sea region; each pick is jittered 0.75..1.25 and an already-used region loses 0.35 per site. with = companions in the same region (token 'spaceport' becomes 'dock' on a body with no port mark). mark_sites = the surface site a system-layer mark (sysmarks) forces on the body it sits at. hook ids are QUEST Q0 hook ids (docs/misc/design/quest_sample_2026-12-18/quest_catalog.json); none new.",
+ "types": [
+  {
+   "id": "capital",
+   "icon": "🏛",
+   "th": "เมืองหลวง",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "layer:เมือง"
+  },
+  {
+   "id": "city",
+   "icon": "●",
+   "th": "เมือง",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "layer:เมือง"
+  },
+  {
+   "id": "town",
+   "icon": "•",
+   "th": "เมืองเล็ก",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "layer:เมือง"
+  },
+  {
+   "id": "outpost",
+   "icon": "⌂",
+   "th": "ฐานบุกเบิก",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "layer:ค่าย"
+  },
+  {
+   "id": "native",
+   "icon": "❖",
+   "th": "นครชาวพื้นเมือง",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "layer:หมู่บ้าน"
+  },
+  {
+   "id": "village",
+   "icon": "∴",
+   "th": "หมู่บ้านชาวพื้นเมือง",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "layer:หมู่บ้าน"
+  },
+  {
+   "id": "dome",
+   "icon": "◓",
+   "th": "เมืองโดม",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "layer:ชุมชน"
+  },
+  {
+   "id": "undercity",
+   "icon": "▼",
+   "th": "เมืองใต้ดิน",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "layer:ชุมชน"
+  },
+  {
+   "id": "iceCity",
+   "icon": "▽",
+   "th": "เมืองใต้น้ำแข็ง",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "layer:ชุมชน"
+  },
+  {
+   "id": "floating",
+   "icon": "≈",
+   "th": "เมืองลอยน้ำ",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "layer:ชุมชน",
+   "sea": true
+  },
+  {
+   "id": "seafloor",
+   "icon": "◉",
+   "th": "โดมก้นทะเล",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "layer:ชุมชน",
+   "sea": true
+  },
+  {
+   "id": "spin",
+   "icon": "⟳",
+   "th": "ถ้ำหมุนในตัวหิน (ที่อยู่อาศัย)",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "layer:ชุมชน"
+  },
+  {
+   "id": "spaceport",
+   "icon": "⚓",
+   "th": "ท่าอวกาศ",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "can:dock"
+  },
+  {
+   "id": "dock",
+   "icon": "⚓",
+   "th": "ท่าจอดผิว",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "can:dock"
+  },
+  {
+   "id": "elevator",
+   "icon": "┃",
+   "th": "ลิฟต์อวกาศ",
+   "tiers": [
+    "public",
+    "corporate"
+   ],
+   "restricted": false,
+   "hook": "can:dock"
+  },
+  {
+   "id": "farm",
+   "icon": "❀",
+   "th": "ฟาร์ม",
+   "tiers": [
+    "corporate"
+   ],
+   "restricted": false,
+   "hook": "can:farm"
+  },
+  {
+   "id": "greenhouse",
+   "icon": "❀",
+   "th": "เรือนกระจก",
+   "tiers": [
+    "corporate"
+   ],
+   "restricted": false,
+   "hook": "can:farm"
+  },
+  {
+   "id": "mine",
+   "icon": "⛏",
+   "th": "เหมือง",
+   "tiers": [
+    "corporate"
+   ],
+   "restricted": false,
+   "hook": "layer:เหมือง"
+  },
+  {
+   "id": "factory",
+   "icon": "⚙",
+   "th": "เขตโรงงาน",
+   "tiers": [
+    "corporate"
+   ],
+   "restricted": false,
+   "hook": "can:craft"
+  },
+  {
+   "id": "solar",
+   "icon": "☀",
+   "th": "ทุ่งแผงพลังงาน",
+   "tiers": [
+    "corporate",
+    "government"
+   ],
+   "restricted": false,
+   "hook": null
+  },
+  {
+   "id": "rig",
+   "icon": "⛽",
+   "th": "แท่นขุดกลางทะเล",
+   "tiers": [
+    "corporate"
+   ],
+   "restricted": false,
+   "hook": "layer:เหมือง",
+   "sea": true
+  },
+  {
+   "id": "drill",
+   "icon": "⊙",
+   "th": "ปล่องเจาะทะลุน้ำแข็ง",
+   "tiers": [
+    "corporate",
+    "government"
+   ],
+   "restricted": false,
+   "hook": "layer:เหมือง"
+  },
+  {
+   "id": "massdriver",
+   "icon": "➶",
+   "th": "รางยิงสินค้าขึ้นวงโคจร",
+   "tiers": [
+    "corporate"
+   ],
+   "restricted": false,
+   "hook": null
+  },
+  {
+   "id": "claim",
+   "icon": "◇",
+   "th": "แปลงสัมปทาน",
+   "tiers": [
+    "corporate"
+   ],
+   "restricted": false,
+   "hook": "layer:เหมือง"
+  },
+  {
+   "id": "icemine",
+   "icon": "⛏",
+   "th": "เหมืองน้ำแข็ง",
+   "tiers": [
+    "corporate"
+   ],
+   "restricted": false,
+   "hook": "layer:เหมือง"
+  },
+  {
+   "id": "research",
+   "icon": "⚗",
+   "th": "สถานีวิจัย",
+   "tiers": [
+    "government",
+    "corporate"
+   ],
+   "restricted": false,
+   "hook": "g_explorers"
+  },
+  {
+   "id": "observ",
+   "icon": "◎",
+   "th": "หอดูดาว",
+   "tiers": [
+    "government"
+   ],
+   "restricted": false,
+   "hook": "g_explorers"
+  },
+  {
+   "id": "prison",
+   "icon": "▣",
+   "th": "เรือนจำ",
+   "tiers": [
+    "government"
+   ],
+   "restricted": false,
+   "hook": "g_court"
+  },
+  {
+   "id": "reserve",
+   "icon": "♣",
+   "th": "เขตสงวนชาวพื้นเมือง",
+   "tiers": [
+    "government"
+   ],
+   "restricted": false,
+   "hook": null
+  },
+  {
+   "id": "milbase",
+   "icon": "✪",
+   "th": "ฐานทัพ",
+   "tiers": [
+    "military"
+   ],
+   "restricted": false,
+   "hook": "layer:ฐานทัพ"
+  },
+  {
+   "id": "defense",
+   "icon": "▲",
+   "th": "ปืนป้องกันวงโคจร",
+   "tiers": [
+    "military"
+   ],
+   "restricted": false,
+   "hook": "g_weak_point"
+  },
+  {
+   "id": "listening",
+   "icon": "⌖",
+   "th": "สถานีดักฟัง",
+   "tiers": [
+    "military"
+   ],
+   "restricted": true,
+   "hook": "g_unknown_signal"
+  },
+  {
+   "id": "secretbase",
+   "icon": "✦",
+   "th": "ฐานลับ",
+   "tiers": [
+    "military"
+   ],
+   "restricted": true,
+   "hook": "g_hidden_base"
+  },
+  {
+   "id": "stateproj",
+   "icon": "☢",
+   "th": "โครงการรัฐ",
+   "tiers": [
+    "government"
+   ],
+   "restricted": true,
+   "hook": "g_anomaly"
+  },
+  {
+   "id": "blackmkt",
+   "icon": "¤",
+   "th": "ตลาดมืด",
+   "tiers": [
+    "underground"
+   ],
+   "restricted": false,
+   "hook": "layer:ตลาด"
+  },
+  {
+   "id": "den",
+   "icon": "☠",
+   "th": "รังโจร",
+   "tiers": [
+    "underground"
+   ],
+   "restricted": false,
+   "hook": "g_under_den"
+  },
+  {
+   "id": "smuggle",
+   "icon": "⇵",
+   "th": "ลานลักลอบ",
+   "tiers": [
+    "underground"
+   ],
+   "restricted": false,
+   "hook": "g_drop_point"
+  },
+  {
+   "id": "stash",
+   "icon": "▪",
+   "th": "คลังของเถื่อน",
+   "tiers": [
+    "underground"
+   ],
+   "restricted": false,
+   "hook": "g_under_stash"
+  },
+  {
+   "id": "ruins",
+   "icon": "⌘",
+   "th": "ซากอารยธรรมเก่า",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "g_ancient_wreck"
+  },
+  {
+   "id": "crash",
+   "icon": "✕",
+   "th": "ซากยานตก",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "g_survey_wreck"
+  },
+  {
+   "id": "cave",
+   "icon": "◒",
+   "th": "ระบบถ้ำ",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "can:search"
+  },
+  {
+   "id": "wildlife",
+   "icon": "♣",
+   "th": "ถิ่นสัตว์พื้นเมือง (ชีวิตซับซ้อน ไม่มีปัญญา)",
+   "tiers": [
+    "public"
+   ],
+   "restricted": false,
+   "hook": "layer:ป่า"
+  },
+  {
+   "id": "signal",
+   "icon": "◌",
+   "th": "สัญญาณใต้ผิว",
+   "tiers": [
+    "corporate",
+    "government",
+    "military"
+   ],
+   "restricted": false,
+   "hook": "g_subsurface"
+  }
+ ],
+ "hook_ids": [
+  "can:craft",
+  "can:dock",
+  "can:farm",
+  "can:search",
+  "g_ancient_wreck",
+  "g_anomaly",
+  "g_court",
+  "g_drop_point",
+  "g_explorers",
+  "g_hidden_base",
+  "g_subsurface",
+  "g_survey_wreck",
+  "g_under_den",
+  "g_under_stash",
+  "g_unknown_signal",
+  "g_weak_point",
+  "layer:ค่าย",
+  "layer:ชุมชน",
+  "layer:ฐานทัพ",
+  "layer:ตลาด",
+  "layer:ป่า",
+  "layer:หมู่บ้าน",
+  "layer:เมือง",
+  "layer:เหมือง"
+ ],
+ "rules": {
+  "F": {
+   "garden": [
+    {
+     "t": "capital",
+     "n": 1,
+     "pick": {
+      "has": [
+       "grass",
+       "forest",
+       "beach",
+       "steppe"
+      ],
+      "base": 0.3,
+      "land_only": true,
+      "bonus": {
+       "beach": 1
+      }
+     },
+     "with": [
+      "spaceport",
+      "defense",
+      "blackmkt"
+     ]
+    },
+    {
+     "t": "city",
+     "n": 4,
+     "pick": {
+      "has": [
+       "grass",
+       "forest",
+       "beach",
+       "steppe"
+      ],
+      "base": 0.3,
+      "land_only": true
+     },
+     "with_i": {
+      "0": [
+       "spaceport"
+      ],
+      "1": [
+       "factory"
+      ]
+     }
+    },
+    {
+     "t": "reserve",
+     "n": 1,
+     "pick": {
+      "has": [
+       "jungle",
+       "forest",
+       "grass"
+      ],
+      "land_only": true
+     },
+     "only": "sapient"
+    },
+    {
+     "t": "farm",
+     "n": 3,
+     "pick": {
+      "has": [
+       "grass",
+       "steppe"
+      ],
+      "land_only": true
+     }
+    },
+    {
+     "t": "mine",
+     "n": 3,
+     "pick": {
+      "has": [
+       "mountain",
+       "snow"
+      ]
+     }
+    },
+    {
+     "t": "milbase",
+     "n": 1,
+     "pick": {
+      "has": [
+       "grass",
+       "forest",
+       "beach",
+       "steppe"
+      ],
+      "base": 0.3,
+      "land_only": true
+     }
+    },
+    {
+     "t": "prison",
+     "n": 1,
+     "pick": {
+      "has": [
+       "desert",
+       "tundra",
+       "ice"
+      ],
+      "land_only": true
+     }
+    },
+    {
+     "t": "secretbase",
+     "n": 1,
+     "pick": {
+      "has": [
+       "ice",
+       "snow",
+       "mountain"
+      ]
+     }
+    },
+    {
+     "t": "den",
+     "n": 1,
+     "pick": {
+      "has": [
+       "jungle",
+       "mountain"
+      ]
+     }
+    },
+    {
+     "t": "ruins",
+     "n": 2,
+     "pick": {
+      "has": [
+       "desert",
+       "jungle"
+      ],
+      "land_only": true
+     },
+     "th": "ซากนครโบราณของชาวพื้นเมือง",
+     "only": "sapient"
+    },
+    {
+     "t": "research",
+     "n": 1,
+     "pick": {
+      "has": [
+       "ice"
+      ]
+     }
+    },
+    {
+     "t": "rig",
+     "n": 2,
+     "pick": {
+      "has": [
+       "shelf"
+      ]
+     }
+    },
+    {
+     "t": "cave",
+     "n": 1,
+     "pick": {
+      "has": [
+       "mountain"
+      ]
+     }
+    },
+    {
+     "t": "crash",
+     "n": 1,
+     "pick": {
+      "base": 1,
+      "land_only": true
+     }
+    },
+    {
+     "t": "smuggle",
+     "n": 1,
+     "pick": {
+      "has": [
+       "beach"
+      ]
+     }
+    }
+   ],
+   "eyeball": [
+    {
+     "t": "capital",
+     "n": 1,
+     "pick": {
+      "has": [
+       "twilight",
+       "forest",
+       "steppe"
+      ],
+      "base": 0.1,
+      "land_only": true
+     },
+     "with": [
+      "spaceport",
+      "defense"
+     ]
+    },
+    {
+     "t": "city",
+     "n": 4,
+     "pick": {
+      "has": [
+       "twilight",
+       "forest",
+       "steppe"
+      ],
+      "base": 0.1,
+      "land_only": true
+     },
+     "t_from": {
+      "2": "town"
+     }
+    },
+    {
+     "t": "greenhouse",
+     "n": 3,
+     "pick": {
+      "has": [
+       "twilight",
+       "forest",
+       "steppe"
+      ],
+      "base": 0.1,
+      "land_only": true
+     }
+    },
+    {
+     "t": "solar",
+     "n": 2,
+     "pick": {
+      "has": [
+       "scorch",
+       "dune"
+      ]
+     }
+    },
+    {
+     "t": "mine",
+     "n": 1,
+     "pick": {
+      "has": [
+       "scorch",
+       "mountain"
+      ]
+     },
+     "th": "เหมืองหุ่นยนต์ (คนอยู่ไม่ได้)"
+    },
+    {
+     "t": "icemine",
+     "n": 2,
+     "pick": {
+      "has": [
+       "glacier",
+       "tundra",
+       "snow"
+      ]
+     }
+    },
+    {
+     "t": "research",
+     "n": 1,
+     "pick": {
+      "has": [
+       "glacier"
+      ]
+     }
+    },
+    {
+     "t": "secretbase",
+     "n": 1,
+     "pick": {
+      "has": [
+       "glacier",
+       "tundra"
+      ]
+     }
+    },
+    {
+     "t": "den",
+     "n": 1,
+     "pick": {
+      "has": [
+       "tundra",
+       "frost"
+      ]
+     }
+    },
+    {
+     "t": "milbase",
+     "n": 1,
+     "pick": {
+      "has": [
+       "twilight",
+       "forest",
+       "steppe"
+      ],
+      "base": 0.1,
+      "land_only": true
+     }
+    },
+    {
+     "t": "blackmkt",
+     "n": 1,
+     "pick": {
+      "has": [
+       "twilight",
+       "forest",
+       "steppe"
+      ],
+      "base": 0.1,
+      "land_only": true
+     }
+    },
+    {
+     "t": "wildlife",
+     "n": 2,
+     "pick": {
+      "has": [
+       "forest",
+       "twilight"
+      ]
+     }
+    }
+   ],
+   "hotrock": [
+    {
+     "t": "capital",
+     "n": 1,
+     "pick": {
+      "has": [
+       "canyon",
+       "polar"
+      ],
+      "base": 0.2
+     },
+     "th": "เมืองหลวงอาณานิคม (ในหุบ)",
+     "with": [
+      "spaceport"
+     ]
+    },
+    {
+     "t": "undercity",
+     "n": 3,
+     "pick": {
+      "has": [
+       "canyon",
+       "polar"
+      ],
+      "base": 0.2
+     },
+     "first": "city"
+    },
+    {
+     "t": "dome",
+     "n": 2,
+     "pick": {
+      "has": [
+       "polar"
+      ]
+     }
+    },
+    {
+     "t": "mine",
+     "n": 4,
+     "pick": {
+      "has": [
+       "highland",
+       "basalt"
+      ]
+     }
+    },
+    {
+     "t": "solar",
+     "n": 2,
+     "pick": {
+      "has": [
+       "highland"
+      ]
+     }
+    },
+    {
+     "t": "factory",
+     "n": 1,
+     "pick": {
+      "has": [
+       "canyon",
+       "polar"
+      ],
+      "base": 0.2
+     }
+    },
+    {
+     "t": "milbase",
+     "n": 1,
+     "pick": {
+      "has": [
+       "basalt"
+      ]
+     }
+    },
+    {
+     "t": "den",
+     "n": 1,
+     "pick": {
+      "has": [
+       "canyon"
+      ]
+     }
+    },
+    {
+     "t": "cave",
+     "n": 1,
+     "pick": {
+      "has": [
+       "canyon"
+      ]
+     }
+    },
+    {
+     "t": "crash",
+     "n": 1,
+     "pick": {
+      "has": [
+       "basalt"
+      ]
+     }
+    },
+    {
+     "t": "prison",
+     "n": 1,
+     "pick": {
+      "has": [
+       "highland"
+      ]
+     }
+    },
+    {
+     "t": "stateproj",
+     "n": 1,
+     "pick": {
+      "has": [
+       "basalt",
+       "highland"
+      ]
+     }
+    }
+   ],
+   "ocean": [
+    {
+     "t": "capital",
+     "n": 1,
+     "pick": {
+      "has": [
+       "island"
+      ],
+      "land": 3
+     },
+     "th": "เมืองท่าบนเกาะ",
+     "with": [
+      "spaceport"
+     ]
+    },
+    {
+     "t": "town",
+     "n": 2,
+     "pick": {
+      "has": [
+       "island",
+       "reef"
+      ],
+      "land": 2
+     }
+    },
+    {
+     "t": "floating",
+     "n": 3,
+     "pick": {
+      "has": [
+       "sea"
+      ],
+      "sea_flag": 1
+     }
+    },
+    {
+     "t": "seafloor",
+     "n": 3,
+     "pick": {
+      "has": [
+       "shelf",
+       "reef",
+       "sea"
+      ]
+     },
+     "fmt_th": "โดมก้นทะเล (ลึก {v} ม.)",
+     "v_rand": [
+      200,
+      2000
+     ]
+    },
+    {
+     "t": "rig",
+     "n": 3,
+     "pick": {
+      "has": [
+       "shelf",
+       "reef"
+      ]
+     }
+    },
+    {
+     "t": "research",
+     "n": 1,
+     "pick": {
+      "has": [
+       "trench"
+      ]
+     },
+     "th": "สถานีวิจัยร่องลึก"
+    },
+    {
+     "t": "milbase",
+     "n": 1,
+     "pick": {
+      "has": [
+       "deep"
+      ]
+     },
+     "th": "ฐานเรือดำน้ำ"
+    },
+    {
+     "t": "smuggle",
+     "n": 1,
+     "pick": {
+      "has": [
+       "reef",
+       "island"
+      ]
+     }
+    },
+    {
+     "t": "secretbase",
+     "n": 1,
+     "pick": {
+      "has": [
+       "trench",
+       "deep"
+      ]
+     }
+    },
+    {
+     "t": "crash",
+     "n": 1,
+     "pick": {
+      "has": [
+       "deep"
+      ]
+     },
+     "th": "ซากยานจมก้นทะเล"
+    }
+   ],
+   "airless": [
+    {
+     "t": "dome",
+     "n": 1,
+     "pick": {
+      "has": [
+       "mare"
+      ],
+      "base": 0.3
+     },
+     "th": "เมืองโดมหลัก",
+     "with": [
+      "spaceport",
+      "massdriver"
+     ]
+    },
+    {
+     "t": "undercity",
+     "n": 2,
+     "pick": {
+      "has": [
+       "crater"
+      ],
+      "base": 0.2
+     },
+     "first": "dome"
+    },
+    {
+     "t": "mine",
+     "n": 3,
+     "pick": {
+      "has": [
+       "mare",
+       "lunarhigh"
+      ]
+     },
+     "th": "เหมืองฮีเลียม-3"
+    },
+    {
+     "t": "claim",
+     "n": 2,
+     "pick": {
+      "has": [
+       "lunarhigh"
+      ]
+     }
+    },
+    {
+     "t": "observ",
+     "n": 1,
+     "pick": {
+      "has": [
+       "lunarhigh"
+      ],
+      "x_lt": [
+       -0.4,
+       2
+      ]
+     },
+     "th": "หอดูดาวด้านไกล (ไม่มีสัญญาณดาวแม่รบกวน)"
+    },
+    {
+     "t": "listening",
+     "n": 1,
+     "pick": {
+      "has": [
+       "crater"
+      ]
+     }
+    },
+    {
+     "t": "stash",
+     "n": 1,
+     "pick": {
+      "has": [
+       "crater"
+      ]
+     }
+    },
+    {
+     "t": "crash",
+     "n": 1,
+     "pick": {
+      "has": [
+       "mare"
+      ]
+     }
+    }
+   ],
+   "icemoon": [
+    {
+     "t": "outpost",
+     "n": 1,
+     "pick": {
+      "has": [
+       "iceplain"
+      ],
+      "base": 0.2
+     },
+     "th": "ฐานผิวน้ำแข็ง",
+     "with": [
+      "spaceport"
+     ]
+    },
+    {
+     "t": "iceCity",
+     "n": 2,
+     "pick": {
+      "has": [
+       "iceplain",
+       "chaos"
+      ]
+     },
+     "fmt_th": "เมืองใต้น้ำแข็ง (ลึก {v} กม.)",
+     "v_i": [
+      8,
+      5
+     ],
+     "with": [
+      "drill"
+     ]
+    },
+    {
+     "t": "research",
+     "n": 2,
+     "pick": {
+      "has": [
+       "vent"
+      ]
+     },
+     "th": "สถานีวิจัยน้ำพุร้อน (จุลชีพในทะเลใต้)"
+    },
+    {
+     "t": "stateproj",
+     "n": 1,
+     "pick": {
+      "has": [
+       "lineae"
+      ]
+     }
+    },
+    {
+     "t": "den",
+     "n": 1,
+     "pick": {
+      "has": [
+       "chaos"
+      ]
+     }
+    },
+    {
+     "t": "icemine",
+     "n": 1,
+     "pick": {
+      "has": [
+       "iceplain"
+      ]
+     }
+    }
+   ],
+   "asteroid": [
+    {
+     "t": "spin",
+     "n": 1,
+     "pick": {
+      "has": [
+       "regolith"
+      ],
+      "base": 0.3
+     },
+     "with": [
+      "dock"
+     ]
+    },
+    {
+     "t": "mine",
+     "n": 3,
+     "pick": {
+      "has": [
+       "metal",
+       "rockpit"
+      ]
+     },
+     "th": "ปล่องเหมืองโลหะ"
+    },
+    {
+     "t": "claim",
+     "n": 2,
+     "pick": {
+      "has": [
+       "metal"
+      ]
+     }
+    },
+    {
+     "t": "stash",
+     "n": 1,
+     "pick": {
+      "has": [
+       "rockpit"
+      ]
+     }
+    },
+    {
+     "t": "outpost",
+     "n": 1,
+     "pick": {
+      "has": [
+       "regolith"
+      ]
+     },
+     "th": "ค่ายคนงานเหมือง"
+    }
+   ]
+  },
+  "L": [
+   {
+    "t": "outpost",
+    "n": 1,
+    "pick": {
+     "base": 1,
+     "sea_mult": 0.1
+    },
+    "th": "ฐานประจำดาว",
+    "with": [
+     {
+      "t": "dock",
+      "th": "ลานจอด"
+     }
+    ]
+   },
+   {
+    "t": "mine|claim",
+    "n": [
+     1,
+     2
+    ],
+    "pick": {
+     "base": 1,
+     "sea_mult": 0.1
+    }
+   }
+  ],
+  "E": [
+   {
+    "p": 0.55,
+    "t": "outpost",
+    "th": "ค่ายสำรวจ (ชั่วคราว)",
+    "pick": {
+     "base": 1,
+     "sea_mult": 0.1
+    }
+   },
+   {
+    "p": 0.35,
+    "t": "claim",
+    "pick": {
+     "base": 1,
+     "sea_mult": 0.1
+    }
+   },
+   {
+    "p": 0.3,
+    "t": "crash",
+    "pick": {
+     "base": 1,
+     "sea_mult": 0.1
+    }
+   },
+   {
+    "p": 0.15,
+    "t": "ruins",
+    "pick": {
+     "base": 1,
+     "sea_mult": 0.1
+    }
+   },
+   {
+    "p": 0.12,
+    "t": "stash",
+    "pick": {
+     "base": 1,
+     "sea_mult": 0.1
+    }
+   }
+  ]
+ },
+ "mark_sites": {
+  "s_port": {
+   "t": "spaceport",
+   "note": "placed by the level-F rules (token spaceport); a body without a port mark gets a dock instead"
+  },
+  "s_concession": {
+   "t": "claim"
+  },
+  "s_platform": {
+   "t": "defense"
+  },
+  "s_hidden_base": {
+   "t": "secretbase"
+  },
+  "s_hideout": {
+   "t": "den"
+  },
+  "s_ambush": {
+   "t": "den"
+  },
+  "s_drop": {
+   "t": "stash"
+  },
+  "s_nofly": {
+   "t": "stateproj"
+  },
+  "s_quarantine": {
+   "t": "research",
+   "th": "สถานีกักกัน"
+  },
+  "s_subsurface": {
+   "t": "signal"
+  },
+  "s_ancient": {
+   "t": "crash",
+   "th": "ซากเรือโบราณ"
+  },
+  "_unique": [
+   "secretbase",
+   "defense",
+   "stateproj"
+  ]
+ },
+ "natives": {
+  "max": 6,
+  "capital_t": "native",
+  "city_t": "native",
+  "other_t": "village",
+  "ruins_max": 3,
+  "fallback": {
+   "first": "native",
+   "t": "village",
+   "n": 3,
+   "pick": {
+    "has": [
+     "forest",
+     "jungle",
+     "grass"
+    ],
+    "base": 0.2,
+    "land_only": true
+   }
+  }
+ }
+}

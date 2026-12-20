@@ -8,7 +8,7 @@ treats it as a fact instead of inventing it a second, different way.
 The write lands through the epoch guard (phase 0 0.5.3): the Tagger runs after the reply, and a turn
 undone in the meantime must not get a fill from a story that no longer exists.
 """
-from .scene import Save, FILL_MAX_CH
+from .scene import Save, FILL_MAX_CH, GEN_SLOTS
 
 
 def prompt(open_slots: dict) -> str:
@@ -16,7 +16,9 @@ def prompt(open_slots: dict) -> str:
     if not open_slots:
         return ""
     rows = "; ".join(f"{o}: {','.join(s)}" for o, s in sorted(open_slots.items()))
-    return ("[V2_FILLS] Third job. These details are still OPEN (never set): " + rows + ". If narrator_output "
+    gloss = (" (about = who they are / their past; face = their face; narr = the word the narration calls them by)"
+             if any(x in GEN_SLOTS for v in open_slots.values() for x in v) else "")      # NPCGEN N3
+    return ("[V2_FILLS] Third job. These details are still OPEN (never set): " + rows + gloss + ". If narrator_output "
             "STATES one of them outright (a concrete description, not a guess or a comparison), report it as "
             '"fills":[{"who":"<owner exactly as listed>","slot":"<slot>","v":"<the value, short, as written>"}]. '
             'Nothing stated → "fills":[]. Never report a slot that is not listed.')

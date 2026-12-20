@@ -31,11 +31,12 @@ window.PPV2Clock = (function () {
     listeners.forEach(f => { try { f(data); } catch (e) { /* a listener's own trouble */ } });
   }
 
-  function dateWords(d) {
+  function dateWords(d, dateFirst) {
     if (!d) return '';
     const bits = [];
     if (d.dow_name) bits.push(d.dow_name);
     bits.push(d.month_name ? d.dom + ' ' + d.month_name : d.story);
+    if (dateFirst) bits.reverse();
     return bits.join(' ');
   }
 
@@ -44,7 +45,7 @@ window.PPV2Clock = (function () {
     pill.hidden = !on || !data || !data.ok;
     if (pill.hidden) return;
     pill.querySelector('.vc-time').textContent = data.time;
-    pill.querySelector('.vc-date').textContent = dateWords(data.date);
+    pill.querySelector('.vc-date').textContent = dateWords(data.date, pill.hasAttribute('data-date-first'));
     pill.setAttribute('title', data.date.text + ' · ' + data.daypart);
     const soon = data.rows.some(r => r.kind !== 'process' && r.status === 'near');
     pill.classList.toggle('soon', soon);

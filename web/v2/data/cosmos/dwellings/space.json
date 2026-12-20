@@ -1,0 +1,1371 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · แม่แบบที่อยู่อาศัยกลุ่ม อวกาศ (รายงานข้อ 20.4) · รูปเดียวทุกชนิด: floors → rooms → links + circulation + gravity · rooms[].n = จำนวน [min,max] · per_occupants = ห้องละกี่คน (จำนวนห้องมาจากผู้อยู่) · required=false = ใส่เมื่อขนาด/ฐานะ/ยุคเอื้อ",
+ "group": "space",
+ "templates": [
+  {
+   "id": "shuttle",
+   "th": "กระสวย/ยานเล็ก",
+   "group": "space",
+   "mobile": true,
+   "era_range": [
+    "space_local",
+    "post_collapse"
+   ],
+   "occupants": [
+    1,
+    12
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ลำเดียว",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "cockpit",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cabin",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "cargo_hold",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "airlock",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "engine_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "linked_chain",
+   "entry": "airlock",
+   "gravity": {
+    "mode": "thrust",
+    "g": null,
+    "down": "aft"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "ship",
+    "space"
+   ],
+   "reasons": [
+    "dwell_sealed_compartments",
+    "dwell_life_support_cap",
+    "dwell_docking_temp_link",
+    "dwell_mobile_frame"
+   ],
+   "compartments": true,
+   "life_support": true,
+   "docking": [
+    "airlock",
+    "docking_port"
+   ]
+  },
+  {
+   "id": "transport_ship",
+   "th": "ยานขนส่ง (แบบสตาร์อีเกิ้ล)",
+   "group": "space",
+   "mobile": true,
+   "era_range": [
+    "space_local",
+    "post_collapse"
+   ],
+   "occupants": [
+    2,
+    40
+   ],
+   "floors": [
+    {
+     "id": "f_br",
+     "th": "ชั้นสะพานบังคับการ",
+     "level": 3,
+     "rooms": [
+      {
+       "kind": "corridor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cockpit",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "nav_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "observation",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lift_lobby",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_lv",
+     "th": "ชั้นพักอาศัย",
+     "level": 2,
+     "rooms": [
+      {
+       "kind": "corridor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "crew_quarters",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "galley",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lounge",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "bathroom",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "medbay",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lift_lobby",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_cg",
+     "th": "ชั้นบรรทุก",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "cargo_hold",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lockup",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cold_hold",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "airlock",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cargo_ramp",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_en",
+     "th": "ชั้นเครื่องยนต์",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "engine_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "drive_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "workshop",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "fuel_tank",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "life_support",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lift_lobby",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "ladder",
+     "from": "f_br",
+     "to": "f_lv"
+    },
+    {
+     "kind": "ladder",
+     "from": "f_lv",
+     "to": "f_cg"
+    },
+    {
+     "kind": "ladder",
+     "from": "f_cg",
+     "to": "f_en"
+    },
+    {
+     "kind": "lift",
+     "from": "f_br",
+     "to": "f_en"
+    }
+   ],
+   "circulation": "deck_stack",
+   "entry": "airlock",
+   "gravity": {
+    "mode": "spin",
+    "g": 0.8,
+    "down": "away_from_axis"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ship",
+    "space"
+   ],
+   "reasons": [
+    "dwell_sealed_compartments",
+    "dwell_life_support_cap",
+    "dwell_docking_temp_link",
+    "dwell_ladder_between_decks",
+    "dwell_spin_down_away_axis",
+    "dwell_mobile_frame"
+   ],
+   "compartments": true,
+   "life_support": true,
+   "docking": [
+    "airlock",
+    "docking_port"
+   ]
+  },
+  {
+   "id": "warship",
+   "th": "ยานรบ",
+   "group": "space",
+   "mobile": true,
+   "era_range": [
+    "space_local",
+    "post_collapse"
+   ],
+   "occupants": [
+    20,
+    2000
+   ],
+   "floors": [
+    {
+     "id": "f_br",
+     "th": "ชั้นบังคับการ",
+     "level": 2,
+     "rooms": [
+      {
+       "kind": "corridor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "bridge",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "comms_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "nav_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lift_lobby",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_cr",
+     "th": "ชั้นลูกเรือ",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "corridor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "crew_quarters",
+       "required": true,
+       "n": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "mess",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "galley",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "medbay",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "armory_ship",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "brig",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lift_lobby",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_en",
+     "th": "ชั้นเครื่องยนต์",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "engine_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "drive_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "reactor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "fuel_tank",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "hangar",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "escape_pod_bay",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "life_support",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lift_lobby",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "lift",
+     "from": "f_br",
+     "to": "f_cr"
+    },
+    {
+     "kind": "lift",
+     "from": "f_cr",
+     "to": "f_en"
+    },
+    {
+     "kind": "ladder",
+     "from": "f_br",
+     "to": "f_cr"
+    },
+    {
+     "kind": "ladder",
+     "from": "f_cr",
+     "to": "f_en"
+    }
+   ],
+   "circulation": "deck_stack",
+   "entry": "hangar",
+   "gravity": {
+    "mode": "artificial_plate",
+    "g": 1.0,
+    "down": "toward_deck"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ship",
+    "space"
+   ],
+   "reasons": [
+    "dwell_sealed_compartments",
+    "dwell_life_support_cap",
+    "dwell_docking_temp_link",
+    "dwell_ladder_between_decks",
+    "dwell_mobile_frame"
+   ],
+   "compartments": true,
+   "life_support": true,
+   "docking": [
+    "airlock",
+    "docking_port"
+   ]
+  },
+  {
+   "id": "ring_station",
+   "th": "สถานีวงแหวนหมุน",
+   "group": "space",
+   "mobile": false,
+   "era_range": [
+    "space_local",
+    "post_collapse"
+   ],
+   "occupants": [
+    100,
+    50000
+   ],
+   "floors": [
+    {
+     "id": "f_hub",
+     "th": "แกนกลาง (ไร้น้ำหนักเกือบหมด)",
+     "level": 2,
+     "rooms": [
+      {
+       "kind": "module_node",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "docking_port",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "airlock",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lift_lobby",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_in",
+     "th": "วงแหวนชั้นใน (g ต่ำ)",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "corridor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "market_deck",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "hydroponics",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "park_deck",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_out",
+     "th": "วงแหวนชั้นนอก (g เต็ม)",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "corridor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "habitat_block",
+       "required": true,
+       "n": [
+        6,
+        6
+       ]
+      },
+      {
+       "kind": "mess",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "medbay",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "life_support",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "lift_lobby",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "lift",
+     "from": "f_hub",
+     "to": "f_in"
+    },
+    {
+     "kind": "lift",
+     "from": "f_in",
+     "to": "f_out"
+    },
+    {
+     "kind": "shaft",
+     "from": "f_hub",
+     "to": "f_out"
+    }
+   ],
+   "circulation": "ring_corridor",
+   "entry": "docking_port",
+   "gravity": {
+    "mode": "spin",
+    "g": 1.0,
+    "down": "away_from_axis"
+   },
+   "view": "ring_section",
+   "adjacency_groups": [
+    "any",
+    "space"
+   ],
+   "reasons": [
+    "dwell_sealed_compartments",
+    "dwell_life_support_cap",
+    "dwell_docking_temp_link",
+    "dwell_spin_down_away_axis"
+   ],
+   "compartments": true,
+   "life_support": true,
+   "docking": [
+    "airlock",
+    "docking_port"
+   ]
+  },
+  {
+   "id": "module_station",
+   "th": "สถานีโมดูลไร้น้ำหนัก",
+   "group": "space",
+   "mobile": false,
+   "era_range": [
+    "space_local",
+    "post_collapse"
+   ],
+   "occupants": [
+    3,
+    200
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "โมดูลต่อกัน",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "module_node",
+       "required": true,
+       "n": [
+        3,
+        3
+       ]
+      },
+      {
+       "kind": "habitat_block",
+       "required": true,
+       "n": [
+        3,
+        3
+       ]
+      },
+      {
+       "kind": "lab",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "galley",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "life_support",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "hydroponics",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "airlock",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "docking_port",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "hatch",
+     "from": "f0",
+     "to": "f0"
+    }
+   ],
+   "circulation": "linked_chain",
+   "entry": "docking_port",
+   "gravity": {
+    "mode": "zero_g",
+    "g": 0.0,
+    "down": "none"
+   },
+   "view": "linked_graph",
+   "adjacency_groups": [
+    "any",
+    "space"
+   ],
+   "reasons": [
+    "dwell_sealed_compartments",
+    "dwell_life_support_cap",
+    "dwell_docking_temp_link",
+    "dwell_zero_g_no_updown"
+   ],
+   "compartments": true,
+   "life_support": true,
+   "docking": [
+    "airlock",
+    "docking_port"
+   ]
+  },
+  {
+   "id": "generation_ship",
+   "th": "ยานข้ามรุ่น (เมืองทั้งเมืองในยาน)",
+   "group": "space",
+   "mobile": true,
+   "era_range": [
+    "interstellar",
+    "post_collapse"
+   ],
+   "occupants": [
+    500,
+    100000
+   ],
+   "floors": [
+    {
+     "id": "f_br",
+     "th": "ส่วนหัว",
+     "level": 2,
+     "rooms": [
+      {
+       "kind": "bridge",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "nav_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "comms_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "observation",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_ci",
+     "th": "ชั้นเมือง",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "plaza",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "habitat_block",
+       "required": true,
+       "n": [
+        6,
+        6
+       ]
+      },
+      {
+       "kind": "market_deck",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "park_deck",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "hydroponics",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "life_support",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "medbay",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_en",
+     "th": "ส่วนท้าย",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "engine_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "drive_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "reactor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "fuel_tank",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "escape_pod_bay",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cargo_hold",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "hangar",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "lift",
+     "from": "f_br",
+     "to": "f_ci"
+    },
+    {
+     "kind": "lift",
+     "from": "f_ci",
+     "to": "f_en"
+    },
+    {
+     "kind": "stairs",
+     "from": "f_ci",
+     "to": "f_en"
+    }
+   ],
+   "circulation": "deck_stack",
+   "entry": "plaza",
+   "gravity": {
+    "mode": "spin",
+    "g": 1.0,
+    "down": "away_from_axis"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ship",
+    "space"
+   ],
+   "reasons": [
+    "dwell_sealed_compartments",
+    "dwell_life_support_cap",
+    "dwell_docking_temp_link",
+    "dwell_spin_down_away_axis",
+    "dwell_mobile_frame"
+   ],
+   "compartments": true,
+   "life_support": true,
+   "docking": [
+    "airlock",
+    "docking_port"
+   ]
+  },
+  {
+   "id": "escape_pod",
+   "th": "แคปซูลหนีภัย",
+   "group": "space",
+   "mobile": true,
+   "era_range": [
+    "space_local",
+    "post_collapse"
+   ],
+   "occupants": [
+    1,
+    6
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "แคปซูล",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "cockpit",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cabin",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "airlock",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "life_support",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "single_space",
+   "entry": "airlock",
+   "gravity": {
+    "mode": "zero_g",
+    "g": 0.0,
+    "down": "none"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "space"
+   ],
+   "reasons": [
+    "dwell_sealed_compartments",
+    "dwell_life_support_cap",
+    "dwell_zero_g_no_updown",
+    "dwell_mobile_frame"
+   ],
+   "compartments": true,
+   "life_support": true
+  },
+  {
+   "id": "spaceport_hotel",
+   "th": "โรงแรมท่ายาน",
+   "group": "space",
+   "mobile": false,
+   "era_range": [
+    "space_local",
+    "post_collapse"
+   ],
+   "occupants": [
+    30,
+    600
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นล่าง",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "airlock",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lounge",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "taproom",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "counter",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f1",
+     "th": "ห้องพัก",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "corridor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "guest_room",
+       "required": true,
+       "n": [
+        8,
+        8
+       ]
+      },
+      {
+       "kind": "bathroom",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lift_lobby",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "lift",
+     "from": "f0",
+     "to": "f1"
+    },
+    {
+     "kind": "stairs",
+     "from": "f0",
+     "to": "f1"
+    }
+   ],
+   "circulation": "corridor_spine",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  }
+ ]
+}

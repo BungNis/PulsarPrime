@@ -1,0 +1,3011 @@
+{
+  "schema": 1,
+  "version": "wizard-1",
+  "min_age": 18,
+  "about": {
+    "th": "ชุดคำถามของวิงแมนโหมด 'ตั้งค่าแบบถามครบ' — v1 = ห้อง NPC เท่านั้น · คำถามคงที่ ไม่ให้ AI คิดเอง · ทุกข้อแมปไฟล์/ช่องจริงของการ์ด",
+    "en": "Question bank for the Wingman 'set it up by asking' mode — v1 = NPC room only. Fixed questions; each maps to a real card file/key."
+  },
+  "types": {
+    "text": "ข้อความบรรทัดเดียว",
+    "longtext": "ข้อความหลายประโยค",
+    "number": "ตัวเลข",
+    "bool": "ใช่/ไม่ใช่",
+    "choice": "เลือกหนึ่งข้อจาก options หรือ options_from · multi=true = เลือกได้หลายข้อ",
+    "tags": "ข้อความสั้นหลายรายการ (สูงสุดตาม max)",
+    "group": "คำถามย่อยหลายช่องรวมเป็นชุดเดียว",
+    "rows": "ตารางรายการ (เพิ่ม/ลบแถว) ตาม fields"
+  },
+  "_meta": {
+    "options_from": {
+      "races": "เผ่าในโลกของแคมเปญ (World/races)",
+      "places": "สถานที่บนแผนที่ (places)",
+      "people": "คนที่มีการ์ดแล้ว (Actors + PC)",
+      "targets": "คนที่มีการ์ดแล้ว + PC",
+      "traits": "รายการนิสัยของโลก (World/rules/traits.json · ค่าตั้งต้น 18 คำ)",
+      "lines": "เส้นที่ไม่ข้าม (data/npc/persona.json lines)",
+      "triggers": "ตัวกระตุ้นอารมณ์/ความต้องการ (data/npc/intimacy.json triggers)",
+      "like_x": "ระดับความชอบ (ชอบ · ชอบมาก)",
+      "size_words": "คำขนาดที่เคยชิน (เล็ก · ปกติ · ใหญ่ · ใหญ่มาก · ผิดปกติ)",
+      "pace_words": "คำจังหวะ (ช้ามาก · ช้า · ปกติ · เร็ว · เร็วมาก)",
+      "restraint_words": "ความยับยั้งชั่งใจ (ต่ำมาก … สูงมาก)",
+      "refusal_words": "แนวเมื่อถูกปฏิเสธ (ถอย · ตื๊อ · ใช้อำนาจ · ฉวยโอกาส · ใช้กำลัง)",
+      "loyal_words": "ความซื่อสัตย์ต่อคู่ (มั่นคงมาก … ไม่สนใจ)",
+      "attract_words": "เพศที่สนใจ (ชาย · หญิง · ทั้งสอง · ไม่สนใจ)",
+      "moan_styles": "สไตล์เสียง (normal ปกติ · overdone เกินจริง · doujin โดจิน)",
+      "cum_vol": "ปริมาณการหลั่งของร่างชาย (data/npc/depth.json cumfx)",
+      "cum_force": "แรงหลั่งของร่างชาย",
+      "cum_len": "ความยาวการหลั่งของร่างชาย",
+      "plan_acts": "ท่าที่ใช้เป็นเป้าหมายแผนได้ (shortplan.tier_of > 0)",
+      "items": "ของในแคตตาล็อกของโลก (catalog items)",
+      "powers": "พร/ความสามารถที่โลกสร้างไว้ (World/powers)",
+      "jobs": "อาชีพของโลก (World/jobs.json)",
+      "hearts": "สถานะหัวใจ (hearts.json: กำลังดูใจ · คนรัก · คู่หมั้น · คู่ครอง · คู่ขา · ชู้รัก · แฟนเก่า · อดีตคู่ครอง)"
+    },
+    "new_fields": [
+      {
+        "file": "Actors/<who>/speech.json",
+        "keys": [
+          "samples",
+          "banned"
+        ],
+        "why": "คำถาม 'ตัวอย่างบทพูด 3–5 บรรทัด/อารมณ์' + 'คำที่ห้ามพูด' ยังไม่มีช่องใน speech.json — W0 กำหนดคำถาม/ที่เก็บไว้ก่อน W1 ต้องต่อตัวเขียน (นpc/background หรือ npc/voice) ให้บันทึกช่องนี้"
+      },
+      {
+        "file": "Actors/<who>/identity.json",
+        "keys": [
+          "powers"
+        ],
+        "why": "ช่อง powers มีอยู่จริง (powers.py: identity.json powers = รายการ id) แต่ยังไม่มีสกิลวิงแมนเขียน — W1 ต้องเพิ่มทางเขียน (identity หรือสกิลใหม่)"
+      }
+    ],
+    "notes": [
+      "rate 3–6 ข้อ/หมวด — หมวดที่เล็กกว่า (เป้าหมาย/ความสัมพันธ์/พัฒนาการ/แผน/ความลับ) มี 3 ข้อ เว้นแต่ความลับมี 3 (รวมคำถามที่ลงเป็นบันทึกอิสระ)",
+      "คำถามที่ map ไป identity.json notes = คำตอบลงเป็นบันทึกอิสระของผู้เขียน (ไม่ใช่ช่องเครื่องอ่าน) ตามแบบ CARDSTANDARD C3",
+      "ทุกข้อบังคับขั้นต่ำ: ชื่อ · เพศ · อายุ 18+ (ข้ามไม่ได้) — ที่เหลือข้ามได้",
+      "ไม่ผูกกับแคมเปญ: ตัวเลือกที่ขึ้นกับโลกใช้ options_from ให้ W1 ดึงจากแคมเปญจริง",
+      "ห้ามมี prose explicit ในคำถาม (แผนข้อ 2) — คำถามผู้ใหญ่ถามเป็นคำ/ระดับ ไม่บรรยาย"
+    ]
+  },
+  "categories": [
+    {
+      "id": "identity",
+      "kind": "core",
+      "order": 1,
+      "name": {
+        "th": "ตัวตน",
+        "en": "Identity"
+      },
+      "desc": {
+        "th": "ชื่อ · เพศของร่าง · อายุ · เผ่า · บทบาท · อดีต",
+        "en": "name · body sex · age · race · role · past"
+      }
+    },
+    {
+      "id": "looks",
+      "kind": "core",
+      "order": 2,
+      "name": {
+        "th": "หน้าตา",
+        "en": "Looks"
+      },
+      "desc": {
+        "th": "สูง · รูปร่าง · ผิว · ผม · ตา · หน้า · จุดเด่น",
+        "en": "height · frame · skin · hair · eyes · face · signature"
+      }
+    },
+    {
+      "id": "persona",
+      "kind": "core",
+      "order": 3,
+      "name": {
+        "th": "นิสัย 5 หน้า",
+        "en": "Personality"
+      },
+      "desc": {
+        "th": "ปกติ · คนสนิท · คนรัก · ใกล้ชิด · ถูกกดดัน · เส้นที่ไม่ข้าม",
+        "en": "normal · close · lover · intimate · pressure · lines"
+      }
+    },
+    {
+      "id": "speech",
+      "kind": "core",
+      "order": 4,
+      "name": {
+        "th": "คำพูด",
+        "en": "Speech"
+      },
+      "desc": {
+        "th": "สรรพนาม · คำลงท้าย · เรียกคนอื่น · เสียง · ตัวอย่างบทพูด",
+        "en": "pronouns · endings · what they call others · voice · samples"
+      }
+    },
+    {
+      "id": "goals",
+      "kind": "core",
+      "order": 5,
+      "name": {
+        "th": "เป้าหมาย",
+        "en": "Goals"
+      },
+      "desc": {
+        "th": "อยากสั้น/ยาว · เป้าหมายที่เครื่องเดินได้",
+        "en": "short/long want · goals the machine can walk"
+      }
+    },
+    {
+      "id": "relations",
+      "kind": "core",
+      "order": 6,
+      "name": {
+        "th": "ความสัมพันธ์",
+        "en": "Relations"
+      },
+      "desc": {
+        "th": "คนที่รู้จัก · บทบาท · หัวใจ · ความรู้สึกกับ PC",
+        "en": "who they know · role · heart · toward the PC"
+      }
+    },
+    {
+      "id": "intim",
+      "kind": "core",
+      "order": 7,
+      "name": {
+        "th": "ความใกล้ชิด",
+        "en": "Intimacy"
+      },
+      "desc": {
+        "th": "ประสบการณ์ · ร่างกาย · ชอบ/ไม่ชอบ · จังหวะ · ขอบเขต · ถุงยาง",
+        "en": "experience · body · likes/offs · pace · limits · birth control"
+      },
+      "mature": true
+    },
+    {
+      "id": "routine",
+      "kind": "deep",
+      "order": 8,
+      "name": {
+        "th": "ตารางชีวิต",
+        "en": "Daily life"
+      },
+      "desc": {
+        "th": "อาชีพ · บ้าน · ที่ทำงาน · ที่กิน · ที่เที่ยว · ที่นอน · สัปดาห์",
+        "en": "job · home · work · eats · leisure · sleep · week"
+      }
+    },
+    {
+      "id": "growth",
+      "kind": "deep",
+      "order": 9,
+      "name": {
+        "th": "พัฒนาการ",
+        "en": "Growth"
+      },
+      "desc": {
+        "th": "ป้ายพิเศษ · ปลดล็อกเมื่อ · สิ่งที่ไม่เปลี่ยน",
+        "en": "special marks · unlocks · what never changes"
+      }
+    },
+    {
+      "id": "plan",
+      "kind": "deep",
+      "order": 10,
+      "name": {
+        "th": "แผนระยะสั้น",
+        "en": "Short plan"
+      },
+      "desc": {
+        "th": "เป้าหมายแผน · ก้าว · เริ่มเลยไหม",
+        "en": "aim · steps · start now?"
+      }
+    },
+    {
+      "id": "secrets",
+      "kind": "deep",
+      "order": 11,
+      "name": {
+        "th": "ความลับ",
+        "en": "Secrets"
+      },
+      "desc": {
+        "th": "ความลับ · ใครรู้ · เปิดเมื่อไหร่ · ยังไม่รู้อะไร",
+        "en": "secrets · who knows · when revealed · what they still do not know"
+      }
+    },
+    {
+      "id": "skills",
+      "kind": "deep",
+      "order": 12,
+      "name": {
+        "th": "สกิลและของ",
+        "en": "Skills & gear"
+      },
+      "desc": {
+        "th": "ทักษะ · ค่าพื้นฐาน · พร · ของที่พก · เงิน",
+        "en": "skills · base values · powers · carried items · money"
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "identity.name",
+      "cat": "identity",
+      "type": "text",
+      "q": {
+        "th": "ชื่อของคนนี้คืออะไร",
+        "en": "What is this person's name?"
+      },
+      "required": true,
+      "skip": false,
+      "allow_ai": true,
+      "max": 60,
+      "map": {
+        "file": "Actors/<who>/identity.json",
+        "key": "name"
+      },
+      "skill": "identity"
+    },
+    {
+      "id": "identity.sex",
+      "cat": "identity",
+      "type": "choice",
+      "q": {
+        "th": "เพศของร่าง",
+        "en": "Body sex"
+      },
+      "options": [
+        {
+          "value": "female",
+          "th": "หญิง",
+          "en": "female"
+        },
+        {
+          "value": "male",
+          "th": "ชาย",
+          "en": "male"
+        }
+      ],
+      "multi": false,
+      "required": true,
+      "skip": false,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/identity.json",
+        "key": "sex"
+      },
+      "skill": "identity"
+    },
+    {
+      "id": "identity.age",
+      "cat": "identity",
+      "type": "number",
+      "q": {
+        "th": "อายุตอนเริ่มเรื่อง (ต้อง 18 ปีขึ้นไป)",
+        "en": "Age when the story opens (18 or older)"
+      },
+      "min": 18,
+      "max": 100000,
+      "required": true,
+      "skip": false,
+      "allow_ai": true,
+      "gate": "adult_age",
+      "map": {
+        "file": "Actors/<who>/identity.json",
+        "key": "age"
+      },
+      "skill": "identity"
+    },
+    {
+      "id": "identity.race",
+      "cat": "identity",
+      "type": "choice",
+      "q": {
+        "th": "เผ่า",
+        "en": "Race"
+      },
+      "options_from": "races",
+      "multi": false,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/identity.json",
+        "key": "race"
+      },
+      "skill": "identity"
+    },
+    {
+      "id": "identity.name_style",
+      "cat": "identity",
+      "type": "group",
+      "q": {
+        "th": "บทบาท/อาชีพ และชื่อที่คนแปลกหน้าเรียก",
+        "en": "Role/job and what strangers call them"
+      },
+      "fields": [
+        {
+          "key": "role",
+          "type": "text",
+          "max": 120,
+          "skip": true,
+          "allow_ai": true,
+          "q": {
+            "th": "บทบาทหรืออาชีพ",
+            "en": "Role or job"
+          },
+          "map": {
+            "file": "Actors/<who>/identity.json",
+            "key": "role"
+          }
+        },
+        {
+          "key": "alias",
+          "type": "text",
+          "max": 60,
+          "skip": true,
+          "allow_ai": true,
+          "q": {
+            "th": "ชื่อที่คนแปลกหน้าเรียก (ถ้ามี)",
+            "en": "What strangers call them (if any)"
+          },
+          "map": {
+            "file": "Actors/<who>/identity.json",
+            "key": "alias"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "identity"
+    },
+    {
+      "id": "identity.about",
+      "cat": "identity",
+      "type": "longtext",
+      "q": {
+        "th": "อดีต 2–5 ประโยค — มาจากไหน ทำอะไร ทำไมมาอยู่ที่นี่",
+        "en": "Past in 2–5 sentences — where they come from, what they do, why they are here"
+      },
+      "max": 1600,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/identity.json",
+        "key": "about"
+      },
+      "skill": "background"
+    },
+    {
+      "id": "looks.height",
+      "cat": "looks",
+      "type": "number",
+      "q": {
+        "th": "ส่วนสูง (ซม.)",
+        "en": "Height (cm)"
+      },
+      "min": 30,
+      "max": 400,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/looks.json",
+        "key": "height_cm"
+      },
+      "skill": "looks"
+    },
+    {
+      "id": "looks.frame",
+      "cat": "looks",
+      "type": "group",
+      "q": {
+        "th": "รูปร่างและกล้ามเนื้อ",
+        "en": "Build and muscle"
+      },
+      "fields": [
+        {
+          "key": "build",
+          "type": "choice",
+          "q": {
+            "th": "รูปร่าง",
+            "en": "Build"
+          },
+          "options": [
+            {
+              "value": "ผอมแห้ง",
+              "th": "ผอมแห้ง",
+              "en": "very thin"
+            },
+            {
+              "value": "ผอม",
+              "th": "ผอม",
+              "en": "thin"
+            },
+            {
+              "value": "สมส่วน",
+              "th": "สมส่วน",
+              "en": "average"
+            },
+            {
+              "value": "ท้วม",
+              "th": "ท้วม",
+              "en": "plump"
+            },
+            {
+              "value": "อ้วน",
+              "th": "อ้วน",
+              "en": "heavy"
+            }
+          ],
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/looks.json",
+            "key": "build"
+          }
+        },
+        {
+          "key": "muscle",
+          "type": "choice",
+          "q": {
+            "th": "กล้ามเนื้อ",
+            "en": "Muscle"
+          },
+          "options": [
+            {
+              "value": "กล้ามลีบ",
+              "th": "กล้ามลีบ",
+              "en": "wasted"
+            },
+            {
+              "value": "ไร้กล้าม",
+              "th": "ไร้กล้าม",
+              "en": "no muscle"
+            },
+            {
+              "value": "ปกติ",
+              "th": "ปกติ",
+              "en": "normal"
+            },
+            {
+              "value": "มีกล้าม",
+              "th": "มีกล้าม",
+              "en": "toned"
+            },
+            {
+              "value": "กำยำ",
+              "th": "กำยำ",
+              "en": "powerful"
+            }
+          ],
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/looks.json",
+            "key": "muscle"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "looks"
+    },
+    {
+      "id": "looks.skin",
+      "cat": "looks",
+      "type": "text",
+      "q": {
+        "th": "สีผิว/สภาพผิว",
+        "en": "Skin colour and condition"
+      },
+      "max": 60,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/looks.json",
+        "key": "skin"
+      },
+      "skill": "looks"
+    },
+    {
+      "id": "looks.hair",
+      "cat": "looks",
+      "type": "group",
+      "q": {
+        "th": "ผม — สี ยาว เท็กซ์เชอร์ ทรง",
+        "en": "Hair — colour, length, texture, style"
+      },
+      "fields": [
+        {
+          "key": "color",
+          "type": "text",
+          "max": 40,
+          "q": {
+            "th": "สีผม",
+            "en": "Colour"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/looks.json",
+            "key": "hair"
+          }
+        },
+        {
+          "key": "cm",
+          "type": "number",
+          "min": 0,
+          "max": 300,
+          "q": {
+            "th": "ยาว (ซม. · 0 = เกรียน)",
+            "en": "Length (cm · 0 = shaved)"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/looks.json",
+            "key": "hair"
+          }
+        },
+        {
+          "key": "texture",
+          "type": "choice",
+          "q": {
+            "th": "เท็กซ์เชอร์",
+            "en": "Texture"
+          },
+          "options": [
+            {
+              "value": "ตรง",
+              "th": "ตรง",
+              "en": "straight"
+            },
+            {
+              "value": "สลวย",
+              "th": "สลวย",
+              "en": "sleek"
+            },
+            {
+              "value": "หยักศก",
+              "th": "หยักศก",
+              "en": "wavy"
+            },
+            {
+              "value": "หยิก",
+              "th": "หยิก",
+              "en": "curly"
+            },
+            {
+              "value": "หยิกฟู",
+              "th": "หยิกฟู",
+              "en": "frizzy"
+            },
+            {
+              "value": "ยุ่ง",
+              "th": "ยุ่ง",
+              "en": "messy"
+            }
+          ],
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/looks.json",
+            "key": "hair"
+          }
+        },
+        {
+          "key": "style",
+          "type": "text",
+          "max": 60,
+          "q": {
+            "th": "ทรง/วิธีมัด",
+            "en": "Style"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/looks.json",
+            "key": "hair"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "looks"
+    },
+    {
+      "id": "looks.eyes",
+      "cat": "looks",
+      "type": "group",
+      "q": {
+        "th": "ดวงตา",
+        "en": "Eyes"
+      },
+      "fields": [
+        {
+          "key": "l",
+          "type": "text",
+          "max": 40,
+          "q": {
+            "th": "ตาซ้าย",
+            "en": "Left eye"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/looks.json",
+            "key": "eyes"
+          }
+        },
+        {
+          "key": "r",
+          "type": "text",
+          "max": 40,
+          "q": {
+            "th": "ตาขวา",
+            "en": "Right eye"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/looks.json",
+            "key": "eyes"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "looks"
+    },
+    {
+      "id": "looks.face",
+      "cat": "looks",
+      "type": "group",
+      "q": {
+        "th": "ใบหน้าและจุดเด่น",
+        "en": "Face and signature"
+      },
+      "fields": [
+        {
+          "key": "face",
+          "type": "text",
+          "max": 160,
+          "q": {
+            "th": "หน้า — รูปหน้า ลาย แผลเป็น",
+            "en": "Face — shape, marks, scars"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/looks.json",
+            "key": "face"
+          }
+        },
+        {
+          "key": "signature",
+          "type": "tags",
+          "max": 3,
+          "q": {
+            "th": "จุดเด่น 1–3 อย่างที่คนจำได้",
+            "en": "1–3 things people remember"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/looks.json",
+            "key": "signature"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "looks"
+    },
+    {
+      "id": "persona.normal",
+      "cat": "persona",
+      "type": "group",
+      "q": {
+        "th": "ด้านปกติ — นิสัย 2–4 คำ + พฤติกรรมที่เห็นบ่อย",
+        "en": "Everyday side — 2–4 traits + usual behaviour"
+      },
+      "fields": [
+        {
+          "key": "traits",
+          "type": "choice",
+          "multi": true,
+          "options_from": "traits",
+          "max": 4,
+          "q": {
+            "th": "นิสัย",
+            "en": "Traits"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/persona.json",
+            "key": "faces.normal"
+          }
+        },
+        {
+          "key": "text",
+          "type": "text",
+          "max": 300,
+          "q": {
+            "th": "พฤติกรรมที่คนเห็นเวลาปกติ",
+            "en": "How they behave day to day"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/persona.json",
+            "key": "faces.normal"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "persona"
+    },
+    {
+      "id": "persona.close",
+      "cat": "persona",
+      "type": "group",
+      "q": {
+        "th": "ด้านกับคนสนิท",
+        "en": "Side toward people they trust"
+      },
+      "fields": [
+        {
+          "key": "traits",
+          "type": "choice",
+          "multi": true,
+          "options_from": "traits",
+          "max": 4,
+          "q": {
+            "th": "นิสัยกับคนสนิท",
+            "en": "Traits with close people"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/persona.json",
+            "key": "faces.close"
+          }
+        },
+        {
+          "key": "text",
+          "type": "text",
+          "max": 300,
+          "q": {
+            "th": "พฤติกรรมกับคนสนิท",
+            "en": "How they behave with close people"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/persona.json",
+            "key": "faces.close"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "persona"
+    },
+    {
+      "id": "persona.lover",
+      "cat": "persona",
+      "type": "group",
+      "q": {
+        "th": "ด้านกับคนรัก",
+        "en": "Side toward a lover"
+      },
+      "fields": [
+        {
+          "key": "traits",
+          "type": "choice",
+          "multi": true,
+          "options_from": "traits",
+          "max": 4,
+          "q": {
+            "th": "นิสัยกับคนรัก",
+            "en": "Traits with a lover"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/persona.json",
+            "key": "faces.lover"
+          }
+        },
+        {
+          "key": "text",
+          "type": "text",
+          "max": 300,
+          "q": {
+            "th": "พฤติกรรมกับคนรัก",
+            "en": "How they behave with a lover"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/persona.json",
+            "key": "faces.lover"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "persona"
+    },
+    {
+      "id": "persona.pressure",
+      "cat": "persona",
+      "type": "group",
+      "q": {
+        "th": "ด้านตอนถูกกดดัน/จนตรอก",
+        "en": "Side under pressure or cornered"
+      },
+      "fields": [
+        {
+          "key": "traits",
+          "type": "choice",
+          "multi": true,
+          "options_from": "traits",
+          "max": 4,
+          "q": {
+            "th": "นิสัยตอนถูกกดดัน",
+            "en": "Traits under pressure"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/persona.json",
+            "key": "faces.pressure"
+          }
+        },
+        {
+          "key": "text",
+          "type": "text",
+          "max": 300,
+          "q": {
+            "th": "พฤติกรรมตอนถูกกดดัน",
+            "en": "How they behave under pressure"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/persona.json",
+            "key": "faces.pressure"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "persona"
+    },
+    {
+      "id": "persona.intimate",
+      "cat": "persona",
+      "type": "group",
+      "q": {
+        "th": "ด้านตอนใกล้ชิด",
+        "en": "Side in intimate moments"
+      },
+      "gate": "mature",
+      "fields": [
+        {
+          "key": "traits",
+          "type": "choice",
+          "multi": true,
+          "options_from": "traits",
+          "max": 4,
+          "q": {
+            "th": "นิสัยตอนใกล้ชิด",
+            "en": "Traits when intimate"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/persona.json",
+            "key": "faces.intimate"
+          }
+        },
+        {
+          "key": "text",
+          "type": "text",
+          "max": 300,
+          "q": {
+            "th": "พฤติกรรมตอนใกล้ชิด (ไม่ต้องบรรยายฉาก)",
+            "en": "How they behave when intimate (no scene description)"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/persona.json",
+            "key": "faces.intimate"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "persona"
+    },
+    {
+      "id": "persona.lines",
+      "cat": "persona",
+      "type": "choice",
+      "multi": true,
+      "q": {
+        "th": "เส้นที่คนนี้ไม่ข้าม (เลือกได้หลายข้อ · ไม่เลือก = ไม่กำหนด)",
+        "en": "Lines this person never crosses (multi · empty = none set)"
+      },
+      "options_from": "lines",
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/persona.json",
+        "key": "lines"
+      },
+      "skill": "persona"
+    },
+    {
+      "id": "speech.register",
+      "cat": "speech",
+      "type": "choice",
+      "q": {
+        "th": "ระดับภาษา",
+        "en": "Register"
+      },
+      "options": [
+        {
+          "value": "สุภาพ",
+          "th": "สุภาพ",
+          "en": "polite"
+        },
+        {
+          "value": "กันเอง",
+          "th": "กันเอง",
+          "en": "casual"
+        },
+        {
+          "value": "หยาบ",
+          "th": "หยาบ",
+          "en": "rough"
+        },
+        {
+          "value": "โบราณ",
+          "th": "โบราณ",
+          "en": "archaic"
+        }
+      ],
+      "multi": false,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/speech.json",
+        "key": "register"
+      },
+      "skill": "background"
+    },
+    {
+      "id": "speech.base",
+      "cat": "speech",
+      "type": "group",
+      "q": {
+        "th": "การพูดหลัก — สรรพนาม คำลงท้าย ความถี่ และคำที่บทบรรยายใช้เรียก",
+        "en": "Main speech — pronoun, ending, frequency, and how prose names them"
+      },
+      "fields": [
+        {
+          "key": "lang_gender",
+          "type": "choice",
+          "q": {
+            "th": "เพศในการพูด (ไม่ต้องตรงกับร่าง)",
+            "en": "Speech gender (not the body's)"
+          },
+          "options": [
+            {
+              "value": "m",
+              "th": "ผู้ชาย",
+              "en": "male"
+            },
+            {
+              "value": "f",
+              "th": "ผู้หญิง",
+              "en": "female"
+            },
+            {
+              "value": "n",
+              "th": "กลาง ๆ",
+              "en": "neutral"
+            },
+            {
+              "value": "mix",
+              "th": "ผสม",
+              "en": "mixed"
+            }
+          ],
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "lang_gender"
+          }
+        },
+        {
+          "key": "narr",
+          "type": "text",
+          "max": 30,
+          "q": {
+            "th": "บทบรรยายเรียกเขาว่าอะไร (เขา/เธอ/ชื่อ)",
+            "en": "How the prose names them"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "narr"
+          }
+        },
+        {
+          "key": "self",
+          "type": "text",
+          "max": 20,
+          "q": {
+            "th": "เรียกตัวเองว่าอะไร (ผม/ฉัน/ข้า)",
+            "en": "What they call themselves"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "base.self"
+          }
+        },
+        {
+          "key": "end",
+          "type": "text",
+          "max": 20,
+          "q": {
+            "th": "คำลงท้าย (ครับ/ค่ะ/จ้ะ)",
+            "en": "Ending particle"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "base.end"
+          }
+        },
+        {
+          "key": "freq",
+          "type": "choice",
+          "q": {
+            "th": "ใช้คำลงท้ายบ่อยแค่ไหน",
+            "en": "How often they use it"
+          },
+          "options": [
+            {
+              "value": "often",
+              "th": "บ่อย",
+              "en": "often"
+            },
+            {
+              "value": "sometimes",
+              "th": "บางครั้ง",
+              "en": "sometimes"
+            },
+            {
+              "value": "never",
+              "th": "ไม่ใช้",
+              "en": "never"
+            }
+          ],
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "base.freq"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "background"
+    },
+    {
+      "id": "speech.call",
+      "cat": "speech",
+      "type": "group",
+      "q": {
+        "th": "เรียกคนอื่นว่าอะไร",
+        "en": "What they call other people"
+      },
+      "fields": [
+        {
+          "key": "older",
+          "type": "text",
+          "max": 20,
+          "q": {
+            "th": "คนที่อายุมากกว่า",
+            "en": "People older"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "call.older"
+          }
+        },
+        {
+          "key": "younger",
+          "type": "text",
+          "max": 20,
+          "q": {
+            "th": "คนที่อายุน้อยกว่า",
+            "en": "People younger"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "call.younger"
+          }
+        },
+        {
+          "key": "peer",
+          "type": "text",
+          "max": 20,
+          "q": {
+            "th": "คนวัยเดียวกัน",
+            "en": "Peers"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "call.peer"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "background"
+    },
+    {
+      "id": "speech.voice",
+      "cat": "speech",
+      "type": "group",
+      "q": {
+        "th": "น้ำเสียง",
+        "en": "Voice"
+      },
+      "fields": [
+        {
+          "key": "timbre",
+          "type": "choice",
+          "q": {
+            "th": "โทนเสียง",
+            "en": "Timbre"
+          },
+          "options": [
+            {
+              "value": "resonant",
+              "th": "ทุ้ม",
+              "en": "resonant"
+            },
+            {
+              "value": "bright",
+              "th": "ใส/แหลม",
+              "en": "bright"
+            },
+            {
+              "value": "reedy",
+              "th": "เล็กแหลม",
+              "en": "reedy"
+            }
+          ],
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "timbre"
+          }
+        },
+        {
+          "key": "melodic",
+          "type": "bool",
+          "q": {
+            "th": "เสียงไพเราะ/ร้องเพลงเพราะไหม",
+            "en": "Musical voice?"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "melodic"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "voice"
+    },
+    {
+      "id": "speech.samples",
+      "cat": "speech",
+      "type": "group",
+      "q": {
+        "th": "คำติดปากและตัวอย่างบทพูด 3–5 บรรทัดต่ออารมณ์",
+        "en": "Catchphrase and 3–5 sample lines per emotion"
+      },
+      "fields": [
+        {
+          "key": "catch",
+          "type": "text",
+          "max": 60,
+          "q": {
+            "th": "คำติดปาก (ถ้ามี)",
+            "en": "Catchphrase (if any)"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "samples.catch"
+          }
+        },
+        {
+          "key": "normal",
+          "type": "longtext",
+          "max": 400,
+          "q": {
+            "th": "บทพูดตอนปกติ",
+            "en": "Lines when normal"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "samples.normal"
+          }
+        },
+        {
+          "key": "angry",
+          "type": "longtext",
+          "max": 400,
+          "q": {
+            "th": "บทพูดตอนโกรธ",
+            "en": "Lines when angry"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "samples.angry"
+          }
+        },
+        {
+          "key": "shy",
+          "type": "longtext",
+          "max": 400,
+          "q": {
+            "th": "บทพูดตอนเขิน",
+            "en": "Lines when shy"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "samples.shy"
+          }
+        },
+        {
+          "key": "afraid",
+          "type": "longtext",
+          "max": 400,
+          "q": {
+            "th": "บทพูดตอนกลัว",
+            "en": "Lines when afraid"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "samples.afraid"
+          }
+        },
+        {
+          "key": "intimate",
+          "type": "longtext",
+          "max": 400,
+          "q": {
+            "th": "บทพูดตอนใกล้ชิด",
+            "en": "Lines when intimate"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "gate": "mature",
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "samples.intimate"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "background"
+    },
+    {
+      "id": "speech.banned",
+      "cat": "speech",
+      "type": "longtext",
+      "q": {
+        "th": "คำ/เรื่องที่คนนี้ห้ามพูดเด็ดขาด",
+        "en": "Words or topics they must never say"
+      },
+      "max": 400,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/speech.json",
+        "key": "banned"
+      },
+      "skill": "background"
+    },
+    {
+      "id": "goals.short",
+      "cat": "goals",
+      "type": "text",
+      "q": {
+        "th": "อยากได้อะไรก่อนในระยะสั้น (เป็นประโยค)",
+        "en": "Short-term want, in one sentence"
+      },
+      "max": 160,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/goals.json",
+        "key": "short"
+      },
+      "skill": "persona"
+    },
+    {
+      "id": "goals.long",
+      "cat": "goals",
+      "type": "text",
+      "q": {
+        "th": "เป้าหมายระยะยาวในใจ",
+        "en": "Long-term aim"
+      },
+      "max": 300,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/goals.json",
+        "key": "long"
+      },
+      "skill": "persona"
+    },
+    {
+      "id": "goals.rows",
+      "cat": "goals",
+      "type": "rows",
+      "q": {
+        "th": "เป้าหมายที่เครื่องเดินให้ได้ (สูงสุด 3) — ต้องเป็นชนิดที่ระบบรู้จัก",
+        "en": "Goals the machine can walk (max 3) — a kind the system knows"
+      },
+      "max": 3,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/goals.json",
+        "key": "goals"
+      },
+      "skill": "goals",
+      "fields": [
+        {
+          "key": "kind",
+          "type": "choice",
+          "required": true,
+          "q": {
+            "th": "ชนิดเป้าหมาย",
+            "en": "Goal kind"
+          },
+          "options": [
+            {
+              "value": "reconcile",
+              "th": "คืนดี",
+              "en": "reconcile"
+            },
+            {
+              "value": "revenge",
+              "th": "เอาคืน",
+              "en": "revenge"
+            },
+            {
+              "value": "keep_away",
+              "th": "หลบหน้า/อยู่ให้ห่าง",
+              "en": "avoid"
+            },
+            {
+              "value": "save_money",
+              "th": "เก็บเงิน",
+              "en": "save money"
+            },
+            {
+              "value": "visit",
+              "th": "ไปหา",
+              "en": "visit"
+            },
+            {
+              "value": "leave_town",
+              "th": "ย้ายเมือง",
+              "en": "leave town"
+            }
+          ]
+        },
+        {
+          "key": "who",
+          "type": "choice",
+          "options_from": "people",
+          "q": {
+            "th": "เป้าหมายคือใคร (ถ้ามี)",
+            "en": "Target person (if any)"
+          }
+        },
+        {
+          "key": "n",
+          "type": "number",
+          "min": 1,
+          "max": 1000000,
+          "q": {
+            "th": "จำนวนเงิน (เฉพาะ 'เก็บเงิน')",
+            "en": "Amount (save money only)"
+          }
+        },
+        {
+          "key": "why",
+          "type": "text",
+          "max": 120,
+          "required": true,
+          "q": {
+            "th": "ทำไมถึงอยากได้สิ่งนี้",
+            "en": "Why they want it"
+          }
+        }
+      ]
+    },
+    {
+      "id": "relations.roles",
+      "cat": "relations",
+      "type": "rows",
+      "q": {
+        "th": "คนที่รู้จักและบทบาท (สูงสุด 12)",
+        "en": "People they know and the role (max 12)"
+      },
+      "max": 12,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/rel/<person>.json",
+        "key": "label"
+      },
+      "skill": "relations",
+      "fields": [
+        {
+          "key": "person",
+          "type": "choice",
+          "required": true,
+          "options_from": "people",
+          "q": {
+            "th": "คนนั้น",
+            "en": "The person"
+          }
+        },
+        {
+          "key": "label",
+          "type": "choice",
+          "required": true,
+          "q": {
+            "th": "บทบาท",
+            "en": "Role"
+          },
+          "options": [
+            {
+              "value": "ครอบครัว",
+              "th": "ครอบครัว",
+              "en": "family"
+            },
+            {
+              "value": "คู่ครอง",
+              "th": "คู่ครอง",
+              "en": "spouse"
+            },
+            {
+              "value": "เพื่อน",
+              "th": "เพื่อน",
+              "en": "friend"
+            },
+            {
+              "value": "เพื่อนร่วมงาน",
+              "th": "เพื่อนร่วมงาน",
+              "en": "colleague"
+            },
+            {
+              "value": "เจ้านาย",
+              "th": "เจ้านาย",
+              "en": "boss"
+            },
+            {
+              "value": "ลูกน้อง",
+              "th": "ลูกน้อง",
+              "en": "subordinate"
+            },
+            {
+              "value": "ลูกค้า",
+              "th": "ลูกค้า",
+              "en": "customer"
+            },
+            {
+              "value": "ศัตรู",
+              "th": "ศัตรู",
+              "en": "enemy"
+            }
+          ]
+        },
+        {
+          "key": "words",
+          "type": "text",
+          "max": 60,
+          "q": {
+            "th": "ความรู้สึกสั้น ๆ ต่อคนนี้",
+            "en": "Feeling toward them, in a few words"
+          }
+        }
+      ]
+    },
+    {
+      "id": "relations.hearts",
+      "cat": "relations",
+      "type": "rows",
+      "q": {
+        "th": "คู่รัก/คนในใจ (หัวใจ)",
+        "en": "Romantic heart (lover, ex, affair)"
+      },
+      "max": 6,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/rel/<person>.json",
+        "key": "heart"
+      },
+      "skill": "relations",
+      "fields": [
+        {
+          "key": "person",
+          "type": "choice",
+          "required": true,
+          "options_from": "people",
+          "q": {
+            "th": "คนนั้น",
+            "en": "The person"
+          }
+        },
+        {
+          "key": "heart",
+          "type": "choice",
+          "required": true,
+          "options_from": "hearts",
+          "q": {
+            "th": "สถานะหัวใจ",
+            "en": "Heart status"
+          }
+        },
+        {
+          "key": "words",
+          "type": "text",
+          "max": 60,
+          "q": {
+            "th": "ความรู้สึกสั้น ๆ",
+            "en": "Feeling in a few words"
+          }
+        }
+      ]
+    },
+    {
+      "id": "relations.pc",
+      "cat": "relations",
+      "type": "group",
+      "q": {
+        "th": "ความรู้สึกต่อผู้เล่น (PC)",
+        "en": "Feeling toward the player"
+      },
+      "fields": [
+        {
+          "key": "label",
+          "type": "choice",
+          "q": {
+            "th": "บทบาทของ PC",
+            "en": "The PC's role"
+          },
+          "options": [
+            {
+              "value": "ครอบครัว",
+              "th": "ครอบครัว",
+              "en": "family"
+            },
+            {
+              "value": "คู่ครอง",
+              "th": "คู่ครอง",
+              "en": "spouse"
+            },
+            {
+              "value": "เพื่อน",
+              "th": "เพื่อน",
+              "en": "friend"
+            },
+            {
+              "value": "เพื่อนร่วมงาน",
+              "th": "เพื่อนร่วมงาน",
+              "en": "colleague"
+            },
+            {
+              "value": "เจ้านาย",
+              "th": "เจ้านาย",
+              "en": "boss"
+            },
+            {
+              "value": "ลูกน้อง",
+              "th": "ลูกน้อง",
+              "en": "subordinate"
+            },
+            {
+              "value": "ลูกค้า",
+              "th": "ลูกค้า",
+              "en": "customer"
+            },
+            {
+              "value": "ศัตรู",
+              "th": "ศัตรู",
+              "en": "enemy"
+            }
+          ],
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/rel/pc.json",
+            "key": "label"
+          }
+        },
+        {
+          "key": "heart",
+          "type": "choice",
+          "options_from": "hearts",
+          "q": {
+            "th": "หัวใจที่มีต่อ PC (ถ้ามี)",
+            "en": "Heart toward the PC (if any)"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/rel/pc.json",
+            "key": "heart"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "relations"
+    },
+    {
+      "id": "intim.body",
+      "cat": "intim",
+      "type": "group",
+      "q": {
+        "th": "ประสบการณ์และร่างกาย (เฉพาะโหมดผู้ใหญ่ 18+)",
+        "en": "Experience and body (mature mode, 18+)"
+      },
+      "gate": "mature",
+      "fields": [
+        {
+          "key": "exp",
+          "type": "choice",
+          "q": {
+            "th": "ประสบการณ์",
+            "en": "Experience"
+          },
+          "options": [
+            {
+              "value": 0,
+              "th": "ไม่เคย",
+              "en": "none"
+            },
+            {
+              "value": 10,
+              "th": "เล็กน้อย",
+              "en": "a little"
+            },
+            {
+              "value": 40,
+              "th": "ปานกลาง",
+              "en": "some"
+            },
+            {
+              "value": 80,
+              "th": "มาก",
+              "en": "a lot"
+            }
+          ],
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "exp"
+          }
+        },
+        {
+          "key": "refractory_min",
+          "type": "number",
+          "min": 0,
+          "max": 600,
+          "q": {
+            "th": "พักหลังเสร็จกี่นาที (0 = ไม่มี)",
+            "en": "Minutes after finishing (0 = none)"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "refractory_min"
+          }
+        },
+        {
+          "key": "contra",
+          "type": "bool",
+          "q": {
+            "th": "ใช้การคุมกำเนิดอยู่ไหม",
+            "en": "Using birth control?"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "contra"
+          }
+        },
+        {
+          "key": "sti",
+          "type": "bool",
+          "q": {
+            "th": "มีโรคติดต่อทางเพศไหม",
+            "en": "Has an STI?"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "sti"
+          }
+        },
+        {
+          "key": "cycle_start",
+          "type": "number",
+          "min": 0,
+          "max": 27,
+          "q": {
+            "th": "รอบเดือนเริ่มวันที่ (เฉพาะร่างหญิง · ข้ามได้)",
+            "en": "Cycle start day (female bodies only · skippable)"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "cycle_start"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "intim"
+    },
+    {
+      "id": "intim.size",
+      "cat": "intim",
+      "type": "group",
+      "q": {
+        "th": "ขนาดที่ร่างกายเคยชิน (คำ ไม่ใช่ตัวเลข)",
+        "en": "Size the body is used to (words, not numbers)"
+      },
+      "gate": "mature",
+      "fields": [
+        {
+          "key": "vagina",
+          "type": "choice",
+          "options_from": "size_words",
+          "q": {
+            "th": "ช่องคลอด",
+            "en": "Vagina"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "known_size.vagina"
+          }
+        },
+        {
+          "key": "anus",
+          "type": "choice",
+          "options_from": "size_words",
+          "q": {
+            "th": "ทวาร",
+            "en": "Anus"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "known_size.anus"
+          }
+        },
+        {
+          "key": "mouth",
+          "type": "choice",
+          "options_from": "size_words",
+          "q": {
+            "th": "ปาก/คอ",
+            "en": "Mouth/throat"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "known_size.mouth"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "intim"
+    },
+    {
+      "id": "intim.likes",
+      "cat": "intim",
+      "type": "rows",
+      "q": {
+        "th": "สิ่งที่ชอบ (สูงสุด 8)",
+        "en": "What they like (max 8)"
+      },
+      "max": 8,
+      "skip": true,
+      "allow_ai": true,
+      "gate": "mature",
+      "map": {
+        "file": "Actors/<who>/intim.json",
+        "key": "likes.<trigger>"
+      },
+      "skill": "intim",
+      "fields": [
+        {
+          "key": "trigger",
+          "type": "choice",
+          "required": true,
+          "options_from": "triggers",
+          "q": {
+            "th": "สิ่งที่กระตุ้น",
+            "en": "Trigger"
+          }
+        },
+        {
+          "key": "level",
+          "type": "choice",
+          "required": true,
+          "options_from": "like_x",
+          "q": {
+            "th": "ชอบแค่ไหน",
+            "en": "How much"
+          }
+        }
+      ]
+    },
+    {
+      "id": "intim.offs",
+      "cat": "intim",
+      "type": "choice",
+      "multi": true,
+      "q": {
+        "th": "สิ่งที่ไม่ชอบ/ขอบเขต",
+        "en": "What they dislike / limits"
+      },
+      "options_from": "triggers",
+      "skip": true,
+      "allow_ai": true,
+      "gate": "mature",
+      "map": {
+        "file": "Actors/<who>/intim.json",
+        "key": "offs"
+      },
+      "skill": "intim"
+    },
+    {
+      "id": "intim.pace",
+      "cat": "intim",
+      "type": "group",
+      "q": {
+        "th": "จังหวะและความยับยั้ง",
+        "en": "Pace and restraint"
+      },
+      "gate": "mature",
+      "fields": [
+        {
+          "key": "ar",
+          "type": "choice",
+          "options_from": "pace_words",
+          "q": {
+            "th": "อารมณ์ร้อนขึ้นเร็วแค่ไหน",
+            "en": "How fast arousal rises"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "pace.ar"
+          }
+        },
+        {
+          "key": "shame",
+          "type": "choice",
+          "options_from": "pace_words",
+          "q": {
+            "th": "ความอายลดเร็วแค่ไหน",
+            "en": "How fast shame falls"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "pace.shame"
+          }
+        },
+        {
+          "key": "desire",
+          "type": "choice",
+          "options_from": "pace_words",
+          "q": {
+            "th": "ความต้องการเกิดเร็วแค่ไหน",
+            "en": "How fast desire builds"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "pace.desire"
+          }
+        },
+        {
+          "key": "submit",
+          "type": "choice",
+          "options_from": "pace_words",
+          "q": {
+            "th": "ยอมตามเร็วแค่ไหน",
+            "en": "How fast they submit"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "pace.submit"
+          }
+        },
+        {
+          "key": "restraint",
+          "type": "choice",
+          "options_from": "restraint_words",
+          "q": {
+            "th": "ความยับยั้งชั่งใจ",
+            "en": "Self-restraint"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "restraint"
+          }
+        },
+        {
+          "key": "refusal",
+          "type": "choice",
+          "options_from": "refusal_words",
+          "q": {
+            "th": "แนวเมื่อถูกปฏิเสธ",
+            "en": "When refused"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "refusal"
+          }
+        },
+        {
+          "key": "loyal",
+          "type": "choice",
+          "options_from": "loyal_words",
+          "q": {
+            "th": "ความซื่อสัตย์ต่อคู่",
+            "en": "Loyalty to the partner"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "loyal"
+          }
+        },
+        {
+          "key": "attract",
+          "type": "choice",
+          "options_from": "attract_words",
+          "q": {
+            "th": "สนใจเพศไหน",
+            "en": "Drawn to which sex"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "attract"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "intim"
+    },
+    {
+      "id": "intim.taste",
+      "cat": "intim",
+      "type": "group",
+      "q": {
+        "th": "สไตล์หน้า เสียง และการหลั่ง (เฉพาะร่างที่ตรง)",
+        "en": "Face style, voice, and release (only for bodies it fits)"
+      },
+      "gate": "mature",
+      "fields": [
+        {
+          "key": "face_style",
+          "type": "choice",
+          "q": {
+            "th": "สไตล์หน้า",
+            "en": "Face style"
+          },
+          "options": [
+            {
+              "value": "pretty",
+              "th": "สวย/โทโระ",
+              "en": "pretty"
+            },
+            {
+              "value": "full",
+              "th": "อาเฮเกาเต็ม",
+              "en": "full"
+            },
+            {
+              "value": "oho",
+              "th": "โอโฮะ",
+              "en": "oho"
+            }
+          ],
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "face_style"
+          }
+        },
+        {
+          "key": "moan_style",
+          "type": "choice",
+          "options_from": "moan_styles",
+          "q": {
+            "th": "สไตล์เสียง",
+            "en": "Moan style"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "moan_style"
+          }
+        },
+        {
+          "key": "cum_vol",
+          "type": "choice",
+          "options_from": "cum_vol",
+          "q": {
+            "th": "ปริมาณการหลั่ง (ร่างชาย)",
+            "en": "Release volume (male body)"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "cum_vol"
+          }
+        },
+        {
+          "key": "cum_force",
+          "type": "choice",
+          "options_from": "cum_force",
+          "q": {
+            "th": "แรงหลั่ง (ร่างชาย)",
+            "en": "Release force (male body)"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "cum_force"
+          }
+        },
+        {
+          "key": "cum_len",
+          "type": "choice",
+          "options_from": "cum_len",
+          "q": {
+            "th": "ความยาวการหลั่ง (ร่างชาย)",
+            "en": "Release length (male body)"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/intim.json",
+            "key": "cum_len"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "intim"
+    },
+    {
+      "id": "routine.job",
+      "cat": "routine",
+      "type": "group",
+      "q": {
+        "th": "อาชีพและสัปดาห์การทำงาน",
+        "en": "Job and work week"
+      },
+      "fields": [
+        {
+          "key": "job",
+          "type": "choice",
+          "options_from": "jobs",
+          "q": {
+            "th": "อาชีพ (จากที่มีในโลก)",
+            "en": "Job (from the world's own)"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/identity.json",
+            "key": "job"
+          }
+        },
+        {
+          "key": "week",
+          "type": "choice",
+          "q": {
+            "th": "สัปดาห์",
+            "en": "Week"
+          },
+          "options": [
+            {
+              "value": "work6",
+              "th": "ทำงาน 6 วัน พัก 1",
+              "en": "work 6, rest 1"
+            },
+            {
+              "value": "work5",
+              "th": "ทำงาน 5 วัน พัก 2",
+              "en": "work 5, rest 2"
+            },
+            {
+              "value": "daily",
+              "th": "ทำงานทุกวัน",
+              "en": "every day"
+            }
+          ],
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/routine.json",
+            "key": "week"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "job"
+    },
+    {
+      "id": "routine.home",
+      "cat": "routine",
+      "type": "choice",
+      "q": {
+        "th": "บ้าน",
+        "en": "Home"
+      },
+      "options_from": "places",
+      "multi": false,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/routine.json",
+        "key": "places.home"
+      },
+      "skill": "routine"
+    },
+    {
+      "id": "routine.work",
+      "cat": "routine",
+      "type": "choice",
+      "q": {
+        "th": "ที่ทำงาน",
+        "en": "Workplace"
+      },
+      "options_from": "places",
+      "multi": false,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/routine.json",
+        "key": "places.work"
+      },
+      "skill": "routine"
+    },
+    {
+      "id": "routine.eat",
+      "cat": "routine",
+      "type": "choice",
+      "q": {
+        "th": "ที่กิน",
+        "en": "Where they eat"
+      },
+      "options_from": "places",
+      "multi": false,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/routine.json",
+        "key": "places.eat"
+      },
+      "skill": "routine"
+    },
+    {
+      "id": "routine.leisure",
+      "cat": "routine",
+      "type": "choice",
+      "q": {
+        "th": "ที่เที่ยว/พักผ่อน",
+        "en": "Leisure spot"
+      },
+      "options_from": "places",
+      "multi": false,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/routine.json",
+        "key": "places.leisure"
+      },
+      "skill": "routine"
+    },
+    {
+      "id": "routine.sleep",
+      "cat": "routine",
+      "type": "choice",
+      "q": {
+        "th": "ที่นอน",
+        "en": "Where they sleep"
+      },
+      "options_from": "places",
+      "multi": false,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/routine.json",
+        "key": "places.sleep"
+      },
+      "skill": "routine"
+    },
+    {
+      "id": "growth.marks",
+      "cat": "growth",
+      "type": "rows",
+      "q": {
+        "th": "ป้ายพิเศษ — สถานะที่ผู้เล่าเขียนเมื่อเงื่อนไขจริง (สูงสุด 8)",
+        "en": "Special marks — what the Narrator writes when the condition is true (max 8)"
+      },
+      "max": 8,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/special_marks.json",
+        "key": "marks.<id>"
+      },
+      "skill": "mark",
+      "fields": [
+        {
+          "key": "name",
+          "type": "text",
+          "max": 60,
+          "required": true,
+          "q": {
+            "th": "ชื่อป้าย",
+            "en": "Mark name"
+          }
+        },
+        {
+          "key": "when",
+          "type": "text",
+          "max": 200,
+          "q": {
+            "th": "ติดเมื่อไหร่ (เช่น อารมณ์กลัวถึงระดับสูง)",
+            "en": "When it comes on (in words)"
+          }
+        },
+        {
+          "key": "text",
+          "type": "longtext",
+          "max": 900,
+          "q": {
+            "th": "ตอนติด ผู้เล่าเขียนว่าอย่างไร",
+            "en": "What the prose shows while it is on"
+          }
+        },
+        {
+          "key": "adult",
+          "type": "bool",
+          "gate": "mature",
+          "q": {
+            "th": "เป็นป้ายโหมดผู้ใหญ่ไหม",
+            "en": "Mature-layer mark?"
+          }
+        },
+        {
+          "key": "again",
+          "type": "bool",
+          "q": {
+            "th": "เกิดซ้ำได้ไหม",
+            "en": "Can it happen again?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "growth.unlocks",
+      "cat": "growth",
+      "type": "rows",
+      "q": {
+        "th": "ปลดล็อก — เมื่อถึงเงื่อนไขแล้วอะไรเปลี่ยน (สูงสุด 8)",
+        "en": "Unlocks — when a condition comes true, what changes (max 8)"
+      },
+      "max": 8,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/unlocks.json",
+        "key": "unlocks.<id>"
+      },
+      "skill": "unlock",
+      "fields": [
+        {
+          "key": "name",
+          "type": "text",
+          "max": 60,
+          "required": true,
+          "q": {
+            "th": "ชื่อปลดล็อก",
+            "en": "Unlock name"
+          }
+        },
+        {
+          "key": "when",
+          "type": "longtext",
+          "max": 300,
+          "q": {
+            "th": "เงื่อนไข (เช่น ถูกไว้ใจถึงระดับหนึ่ง)",
+            "en": "Condition (in words)"
+          }
+        },
+        {
+          "key": "then",
+          "type": "longtext",
+          "max": 400,
+          "q": {
+            "th": "แล้วอะไรเปลี่ยน",
+            "en": "What changes"
+          }
+        }
+      ]
+    },
+    {
+      "id": "growth.stable",
+      "cat": "growth",
+      "type": "longtext",
+      "q": {
+        "th": "สิ่งที่ไม่เปลี่ยนแม้ผ่านเรื่องอะไรก็ตาม",
+        "en": "What never changes, whatever happens"
+      },
+      "max": 400,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/identity.json",
+        "key": "notes"
+      },
+      "skill": "background"
+    },
+    {
+      "id": "plan.shape",
+      "cat": "plan",
+      "type": "group",
+      "q": {
+        "th": "แผนระยะสั้น — เป้าหมายและชื่อแผน",
+        "en": "Short plan — aim and title"
+      },
+      "fields": [
+        {
+          "key": "title",
+          "type": "text",
+          "max": 80,
+          "required": true,
+          "q": {
+            "th": "ชื่อแผน",
+            "en": "Plan title"
+          },
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/plans.json",
+            "key": "plans.<id>.title"
+          }
+        },
+        {
+          "key": "target",
+          "type": "choice",
+          "options_from": "targets",
+          "q": {
+            "th": "เป้าหมายคือใคร",
+            "en": "Target"
+          },
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/plans.json",
+            "key": "plans.<id>.target"
+          }
+        },
+        {
+          "key": "goal",
+          "type": "choice",
+          "options_from": "plan_acts",
+          "q": {
+            "th": "สุดท้ายมุ่งไปที่ท่าไหน",
+            "en": "The act it heads for"
+          },
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/plans.json",
+            "key": "plans.<id>.goal"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "plan"
+    },
+    {
+      "id": "plan.steps",
+      "cat": "plan",
+      "type": "rows",
+      "q": {
+        "th": "ก้าวของแผน 1–12 ก้าว",
+        "en": "Plan steps, 1–12"
+      },
+      "max": 12,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/plans.json",
+        "key": "plans.<id>.steps"
+      },
+      "skill": "plan",
+      "fields": [
+        {
+          "key": "kind",
+          "type": "choice",
+          "required": true,
+          "q": {
+            "th": "ชนิดก้าว",
+            "en": "Step kind"
+          },
+          "options": [
+            {
+              "value": "move",
+              "th": "ไปหาเป้า/พาไปที่",
+              "en": "move"
+            },
+            {
+              "value": "talk",
+              "th": "พูด/ขอ/เกลี้ยกล่อม",
+              "en": "talk"
+            },
+            {
+              "value": "touch",
+              "th": "แตะ/กอด/จูบเป้า",
+              "en": "touch"
+            },
+            {
+              "value": "dress",
+              "th": "ถอด/เปลี่ยนเสื้อผ้า",
+              "en": "dress"
+            },
+            {
+              "value": "act",
+              "th": "ทำท่า",
+              "en": "act"
+            },
+            {
+              "value": "item",
+              "th": "ใช้ของ",
+              "en": "item"
+            },
+            {
+              "value": "hide",
+              "th": "ซ่อนตัว/แอบดู",
+              "en": "hide"
+            },
+            {
+              "value": "wait",
+              "th": "รอจังหวะ",
+              "en": "wait"
+            },
+            {
+              "value": "reveal",
+              "th": "เปิดเผย/สารภาพ",
+              "en": "reveal"
+            },
+            {
+              "value": "words",
+              "th": "คำล้วน (ผู้เล่าเลือกเอง)",
+              "en": "words"
+            },
+            {
+              "value": "stop",
+              "th": "จบแผน",
+              "en": "stop"
+            }
+          ]
+        },
+        {
+          "key": "act",
+          "type": "choice",
+          "options_from": "plan_acts",
+          "q": {
+            "th": "ท่า (เฉพาะก้าว 'ทำท่า')",
+            "en": "Act (for the act step)"
+          }
+        },
+        {
+          "key": "item",
+          "type": "choice",
+          "options_from": "items",
+          "q": {
+            "th": "ของ (เฉพาะก้าว 'ใช้ของ')",
+            "en": "Item (for the item step)"
+          }
+        },
+        {
+          "key": "th",
+          "type": "text",
+          "max": 60,
+          "q": {
+            "th": "คำอธิบายก้าวสั้น ๆ",
+            "en": "Short step description"
+          }
+        },
+        {
+          "key": "turns",
+          "type": "number",
+          "min": 1,
+          "max": 9,
+          "q": {
+            "th": "รอกี่เทิร์น",
+            "en": "Turns to wait"
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan.start",
+      "cat": "plan",
+      "type": "bool",
+      "q": {
+        "th": "เริ่มแผนนี้ทันทีตอนบันทึกไหม",
+        "en": "Start this plan the moment it is saved?"
+      },
+      "skip": true,
+      "allow_ai": false,
+      "map": {
+        "file": "Actors/<who>/plan_play.json",
+        "key": "plan"
+      },
+      "skill": "plan"
+    },
+    {
+      "id": "secrets.rows",
+      "cat": "secrets",
+      "type": "rows",
+      "q": {
+        "th": "ความลับของคนนี้ และใครรู้ด้วย (สูงสุด 4)",
+        "en": "This person's secrets and who else knows (max 4)"
+      },
+      "max": 4,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "World/secrets.json",
+        "key": "secrets"
+      },
+      "skill": "secret",
+      "fields": [
+        {
+          "key": "about",
+          "type": "longtext",
+          "max": 300,
+          "required": true,
+          "q": {
+            "th": "ความลับคืออะไร",
+            "en": "What the secret is"
+          }
+        },
+        {
+          "key": "known_by",
+          "type": "choice",
+          "multi": true,
+          "options_from": "people",
+          "max": 8,
+          "q": {
+            "th": "ใครรู้ด้วย (นอกเหนือจากเจ้าตัว)",
+            "en": "Who else knows"
+          }
+        }
+      ]
+    },
+    {
+      "id": "secrets.when",
+      "cat": "secrets",
+      "type": "longtext",
+      "q": {
+        "th": "ความลับจะถูกเปิดเมื่อไหร่/เมื่อมีอะไรเกิดขึ้น",
+        "en": "When or how the secret should come out"
+      },
+      "max": 300,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/identity.json",
+        "key": "notes"
+      },
+      "skill": "background"
+    },
+    {
+      "id": "secrets.unknown",
+      "cat": "secrets",
+      "type": "longtext",
+      "q": {
+        "th": "มีเรื่องอะไรที่คนนี้ยังไม่รู้ (แต่ผู้เขียนรู้)",
+        "en": "What this person still does not know (that the author does)"
+      },
+      "max": 300,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/identity.json",
+        "key": "notes"
+      },
+      "skill": "background"
+    },
+    {
+      "id": "skills.rows",
+      "cat": "skills",
+      "type": "rows",
+      "q": {
+        "th": "ทักษะเริ่มต้น (สูงสุด 15 · ระดับเริ่มต้นไม่เกิน 30)",
+        "en": "Starting skills (max 15 · level at most 30)"
+      },
+      "max": 15,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/skills.json",
+        "key": "skills.<id>"
+      },
+      "skill": "skills",
+      "fields": [
+        {
+          "key": "name",
+          "type": "text",
+          "max": 60,
+          "required": true,
+          "q": {
+            "th": "ชื่อทักษะ",
+            "en": "Skill name"
+          }
+        },
+        {
+          "key": "cat",
+          "type": "choice",
+          "required": true,
+          "q": {
+            "th": "หมวด",
+            "en": "Category"
+          },
+          "options": [
+            {
+              "value": "combat",
+              "th": "ต่อสู้",
+              "en": "combat"
+            },
+            {
+              "value": "craft",
+              "th": "ฝีมือ",
+              "en": "craft"
+            },
+            {
+              "value": "social",
+              "th": "สังคม",
+              "en": "social"
+            },
+            {
+              "value": "knowledge",
+              "th": "ความรู้",
+              "en": "knowledge"
+            },
+            {
+              "value": "body",
+              "th": "ร่างกาย",
+              "en": "body"
+            },
+            {
+              "value": "animal",
+              "th": "สัตว์",
+              "en": "animal"
+            }
+          ]
+        },
+        {
+          "key": "lvl",
+          "type": "number",
+          "min": 1,
+          "max": 30,
+          "required": true,
+          "q": {
+            "th": "ระดับ (1–30)",
+            "en": "Level (1–30)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "skills.stats",
+      "cat": "skills",
+      "type": "group",
+      "q": {
+        "th": "ค่าพื้นฐาน 6 ค่า (0–10)",
+        "en": "Six base values (0–10)"
+      },
+      "fields": [
+        {
+          "key": "str",
+          "type": "number",
+          "min": 0,
+          "max": 10,
+          "q": {
+            "th": "พลัง",
+            "en": "Strength"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/skills.json",
+            "key": "cats.combat.xp"
+          }
+        },
+        {
+          "key": "agi",
+          "type": "number",
+          "min": 0,
+          "max": 10,
+          "q": {
+            "th": "ว่องไว",
+            "en": "Agility"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/skills.json",
+            "key": "cats.craft.xp"
+          }
+        },
+        {
+          "key": "end",
+          "type": "number",
+          "min": 0,
+          "max": 10,
+          "q": {
+            "th": "ทนทาน",
+            "en": "Endurance"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/skills.json",
+            "key": "cats.body.xp"
+          }
+        },
+        {
+          "key": "int",
+          "type": "number",
+          "min": 0,
+          "max": 10,
+          "q": {
+            "th": "ปัญญา",
+            "en": "Intellect"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/skills.json",
+            "key": "cats.knowledge.xp"
+          }
+        },
+        {
+          "key": "per",
+          "type": "number",
+          "min": 0,
+          "max": 10,
+          "q": {
+            "th": "รับรู้",
+            "en": "Perception"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/skills.json",
+            "key": "cats.animal.xp"
+          }
+        },
+        {
+          "key": "cha",
+          "type": "number",
+          "min": 0,
+          "max": 10,
+          "q": {
+            "th": "เสน่ห์",
+            "en": "Charisma"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/skills.json",
+            "key": "cats.social.xp"
+          }
+        }
+      ],
+      "skip": true,
+      "allow_ai": true,
+      "skill": "stats"
+    },
+    {
+      "id": "skills.powers",
+      "cat": "skills",
+      "type": "choice",
+      "multi": true,
+      "q": {
+        "th": "พร/ความสามารถพิเศษ (จากที่โลกสร้างไว้)",
+        "en": "Special powers (from those the world made)"
+      },
+      "options_from": "powers",
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/identity.json",
+        "key": "powers"
+      },
+      "skill": "identity"
+    },
+    {
+      "id": "skills.gear",
+      "cat": "skills",
+      "type": "rows",
+      "q": {
+        "th": "ของที่พก/สวม (สูงสุด 12)",
+        "en": "Carried or worn items (max 12)"
+      },
+      "max": 12,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/items.json",
+        "key": "rows"
+      },
+      "skill": "gear",
+      "fields": [
+        {
+          "key": "k",
+          "type": "choice",
+          "required": true,
+          "options_from": "items",
+          "q": {
+            "th": "ของ",
+            "en": "Item"
+          }
+        },
+        {
+          "key": "n",
+          "type": "number",
+          "min": 1,
+          "max": 999,
+          "q": {
+            "th": "จำนวน",
+            "en": "Count"
+          }
+        },
+        {
+          "key": "at",
+          "type": "choice",
+          "q": {
+            "th": "อยู่ที่ไหน",
+            "en": "Where"
+          },
+          "options": [
+            {
+              "value": "bag",
+              "th": "ในกระเป๋า",
+              "en": "bag"
+            },
+            {
+              "value": "wear",
+              "th": "สวมอยู่",
+              "en": "worn"
+            },
+            {
+              "value": "hand",
+              "th": "ถืออยู่ในมือ",
+              "en": "held"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "skills.money",
+      "cat": "skills",
+      "type": "number",
+      "q": {
+        "th": "เงินติดตัวตอนเริ่ม",
+        "en": "Money at the start"
+      },
+      "min": 0,
+      "max": 1000000,
+      "skip": true,
+      "allow_ai": true,
+      "map": {
+        "file": "Actors/<who>/items.json",
+        "key": "rows"
+      },
+      "skill": "gear"
+    }
+  ]
+}

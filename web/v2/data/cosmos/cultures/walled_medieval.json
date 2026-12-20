@@ -1,0 +1,91 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · ชุดวัฒนธรรมเมือง: เมืองกำแพงจัตุรัสตลาด · แรงบันดาลใจ: เมืองกำแพงหินในที่ราบอบอุ่น · ไม่ลอกตรงและไม่ใช้ชื่อประเทศจริง (Q16) · ผู้เขียนผสม/แก้ได้",
+ "id": "walled_medieval",
+ "th": "เมืองกำแพงจัตุรัสตลาด",
+ "inspired_th": "เมืองกำแพงหินในที่ราบอบอุ่น",
+ "name_set": "walled_medieval",
+ "street_pattern_weights": {
+  "organic_winding": 0.55,
+  "radial_ring": 0.25,
+  "orthogonal_grid": 0.1,
+  "alley_maze": 0.1
+ },
+ "materials_weights": {
+  "early": {
+   "timber": 0.7,
+   "adobe_mud": 0.2,
+   "stone": 0.1
+  },
+  "classical": {
+   "timber": 0.35,
+   "stone": 0.35,
+   "brick": 0.2,
+   "plaster_tile": 0.1
+  },
+  "industrial": {
+   "brick": 0.45,
+   "concrete": 0.3,
+   "stone": 0.15,
+   "steel_glass": 0.1
+  },
+  "space": {
+   "concrete": 0.3,
+   "steel_glass": 0.3,
+   "alloy_composite": 0.3,
+   "stone": 0.1
+  }
+ },
+ "centre_weights": {
+  "cathedral_square": 0.45,
+  "castle_mound": 0.3,
+  "bazaar_hall": 0.1,
+  "fort_yard": 0.15
+ },
+ "civic_types": [
+  "guildhall",
+  "court_house",
+  "customs_house",
+  "watch_post"
+ ],
+ "market_style": "square_market",
+ "district_splits": [
+  "by_trade",
+  "by_class",
+  "by_religion"
+ ],
+ "wall_weights": {
+  "single_wall": 0.55,
+  "nested_walls": 0.2,
+  "palisade": 0.15,
+  "none": 0.1
+ },
+ "curfew_default": true,
+ "address_style": {
+  "numbering": "odd_even_sides",
+  "soi": "named",
+  "house_number_format": "{n}",
+  "sub_number_format": "{n}/{m}",
+  "street_label_th": "ถนน",
+  "soi_label_th": "ซอย"
+ },
+ "lot_frontage_m": [
+  6,
+  25
+ ],
+ "people_per_ha_core": [
+  100,
+  300
+ ],
+ "house_weights": {
+  "row_house": 0.35,
+  "shop_house": 0.3,
+  "hut": 0.1,
+  "manor_house": 0.1,
+  "courtyard_house": 0.05,
+  "inn": 0.1
+ },
+ "reasons": [
+  "cult_walled_market_square"
+ ]
+}

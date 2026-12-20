@@ -54,6 +54,66 @@
    "dies": true,
    "news": null,
    "stakes": "death"
+  },
+  "life_quarrel_big": {
+   "th": "ทะเลาะกันครั้งใหญ่",
+   "life": "quarrel_big",
+   "news": null,
+   "stakes": "life"
+  },
+  "life_betrayal": {
+   "th": "หักหลังกัน",
+   "life": "betrayal",
+   "news": null,
+   "stakes": "life"
+  },
+  "life_secret_leak": {
+   "th": "ความลับหลุด",
+   "life": "secret_leak",
+   "news": null,
+   "stakes": "life"
+  },
+  "life_breakup": {
+   "th": "เลิกกัน",
+   "life": "breakup",
+   "news": null,
+   "stakes": "life"
+  },
+  "life_marriage": {
+   "th": "แต่งงาน",
+   "life": "marriage",
+   "news": null,
+   "stakes": "life"
+  },
+  "life_lose_job": {
+   "th": "ตกงาน",
+   "life": "lose_job",
+   "news": null,
+   "stakes": "life"
+  },
+  "life_new_job": {
+   "th": "ย้ายงาน",
+   "life": "new_job",
+   "news": null,
+   "stakes": "life"
+  },
+  "life_leave_town": {
+   "th": "ย้ายออกจากเมือง",
+   "life": "leave_town",
+   "news": null,
+   "stakes": "life"
+  },
+  "life_official_trouble": {
+   "th": "มีเรื่องใหญ่กับเจ้าหน้าที่",
+   "life": "official_trouble",
+   "news": null,
+   "stakes": "life"
+  },
+  "life_severe_ill": {
+   "th": "ป่วยหนัก",
+   "life": "severe_ill",
+   "news": null,
+   "stakes": "life"
   }
  }
 }

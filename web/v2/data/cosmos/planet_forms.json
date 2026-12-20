@@ -1,0 +1,402 @@
+{
+ "_about": "PLANET P1 (12-19) · ตารางผิวดาวที่พอร์ตจากตัวอย่าง docs/misc/design/planet3d_sample_2026-12-18/template_planet.html (FORM / FORMNAME / TH / PREFIX / NAMEBITS / FAUNA / BIOME) + ตารางของเอนจิน (engine_biome_map / moon_kinds / belt) · อ่านโดย web/v2/cosmos/planet.py · ข้อความไทยคัดลอกตรงจากตัวอย่าง",
+ "forms": {
+  "garden": {
+   "th": "ดาวแบบโลก",
+   "how": "ทวีป ทะเล ภูมิอากาศตามละติจูด · เมืองกระจายตามที่ราบและชายฝั่ง · มีชาวพื้นเมืองอยู่ก่อน",
+   "regions": 46
+  },
+  "eyeball": {
+   "th": "ดาวลูกตา (หันหน้าเดียวเข้าหาดาว)",
+   "how": "ไม่หมุน · ด้านกลางวันร้อนตลอด ด้านกลางคืนเป็นน้ำแข็งตลอด · คนอยู่ในวงแหวนสนธยาระหว่างกลาง",
+   "regions": 40
+  },
+  "hotrock": {
+   "th": "ดาวหินร้อนแห้ง",
+   "how": "พื้นร้อนแห้ง ไม่มีน้ำ · ถ้ามีคนอยู่จะอยู่ในหุบลึก แอ่งขั้วที่เย็นกว่า หรือใต้ดิน",
+   "regions": 34
+  },
+  "ocean": {
+   "th": "ดาวมหาสมุทร",
+   "how": "น้ำเกือบทั้งดาว · แผนที่มี 2 ชั้น: ผิวน้ำ (เกาะ เมืองลอยน้ำ แท่นขุด) และก้นทะเล (โดมใต้น้ำ)",
+   "regions": 36
+  },
+  "airless": {
+   "th": "ดวงจันทร์ไร้อากาศ",
+   "how": "หลุมอุกกาบาต ที่ราบมืด · คนอยู่ในโดมและใต้ดิน · ดาวแม่ลอยอยู่บนฟ้า",
+   "regions": 22
+  },
+  "icemoon": {
+   "th": "ดวงจันทร์น้ำแข็งมีทะเลใต้เปลือก",
+   "how": "เปลือกน้ำแข็งมีรอยแยก · เมืองอยู่ใต้น้ำแข็ง · ปล่องเจาะลงทะเลข้างใต้ · น้ำพุร้อนที่ขั้ว",
+   "regions": 20
+  },
+  "asteroid": {
+   "th": "ดาวเคราะห์น้อย",
+   "how": "ก้อนบิดเบี้ยว ไม่กลม · แรงโน้มถ่วงเกือบศูนย์ · เขตน้อย · เหมืองเจาะ + ถ้ำที่อยู่อาศัยในตัวหิน",
+   "regions": 9
+  },
+  "gas": {
+   "th": "ดาวก๊าซยักษ์",
+   "how": "ไม่มีพื้นดิน = ไม่มีแผนที่ผิว · ของที่คนอยู่คือสถานีในวงโคจร ซึ่งแสดงในชั้นระบบดาวแล้ว",
+   "regions": 0
+  }
+ },
+ "form_names": {
+  "rock_moon": "ดวงจันทร์ไร้อากาศ",
+  "ice_moon": "ดวงจันทร์น้ำแข็ง",
+  "subsurface_ocean_moon": "ดวงจันทร์น้ำแข็งมีทะเลใต้เปลือก",
+  "volcanic_moon": "ดวงจันทร์ภูเขาไฟ",
+  "methane_moon": "ดวงจันทร์ทะเลสาบมีเทน",
+  "habitable_moon": "ดวงจันทร์อยู่อาศัยได้",
+  "lava": "ดาวลาวา",
+  "desert": "ดาวทะเลทราย",
+  "ice": "ดาวน้ำแข็ง",
+  "ocean_world": "ดาวมหาสมุทร"
+ },
+ "form_th_fallback": {
+  "icemoon": "ดาวน้ำแข็ง",
+  "airless": "ดาวหินไร้อากาศ",
+  "hotrock": "ดาวหินร้อนแห้ง"
+ },
+ "th": {
+  "temp": {
+   "frozen": "เยือกแข็ง",
+   "cold": "หนาว",
+   "temperate": "อบอุ่น",
+   "hot": "ร้อน",
+   "scorching": "ร้อนจัด"
+  },
+  "atm": {
+   "none": "ไม่มี",
+   "thin": "บาง",
+   "thick_hot": "หนาและร้อน",
+   "methane": "มีเทน",
+   "breathable": "หายใจได้"
+  },
+  "water": {
+   "none": "ไม่มี",
+   "subsurface_ocean": "ทะเลใต้เปลือก",
+   "polar_ice": "น้ำแข็งขั้ว",
+   "ice_covered": "น้ำแข็งปกคลุม",
+   "partial_sea": "ทะเลบางส่วน",
+   "global_ocean": "ท่วมทั้งดาว"
+  },
+  "life": {
+   "none": "ไม่มีชีวิต",
+   "microbe": "จุลชีพ",
+   "simple": "พืชและสัตว์ง่าย ๆ",
+   "complex": "ชีวิตซับซ้อน",
+   "sapient": "มีชาวพื้นเมืองมีปัญญา"
+  },
+  "tier": {
+   "pub": "พลเรือน (สาธารณะ)",
+   "corp": "บริษัท",
+   "gov": "รัฐบาล",
+   "mil": "ทหาร",
+   "under": "ใต้ดิน"
+  }
+ },
+ "prefix": {
+  "deep": "ทะเลลึก",
+  "sea": "ทะเล",
+  "shelf": "อ่าว",
+  "trench": "ร่องลึก",
+  "beach": "ฝั่ง",
+  "grass": "ที่ราบ",
+  "forest": "ป่า",
+  "jungle": "ป่าดิบ",
+  "steppe": "ทุ่ง",
+  "desert": "ทะเลทราย",
+  "tundra": "ทุนดรา",
+  "mountain": "เทือกเขา",
+  "snow": "ยอดเขา",
+  "ice": "ธารน้ำแข็ง",
+  "scorch": "ลานเพลิง",
+  "dune": "เนินทราย",
+  "twilight": "แถบสนธยา",
+  "frost": "ที่ราบมืด",
+  "glacier": "ธารน้ำแข็งมืด",
+  "basalt": "ที่ราบ",
+  "highland": "ที่สูง",
+  "canyon": "หุบเหว",
+  "polar": "แอ่งขั้ว",
+  "island": "หมู่เกาะ",
+  "reef": "แนวหิน",
+  "mare": "ที่ราบมืด",
+  "lunarhigh": "ที่สูง",
+  "crater": "หลุม",
+  "iceplain": "ที่ราบน้ำแข็ง",
+  "lineae": "รอยแยก",
+  "chaos": "เขตแตก",
+  "vent": "ทุ่งน้ำพุ",
+  "basin": "แอ่ง",
+  "rift": "รอยแยก",
+  "volcanic": "ทุ่งภูเขาไฟ",
+  "cryo": "กรวยน้ำแข็ง",
+  "salt": "ทุ่งเกลือ",
+  "melt": "แอ่งหลอม",
+  "nightfrost": "ที่ราบเยือกแข็ง",
+  "regolith": "ลาน",
+  "metal": "สายแร่",
+  "rockpit": "หลุม"
+ },
+ "namebits": [
+  "บรอนซ์",
+  "ริดจ์",
+  "ฮอลโลว์",
+  "ไพน์",
+  "สโตน",
+  "แอช",
+  "ไอรอน",
+  "ซิลเวอร์",
+  "เรด",
+  "ไวท์",
+  "ฟอลส์",
+  "โคฟ",
+  "เมซา",
+  "วิลโลว์",
+  "เกรย์",
+  "ซอลต์",
+  "คอปเปอร์",
+  "ฮาร์เบอร์",
+  "ดัสต์",
+  "โฮป",
+  "ฟรอสต์",
+  "อีเกิล",
+  "ฟอกซ์",
+  "มาร์ช",
+  "ซันดาวน์",
+  "คราวน์",
+  "แอมเบอร์",
+  "โอ๊ก"
+ ],
+ "dup_suffix": [
+  "เหนือ",
+  "ใต้",
+  "ตะวันออก",
+  "ตะวันตก",
+  "กลาง"
+ ],
+ "fauna": {
+  "forest": [
+   "สัตว์นักล่าซุ่มบนเรือนยอด",
+   "ฝูงสัตว์กินพืชขนาดใหญ่"
+  ],
+  "jungle": [
+   "เถาวัลย์ล่าเหยื่อ",
+   "แมลงยักษ์ผสมเกสร",
+   "สัตว์เลื้อยคลานพิษ"
+  ],
+  "grass": [
+   "ฝูงสัตว์อพยพนับหมื่น",
+   "นักล่าวิ่งเร็วล่าเป็นฝูง"
+  ],
+  "steppe": [
+   "สัตว์ขุดรูอยู่เป็นอาณาจักร"
+  ],
+  "desert": [
+   "สัตว์ขุดรูใต้ทราย",
+   "แมงยักษ์พิษ"
+  ],
+  "tundra": [
+   "สัตว์ขนหนาอพยพตามฤดู"
+  ],
+  "sea": [
+   "สัตว์ทะเลยักษ์กรองแพลงก์ตอน",
+   "ฝูงปลาเรืองแสง"
+  ],
+  "shelf": [
+   "แนวปะการังมีชีวิต"
+  ],
+  "deep": [
+   "นักล่าทะเลลึก"
+  ],
+  "twilight": [
+   "พืชหันตามแสงสนธยา",
+   "ฝูงบินอพยพข้ามเส้นสนธยา"
+  ],
+  "reef": [
+   "ปะการังหินมีชีวิต"
+  ],
+  "vent": [
+   "แผ่นจุลชีพรอบปล่องน้ำร้อนในทะเลใต้"
+  ],
+  "iceplain": [
+   "จุลชีพในทะเลใต้เปลือก"
+  ],
+  "chaos": [
+   "จุลชีพที่ถูกพ่นขึ้นมาแข็งตัวบนผิว"
+  ]
+ },
+ "biome_th": {
+  "deep": "ทะเลลึก",
+  "sea": "ทะเล",
+  "shelf": "ไหล่ทวีปน้ำตื้น",
+  "trench": "ร่องลึกก้นสมุทร",
+  "beach": "ชายฝั่ง",
+  "grass": "ทุ่งหญ้า",
+  "forest": "ป่า",
+  "jungle": "ป่าดิบชื้น",
+  "steppe": "ทุ่งแห้ง",
+  "desert": "ทะเลทราย",
+  "tundra": "ทุนดรา",
+  "mountain": "เทือกเขา",
+  "snow": "ยอดหิมะ",
+  "ice": "แผ่นน้ำแข็ง",
+  "scorch": "ด้านกลางวันร้อนจัด",
+  "dune": "ทะเลทรายด้านกลางวัน",
+  "twilight": "แถบสนธยา",
+  "frost": "ด้านกลางคืน",
+  "glacier": "ธารน้ำแข็งด้านมืด",
+  "basalt": "ที่ราบหินบะซอลต์",
+  "highland": "ที่สูงสนิมแดง",
+  "canyon": "หุบเหวลึก",
+  "polar": "แอ่งขั้ว (เย็นกว่า)",
+  "island": "หมู่เกาะ",
+  "reef": "แนวปะการังหิน",
+  "mare": "ที่ราบมืด",
+  "lunarhigh": "ที่สูงสว่าง",
+  "crater": "หลุมอุกกาบาต",
+  "iceplain": "ที่ราบน้ำแข็ง",
+  "lineae": "รอยแยกเปลือก",
+  "chaos": "เขตน้ำแข็งแตกระเกะระกะ",
+  "vent": "เขตน้ำพุร้อนขั้วใต้",
+  "basin": "แอ่งอุกกาบาตยักษ์",
+  "rift": "หุบรอยแยกเปลือกดาว",
+  "volcanic": "ทุ่งภูเขาไฟ",
+  "cryo": "ภูเขาไฟน้ำแข็ง",
+  "salt": "ที่ราบเกลือ",
+  "melt": "แอ่งหินหลอมด้านกลางวัน",
+  "nightfrost": "น้ำแข็งด้านกลางคืน",
+  "regolith": "ฝุ่นหิน",
+  "metal": "สายแร่โลหะ",
+  "rockpit": "หลุมเหมือง/หลุมชน"
+ },
+ "sea_labels": [
+  "deep",
+  "sea",
+  "shelf",
+  "trench"
+ ],
+ "engine_biome_map": {
+  "deep_sea": "deep",
+  "shallow_sea": "shelf",
+  "ice_cap": "ice",
+  "alpine_peak": "snow",
+  "mountain": "mountain",
+  "tundra": "tundra",
+  "desert": "desert",
+  "grassland": "grass",
+  "rainforest": "jungle",
+  "temperate_forest": "forest",
+  "wetland": "grass"
+ },
+ "temp_classes_k": {
+  "frozen": [
+   0,
+   220
+  ],
+  "cold": [
+   220,
+   265
+  ],
+  "temperate": [
+   265,
+   320
+  ],
+  "hot": [
+   320,
+   420
+  ],
+  "scorching": [
+   420,
+   5000
+  ]
+ },
+ "moon_kinds": {
+  "_about": "a big moon as a planet-like body: form hint comes from inferForm(kind); atmosphere / water / life / bio / surface_kind are fixed per moon kind; temp_k = the parent's, clamped (max / add)",
+  "habitable_moon": {
+   "atmosphere": "breathable",
+   "water": "partial_sea",
+   "life": "complex",
+   "bio": "mammal_diverse",
+   "surface_kind": "earthlike",
+   "temp_add": 0,
+   "habitable": true
+  },
+  "methane_moon": {
+   "atmosphere": "methane",
+   "water": "none",
+   "life": "none",
+   "bio": "no_life",
+   "surface_kind": "earthlike",
+   "temp_max": 110,
+   "habitable": false
+  },
+  "subsurface_ocean_moon": {
+   "atmosphere": "none",
+   "water": "subsurface_ocean",
+   "life": "none",
+   "bio": "no_life",
+   "surface_kind": "ice",
+   "temp_max": 140,
+   "habitable": false
+  },
+  "ice_moon": {
+   "atmosphere": "none",
+   "water": "ice_covered",
+   "life": "none",
+   "bio": "no_life",
+   "surface_kind": "ice",
+   "temp_max": 150,
+   "habitable": false
+  },
+  "volcanic_moon": {
+   "atmosphere": "none",
+   "water": "none",
+   "life": "none",
+   "bio": "no_life",
+   "surface_kind": "lava",
+   "temp_add": 80,
+   "habitable": false
+  },
+  "rock_moon": {
+   "atmosphere": "none",
+   "water": "none",
+   "life": "none",
+   "bio": "no_life",
+   "surface_kind": "airless",
+   "temp_add": 0,
+   "habitable": false
+  }
+ },
+ "belt": {
+  "_about": "asteroid kinds by belt kind (rock belt -> metal or stone, ice belt -> ice; a dust disc has no rocks) · radius_km range · weights",
+  "rock": [
+   [
+    "asteroid_metal",
+    1
+   ],
+   [
+    "asteroid_stone",
+    2
+   ]
+  ],
+  "ice": [
+   [
+    "asteroid_ice",
+    1
+   ]
+  ],
+  "radius_km": [
+   12,
+   320
+  ],
+  "th": {
+   "asteroid_metal": "ก้อนโลหะ",
+   "asteroid_stone": "ก้อนหิน",
+   "asteroid_ice": "ก้อนน้ำแข็ง"
+  }
+ }
+}

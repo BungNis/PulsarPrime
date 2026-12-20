@@ -36,7 +36,10 @@ EXAMPLE = {"about": "ทหารรับจ้างจากเมือง�
                       "call": {"older": "พี่", "younger": "น้อง"}},
            "note": "ตั้งภูมิหลังทหารรับจ้าง พูดสุภาพ ใช้ผม/ครับบ้าง"}
 SP_ADDR = {"lang_gender": "เพศในการพูด", "identity": "ตัวตนในการพูด", "narr": "คำที่บทบรรยายใช้เรียก", "register": "ระดับภาษา",
-           "base": "สรรพนาม/คำลงท้ายหลัก", "alt": "สรรพนามแบบที่สอง", "alt_share": "สัดส่วนแบบที่สอง", "call": "คำเรียกคนอื่น"}
+           "base": "สรรพนาม/คำลงท้ายหลัก", "alt": "สรรพนามแบบที่สอง", "alt_share": "สัดส่วนแบบที่สอง", "call": "คำเรียกคนอื่น",
+           # WIZARD W1 12-14 · the author's own sample lines and the words they forbid — author-layer text, read by the
+           # Narrator as reference (samples) and as a hard wall (banned)
+           "samples": "ตัวอย่างบทพูดตามอารมณ์", "banned": "คำ/เรื่องที่ห้ามพูด"}
 
 
 def to_writes(proposal: dict, ctx: dict) -> list:

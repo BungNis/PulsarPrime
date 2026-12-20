@@ -39,7 +39,7 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": ["arcs", 
                                  "day": {"type": "integer", "minimum": 1}, "tol": {"type": "integer", "minimum": 0, "maximum": 60},
                                  "or_cond": _COND, "conds": {"type": "array", "maxItems": 6, "items": _COND},
                                  "hard": {"type": "string", "enum": HARD}, "feeds": {"type": "array", "maxItems": 4, "items": _ID},
-                                 "far": {"type": "boolean"}, "backup_for": _ID}}},
+                                 "far": {"type": "boolean"}, "backup_for": _ID, "race": _ID}}},
               "note": _S(800)}}
 EXAMPLE = {"arcs": [{"id": "a1", "title": "เงาที่ท่าเรือ", "order": 1, "fn": "เปิดเผยว่ามีหนอนบ่อนในกลุ่ม", "hard": "lock"}],
            "beats": [{"id": "b1", "arc": "a1", "what": "คาเอลทรยศกลุ่มที่สะพาน", "fn": "betray",
@@ -132,6 +132,8 @@ def to_writes(proposal: dict, ctx: dict) -> list:
              "hard": b.get("hard") if b.get("hard") in HARD else "flex",
              "feeds": [slug(x) for x in b.get("feeds") or [] if slug(x) in beat_ids and slug(x) != bid][:4],
              "far": bool(b.get("far")), "origin": {"by": "wingman"}}
+        if b.get("fn") == "first_contact" and slug(b.get("race")):      # NR · the race this duty introduces (beat argument, not a role)
+            v["race"] = slug(b["race"])
         oc = b.get("or_cond")
         if isinstance(oc, dict) and oc.get("c") in CONDS and _ref_ok(oc, actors, places, facs, beat_ids):
             v["when"]["or_cond"] = dict(oc)

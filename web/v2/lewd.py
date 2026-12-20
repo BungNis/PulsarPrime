@@ -407,7 +407,7 @@ def options(save, a: str, now_min: int, place: str = None, asleep_of=None, rooms
             if not targets and _alone_ok(r):
                 targets = [None]                         # 10-23 · nobody at hand: a solo act thinks of no one in particular
             for x in targets:
-                if not _fits(save, a, r, x, room, my_bed, st, asleep_of):
+                if not _fits(save, a, r, x, room, my_bed, st, asleep_of, now_min):
                     continue
                 w = Fraction(str(r.get("w", 1))) * Fraction(str(fav.get(aid, 1))) * _like_x(bd, r.get("likes"))
                 w *= _aff_w(save, a, r)                 # BADGEFX · the mind on the act they like (private acts only)
@@ -478,7 +478,20 @@ def _alone_ok(r) -> bool:
         and not set(r.get("where") or []) & {"target_bed", "next_to_target", "with_target"}
 
 
-def _fits(save, a, r, x, place, my_bed, st, asleep_of) -> bool:
+def _washing(save, x, now_min=0) -> bool:
+    """FB9 F5 · being in a room that CAN wash is not washing (ต้นแบบ 2 T31: a peek at a shower in a pressure chamber) — the
+    body must also be due a wash (lewd.json washing_when · need.hygiene not clean). No such value on the body = not washing."""
+    w = table().get("washing_when")
+    if not w or x == PC:
+        return True                                         # the PC in a washroom: the player's own scene says it
+    from . import vars as V, cond as C
+    try:
+        return bool(C.ev(V.Cx(save, int(now_min or 0)), w, x, None))
+    except Exception:
+        return False
+
+
+def _fits(save, a, r, x, place, my_bed, st, asleep_of, now_min=0) -> bool:
     if r.get("needs_taken") and not holding(st, x):
         return False
     xs = save.where(x) if x and x != PC else (save.here() if x == PC else None)
@@ -491,7 +504,7 @@ def _fits(save, a, r, x, place, my_bed, st, asleep_of) -> bool:
             return False
         if ts == "asleep" and not (xs == place and x_asleep):
             return False
-        if ts == "washing" and not ("wash" in _can(save, xs) and not x_asleep):
+        if ts == "washing" and not ("wash" in _can(save, xs) and not x_asleep and _washing(save, x, now_min)):
             return False
         if ts == "present" and not (xs == place and not x_asleep):
             return False
@@ -583,6 +596,7 @@ def in_sex_scene(save, a, turn, present=()) -> bool:
 
 def release_now(save, a, now_min, seed, turn, record=None) -> dict:
     """Forced out to a private room (AWAY): the release act there, at once — not the next hour mark's roll. → entry | {}."""
+    from . import intim as IN
     st = state(save.db, a)
     # live หาทำ T41: the exit went to kuro_house (the building, not a room) — no act fits a building, nothing happened and
     # she stayed at 99 → the rooms inside it, as the hour's roll does (rooms_from), and the act takes them into that room
@@ -606,6 +620,10 @@ def release_now(save, a, now_min, seed, turn, record=None) -> dict:
         x = WT.top(save, a, WT.reach_pool(save, a, now_min), now_min) if r.get("target", "person") == "person" else None
         q = bed_of(save, a) if bed_of(save, a) in save.places else save.where(a)   # while he wanted liz 75)
     if q and q != save.where(a):
+        if IN.weak_stay(save, a, q, now_min):                # FACEHAB H2 12-12 · weak legs: they cannot go off to it — nothing half-done
+            if record:
+                record({"tag": "v2_tremor_hold", "turn": turn, "who": a, "path": "lewd_release"})
+            return {}
         save.set_where(a, q)
     st.setdefault("seeking", {"since": int(now_min), "why": "force"})
     entry = _do(save, a, r, x, now_min, st, turn, arm="turn")          # PEEK P1a · the label turn = the walk there
@@ -634,6 +652,9 @@ def hour(save, a: str, x_min: int, seed: str, turn: int, *, asleep_of=None, reco
         _learn_bed(save, a, st)
         save_state(save.db, a, st)
         return {}
+    if not in_scene and in_sex_scene(save, a, turn):
+        save_state(save.db, a, st)                 # FB9 F5 · in an intimate act this turn or the last: no roll on top of it
+        return {}
     t = table()
     c = chance(save, a, x_min)
     sk = st.get("seeking")
@@ -655,6 +676,11 @@ def hour(save, a: str, x_min: int, seed: str, turn: int, *, asleep_of=None, reco
         return {"seeking": True}
     r, x, room = got
     if room != save.where(a):                      # off the scene, inside their house: the act takes them into that room
+        if IN.weak_stay(save, a, room, x_min):             # FACEHAB H2 12-12 · weak legs: they cannot go off to it — no act, no half-move
+            save_state(save.db, a, st)
+            if record:
+                record({"tag": "v2_tremor_hold", "turn": turn, "who": a, "path": "lewd_room"})
+            return {"seeking": True}
         save.set_where(a, room)
     entry = _do(save, a, r, x, x_min, st, turn, in_scene=in_scene,
                 arm="turn" if in_scene else int(IN.ctable().get("solo_arm_min", 5)))   # PEEK P1a/P1b
@@ -662,6 +688,27 @@ def hour(save, a: str, x_min: int, seed: str, turn: int, *, asleep_of=None, reco
     if record:
         record({"tag": "v2_lewd", "turn": turn, "who": a, "to": x, "act": r["id"], "place": entry["place"],
                 "at": x_min, "release": entry["release"], "covert": bool(r.get("covert")), "in_scene": in_scene})
+    return entry
+
+
+def scene_label(save, a, act: str, x, open_: bool, now_min: int, turn: int, record=None) -> dict:
+    """FB9 F5 · in the PC's scene the Auditor says it (beat type `lewd`, in its existing call) — no dice: the act from the
+    catalog when the id is one (its trace/take/release as ever), else the Auditor's own few words as a one-off act."""
+    if not can_lewd(save, a, now_min):
+        return {}
+    st = state(save.db, a)
+    r = acts(save.db).get(str(act or ""))
+    if r is None:
+        r = {"id": str(act or "")[:60], "th": str(act or "")[:60], "ar": "spark", "mins": 10, "free": True}
+    entry = _do(save, a, r, x, now_min, st, turn, in_scene=True, arm="turn")
+    entry["open"] = bool(open_)
+    if not entry.get("release"):
+        st["t"] = max(int(st.get("t") or 0), (int(now_min) // STEP) * STEP)   # the hour is spent: the walk does not roll it again
+    save_state(save.db, a, st)
+    if record:
+        record({"tag": "v2_lewd", "turn": turn, "who": a, "to": x, "act": r["id"], "place": entry["place"], "at": int(now_min),
+                "release": entry["release"], "covert": not open_, "open": bool(open_), "in_scene": True, "by": "auditor",
+                **({"free": True} if r.get("free") else {})})
     return entry
 
 
@@ -762,7 +809,7 @@ def render(save, text: str, a: str, x=None, piece=None, place=None) -> str:
 
 
 def act_text(save, a, act_id, x=None) -> str:
-    r = acts(save.db).get(act_id) or {"th": act_id}
+    r = acts(save.db).get(act_id) or {"th": act_id}          # FB9 F5 · an Auditor's own words (not a catalog id) read as is
     return render(save, r["th"], a, x)
 
 

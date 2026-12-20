@@ -760,7 +760,8 @@ window.PPNpcPanel = (function () {
       : bd.in_days === 0 ? bd.date + ' · ' + I18N.t('play.sheet_bday_today')
       : bd.date + ' · ' + I18N.t('play.sheet_bday_in', { days: bd.in_days }));
     const idBits = fields({
-      role: id.role, age: id.age, birthday: bdText, origin: id.origin,
+      role: id.role, age: (id.age === undefined || id.age === null || id.age === '') ? I18N.t('sb.age_na') : id.age,
+      birthday: bdText, origin: id.origin,
       aliases: (id.aliases || []).join(' · '),
     }, { role: 'play.sheet_role', age: 'play.sheet_age', birthday: 'play.sheet_bday',
          origin: 'play.sheet_origin', aliases: 'play.sheet_aliases' });

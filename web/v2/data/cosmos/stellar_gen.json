@@ -1,0 +1,595 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G2 · ค่าตั้งของตัวสร้างระบบดาว/ผิวดาว (stellar.py · surface.py) · ดาววิวัฒนาการ/ซากไม่มีช่วงค่าในแคตตาล็อกจึงอยู่ที่นี่ · อุณหภูมิสมดุล · เกณฑ์อยู่ได้/ชีวิต · วงโคจร · จุดโผล่ · ผิวดาว (ระดับทะเล พื้นดิน ทรัพยากร ถิ่นฐาน) · ชุดกฎเวทแก้ทางช่อง extra.stellar_gen ของชุดกฎ · SPACE3D S4 (12-19) sysx = the 3D system screen extras (sysx.py): orbit tilt · rings · moon sizes/names · companion stars · accreting / quiet black hole · star-forming nursery · the galactic core. Derived beside build_system, never inside it (a built system never moves).",
+ "evolved": {
+  "red_giant": {
+   "lum": [
+    50,
+    2000
+   ],
+   "mass": [
+    0.8,
+    1.6
+   ],
+   "temp_k": [
+    3200,
+    4800
+   ],
+   "radius_au": [
+    0.7,
+    2.5
+   ],
+   "progenitor_lum": [
+    0.5,
+    3.0
+   ],
+   "age_gyr": [
+    10,
+    13
+   ]
+  },
+  "supergiant": {
+   "lum": [
+    20000,
+    300000
+   ],
+   "mass": [
+    10,
+    40
+   ],
+   "temp_k": [
+    3500,
+    12000
+   ],
+   "radius_au": [
+    4.0,
+    30.0
+   ],
+   "progenitor_lum": [
+    30,
+    400
+   ],
+   "age_gyr": [
+    0.01,
+    0.05
+   ]
+  },
+  "wolf_rayet": {
+   "lum": [
+    100000,
+    1000000
+   ],
+   "mass": [
+    10,
+    25
+   ],
+   "temp_k": [
+    30000,
+    120000
+   ],
+   "radius_au": [
+    0.05,
+    0.4
+   ],
+   "progenitor_lum": [
+    30,
+    400
+   ],
+   "age_gyr": [
+    0.003,
+    0.01
+   ]
+  }
+ },
+ "remnant": {
+  "white_dwarf": {
+   "lum": [
+    0.0001,
+    0.01
+   ],
+   "mass": [
+    0.5,
+    1.2
+   ],
+   "temp_k": [
+    6000,
+    30000
+   ],
+   "lost_inner_au": [
+    0.0,
+    2.5
+   ],
+   "progenitor_lum": [
+    0.4,
+    3.0
+   ],
+   "age_gyr": [
+    10,
+    13
+   ]
+  },
+  "neutron_star": {
+   "lum": [
+    1e-05,
+    0.001
+   ],
+   "mass": [
+    1.2,
+    2.0
+   ],
+   "temp_k": [
+    100000,
+    600000
+   ],
+   "lost_inner_au": [
+    0.0,
+    6.0
+   ],
+   "progenitor_lum": [
+    20,
+    300
+   ],
+   "age_gyr": [
+    0.05,
+    12
+   ]
+  },
+  "pulsar": {
+   "lum": [
+    1e-05,
+    0.001
+   ],
+   "mass": [
+    1.2,
+    2.0
+   ],
+   "temp_k": [
+    100000,
+    600000
+   ],
+   "lost_inner_au": [
+    0.0,
+    6.0
+   ],
+   "progenitor_lum": [
+    20,
+    300
+   ],
+   "age_gyr": [
+    0.05,
+    12
+   ]
+  },
+  "magnetar": {
+   "lum": [
+    1e-05,
+    0.001
+   ],
+   "mass": [
+    1.2,
+    2.2
+   ],
+   "temp_k": [
+    100000,
+    600000
+   ],
+   "lost_inner_au": [
+    0.0,
+    6.0
+   ],
+   "progenitor_lum": [
+    20,
+    300
+   ],
+   "age_gyr": [
+    0.01,
+    1
+   ]
+  },
+  "black_hole_stellar": {
+   "lum": [
+    0.0,
+    0.0001
+   ],
+   "mass": [
+    3.0,
+    20.0
+   ],
+   "temp_k": [
+    0,
+    1
+   ],
+   "lost_inner_au": [
+    0.0,
+    12.0
+   ],
+   "progenitor_lum": [
+    30,
+    400
+   ],
+   "age_gyr": [
+    0.05,
+    12
+   ]
+  }
+ },
+ "remnant_planet_chance": 0.35,
+ "planet_temp": {
+  "eq_const_k": 278.0,
+  "albedo": 0.3,
+  "greenhouse_k": {
+   "none": 0,
+   "thin": 6,
+   "thick_hot": 150,
+   "methane": 25,
+   "breathable": 33
+  },
+  "earth_mean_k": 288.0,
+  "shift_per_k": 0.0125
+ },
+ "habitable": {
+  "planet_kinds": [
+   "rocky",
+   "super_earth",
+   "ocean_world",
+   "desert"
+  ],
+  "temp_class": [
+   "temperate"
+  ],
+  "water": [
+   "partial_sea",
+   "global_ocean",
+   "polar_ice"
+  ],
+  "atmosphere": [
+   "thin",
+   "breathable"
+  ],
+  "stages": [
+   3,
+   4
+  ]
+ },
+ "life": {
+  "chance_when_habitable": 0.6,
+  "sapient_chance": 0.3,
+  "min_age_gyr": {
+   "microbe": 0.3,
+   "simple": 1.5,
+   "complex": 3.0,
+   "sapient": 4.5
+  },
+  "bio_by_level": {
+   "none": [
+    "no_life"
+   ],
+   "microbe": [
+    "microbial"
+   ],
+   "simple": [
+    "marine",
+    "land_plants"
+   ],
+   "complex": [
+    "megafauna",
+    "mammal_diverse"
+   ],
+   "sapient": [
+    "sapient_life"
+   ]
+  }
+ },
+ "orbit": {
+  "ecc_default": [
+   0.0,
+   0.1
+  ],
+  "ecc_eccentric_giant": [
+   0.5,
+   0.8
+  ],
+  "ecc_comet": [
+   0.85,
+   0.98
+  ],
+  "pin_clear_ratio": 0.06,
+  "period_days_at_1au": 365.25,
+  "kepler_steps": 8
+ },
+ "planet_radius": {
+  "rocky_exp": 0.27,
+  "giant_earth_radii": [
+   3.0,
+   13.0
+  ]
+ },
+ "belts": {
+  "width_ratio": 0.12,
+  "comet_count": [
+   3,
+   9
+  ],
+  "trojan_chance": 0.5
+ },
+ "binary": {
+  "close_sep_au": [
+   0.05,
+   0.3
+  ],
+  "wide_sep_au": [
+   60,
+   600
+  ],
+  "hier_sep_au": [
+   30,
+   100
+  ]
+ },
+ "emergence": {
+  "edge_mult_outer": 1.5,
+  "edge_min_au_sqrtL": 8.0,
+  "speed_au_per_day": 30.0,
+  "edge_reason_checks": [
+   "obj_emergence_checks"
+  ]
+ },
+ "surface": {
+  "cell_km": 100,
+  "zoom_cell_km": 10,
+  "max_rows": 260,
+  "earth_radius_km": 6371,
+  "land_share_global_ocean": 0.06,
+  "land_share_dry": 1.0,
+  "sea_deep_depth": 0.1,
+  "rain_river_quantile": 0.985,
+  "river_min_len": 7,
+  "river_max_count": 30,
+  "plates": {
+   "count": 11,
+   "continental": 5
+  },
+  "settlement": {
+   "min_spacing_cells": 7,
+   "max_elev": 0.66,
+   "min_temp": 0.28,
+   "per_land_cells": 180,
+   "min_count": 4,
+   "max_count": 48,
+   "ruin_share": 0.18,
+   "ruin_share_post_collapse": 0.6,
+   "cityform": {
+    "village_floor": 200,
+    "q_min": 0.8,
+    "q_max": 1.2,
+    "max_n_full": 100000,
+    "primate_mult": 3.0,
+    "primate_techs": ["space_local"],
+    "spacing_exp": 0.35,
+    "spacing_mult": 2.0,
+    "clark_core_mult": 3.0,
+    "urban_share_default": 0.5,
+    "urban_share": {
+     "stone_nomad": 0.02,
+     "neolithic": 0.03,
+     "ancient": 0.08,
+     "medieval": 0.1,
+     "gunpowder": 0.15,
+     "industrial": 0.4,
+     "modern": 0.75,
+     "space_local": 0.95,
+     "interstellar": 0.95,
+     "post_collapse": 0.3
+    },
+    "mean_density_default": 6000,
+    "mean_density": {
+     "stone_nomad": 2000,
+     "neolithic": 3000,
+     "ancient": 6000,
+     "medieval": 8000,
+     "gunpowder": 8000,
+     "industrial": 6000,
+     "modern": 4000,
+     "space_local": 12000,
+     "interstellar": 5000,
+     "post_collapse": 3000
+    }
+   }
+  },
+  "name_sets_by_tech": {
+   "stone_nomad": "frontier_colony",
+   "neolithic": "frontier_colony",
+   "ancient": "walled_medieval",
+   "medieval": "walled_medieval",
+   "gunpowder": "moat_river",
+   "industrial": "grid_capital",
+   "modern": "neon_megacity",
+   "space_local": "neon_megacity",
+   "interstellar": "planned_utopia",
+   "post_collapse": "frontier_colony"
+  }
+ },
+ "sysx": {
+  "incl": {
+   "planet_deg": [
+    0.0,
+    6.0
+   ],
+   "outlier_chance": 0.06,
+   "outlier_deg": [
+    9.0,
+    24.0
+   ],
+   "belt_spread_deg": [
+    3.0,
+    11.0
+   ],
+   "comet_deg": [
+    0.0,
+    85.0
+   ],
+   "moon_deg": [
+    0.0,
+    14.0
+   ]
+  },
+  "ring": {
+   "inner_radii": [
+    1.35,
+    1.8
+   ],
+   "outer_radii": [
+    1.95,
+    2.9
+   ],
+   "tilt_deg": [
+    0.0,
+    28.0
+   ],
+   "kind_by_zone": {
+    "inner": "dust",
+    "habitable": "dust",
+    "rock_belt": "rock",
+    "outer_ice_belt": "ice",
+    "gas_zone": "ice",
+    "ice_zone": "ice"
+   }
+  },
+  "moon": {
+   "big_chance": {
+    "habitable_moon": 1.0,
+    "methane_moon": 0.6,
+    "subsurface_ocean_moon": 0.4,
+    "volcanic_moon": 0.3,
+    "ice_moon": 0.15,
+    "rock_moon": 0.08
+   },
+   "big_default": 0.1,
+   "radius_km_big": [
+    900,
+    3200
+   ],
+   "radius_km_small": [
+    4,
+    380
+   ],
+   "irregular_small": 0.45
+  },
+  "companion": {
+   "mass_ratio": [
+    0.08,
+    0.95
+   ],
+   "chaotic_sep_au": [
+    1.0,
+    25.0
+   ],
+   "inner_pair_sep_au": [
+    0.1,
+    1.5
+   ],
+   "ecc": [
+    0.0,
+    0.6
+   ],
+   "class_mass_sun": {
+    "M": [
+     0.08,
+     0.45
+    ],
+    "K": [
+     0.45,
+     0.8
+    ],
+    "G": [
+     0.8,
+     1.04
+    ],
+    "F": [
+     1.04,
+     1.4
+    ],
+    "A": [
+     1.4,
+     2.1
+    ],
+    "B": [
+     2.1,
+     16.0
+    ]
+   }
+  },
+  "black_hole": {
+   "accrete_mults": [
+    "close_binary",
+    "hierarchical_triple",
+    "chaotic_triple"
+   ],
+   "companion_kind": "star_b",
+   "companion_mass_sun": [
+    3.0,
+    9.0
+   ],
+   "isco_rs": 3.0,
+   "disc_outer_frac_of_sep": 0.35,
+   "disc_outer_au": [
+    0.02,
+    0.4
+   ],
+   "jet_length_au": [
+    2.0,
+    12.0
+   ],
+   "lens_ring_rs": [
+    2.4,
+    2.9
+   ]
+  },
+  "nursery": {
+   "feature": "star_forming_nebula",
+   "classes": [
+    "O",
+    "B"
+   ],
+   "young_stage_max": 1,
+   "fog_radius_au": [
+    900,
+    2400
+   ],
+   "disc_inner_frac": 0.05,
+   "gap_count": [
+    2,
+    4
+   ],
+   "gap_width_frac": [
+    0.05,
+    0.12
+   ]
+  },
+  "core": {
+   "mass_msun": [
+    2500000.0,
+    4500000.0
+   ],
+   "s_star_count": 9,
+   "s_a_au": [
+    900,
+    9000
+   ],
+   "s_ecc": [
+    0.2,
+    0.9
+   ],
+   "dist_radii": 2.2
+  },
+  "color": {
+   "O": "#9bb0ff",
+   "B": "#aabfff",
+   "A": "#cad7ff",
+   "F": "#f8f7ff",
+   "G": "#fff4ea",
+   "K": "#ffd2a1",
+   "M": "#ffb27a"
+  }
+ }
+}

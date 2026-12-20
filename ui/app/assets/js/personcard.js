@@ -124,6 +124,7 @@
       [T('sb.age'), age === '' ? T('sb.age_na') : (/^\d+$/.test(age) ? T('sb.age_n', { n: age }) : age)], [T('sb.home'), q(home)]]
       .filter(([, v]) => !(opts.fill === 'tab' && v === '?'))      // UIPASS A5 · no "บ้าน: ?" in play
       .map(([k, v]) => chip(k + ': ' + v)).join('') +
+      (sh.head && sh.head.src === 'gen' ? chip(T('pcard.gen'), 'gen') : '') +        // NPCGEN N4 · drawn by the card maker
       (sh.head && sh.head.stranger ? chip(T('pcard.stranger'), 'warn') : '') +
       (sh.head && sh.head.pc_believes ? chip(T('pcard.believes', { n: sh.head.pc_believes }), 'warn') : '');
     const gap = opts.gaps || [];
@@ -256,6 +257,7 @@
       paintList(st);
       if (st.pick) PPXray.focus(svg, { part: st.pick });
     }
+    if (window.PPRepair && sh.who) PPRepair.paintCard(root, sh.who);      // FB9 F2 · "⚠️ เครื่องอ่านคำนี้ไม่ออก" + ซ่อมให้
     if (root.dataset.pcardBound) return;
     root.dataset.pcardBound = '1';
     root.addEventListener('click', (e) => {

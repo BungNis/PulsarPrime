@@ -25,7 +25,13 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": ["note"],
                          "refractory_min": _I(0, 600), "sex_worker": {"type": "boolean"},
                          "form": {"type": "string", "maxLength": 600}, "drive": {"type": "string", "maxLength": 600}, "notes": {"type": "string", "maxLength": 600},   # C3 notes · LOOPWING · 300 cut a card + its climax style (live 452)
                          "note": {"type": "string", "maxLength": 600}, **_IN.pace_schema(),
+                         "known_size": {"type": "object", "additionalProperties": False,                    # DEPTH2 12-07 · the size it has met
+                                        "properties": {k: {"enum": list(_IN.table()["size"]["words"])} for k in ("vagina", "anus", "mouth")}},
+                         "ahegao_hab": {"enum": list(_IN.table()["habit"]["words"])},                       # FACEHAB H1 12-11 · the habit's floor
+                         "face_style": {"enum": ["pretty", "full", "oho"]},                                 # FACEHAB H3 12-12 · the face style (speech.json)
                          "sneak": {"enum": __import__("web.v2.sneak", fromlist=["x"]).words() + ["คิดเอง"]},   # 10-18 SNEAK
+                         "moan_style": {"type": "string"},   # WIZARD W1 · the card's own voice style (speech.json)
+                         "force_ok": {"type": "boolean"},    # PCFORCE 12-14 · false = this person never starts a forced PC scene
                          **{k: {"enum": ws() + ["คิดเอง"]} for k, ws in (                                        # 10-25 RESTRAIN
                              ("restraint", lambda: __import__("web.v2.restraint", fromlist=["x"]).words()),
                              ("refusal", lambda: __import__("web.v2.restraint", fromlist=["x"]).style_words()),
@@ -51,7 +57,7 @@ def allowed(reads, db) -> bool:
     if not (meta or {}).get("mature"):
         return False
     from web.v2 import intim as IN
-    return IN.adult_card(card)                          # one rule: no age = an adult, a number under the wall = not
+    return IN.adult_card(card, None, db)                          # one rule: no age = an adult, a number under the wall = not
 
 
 def to_writes(proposal: dict, ctx: dict) -> list:
@@ -70,6 +76,11 @@ def to_writes(proposal: dict, ctx: dict) -> list:
         v = proposal.get(k)
         if isinstance(v, str) and v.strip():
             out.append({"file": f"Actors/{who}/intim.json", "key": k, "value": v.strip(), "big": True, "address": addr(ctx, f"ใกล้ชิด › {th}: {v.strip()}", f"Intimacy › {en}: {v.strip()}")})
+    for k, w in (proposal.get("known_size") or {}).items():     # DEPTH2 12-07 · word → rank, one card per kind (author layer)
+        r = _IN.table()["size"]["rank"].get(w)
+        if k in ("vagina", "anus", "mouth") and r is not None:
+            out.append({"file": f"Actors/{who}/intim.json", "key": f"known_size.{k}", "value": int(r), "big": True,
+                        "address": addr(ctx, f"ใกล้ชิด › เคยชินขนาด {k} {w}", f"Intimacy › used to size {k} {w}")})
     for k in CARD:
         v = proposal.get(k)
         if good(v, bool if k == "sex_worker" else int):
@@ -77,10 +88,29 @@ def to_writes(proposal: dict, ctx: dict) -> list:
     if good(proposal.get("cycle_start"), int) and card.get("sex") == "female":
         out.append({"file": f"Actors/{who}/identity.json", "key": "cycle_start", "value": proposal["cycle_start"], "big": True,
                     "address": addr(ctx, f"ใกล้ชิด › รอบเดือนวันที่ {proposal['cycle_start']}", f"Intimacy › cycle day {proposal['cycle_start']}")})
+    hw = proposal.get("ahegao_hab")                    # FACEHAB H1 12-11 · the habit floor (a word → index) · the system grows it itself, never lowers
+    if isinstance(hw, str) and hw in _IN.table()["habit"]["words"]:
+        out.append({"file": f"Actors/{who}/intim.json", "key": "ahegao_hab_floor", "value": _IN.table()["habit"]["words"].index(hw), "big": True,
+                    "address": addr(ctx, f"ใกล้ชิด › ติดหน้าหลุดตั้งต้น {hw}", f"Intimacy › ahegao habit floor {hw}")})
+    fs = proposal.get("face_style")                    # FACEHAB H3 12-12 · pretty | full | oho → Actors/<id>/speech.json face_style (author layer · survives a reset)
+    if _IN.face_style_canon(fs):
+        c = _IN.face_style_canon(fs)
+        th = _IN.face_lib()["styles"][c]["th"]
+        out.append({"file": f"Actors/{who}/speech.json", "key": "face_style", "value": c, "big": True,
+                    "address": addr(ctx, f"ใกล้ชิด › สไตล์หน้า {th}", f"Intimacy › face style {c}")})
     sw = proposal.get("sneak")                         # 10-18 SNEAK · the chance word ('คิดเอง' = drop it, the machine derives)
     if isinstance(sw, str) and sw in __import__("web.v2.sneak", fromlist=["x"]).words() + ["คิดเอง"]:
         out.append({"file": f"Actors/{who}/intim.json", "key": "sneak", "value": None if sw == "คิดเอง" else sw, "big": True,
                     "address": addr(ctx, f"ใกล้ชิด › โอกาสลักหลับ {sw}", f"Intimacy › sneak-in chance {sw}")})
+    from web.v2 import vox as _VX                     # WIZARD W1 · the person's own voice style (speech.json moan_style)
+    mw = proposal.get("moan_style")
+    if isinstance(mw, str) and mw in _VX.style_words():
+        out.append({"file": f"Actors/{who}/speech.json", "key": "moan_style", "value": mw, "big": True,
+                    "address": addr(ctx, f"ใกล้ชิด › สไตล์เสียง {mw}", f"Intimacy › moan style {mw}")})
+    if isinstance(proposal.get("force_ok"), bool):     # PCFORCE 12-14 · per-person opt-out (Q16)
+        fo = proposal["force_ok"]
+        out.append({"file": f"Actors/{who}/intim.json", "key": "force_ok", "value": fo, "big": False,
+                    "address": addr(ctx, f"ใกล้ชิด › ฉากบังคับ PC: {'อนุญาต' if fo else 'ห้ามคนนี้'}", f"Intimacy › forced PC scene: {'allowed' if fo else 'this person never'}")})
     from web.v2 import restraint as _RS                # 10-25 RESTRAIN · words only ('คิดเอง' = drop it, the machine derives)
     for k, ws, th, en in (("restraint", _RS.words(), "ความยับยั้งชั่งใจ", "self-restraint"),
                           ("refusal", _RS.style_words(), "แนวเมื่อถูกปฏิเสธ", "when refused"),

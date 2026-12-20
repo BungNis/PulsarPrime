@@ -176,7 +176,7 @@
       b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     ALLR.forEach((x) => { S.rooms[x].log.hidden = (x !== r); });
-    deepBox.checked = lsGet('pp.wm2.deep.' + r) === '1';
+    deepBox.checked = deepPref;                  // WINGCLAUDE W2 · per-save pref (default think ON)
     deepWarn.hidden = !deepBox.checked;
     closeMenu();
     lsSet('pp.wm2.room.' + id, r);
@@ -225,18 +225,28 @@
     if (S.busy || !first) return;
     PPUI.btnBusy(R.older, true);
     try {
-      const hist = await call('/history' + q({ room: r, before: first.id }));
+      // 12-12 · the agent room pages its one thread (/thread?before=) — it had no door at all past its newest 100
+      const hist = await call((r === 'agent' ? '/thread' : '/history') + q(r === 'agent' ? { before: first.id } : { room: r, before: first.id }));
       if (!hist.ok) { toast(T('common.load_older_failed')); return; }
       const rows = hist.data.rows || [];
       const h0 = scrollEl.scrollHeight, top0 = scrollEl.scrollTop;
       const n0 = R.runs.length;
-      rows.forEach((row) => replayRow(r, row));   // drawn at the bottom first, then moved up above the old first round
+      const seq = [];
+      rows.forEach((row) => {                      // drawn at the bottom first, then moved up above the old first round
+        if (r === 'agent' && row && row.kind === 'session') {
+          const d = sessionDivider(row); R.log.appendChild(d); seq.push(d); return;
+        }
+        const run = replayRow(r, row);
+        if (r === 'agent') { run.agent = true; run.tags = row.tags || []; run.root.dataset.tags = run.tags.join(' '); }
+        seq.push(run.root);
+      });
       const older = R.runs.splice(n0);
       const anchor = R.older.nextSibling;
-      older.forEach((run) => R.log.insertBefore(run.root, anchor));
+      seq.forEach((node) => R.log.insertBefore(node, anchor));
       R.runs = older.concat(R.runs);
       if (older.length && older[0].id) R.fromRun = older[0].id;
       R.more = !!hist.data.more; R.older.hidden = !R.more;
+      if (r === 'agent') applyChip();
       paintActs(r);
       scrollEl.scrollTop = top0 + (scrollEl.scrollHeight - h0);
     } finally { PPUI.btnBusy(R.older, false); }
@@ -264,7 +274,7 @@
   //  A ROUND (one /send): user line · work trail · answer · conflicts · proposal bar
   // ============================================================================
   function newRun(room, message, opts) {
-    if (!(opts && opts.replay)) document.querySelectorAll('.wm2-qas button').forEach((x) => { x.disabled = true; });
+    if (!(opts && opts.replay)) closeAsk();       // WINGTALK T2 · a new message closes any open Ask popup
     opts = opts || {};
     const R = S.rooms[room];
     const intr = R.log.querySelector('.wm2-intro'); if (intr) intr.remove();
@@ -530,25 +540,13 @@
         if (!run.done) paintSum(run);
         break;
       }
-      case 'ask':                    // W3 · the agent asked: the choices sit under the reply, outside the fold
-        if (ev.q) { run.answer.hidden = false; run.answer.innerHTML = K.renderMd(ev.q); }   // the buttons carry the choices
-        run.offerBar.hidden = false; run.offerBar.textContent = '';
-        run.offerBar.dataset.status = 'open';
-        {
-          const opts = el('div', 'wm2-copts');
-          (ev.options || []).forEach((o, i) => {
-            const b = el('button', 'wm2-btn' + (i === 0 ? ' primary' : ''), o); b.type = 'button';
-            b.disabled = !!run.replay;
-            b.addEventListener('click', () => {
-              if (S.busy) { toast(T('wm2.busy')); return; }
-              opts.querySelectorAll('button').forEach((x) => { x.disabled = true; });
-              b.classList.add('chosen');
-              send(o);
-            });
-            opts.appendChild(b);
-          });
-          run.offerBar.appendChild(opts);
-        }
+      case 'ask':                    // WINGTALK T2 · one question popup (replay: a read-only note, no modal)
+        run.offerBar.hidden = true;
+        if (run.replay) askLog(run, ev);
+        else openAsk(run, ev);
+        break;
+      case 'refs':                   // WINGSEARCH S3 · real fetched web sources → short links under the reply
+        paintRefs(run, ev.sources || []);
         break;
       case 'check':                  // LOOPWING · the machine tried the skill's answer (condsim · the author's words)
         row(run, 'ck:' + ev.skill + ':' + (ev.tries || 0), ev.ok ? 'done' : 'fail', ev.text || '', { tag: T('wm2.check_tag') });
@@ -619,8 +617,9 @@
       case 'built':                  // FB6 12-04 · the code's list of the turn — a button, the list in a window
         paintBuilt(run, ev);
         break;
-      case 'choices':                // FB6 Q1 · quick answers under the reply — one press sends
-        paintChoices(run, ev);
+      case 'wizard':                 // WIZARD · the model asked for the questionnaire — open it on the author's screen
+        row(run, 'wizard', 'done', T('wz.agent_open'));
+        if (window.PPWizard) PPWizard.open({ who: ev.who || S.who || null, cat: ev.cat || '' });
         break;
       case 'job':
         if (ev.job && (ev.job.id || typeof ev.job === 'string')) watchJob(ev.job.id || ev.job);
@@ -1017,7 +1016,7 @@
       foot.appendChild(el('span', 'wm2-verified', T('wm2.written', { at: c._at || '' })));
       foot.appendChild(readbackBtn(box, c));
     } else if (st === 'failed') {
-      foot.appendChild(el('span', 'wm2-failed', T('wm2.write_failed') + (c._error ? ' · ' + c._error : '')));
+      foot.appendChild(el('span', 'wm2-failed', T('wm2.write_failed') + (c._error ? ' · ' + (/^stale/.test(c._error) ? T('wm2.err_stale') : c._error) : '')));
       if (c._actual !== undefined) foot.appendChild(el('span', 'wm2-mono wm2-actual', T('wm2.actual', { v: show(c._actual) })));
       foot.appendChild(readbackBtn(box, c));
     } else if (st === 'undone') {
@@ -1069,7 +1068,7 @@
       foot.appendChild(el('span', bad ? 'wm2-failed' : 'wm2-verified',
         bad ? T('wm2.bundle_failed', { n: bad }) : T('wm2.written', { at: c._at || '' })));
     } else if (st === 'failed') {
-      foot.appendChild(el('span', 'wm2-failed', T('wm2.write_failed') + (c._error ? ' · ' + c._error : '')));
+      foot.appendChild(el('span', 'wm2-failed', T('wm2.write_failed') + (c._error ? ' · ' + (/^stale/.test(c._error) ? T('wm2.err_stale') : c._error) : '')));
     } else if (st === 'undone') {
       foot.appendChild(el('span', 'wm2-cnote', T('wm2.undone_note')));
     } else if (st === 'closed') {
@@ -1299,10 +1298,74 @@
   const undoBtn = $('#wm2-undo');
   const deepBox = $('#wm2-deep');
   const deepWarn = $('#wm2-deepwarn');
+  let deepPref = true;                           // WINGCLAUDE W2 · saved per campaign in _Durable/wingman/prefs.json
+
+  async function loadPrefs() {
+    const r = await call('/prefs');
+    if (r.ok && typeof r.data.deep === 'boolean') deepPref = r.data.deep;
+    deepBox.checked = deepPref;
+    deepWarn.hidden = !deepBox.checked;
+  }
 
   deepBox.addEventListener('change', () => {
-    lsSet('pp.wm2.deep.' + S.room, deepBox.checked ? '1' : '0');
+    deepPref = deepBox.checked;
     deepWarn.hidden = !deepBox.checked;
+    call('/prefs', { deep: deepPref });
+  });
+
+  // WINGCLAUDE W3 · context meter + session divider (GET /context · POST /session/new)
+  let ctxInfo = null;
+  function romanNum(n) {
+    const map = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+    let x = Math.max(1, n | 0), out = '';
+    for (const [v, sym] of map) { while (x >= v) { out += sym; x -= v; } }
+    return out;
+  }
+  function fmtTok(n) {
+    n = Number(n) || 0;
+    return n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(n);
+  }
+  function paintContext() {
+    const box = $('#wm2-ctx'); if (!box) return;
+    if (!ctxInfo) { box.hidden = true; return; }
+    box.hidden = false;
+    const pct = Number(ctxInfo.pct || 0);
+    const lab = $('#wm2-ctx-label');
+    if (lab) lab.textContent = T('wm2.ctx_used', { used: fmtTok(ctxInfo.used), win: fmtTok(ctxInfo.window),
+                                                      pct: pct, cost: Number(ctxInfo.cost_usd || 0).toFixed(4) });
+    const fill = $('#wm2-ctx-fill');
+    if (fill) fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    const warnAt = Number(ctxInfo.warn_at || 0.60) * 100, sugAt = Number(ctxInfo.suggest_at || 0.75) * 100;
+    box.classList.toggle('warn', pct >= warnAt && pct < sugAt);
+    box.classList.toggle('suggest', pct >= sugAt);
+    const ban = $('#wm2-ctx-banner');
+    if (ban) {
+      if (pct >= sugAt) { ban.hidden = false; ban.className = 'wm2-ctx-banner suggest'; ban.textContent = T('wm2.ctx_warn75', { pct: pct }); }
+      else if (pct >= warnAt) { ban.hidden = false; ban.className = 'wm2-ctx-banner warn'; ban.textContent = T('wm2.ctx_warn60', { pct: pct }); }
+      else { ban.hidden = true; ban.textContent = ''; ban.className = 'wm2-ctx-banner'; }
+    }
+  }
+  async function loadContext() {
+    const r = await call('/context');
+    if (r.ok && r.data && r.data.ok) { ctxInfo = r.data; paintContext(); }
+  }
+  function sessionDivider(h) {
+    const d = el('div', 'wm2-sessdiv');
+    d.dataset.sess = h.id || '';
+    d.appendChild(el('span', '', T('wm2.sess_divider', { no: romanNum(h.no || 1) })));
+    return d;
+  }
+  const sessBtn = $('#wm2-sess-new');
+  if (sessBtn) sessBtn.addEventListener('click', async () => {
+    if (S.busy) return;
+    if (!window.confirm(T('wm2.sess_confirm'))) return;
+    sessBtn.disabled = true;
+    try {
+      const r = await call('/session/new', {});
+      if (!r.ok) { toast(r.error || 'error'); sessBtn.disabled = false; return; }
+      setTimeout(() => location.reload(), 50);
+      return;
+    } catch (e) { toast(String(e && e.message || e)); sessBtn.disabled = false; }
   });
 
   // "/name rest" → { skill, message }. Matched against this room's skill list by Thai/English name or id.
@@ -1330,7 +1393,7 @@
     await skillsFor(room);
     let skill = opts.skill || null, skillNm = skill ? skillName(room, skill) : '', message = text;
     if (!skill) { const p = parseSlash(text, room); skill = p.skill; skillNm = p.skillName || ''; message = p.message; }
-    const deep = opts.deep != null ? !!opts.deep : (room === S.room ? deepBox.checked : lsGet('pp.wm2.deep.' + room) === '1');
+    const deep = opts.deep != null ? !!opts.deep : deepBox.checked;
     if (room !== S.room) await setRoom(room);
     else await loadRoom(room);
     setBusy(true);
@@ -1354,6 +1417,7 @@
     } finally {
       setBusy(false);
       refreshSide();
+      if (!run.replay) loadContext();
     }
     return true;
   }
@@ -1562,33 +1626,62 @@
 
   // ---- the side panel folds to a rail (เจ้านาย 10-09): the gate light + ▶ stay; remembered across pages ----
   const grid = $('.wm2-grid'), side = $('#wm2-side'), railStart = $('#wm2-rail-start');
+  const sideFoldBtn = $('#wm2-side-fold'), sideOpenBtn = $('#wm2-side-open');
   function setFold(on, save) {
     grid.classList.toggle('side-folded', on);
     side.classList.toggle('folded', on);
-    $('#wm2-side-fold').setAttribute('aria-expanded', on ? 'false' : 'true');
-    $('#wm2-side-open').setAttribute('aria-expanded', on ? 'false' : 'true');
-    if (save) lsSet('pp.wm2.sidefold', on ? '1' : '0');
+    sideFoldBtn.setAttribute('aria-expanded', String(!on));
+    sideOpenBtn.setAttribute('aria-expanded', String(!on));
+    if (save) {
+      lsSet('pp.wm2.sidefold', on ? '1' : '0');
+      (on ? sideOpenBtn : sideFoldBtn).focus();
+    }
   }
-  $('#wm2-side-fold').addEventListener('click', () => setFold(true, true));
-  $('#wm2-side-open').addEventListener('click', () => { setFold(false, true); loadLog(); });
+  sideFoldBtn.addEventListener('click', () => setFold(true, true));
+  sideOpenBtn.addEventListener('click', () => { setFold(false, true); loadLog(); });
   railStart.addEventListener('click', () => startBtn.click());
   setFold(lsGet('pp.wm2.sidefold') === '1', false);
-  function paintRail(level, text) {
-    const l = $('#wm2-rail-light');
-    l.className = 'wm2-rail-light ' + (level || 'unknown');
-    $('#wm2-side-open').title = T('wm2.side_open') + (text ? ' · ' + text : '');
+  const GATE_SYMBOL = { ok: '✓', yellow: '!', red: '×', unknown: '?' };
+  function paintReadiness(level, heading, shortLevel = level) {
+    const symbol = GATE_SYMBOL[level];
+    const railLight = $('#wm2-rail-light'), railLabel = $('#wm2-rail-label');
+    $('#wm2-gate').className = 'wm2-gate ' + level;
+    $('#wm2-gate-head').textContent = heading;
+    $('#wm2-gate-symbol').textContent = symbol;
+    railLight.className = 'wm2-rail-light ' + level;
+    railLight.textContent = symbol;
+    railLabel.textContent = T('wm2.rail_' + shortLevel);
+    sideOpenBtn.setAttribute('aria-label', T('wm2.side_open') + ' · ' + railLabel.textContent);
+    sideOpenBtn.title = T('wm2.side_open') + ' · ' + heading;
     railStart.disabled = startBtn.disabled;
-    railStart.title = startBtn.disabled ? T('wm2.start_blocked') : T('wm2.start');
+    railStart.title = startBtn.title || T('wm2.start');
   }
 
-  document.querySelectorAll('.wm2-ptab').forEach((b) => b.addEventListener('click', () => {
-    document.querySelectorAll('.wm2-ptab').forEach((x) => x.classList.toggle('active', x === b));
+  const panelTabs = [...side.querySelectorAll('.wm2-ptab')];
+  panelTabs.forEach((b) => b.addEventListener('click', () => {
+    panelTabs.forEach((tab) => {
+      tab.classList.toggle('active', tab === b);
+      tab.setAttribute('aria-selected', String(tab === b));
+      tab.tabIndex = tab === b ? 0 : -1;
+    });
     $('#wm2-pane-done').hidden = b.dataset.ptab !== 'done';
     $('#wm2-pane-log').hidden = b.dataset.ptab !== 'log';
     $('#wm2-pane-sheet').hidden = b.dataset.ptab !== 'sheet';
     if (b.dataset.ptab === 'log') loadLog();
     if (b.dataset.ptab === 'sheet') loadSheetTab();
   }));
+
+  side.querySelector('.wm2-ptabs').addEventListener('keydown', (event) => {
+    const index = panelTabs.indexOf(event.target);
+    if (index < 0) return;
+    const last = panelTabs.length - 1;
+    const target = { ArrowLeft: (index + last) % panelTabs.length,
+                     ArrowRight: (index + 1) % panelTabs.length, Home: 0, End: last }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    panelTabs[target].focus();
+    panelTabs[target].click();
+  });
 
   // 10-10 (เจ้านาย: "ฉันต้องการเห็นค่าสถานะโดยละเอียด … ค่าความสัมพันธ์ … ร่างกาย … บุคลิกนิสัย") · the panel's third tab:
   // pick a person (the PC first, then the cast), their whole sheet right here — numbers, bars and words (sheetview.js
@@ -1617,17 +1710,48 @@
 
   const GLYPH = { set: '✓', default: '○', unset: '', check: '!', missing: '×' };
 
+  // WINGCLAUDE W4 · save health: GET /health → red banner with errors + "ย้อนกลับ" / "ซ่อมให้"; ▶ blocked while broken
+  async function loadHealth() {
+    const r = await call('/health');
+    const h = r.ok && r.data ? r.data : null;
+    S.health = h;
+    const ban = $('#wm2-health-banner');
+    if (!ban) return h;
+    if (h && h.ok === false) {
+      const errs = (h.errors && h.errors.length ? h.errors : ((h.broken && h.broken.errors) || []));
+      $('#wm2-health-text').textContent = T('wm2.health_broken', { what: errs.slice(0, 3).join(' · ') });
+      ban.hidden = false;
+    } else {
+      ban.hidden = true;
+    }
+    return h;
+  }
+  (function wireHealth() {
+    const rest = $('#wm2-health-restore'), fixb = $('#wm2-health-fix');
+    if (rest) rest.addEventListener('click', async () => {
+      if (!window.confirm(T('wm2.health_restore_confirm'))) return;
+      rest.disabled = true;
+      const r = await call('/restore', {});
+      if (r.ok) { toast(T('wm2.health_restored')); setTimeout(() => location.reload(), 50); }
+      else { toast(r.error || T('wm2.health_failed')); rest.disabled = false; }
+    });
+    if (fixb) fixb.addEventListener('click', () => {
+      const h = S.health || {};
+      const errs = ((h.errors && h.errors.length ? h.errors : ((h.broken && h.broken.errors) || [])) || []).slice(0, 4).join(' · ');
+      send(T('wm2.fix_broken_msg', { what: errs || 'save broken' }));
+    });
+  })();
+
   async function loadGate() {
-    const head = $('#wm2-gate-head'), body = $('#wm2-gate-body'), fix = $('#wm2-gate-fix'), box = $('#wm2-gate');
+    const body = $('#wm2-gate-body'), fix = $('#wm2-gate-fix');
     const res = await call('/gate');
     body.textContent = ''; fix.hidden = true;
     if (!res.ok) {
       S.gate = null;
-      box.className = 'wm2-gate unknown';
-      head.textContent = T('wm2.gate_unknown');
       startBtn.disabled = false;     // the server's own ▶ check (v2_begin) still stands behind the button
+      startBtn.title = '';
       renderDone(null);
-      paintRail('unknown', head.textContent);
+      paintReadiness('unknown', T('wm2.gate_unknown'));
       return;
     }
     const g = res.data.gate || res.data;
@@ -1635,9 +1759,14 @@
     const items = Array.isArray(g.items) ? g.items : [];
     const red = items.filter((i) => i.level === 'red' && i.missing !== false);
     const yellow = items.filter((i) => i.level === 'yellow' && i.missing !== false);
-    box.className = 'wm2-gate ' + (g.level || 'ok');
-    if (g.level === 'red') {
-      head.textContent = T('wm2.gate_red', { what: red.map((i) => loc(i.label)).join(' · ') || '—' });
+    const level = g.level === 'red' || g.level === 'yellow' ? g.level : 'ok';
+    const missing = level === 'red' ? red : level === 'yellow' ? yellow : [];
+    if (missing.length) {
+      const list = el('ul', 'wm2-gate-list');
+      missing.forEach((item) => list.appendChild(el('li', '', loc(item.label))));
+      body.appendChild(list);
+    }
+    if (level === 'red') {
       const fixable = red.find((i) => i.fix_skill);
       if (fixable) {
         fix.hidden = false;
@@ -1646,18 +1775,18 @@
         fix.textContent = T('wm2.gate_fix_item', { what: loc(fixable.label), n: red.length });
         fix.onclick = () => fixWith(fixable);
       }
-    } else if (g.level === 'yellow') {
-      head.textContent = T('wm2.gate_yellow');
-      const ul = el('ul', 'wm2-gate-list');
-      yellow.forEach((i) => ul.appendChild(el('li', '', loc(i.label))));
-      body.appendChild(ul);
-    } else {
-      head.textContent = T('wm2.gate_ok');
     }
     startBtn.disabled = g.level === 'red';
     startBtn.title = g.level === 'red' ? T('wm2.start_blocked') : '';
     renderDone(g.completeness);
-    paintRail(g.level || 'ok', head.textContent);
+    const hc = await loadHealth();
+    if (hc && hc.ok === false) {
+      startBtn.disabled = true;
+      startBtn.title = T('wm2.start_blocked_health');
+      paintReadiness('red', T('wm2.health_broken_short'), 'broken');
+    } else {
+      paintReadiness(level, T(level === 'red' ? 'wm2.gate_blocked' : 'wm2.gate_' + level));
+    }
     if (!$('#wm2-pane-sheet').hidden) loadSheetTab();   // 10-10 · a save changed the numbers — the open sheet follows
   }
 
@@ -1840,9 +1969,19 @@
     },
   });
   document.querySelectorAll('[data-open-book]').forEach((b) => b.addEventListener('click', () => PPStoryBook.open()));
+  // WIZARD (12-14) · the questionnaire mode: 12 categories asked as a set, the answers written as the author's facts
+  if (window.PPWizard) PPWizard.mount({ call, toast, onChanged: () => refreshSide() });
   async function paintBookBtn() {
     const n = await PPStoryBook.peek();
-    document.querySelectorAll('.wm2-bookcnt').forEach((c) => { c.textContent = n ? T('sb.missing_n', { n }) : '✓'; c.classList.toggle('ok', !n); });
+    const description = T(n ? 'wm2.book_missing_count' : 'wm2.book_complete', { n });
+    side.querySelectorAll('[data-open-book]').forEach((button) => {
+      const count = button.querySelector('.wm2-bookcnt');
+      count.textContent = n ? (button.matches('.wm2-rail-book') ? String(n) : T('sb.missing_n', { n })) : '✓';
+      count.classList.toggle('ok', !n);
+      const label = T('sb.open') + ' · ' + description;
+      button.title = label;
+      button.setAttribute('aria-label', label);
+    });
   }
 
   // ============================================================================
@@ -2039,10 +2178,9 @@
     S.chipTags = res.data.tags || [];
     S.threadFirst = res.data;
     document.body.classList.add('wm2-agentmode');
-    // the agent has no room rewind and no deep think (thinking off · L9) — style, not [hidden] · W6: file import stays
-    // (it lands in the chip's room, or the world room under "all"):
-    // the composer's own CSS sets display on these
-    ['#wm2-undo', '.wm2-deep', '#wm2-deepwarn'].forEach((x) => { const e = $(x); if (e) e.style.display = 'none'; });
+    // the agent has no room rewind — style, not [hidden] · W6: file import stays (it lands in the chip's room, or the
+    // world room under "all") · WINGCLAUDE W2: the deep-think toggle is shown again (per-save pref, default ON)
+    ['#wm2-undo'].forEach((x) => { const e = $(x); if (e) e.style.display = 'none'; });
     const hint = $('.wm2-hint'); if (hint) hint.textContent = T('wm2.agent_hint');
     field.placeholder = T('wm2.agent_ph');
     return true;
@@ -2116,12 +2254,15 @@
     const [thr, pend] = await Promise.all([S.threadFirst ? Promise.resolve({ ok: true, data: S.threadFirst }) : call('/thread'),
                                            call('/pending')]);
     S.threadFirst = null;
+    R.log.appendChild(R.older);                       // 12-12 · "load the 100 rounds before" (the legacy box prepends above it)
+    R.more = !!(thr.ok && thr.data && thr.data.more); R.older.hidden = !R.more;
     const pendList = pend.ok ? (pend.data.cards || []) : [];
     pendList.forEach((c) => { if (c && c.id) { if (!c.tag && c.file) c.tag = tagOf(c.file); S.cards[c.id] = c; } });
     const rows = thr.ok ? (thr.data.rows || []) : [];
     if (!rows.length) R.log.appendChild(intro('agent'));
     const seen = new Set();
     rows.forEach((h) => {
+      if (h && h.kind === 'session') { R.log.appendChild(sessionDivider(h)); return; }
       const run = replayRow('agent', h);
       run.agent = true;
       run.tags = h.tags || [];
@@ -2152,13 +2293,14 @@
     if (opts.room && ROOMS.indexOf(opts.room) >= 0 && S.chip !== 'all' && CHIP_ROOM(S.chip) !== opts.room) setChip(opts.room);
     await loadAgent();
     setBusy(true);
-    const run = newRun('agent', text, {});
+    const deep = opts.deep != null ? !!opts.deep : deepBox.checked;   // WINGCLAUDE W2 · think (default ON)
+    const run = newRun('agent', text, { deep });
     run.agent = true;
     run.tags = S.chip === 'all' ? [] : [S.chip];
     run.root.dataset.tags = run.tags.join(' ');
     scrollEnd();
     const room = S.chip === 'all' ? 'all' : CHIP_ROOM(S.chip);
-    const body = { room, message: text, lang: I18N.lang };
+    const body = { room, message: text, lang: I18N.lang, deep };
     if (opts.who) body.who = opts.who;
     try {
       await K.streamPost(API + '/agent', body, (ev) => onEvent(run, ev));
@@ -2174,6 +2316,7 @@
       paintChips();
       refreshSide();
       paintBrief();
+      loadContext();                               // W3 · the meter follows the newest prompt tokens/cost
     }
     return true;
   }
@@ -2361,29 +2504,173 @@
     sendAgent(T('wm2.brief_go_msg'));
   }
 
-  // FB6 Q1 · the agent's quick answers: one press sends it (เจ้านาย: "กดเลือกไปแล้วก็ต้องกด Enter … ซ้ำซ้อน")
-  function paintChoices(run, ev) {
-    const items = (ev.items || []).filter((x) => (x.options || []).length);
-    if (!items.length) return;
-    const box = el('div', 'wm2-qas');
-    items.forEach((it) => {
-      const row_ = el('div', 'wm2-qas-row');
-      if (items.length > 1 && it.q) row_.appendChild(el('span', 'wm2-qas-q', it.q));
-      it.options.forEach((o) => {
-        const x = el('button', 'wm2-btn wm2-qa', o); x.type = 'button';
-        x.disabled = !!run.replay;
-        x.addEventListener('click', () => {
-          if (S.busy) { toast(T('wm2.busy')); return; }
-          box.querySelectorAll('button').forEach((y) => { y.disabled = true; });
-          x.classList.add('chosen');
-          send(items.length > 1 && it.q ? it.q + ': ' + o : o);
-        });
-        row_.appendChild(x);
-      });
-      box.appendChild(row_);
+  // WINGTALK T2 (12-16) · Ask popup — Claude-Code style: a modal dialog with the question, option cards (label +
+  // one-line desc), an "Other" free-text choice, one submit. Esc / ✕ / click outside sends nothing (the author can
+  // type in chat instead). 1–4 questions per popup; the answer message is the choice, or "question: answer" lines.
+  let askOpen = null;
+  function closeAsk() {
+    if (!askOpen) return;
+    const cur = askOpen; askOpen = null;
+    document.removeEventListener('keydown', cur.key);
+    cur.back.remove();
+    if (cur.logEl) cur.logEl.hidden = false;        // the question stays readable under the reply afterwards
+  }
+  function askLog(run, ev) {
+    const box = el('div', 'wm2-asklog');
+    ((ev && ev.questions) || []).forEach((q) => {
+      const ln = el('div', 'wm2-asklog-row');
+      ln.appendChild(el('span', 'wm2-asklog-q', (q && q.q) || ''));
+      ((q && q.options) || []).forEach((o) => ln.appendChild(el('span', 'wm2-asklog-o', typeof o === 'string' ? o : (o.label || ''))));
+      box.appendChild(ln);
     });
     run.built.after(box);
+    return box;
   }
+  // WINGSEARCH S3 (12-16) · source links under the reply bubble: short links opening in a new tab, at most 4,
+  // only URLs the backend really fetched (refs event) — shown live and on history replay.
+  function paintRefs(run, sources) {
+    const srcs = (sources || []).filter((x) => x && x.url).slice(0, 4);
+    if (!srcs.length) return;
+    let box = run.refsBox;
+    if (!box) {
+      box = el('div', 'wm2-refs');
+      run.refsBox = box;
+      if (run.answer && run.answer.parentNode) run.answer.after(box);
+      else run.built.after(box);
+    }
+    box.textContent = '';
+    box.appendChild(el('span', 'wm2-refs-label', T('wm2.refs_label')));
+    srcs.forEach((s) => {
+      const u = String(s.url || '');
+      let host = '';
+      try { host = new URL(u).hostname.replace(/^www\./, ''); } catch (_e) { host = ''; }
+      const txt = String(s.title || host || u).trim();
+      const a = el('a', 'wm2-ref', txt.length > 42 ? txt.slice(0, 41) + '…' : txt);
+      a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.title = (s.title ? s.title + ' — ' : '') + u;
+      if (s.tier) a.dataset.tier = String(s.tier);
+      box.appendChild(a);
+    });
+  }
+  function openAsk(run, ev) {
+    const qs = ((ev && ev.questions) || []).filter((q) => q && (q.q || (q.options || []).length));
+    if (!qs.length) return;
+    closeAsk();
+    const logEl = askLog(run, ev);
+    const back = el('div', 'wm2-ask-back'); back.id = 'wm2-ask';
+    const box = el('div', 'wm2-ask');
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-labelledby', 'wm2-ask-title');
+    const head = el('div', 'wm2-ask-h');
+    const title = el('b', 'wm2-ask-title', T('wm2.ask_title')); title.id = 'wm2-ask-title';
+    head.appendChild(title);
+    const x = el('button', 'wm2-btn ghost wm2-ask-x', '✕'); x.type = 'button';
+    x.setAttribute('aria-label', T('wm2.ask_close')); x.title = T('wm2.ask_close');
+    x.addEventListener('click', closeAsk);
+    head.appendChild(x);
+    const body = el('div', 'wm2-ask-body');
+    const state = qs.map(() => ({ picked: new Set(), other: '' }));
+    let sendBtn = null;
+    const valueOf = (i) => {
+      const st = state[i]; const out = [];
+      st.picked.forEach((v) => {
+        if (v === '__other__') { const t = st.other.trim(); if (t) out.push(t); }
+        else out.push(v);
+      });
+      return out.join(', ');
+    };
+    const sync = () => { if (sendBtn) sendBtn.disabled = !qs.every((_, i) => !!valueOf(i)); };
+    qs.forEach((q, qi) => {
+      const qb = el('div', 'wm2-ask-qblock');
+      qb.appendChild(el('div', 'wm2-ask-q', q.q || ''));
+      const list = el('div', 'wm2-ask-opts');
+      list.setAttribute('role', q.multi ? 'group' : 'radiogroup');
+      let inp = null;
+      const refresh = () => {
+        const st = state[qi];
+        list.querySelectorAll('.wm2-ask-opt').forEach((b) => {
+          const on = st.picked.has(b.dataset.label);
+          b.classList.toggle('chosen', on);
+          b.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+        if (inp) { inp.hidden = !st.picked.has('__other__'); if (!inp.hidden) inp.focus(); }
+        sync();
+      };
+      const addCard = (label, desc, val) => {
+        const b = el('button', 'wm2-ask-opt' + (val === '__other__' ? ' wm2-ask-otheropt' : '')); b.type = 'button';
+        b.setAttribute('role', q.multi ? 'checkbox' : 'radio');
+        b.setAttribute('aria-checked', 'false');
+        b.dataset.label = val;
+        b.appendChild(el('span', 'wm2-ask-opt-l', label));
+        b.appendChild(el('span', 'wm2-ask-opt-d', desc || ''));
+        b.addEventListener('click', () => {
+          const st = state[qi];
+          if (q.multi) { if (st.picked.has(val)) st.picked.delete(val); else st.picked.add(val); }
+          else { st.picked.clear(); st.picked.add(val); }
+          refresh();
+        });
+        list.appendChild(b);
+        return b;
+      };
+      (q.options || []).forEach((o) => {
+        const lab = typeof o === 'string' ? o : (o.label || '');
+        const dsc = typeof o === 'string' ? '' : (o.desc || '');
+        addCard(lab, dsc, lab);
+      });
+      addCard(T('wm2.ask_other'), T('wm2.ask_other_d'), '__other__');
+      inp = el('input', 'wm2-ask-other'); inp.type = 'text'; inp.hidden = true;
+      inp.placeholder = T('wm2.ask_other_ph'); inp.setAttribute('aria-label', T('wm2.ask_other'));
+      inp.addEventListener('input', () => {
+        state[qi].other = inp.value;
+        if (inp.value.trim() && !state[qi].picked.has('__other__')) state[qi].picked.add('__other__');
+        else if (!inp.value.trim()) state[qi].picked.delete('__other__');
+        list.querySelectorAll('.wm2-ask-opt').forEach((b) => {
+          const on = state[qi].picked.has(b.dataset.label);
+          b.classList.toggle('chosen', on);
+          b.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+        sync();
+      });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (sendBtn && !sendBtn.disabled) sendBtn.click(); } });
+      qb.append(list, inp);
+      body.appendChild(qb);
+    });
+    const foot = el('div', 'wm2-ask-foot');
+    foot.appendChild(el('span', 'wm2-ask-hint', T('wm2.ask_hint')));
+    const cancel = el('button', 'wm2-btn ghost wm2-ask-cancel', T('wm2.ask_close')); cancel.type = 'button';
+    cancel.addEventListener('click', closeAsk);
+    sendBtn = el('button', 'wm2-btn primary wm2-ask-send', T('wm2.ask_send'));
+    sendBtn.type = 'button'; sendBtn.disabled = true;
+    sendBtn.addEventListener('click', () => {
+      if (S.busy) { toast(T('wm2.busy')); return; }
+      if (!qs.every((_, i) => !!valueOf(i))) return;
+      const msg = qs.length === 1
+        ? valueOf(0)
+        : qs.map((q, i) => (q.q || T('wm2.form_q', { n: i + 1 })) + ': ' + valueOf(i)).join('\n');
+      closeAsk();
+      send(msg);
+    });
+    foot.append(cancel, sendBtn);
+    box.append(head, body, foot);
+    back.appendChild(box);
+    back.addEventListener('mousedown', (e) => { if (e.target === back) closeAsk(); });
+    document.body.appendChild(back);
+    const key = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); closeAsk(); return; }
+      if (e.key !== 'Tab') return;
+      const f = Array.from(box.querySelectorAll('.wm2-ask-opt, input:not([hidden]), button:not(.wm2-ask-opt)'));
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', key);
+    askOpen = { back, run, ev, key, logEl };
+    logEl.hidden = true;
+    const firstOpt = box.querySelector('.wm2-ask-opt');
+    if (firstOpt) firstOpt.focus();
+  }
+  window.PPWingmanAsk = { open: openAsk, close: closeAsk };   // UI live tests drive the popup without a model
 
   // G9 · the run's cards were confirmed in one press = ONE author-log row: one button takes the whole task back
   function paintTaskUndo(run) {
@@ -2434,7 +2721,8 @@
         const np = await call('/npcs' + q({ who: '', lang: I18N.lang }));   // the person chips
         if (np.ok) S.people = np.data.people || [];
       }
-      await Promise.all([setRoom(first), loadGate(), loadLock()]);
+      await loadPrefs();
+      await Promise.all([loadContext(), setRoom(first), loadGate(), loadLock()]);
       paintBookBtn();
       if (new URLSearchParams(location.search).get('book')) PPStoryBook.open(new URLSearchParams(location.search).get('book'));
       const j = lsGet('pp.wm2.job.' + id); if (j) watchJob(j);
@@ -2470,7 +2758,7 @@
     // Render a round from a list of SSE events without any server (layout tests).
     replay(events, opts) {
       opts = opts || {};
-      const run = newRun(opts.room || S.room, opts.message || '', { skill: opts.skill });
+      const run = newRun(opts.room || S.room, opts.message || '', { skill: opts.skill, replay: !!opts.replay });
       (events || []).forEach((ev) => onEvent(run, ev));
       return run.id || true;
     },

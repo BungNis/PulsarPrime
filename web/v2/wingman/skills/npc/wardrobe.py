@@ -68,6 +68,7 @@ def writes(proposal: dict, ctx: dict, who: str, address) -> list:
         if errs:
             notes.append(f"🔴 ไม่บันทึก \"{d['name']}\": " + " · ".join(dict.fromkeys(errs))[:400])
             continue
+        d = __import__("web.v2.readcheck", fromlist=["x"]).canon_def(d)      # FB9 F2 · a certain rewrite is saved as the rewrite
         if db is not None:                                 # LOOPWING LW8 · words that name nobody ({self} · {<id>})
             from web.v2 import persontext as PT
             d = PT.neutral(d, db, who)

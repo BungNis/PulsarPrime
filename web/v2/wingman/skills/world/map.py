@@ -39,6 +39,12 @@ SCHEMA = {
                            "layer_name": _S(30), "about": _S(400),
                            "can": {"type": "array", "maxItems": 8, "items": _S(20)},
                            "outdoor": {"type": ["boolean", "null"]},
+                           # WEATHERPLACE 12-07 · the sky of a top-level region (inherited by everything inside it)
+                           "sky": {"type": ["object", "null"], "additionalProperties": False, "required": ["kind"],
+                                   "properties": {"kind": {"enum": ["world", "climate", "fixed", "vacuum", "controlled"]},
+                                                  "climate": {"type": ["string", "null"], "maxLength": 20},
+                                                  "weather": {"type": ["array", "null"], "maxItems": 6, "items": _S(30)},
+                                                  "note": {"type": ["string", "null"], "maxLength": 60}}},
                            "routes_only": {"type": ["boolean", "null"]},
                            "mobile": {"type": ["boolean", "null"]},                       # W6 (10-10): a ship · a caravan
                            "owner": {"type": ["string", "null"], "maxLength": 40},     # W6: a person or faction id
@@ -85,7 +91,7 @@ EXAMPLE = {"places": [
 
 _F = {"name": ("ชื่อ", "Name"), "parent": ("อยู่ใน", "Inside"), "layer_name": ("ชั้น", "Layer"),
       "about": ("คำบรรยาย", "About"), "can": ("ทำอะไรได้", "Can"), "id": ("รหัส", "Id"),
-      "env.outdoor": ("กลางแจ้ง", "Outdoor"), "links": ("เชื่อมกันด้วยถนนเท่านั้น", "Joined by roads only"),
+      "env.outdoor": ("กลางแจ้ง", "Outdoor"), "env.sky": ("ท้องฟ้า/อากาศ", "Sky"), "links": ("เชื่อมกันด้วยถนนเท่านั้น", "Joined by roads only"),
       "mobile": ("เคลื่อนที่ได้", "Moves"), "owner": ("เจ้าของ", "Owner"), "holds": ("ข้างในมี", "Holds"),
       "unexplored": ("ยังไม่สำรวจ", "Unexplored")}
 
@@ -125,6 +131,12 @@ def to_writes(proposal: dict, ctx: dict) -> list:
             fields["parent"] = par
         if isinstance(p.get("outdoor"), bool):
             fields["env.outdoor"] = p["outdoor"]
+        if isinstance(p.get("sky"), dict):                 # WEATHERPLACE 12-07 · a bad sky is dropped, never written
+            from ....climate import sky_clean
+            raw = {k: v for k, v in p["sky"].items() if v is not None}
+            sk = sky_clean(raw)
+            if sk:
+                fields["env.sky"] = sk
         if p.get("routes_only") is True or pid in far_parents:
             fields["links"] = "routes"
         if p.get("mobile") is True:

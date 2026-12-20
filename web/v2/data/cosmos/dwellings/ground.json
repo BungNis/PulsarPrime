@@ -1,0 +1,2257 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · แม่แบบที่อยู่อาศัยกลุ่ม บนพื้น ถาวร (รายงานข้อ 20.4) · รูปเดียวทุกชนิด: floors → rooms → links + circulation + gravity · rooms[].n = จำนวน [min,max] · per_occupants = ห้องละกี่คน (จำนวนห้องมาจากผู้อยู่) · required=false = ใส่เมื่อขนาด/ฐานะ/ยุคเอื้อ",
+ "group": "ground",
+ "templates": [
+  {
+   "id": "hut",
+   "th": "กระท่อม",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "stone_nomad",
+    "post_collapse"
+   ],
+   "occupants": [
+    1,
+    6
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นเดียว",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "main_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "sleeping_nook",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "single_space",
+   "entry": "main_room",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "longhouse",
+   "th": "เรือนยาว",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "neolithic",
+    "gunpowder"
+   ],
+   "occupants": [
+    6,
+    40
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นเดียวยาว",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "bedroom",
+       "required": true,
+       "per_occupants": 2,
+       "n": [
+        1,
+        8
+       ]
+      },
+      {
+       "kind": "animal_pen",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "linked_chain",
+   "entry": "hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "courtyard_house",
+   "th": "บ้านลานกลาง",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "ancient",
+    "post_collapse"
+   ],
+   "occupants": [
+    3,
+    16
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นล่าง",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "courtyard",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "living_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "dining_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "bedroom",
+       "required": true,
+       "per_occupants": 3,
+       "n": [
+        1,
+        8
+       ]
+      },
+      {
+       "kind": "bathroom",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "servant_room",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f1",
+     "th": "ชั้นบน",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "bedroom",
+       "required": false,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "study",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "veranda",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "stairs",
+     "from": "f0",
+     "to": "f1"
+    }
+   ],
+   "circulation": "courtyard_ring",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "row_house",
+   "th": "ห้องแถว/บ้านแถว",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "ancient",
+    "post_collapse"
+   ],
+   "occupants": [
+    2,
+    10
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นล่าง",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "living_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "toilet",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f1",
+     "th": "ชั้นบน",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "bedroom",
+       "required": true,
+       "per_occupants": 3,
+       "n": [
+        1,
+        8
+       ]
+      },
+      {
+       "kind": "bathroom",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "stairs",
+     "from": "f0",
+     "to": "f1"
+    }
+   ],
+   "circulation": "corridor_spine",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "stilt_house",
+   "th": "บ้านใต้ถุนสูง",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "neolithic",
+    "modern"
+   ],
+   "occupants": [
+    3,
+    12
+   ],
+   "floors": [
+    {
+     "id": "f_under",
+     "th": "ใต้ถุน",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "stilt_space",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f0",
+     "th": "ชั้นบน",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "veranda",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "main_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "bedroom",
+       "required": true,
+       "per_occupants": 3,
+       "n": [
+        1,
+        8
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "stairs",
+     "from": "f_under",
+     "to": "f0"
+    }
+   ],
+   "circulation": "compound_decks",
+   "entry": "veranda",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "shop_house",
+   "th": "ร้าน+บ้าน/ตึกแถว",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "ancient",
+    "post_collapse"
+   ],
+   "occupants": [
+    2,
+    10
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "หน้าร้านและหลังร้าน",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "shop_front",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "living_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "toilet",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f1",
+     "th": "ชั้นบน",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "bedroom",
+       "required": true,
+       "per_occupants": 3,
+       "n": [
+        1,
+        8
+       ]
+      },
+      {
+       "kind": "bathroom",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "workshop",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "stairs",
+     "from": "f0",
+     "to": "f1"
+    }
+   ],
+   "circulation": "corridor_spine",
+   "entry": "shop_front",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "farmhouse",
+   "th": "บ้านไร่/ฟาร์ม",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "neolithic",
+    "post_collapse"
+   ],
+   "occupants": [
+    2,
+    12
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นล่าง",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "living_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "pantry",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "bedroom",
+       "required": true,
+       "per_occupants": 3,
+       "n": [
+        1,
+        8
+       ]
+      },
+      {
+       "kind": "granary_room",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "animal_pen",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "stable",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "hub",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "apartment_block",
+   "th": "อพาร์ตเมนต์/ตึกห้องเช่า",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "industrial",
+    "post_collapse"
+   ],
+   "occupants": [
+    8,
+    400
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นล่าง",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lift_lobby",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "stair_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "shop_front",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_u",
+     "th": "ชั้นพัก (ซ้ำหลายชั้น)",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "corridor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "habitat_block",
+       "required": true,
+       "per_occupants": 2,
+       "n": [
+        1,
+        8
+       ]
+      },
+      {
+       "kind": "laundry",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "stair_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lift_lobby",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "stairs",
+     "from": "f0",
+     "to": "f_u"
+    },
+    {
+     "kind": "lift",
+     "from": "f0",
+     "to": "f_u"
+    }
+   ],
+   "circulation": "corridor_spine",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "skyscraper",
+   "th": "ตึกระฟ้า",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "modern",
+    "post_collapse"
+   ],
+   "occupants": [
+    100,
+    5000
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นล่างสาธารณะ",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lift_lobby",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "plaza",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "shop_front",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_o",
+     "th": "ชั้นสำนักงาน/ที่พัก",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "corridor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "office",
+       "required": true,
+       "n": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "habitat_block",
+       "required": true,
+       "n": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "lift_lobby",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_top",
+     "th": "ชั้นบนสุด",
+     "level": 2,
+     "rooms": [
+      {
+       "kind": "lounge",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "observation",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lift_lobby",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "lift",
+     "from": "f0",
+     "to": "f_o"
+    },
+    {
+     "kind": "lift",
+     "from": "f_o",
+     "to": "f_top"
+    },
+    {
+     "kind": "stairs",
+     "from": "f0",
+     "to": "f_o"
+    }
+   ],
+   "circulation": "hub",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "manor_house",
+   "th": "คฤหาสน์/บ้านคนรวย",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "medieval",
+    "post_collapse"
+   ],
+   "occupants": [
+    5,
+    30
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นล่าง",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "living_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "dining_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "pantry",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "toilet",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "servant_room",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cellar",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "study",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f1",
+     "th": "ชั้นบน",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "master_bedroom",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "bedroom",
+       "required": true,
+       "per_occupants": 2,
+       "n": [
+        1,
+        8
+       ]
+      },
+      {
+       "kind": "guest_room",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "bathroom",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "library",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "stairs",
+     "from": "f0",
+     "to": "f1"
+    }
+   ],
+   "circulation": "corridor_spine",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "castle",
+   "th": "ปราสาท",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "medieval",
+    "gunpowder"
+   ],
+   "occupants": [
+    30,
+    300
+   ],
+   "floors": [
+    {
+     "id": "f_b",
+     "th": "ชั้นใต้ดิน",
+     "level": -1,
+     "rooms": [
+      {
+       "kind": "cellar",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cell",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "treasury",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "vault",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f0",
+     "th": "ชั้นล่าง",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "guard_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "barracks_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "armory",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "stable",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f1",
+     "th": "ชั้นบน",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "throne_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "audience_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "master_bedroom",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "bedroom",
+       "required": true,
+       "per_occupants": 3,
+       "n": [
+        1,
+        8
+       ]
+      },
+      {
+       "kind": "library",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "stairs",
+     "from": "f_b",
+     "to": "f0"
+    },
+    {
+     "kind": "stairs",
+     "from": "f0",
+     "to": "f1"
+    }
+   ],
+   "circulation": "hub",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "palace",
+   "th": "วัง",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "ancient",
+    "post_collapse"
+   ],
+   "occupants": [
+    60,
+    1500
+   ],
+   "floors": [
+    {
+     "id": "f_b",
+     "th": "ชั้นใต้ดิน",
+     "level": -1,
+     "rooms": [
+      {
+       "kind": "cellar",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "treasury",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "vault",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f0",
+     "th": "ชั้นล่าง",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "throne_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "audience_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "servant_room",
+       "required": true,
+       "n": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "guard_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "barracks_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "garden",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "courtyard",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f1",
+     "th": "ชั้นบน",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "master_bedroom",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "bedroom",
+       "required": true,
+       "per_occupants": 2,
+       "n": [
+        1,
+        8
+       ]
+      },
+      {
+       "kind": "library",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "bathroom",
+       "required": true,
+       "n": [
+        3,
+        3
+       ]
+      },
+      {
+       "kind": "study",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "stairs",
+     "from": "f_b",
+     "to": "f0"
+    },
+    {
+     "kind": "stairs",
+     "from": "f0",
+     "to": "f1"
+    }
+   ],
+   "circulation": "courtyard_ring",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "temple",
+   "th": "วัด/วิหาร/โบสถ์",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "neolithic",
+    "post_collapse"
+   ],
+   "occupants": [
+    10,
+    500
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นเดียว",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "temple_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "shrine",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "courtyard",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "dormitory",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "hub",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "inn",
+   "th": "โรงเตี๊ยม/โรงแรม",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "ancient",
+    "post_collapse"
+   ],
+   "occupants": [
+    10,
+    80
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "โถงล่าง",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "taproom",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "counter",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "stable",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cellar",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f1",
+     "th": "ห้องพักบน",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "corridor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "guest_room",
+       "required": true,
+       "n": [
+        6,
+        6
+       ]
+      },
+      {
+       "kind": "bathroom",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "stairs",
+     "from": "f0",
+     "to": "f1"
+    }
+   ],
+   "circulation": "corridor_spine",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "factory",
+   "th": "โรงงาน",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "industrial",
+    "post_collapse"
+   ],
+   "occupants": [
+    20,
+    2000
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "พื้นโรงงาน",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "factory_floor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "loading_dock",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "boiler_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "office",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "guard_room",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "hub",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "hospital",
+   "th": "โรงพยาบาล",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "ancient",
+    "post_collapse"
+   ],
+   "occupants": [
+    30,
+    2000
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นล่าง",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "counter",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "ward",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "operating_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "pharmacy",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f1",
+     "th": "ชั้นบน",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "ward",
+       "required": true,
+       "n": [
+        3,
+        3
+       ]
+      },
+      {
+       "kind": "corridor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lift_lobby",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "stairs",
+     "from": "f0",
+     "to": "f1"
+    }
+   ],
+   "circulation": "corridor_spine",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "prison",
+   "th": "คุก",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "ancient",
+    "post_collapse"
+   ],
+   "occupants": [
+    20,
+    1000
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นล่าง",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "guard_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cell",
+       "required": true,
+       "n": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "common_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_b",
+     "th": "ชั้นใต้ดิน",
+     "level": -1,
+     "rooms": [
+      {
+       "kind": "cell",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "stairs",
+     "from": "f0",
+     "to": "f_b"
+    }
+   ],
+   "circulation": "corridor_spine",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "dock_warehouse",
+   "th": "โกดังท่าเรือ/ท่ายาน",
+   "group": "ground",
+   "mobile": false,
+   "era_range": [
+    "gunpowder",
+    "post_collapse"
+   ],
+   "occupants": [
+    5,
+    200
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นเดียว",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cargo_hold",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "loading_dock",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "office",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "hub",
+   "entry": "loading_dock",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  }
+ ]
+}

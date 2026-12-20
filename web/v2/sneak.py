@@ -394,6 +394,12 @@ def apply_npc(save, e: dict, now_min: int, seed: str, turn: int, record=None) ->
     from . import restraint as RS, knows as KN, rel as REL
     a, x = e["npc"], e["target"]
     t = table().get("npc") or {}
+    from . import intim as _IN
+    if _IN.weak_stay(save, a, save.where(x), now_min):   # FACEHAB H2 12-12 · weak legs at the moment they would walk over: it does not happen
+        npc_mark(save.db, e["id"], done=True, woke=False, pc_woke=False)
+        if record:
+            record({"tag": "v2_tremor_hold", "turn": turn, "who": a, "path": "sneak_npc"})
+        return {"why": "tremor_hold", "held": True}
     if save.where(a) != save.where(x) and save.where(x):
         save.set_where(a, save.where(x))
     out = RS.act_offpage(save, a, x, "asleep", now_min, seed, turn, record=record, tag="v2_sneak_npc")
@@ -440,6 +446,8 @@ def offpage(save, a, x_min: int, seed: str, turn: int, asleep_of, pc_near, recor
     → the entry or None."""
     from . import intim as IN, want as WT, lifecycle as LC
     if not IN.mature(save) or not IN.adult(save, a, x_min) or asleep_of(a) or IN.solo_on(save.db, a, x_min):
+        return None
+    if IN.legs_weak(save, a, x_min):                 # FACEHAB H2 12-12 · weak legs: they do not set off to sneak on anyone (picker skips them)
         return None
     pool = [y for y in WT.reach_pool(save, a, x_min) if y != PC and asleep_of(y) and not pc_near(y) and not LC.is_dead(save.db, y)]
     if not pool or npc_for(save.db, a):

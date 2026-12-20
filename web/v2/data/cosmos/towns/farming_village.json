@@ -1,0 +1,238 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · แม่แบบเมือง: หมู่บ้านเกษตรและชนบท (Q15) · recipe ครบ 9 ขั้นตามทะเบียน towns/common.json · districts = สัดส่วนพื้นที่รวม 1 · landmarks = จำนวนต่อประชากร · rules = รหัสกฎความสมจริง",
+ "id": "farming_village",
+ "th": "หมู่บ้านเกษตรและชนบท",
+ "settlement_kinds": [
+  "farming_village",
+  "countryside",
+  "seasonal_market",
+  "refugee_camp_town"
+ ],
+ "era_range": [
+  "neolithic",
+  "post_collapse"
+ ],
+ "culture_weights": {
+  "moat_river": 0.3,
+  "terrace_highland": 0.2,
+  "walled_medieval": 0.15,
+  "frontier_colony": 0.2,
+  "desert_courtyard": 0.1,
+  "planned_utopia": 0.05
+ },
+ "population_range": [
+  20,
+  3000
+ ],
+ "area_km2_range": [
+  0.05,
+  5
+ ],
+ "recipe": [
+  {
+   "step": "site",
+   "params": {
+    "tags": [
+     "water_nearby",
+     "arable_soil"
+    ],
+    "road_in": "cart_track"
+   }
+  },
+  {
+   "step": "core",
+   "params": {
+    "type": "village_centre",
+    "choices": [
+     "well_square",
+     "temple_complex",
+     "hilltop_shrine"
+    ]
+   }
+  },
+  {
+   "step": "rings",
+   "params": {
+    "eras": [
+     "neolithic",
+     "ancient",
+     "medieval",
+     "industrial"
+    ],
+    "growth": "fields_outward"
+   }
+  },
+  {
+   "step": "streets",
+   "params": {
+    "layouts_weights": {
+     "along_canal": 0.3,
+     "around_green": 0.35,
+     "scattered_farms": 0.35
+    },
+    "patterns": [
+     "strip_single_road",
+     "organic_winding",
+     "canal_net"
+    ]
+   }
+  },
+  {
+   "step": "districts",
+   "params": {
+    "required": [
+     "village_green",
+     "farm_belt",
+     "residential_ring"
+    ]
+   }
+  },
+  {
+   "step": "blocks_lots",
+   "params": {
+    "lot_frontage_m": [
+     15,
+     60
+    ],
+    "plot_is_farm": true
+   }
+  },
+  {
+   "step": "landmarks",
+   "params": {
+    "per_pop": "see landmarks"
+   }
+  },
+  {
+   "step": "people",
+   "params": {
+    "mix": "farm_families"
+   }
+  },
+  {
+   "step": "names",
+   "params": {
+    "style": "culture_name_set"
+   }
+  }
+ ],
+ "level_outputs": {
+  "l0": [
+   "ชื่อ",
+   "จำนวนครัวเรือน",
+   "พืชหลัก",
+   "ยุค",
+   "วัฒนธรรม"
+  ],
+  "l1": [
+   "ลานกลางหรือแนวคลอง",
+   "ทุ่งนาล้อมรอบ",
+   "ทางเกวียนเข้าหมู่บ้าน"
+  ],
+  "l2": [
+   "บ้านทุกหลังและเลขที่",
+   "ยุ้งฉาง โรงสี ศาลเจ้าริมทาง"
+  ],
+  "l3": [
+   "ผังห้องของบ้านไร่ กระท่อม ยุ้งฉาง"
+  ]
+ },
+ "district_weights": {
+  "village_green": 0.05,
+  "farm_belt": 0.55,
+  "residential_ring": 0.38,
+  "conservation_zone": 0.02
+ },
+ "districts": [
+  {
+   "kind": "village_green",
+   "min_pop": 0
+  },
+  {
+   "kind": "farm_belt",
+   "min_pop": 0
+  },
+  {
+   "kind": "residential_ring",
+   "min_pop": 0
+  },
+  {
+   "kind": "conservation_zone",
+   "min_pop": 0
+  }
+ ],
+ "landmarks": [
+  {
+   "kind": "well",
+   "per_pop": 120,
+   "min": 1,
+   "min_pop": 0
+  },
+  {
+   "kind": "mill",
+   "per_pop": 600,
+   "min": 0,
+   "min_pop": 100,
+   "max": 2
+  },
+  {
+   "kind": "roadside_shrine",
+   "per_pop": 300,
+   "min": 1,
+   "min_pop": 0,
+   "max": 4
+  },
+  {
+   "kind": "temple_building",
+   "per_pop": 800,
+   "min": 0,
+   "min_pop": 200,
+   "max": 1
+  },
+  {
+   "kind": "granary_building",
+   "per_pop": 150,
+   "min": 1,
+   "min_pop": 0
+  },
+  {
+   "kind": "inn_building",
+   "per_pop": 1500,
+   "min": 0,
+   "min_pop": 300,
+   "max": 1
+  }
+ ],
+ "rules": [
+  "village_green_well",
+  "farm_along_canal",
+  "mill_at_stream",
+  "roadside_shrine_junction",
+  "water_coverage"
+ ],
+ "integrity_rules": [
+  "lot_has_frontage",
+  "unique_house_number_in_soi",
+  "houses_le_population",
+  "streets_connected",
+  "deterministic",
+  "pins_kept",
+  "overrides_kept"
+ ],
+ "reasons": [
+  "town_recipe_seeded"
+ ],
+ "layout_weights": {
+  "along_canal": 0.3,
+  "around_green": 0.35,
+  "scattered_farms": 0.35
+ },
+ "rural_density_only": {
+  "th": "ชนบทระหว่างเมืองเป็นความหนาแน่นฟาร์มต่อช่อง ไม่ปรุงทุกหลัง",
+  "reasons": [
+   "town_rural_density_only"
+  ]
+ },
+ "hand_pin_examples_th": []
+}

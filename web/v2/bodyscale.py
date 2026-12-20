@@ -455,7 +455,9 @@ BODY_SCALE_RULES = (
     "uses the support. Use the image and the body, never the number — no centimetre, no \"160/180\", no arithmetic in the "
     "prose. If the scene differs slightly from these facts (a cushion, a step, a different angle), extend from this baseline "
     "consistently and never contradict it; if a posture is impossible as given, the page adjusts it. Keep it to 1–2 "
-    "sentences for this pair, and do not repeat last turn's phrasing."
+    "sentences for this pair, and do not repeat last turn's phrasing. FB9 F3: whenever [BODY_SCALE] is present the page "
+    "carries exactly ONE comparison image of the size difference this turn — choose one of the offered examples and fit it "
+    "to the scene's own words (or a better one that matches the pose); never the same image as the turn before."
 )
 BODY_SCALE_HEAD = "[BODY_SCALE — governs THIS turn: the bodies' size difference]\n{facts}\n"
 BODY_SCALE_POINTER = BODY_SCALE_HEAD + "The [BODY_SCALE] rules in the cached scene prefix govern this turn."
@@ -468,14 +470,63 @@ def directive(frames: list, static_moved: bool = False) -> str:
         line = " || ".join(fr.get("facts") or [])
         if fr.get("adjust"):
             line += " · ต้องปรับ: " + " · ".join(dict.fromkeys(fr["adjust"]))
+        if fr.get("examples"):                               # FB9 F3 · the machine's 2–3 images that fit this pose
+            line += " · ภาพเทียบตัวอย่าง (เลือกหนึ่ง): " + " / ".join(fr["examples"])
         facts.append(line)
     text = BODY_SCALE_POINTER if static_moved else BODY_SCALE_DIRECTIVE
     return text.replace("{facts}", " || ".join(dict.fromkeys(facts)))
 
 
-def due(frames: list, turn: int, cadence: int = 3, first: bool = False, changed: bool = False) -> bool:
-    """First intimate turn · a posture/partner change · else every `cadence` turns. 0 = only when it changes."""
-    if first or changed:
-        return True
-    cad = max(0, int(cadence))
-    return bool(cad and int(turn) % cad == 0)
+def due(frames: list, turn: int = 0, cadence=None, first: bool = False, changed: bool = False) -> bool:
+    """FB9 F3 (เจ้านาย 12-10 · ข้อ 9): every turn the bodies are close and differ by >= min_gap — no cadence gate. The old
+    arguments are kept so older callers still run; they change nothing."""
+    return bool(frames)
+
+
+# ── FB9 F3 · ONE comparison image per turn: the machine offers 2–3 that fit the pose, never the ones offered last turn ─────
+def _holder(a: str, b: str) -> str:
+    return b if a == PC else a
+
+
+def last_examples(save, a: str, b: str) -> list:
+    """The example ids offered for this pair the turn before (kept on the NPC's body, intim.json scale_last)."""
+    from . import intim as IN
+    h = _holder(a, b)
+    return list(((IN.body(save.db, h).get("scale_last") or {}).get(b if h == a else a)) or [])
+
+
+def remember_examples(save, a: str, b: str, ids: list) -> None:
+    from . import intim as IN
+    h = _holder(a, b)
+    bd = IN.body(save.db, h)
+    sl = dict(bd.get("scale_last") or {})
+    sl[b if h == a else a] = list(ids)
+    bd["scale_last"] = sl
+    IN.save_body(save.db, h, bd)
+
+
+def pick_examples(fr: dict, last=(), turn: int = 0) -> list:
+    """[{id, th}] · 2–3 images of the table (examples.by_class) that fit this frame's posture class, minus the ids offered
+    last turn; the start rotates with the turn so the order is not always the same. Pure."""
+    t = table()["examples"]
+    rows = list(t["by_class"].get(str(fr.get("pose") or "")) or t["by_class"][""])
+    skip = set(last or ())
+    fresh = [r for r in rows if r["id"] not in skip]
+    lo, hi = int(t["pick"]["min"]), int(t["pick"]["max"])
+    if len(fresh) < lo:                                    # a class too small to avoid last turn's: keep the unused first
+        fresh = fresh + [r for r in rows if r["id"] in skip][:lo - len(fresh)]
+    k = int(turn) % len(fresh) if fresh else 0
+    fresh = fresh[k:] + fresh[:k]
+    return fresh[:hi]
+
+
+def attach_examples(save, frames: list, turn: int, write: bool = True) -> None:
+    """Put `examples` (the formatted lines) and `example_ids` on each frame; remember the ids for the next turn."""
+    nm = save.name
+    for fr in frames or []:
+        a, b = fr["pair"]
+        picked = pick_examples(fr, last_examples(save, a, b), turn)
+        fr["example_ids"] = [r["id"] for r in picked]
+        fr["examples"] = [r["th"].replace("{tall}", nm(fr["tall"])).replace("{short}", nm(fr["short"])) for r in picked]
+        if write:
+            remember_examples(save, a, b, fr["example_ids"])

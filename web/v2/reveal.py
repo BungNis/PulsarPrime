@@ -93,6 +93,39 @@ def strangers(save) -> dict:
     return {a: alias(save, a) for a in save.npcs() if pc_name(save, a) is None}
 
 
+def proper_nouns(save) -> list:
+    """12-19 MASKWORD · names of places / planet regions / sites the prompt may carry — shielded in mask() so a stranger's
+    name inside one is left whole (PLANET P7 live: city "อลิซาเอลา" + stranger "ลิซ" → "อช่างตีเหล็กสาวาเอลา"; Thai has no
+    word spaces, so the shield is the only safe boundary). Cached on the save object for one build; never raises."""
+    try:
+        here = save.where(PC)
+    except Exception:
+        here = None
+    hit = getattr(save, "_rv_proper", None)
+    if hit is not None and hit[0] == (here, len(getattr(save, "places", None) or {})):
+        return hit[1]
+    out = []
+    try:
+        out += [p.get("name") for p in (getattr(save, "places", None) or {}).values() if isinstance(p, dict)]
+    except Exception:
+        pass
+    try:
+        from .cosmos import planet as _P
+        gr = _P._ground_of(save, here) if here else None
+        if gr:
+            pid = gr[0]
+            out += list((_P.site_names(save.db, pid) or {}).values())
+            out += [g.get("name") for g in ((_P.summary(save.db, pid) or {}).get("regions") or [])]
+    except Exception:
+        pass
+    out = [n for n in out if isinstance(n, str) and len(n) >= 2]
+    try:
+        save._rv_proper = ((here, len(getattr(save, "places", None) or {})), out)
+    except Exception:
+        pass
+    return out
+
+
 def mask(save, text: str, strange: dict = None) -> str:
     """The Narrator never receives a stranger's real name (5B run e: the Auditor's beats named strangers in 18/20
     turns, the card said "do not use it", the prose used it anyway — a name it never sees it cannot write).
@@ -101,9 +134,9 @@ def mask(save, text: str, strange: dict = None) -> str:
     if not text or not strange:
         return text
     shield = {}
-    for a in sorted((a for a in save.actors if a not in strange), key=lambda a: -len(save.name(a))):
-        nm = save.name(a)
-        if len(nm) >= 2 and nm in text:
+    keep = [save.name(a) for a in save.actors if a not in strange] + proper_nouns(save)
+    for nm in sorted(set(keep), key=lambda n: -len(n)):
+        if len(nm) >= 2 and nm in text and not any(nm == save.name(a) for a in strange):
             key = f"\x00{len(shield)}\x00"
             shield[key] = nm
             text = text.replace(nm, key)

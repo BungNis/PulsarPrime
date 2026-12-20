@@ -1,0 +1,368 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G3 · ค่าตั้งของตัวสร้างอารยธรรม/เศรษฐกิจ/อันตราย/ความลับ (civ.py) + ตัวตรวจ (ruler.py · placecheck.py) · ชุดกฎแก้ทางช่อง extra.civ_gen · reasons = ดัชนีรหัสเหตุผลที่ G3 ใช้ (เทสตรวจว่าทุกรหัสแปลได้)",
+ "galaxy": {
+  "tier_ids": [
+   "none",
+   "checkpoint",
+   "mine_lab",
+   "colony",
+   "city",
+   "centre"
+  ],
+  "city_min_score": 0.8,
+  "colony_min_score": 0.35,
+  "colony_resource_bonus": true,
+  "score_weights": {
+   "habit": 1.0,
+   "hub": 0.6,
+   "resource": 0.35,
+   "traffic": 0.5,
+   "jitter": 0.25
+  },
+  "lethal_dims": {
+   "radiation": 3,
+   "gravity": 4,
+   "time_dilation": 3,
+   "tidal": 3,
+   "wind": 4
+  },
+  "capital_search_hops": 3,
+  "capital_min_degree": 3,
+  "tier_pop_mult": {
+   "centre": 1.0,
+   "core_world": 1.0,
+   "city": 1.0,
+   "colony": 1.0,
+   "mine_lab": 0.3,
+   "checkpoint": 0.02
+  },
+  "pop_jitter": [
+   0.55,
+   1.6
+  ],
+  "core_world_share_of_city": 0.1,
+  "trade": {
+   "max_nodes": 60,
+   "refuel_max_hops": 3,
+   "feeder_max_hops": 6,
+   "route_weight_city": 1.0,
+   "route_weight_centre": 3.0,
+   "low_traffic_feed_max": 0
+  },
+  "mine_resources": [
+   "ore",
+   "heavy_metal",
+   "rare_earth",
+   "energy",
+   "gas",
+   "water_ice",
+   "salvage"
+  ],
+  "metal_resources": [
+   "ore",
+   "heavy_metal"
+  ],
+  "mine_share_of_outposts": 0.6,
+  "mine_supply_hops": 4,
+  "mine_exhausted_chance": 0.12,
+  "mine_exhausted_resources": [
+   "ore",
+   "heavy_metal",
+   "rare_earth"
+  ],
+  "dying_star_kinds": [
+   "red_giant",
+   "supergiant",
+   "wolf_rayet"
+  ],
+  "dying_abandon_chance": 0.5,
+  "customs_per_choke": true,
+  "black_market_chance": 0.5,
+  "strange": {
+   "sensor_range_by_nav": {
+    "0": 1.0,
+    "1": 0.9,
+    "2": 0.7,
+    "3": 0.5,
+    "4": 0.3
+   },
+   "no_open_air_dims": [
+    "radiation",
+    "gravity",
+    "time_dilation",
+    "tidal",
+    "wind"
+   ],
+   "no_open_air_level": 3
+  }
+ },
+ "danger": {
+  "physical_min_level": 2,
+  "pirate": {
+   "chance": 0.9,
+   "patrol_hops": 1,
+   "market_hops": 8,
+   "near_trade_hops": 2,
+   "cover_kinds": [
+    "brown_dwarf",
+    "rogue_planet",
+    "dark_nebula",
+    "star_forming_nebula",
+    "asteroid_debris_field",
+    "globular_cluster"
+   ],
+   "dead_end_is_cover": true
+  },
+  "smuggling": {
+   "chance": 0.5,
+   "price_gap_min": 0.35
+  },
+  "war": {
+   "hostile_chance": 0.35,
+   "level": 3
+  },
+  "derelict": {
+   "oddities": [
+    "derelict_station",
+    "lost_fleet"
+   ],
+   "chance_other": 0.0
+  }
+ },
+ "secret": {
+  "rate_per_system": 0.012,
+  "reach_hops_max": 4,
+  "reach_hops_min": 1,
+  "cover_weight": {
+   "dead_end": 2.0,
+   "dark_nebula": 3.0,
+   "star_forming_nebula": 2.0,
+   "brown_dwarf": 2.0,
+   "rogue_planet": 2.0,
+   "asteroid_debris_field": 1.5,
+   "globular_cluster": 1.5,
+   "near_pulsar": 2.0,
+   "near_black_hole_stellar": 2.0,
+   "near_magnetar": 2.5,
+   "none": 0.35
+  },
+  "cover_reason": {
+   "dead_end": "secret_dead_end",
+   "dark_nebula": "secret_inside_dark_nebula",
+   "star_forming_nebula": "secret_cover_nebula",
+   "brown_dwarf": "secret_cover_brown_dwarf",
+   "rogue_planet": "secret_cover_rogue",
+   "asteroid_debris_field": "secret_cover_belt",
+   "globular_cluster": "secret_globular_cluster",
+   "near_pulsar": "secret_near_pulsar",
+   "near_black_hole_stellar": "secret_near_black_hole",
+   "near_magnetar": "secret_near_magnetar",
+   "none": "secret_hidden_base"
+  },
+  "oddity_vault": "hidden_vault",
+  "base_kinds": [
+   "pirate_haven",
+   "smuggler_cache",
+   "research_blacksite",
+   "rebel_camp"
+  ]
+ },
+ "surface": {
+  "water_radius": 3,
+  "food_radius": 5,
+  "trade_link_cells": 14,
+  "big_city_pop": 2000,
+  "village_cap_pop": 400,
+  "food_pop_per_cell": {
+   "stone_nomad": 20,
+   "neolithic": 300,
+   "ancient": 4000,
+   "medieval": 6000,
+   "gunpowder": 10000,
+   "industrial": 60000,
+   "modern": 300000,
+   "space_local": 400000,
+   "interstellar": 1000000,
+   "post_collapse": 600
+  },
+  "fertile_biomes": [
+   "grassland",
+   "temperate_forest",
+   "rainforest",
+   "wetland"
+  ],
+  "food_resources": [
+   "fertile_soil",
+   "fish"
+  ],
+  "import_share": 0.6,
+  "market_min_pop": 800,
+  "temple_min_pop": 5000,
+  "secret": {
+   "rate_per_1000_land": 1.2,
+   "max": 6,
+   "min_dist_link": 2,
+   "reach_cells_max": 9,
+   "cover_biomes": {
+    "mountain": "secret_cover_mountain",
+    "temperate_forest": "secret_cover_forest",
+    "rainforest": "secret_cover_forest",
+    "wetland": "secret_cover_wetland"
+   }
+  },
+  "bandit": {
+   "patrol_cells": 8,
+   "near_link_cells": 2,
+   "chance": 0.5,
+   "cover_biomes": [
+    "mountain",
+    "temperate_forest",
+    "rainforest",
+    "wetland"
+   ]
+  },
+  "harsh_biomes": {
+   "desert": "hazard_harsh_climate",
+   "tundra": "hazard_harsh_climate",
+   "ice_cap": "hazard_harsh_climate"
+  }
+ },
+ "checker": {
+  "layers": {
+   "system": [
+    "ระบบดาว",
+    "ระบบ",
+    "ระบบสุริยะ"
+   ],
+   "planet": [
+    "ดาวเคราะห์",
+    "ดาวเคราะห์แคระ"
+   ],
+   "moon": [
+    "ดวงจันทร์"
+   ],
+   "station": [
+    "สถานีกลาง",
+    "สถานี",
+    "สถานีอวกาศ"
+   ]
+  },
+  "min_km": {
+   "planet_planet": 5000000,
+   "planet_moon": 100000,
+   "station_surface": 300,
+   "system_system": 9000000000000
+  },
+  "generic_name_words": [
+   "เมืองท่า",
+   "นคร",
+   "เมือง",
+   "สถานี",
+   "ย่าน",
+   "ท่า",
+   "หมู่บ้าน",
+   "ตลาด",
+   "ดาว",
+   "ที่พัก",
+   "ห้อง"
+  ],
+  "name_min_len": 4,
+  "walk_ways": [
+   "road",
+   "path",
+   "inside"
+  ]
+ },
+ "rule_th": {
+  "island_hub": "ศูนย์กลางหรือชุมทางอยู่บนระบบโดดเดี่ยว ไม่มีทางเข้าถึง",
+  "centre_entrances": "ศูนย์กลางต้องมีทางเข้าอย่างน้อย 3 ทาง",
+  "lethal_city": "ตั้งเมืองใหญ่ในระบบที่รังสีหรือแรงโน้มถ่วงถึงตาย",
+  "tier_without_zone": "อาณานิคมขึ้นไปต้องอยู่ในเขตของฝ่ายใดฝ่ายหนึ่ง",
+  "city_no_trade": "เมืองไม่มีเส้นค้าผ่านหรืออยู่ไกลเส้นค้าเกินกำหนด",
+  "refuel_gap": "เส้นค้ามีช่วงที่ไม่มีจุดเติมเชื้อเพลิงเกินที่ถังจะถึง",
+  "danger_no_origin": "อันตรายไม่มีที่มา",
+  "danger_gate_false": "อันตรายเชิงสังคมแต่เงื่อนไขที่อ้างไว้ไม่เป็นจริง",
+  "secret_reach": "ความลับไม่ตรงกฎ \"คนไม่ผ่านแต่ไปถึงได้\"",
+  "reason_missing": "ค่าที่เครื่องสร้างไม่มีรหัสเหตุผลที่แปลได้",
+  "strange_effect_missing": "ระบบแปลกไม่มีผลต่อการอยู่/กระโดด/เซนเซอร์",
+  "pop_no_support": "ถิ่นฐานขนาดใหญ่ขาดน้ำ อาหาร หรือการค้า",
+  "abandoned_no_reason": "ที่ร้างไม่มีเหตุผล",
+  "services_gate": "บริการไม่ครบเงื่อนไขของตัวเอง",
+  "surface_secret_reach": "ความลับบนผิวดาวไม่ตรงกฎ \"คนไม่ผ่านแต่ไปถึงได้\"",
+  "seat_missing": "ถิ่นฐานระดับอาณานิคมขึ้นไปแต่ไม่มีที่ตั้งบนดาว/สถานีในระบบ"
+ },
+ "reasons": [
+  "civ_abandoned_dying_star",
+  "civ_capital_moved_for_habit",
+  "civ_check_celestial_siblings",
+  "civ_check_holds_mismatch",
+  "civ_check_orphan",
+  "civ_check_planet_walk_route",
+  "civ_check_route_dangling",
+  "civ_check_route_scale",
+  "civ_check_self_named_nest",
+  "civ_checkpoint_fuel_gap",
+  "civ_derelict_benign",
+  "civ_food_import",
+  "civ_food_local",
+  "civ_food_short",
+  "civ_mine_exhausted",
+  "civ_open_air_forbidden",
+  "civ_pop_food_limited",
+  "civ_pop_trade_limited",
+  "civ_pop_water_limited",
+  "civ_ruin_old_age",
+  "civ_ruin_ore_exhausted",
+  "civ_ruin_river_shifted",
+  "civ_ruin_war",
+  "civ_seat_dome_on_rock",
+  "civ_seat_gas_cloud",
+  "civ_seat_habitable_world",
+  "civ_seat_mine_site",
+  "civ_seat_orbital_station",
+  "civ_station_on_trade_route",
+  "civ_svc_garrison_capital",
+  "civ_svc_harbor_coast",
+  "civ_svc_market_trade",
+  "civ_svc_temple_city",
+  "civ_tier_by_score",
+  "civ_tier_capped_lethal",
+  "civ_trade_isolated",
+  "civ_trade_link",
+  "civ_trade_port",
+  "civ_water_coast",
+  "civ_water_lake",
+  "civ_water_none",
+  "civ_water_river",
+  "civ_zone_owner",
+  "eco_import_needed",
+  "eco_off_route_quiet",
+  "eco_route_feeder",
+  "eco_route_main",
+  "hazard_bandit_cover",
+  "hazard_from_kind",
+  "hazard_harsh_climate",
+  "hazard_no_jump_zone",
+  "hazard_no_open_air",
+  "hazard_sensor_noise",
+  "hazard_wild_fauna",
+  "secret_base_kind",
+  "secret_by_strangeness",
+  "secret_cover_belt",
+  "secret_cover_brown_dwarf",
+  "secret_cover_forest",
+  "secret_cover_mountain",
+  "secret_cover_nebula",
+  "secret_cover_rogue",
+  "secret_cover_ruin",
+  "secret_cover_wetland",
+  "secret_exposed_inhabited",
+  "secret_exposed_on_route",
+  "secret_lost_unreachable",
+  "secret_reachable_low_traffic",
+  "secret_relic_cache",
+  "secret_too_far_from_route",
+  "secret_vault_kind"
+ ]
+}

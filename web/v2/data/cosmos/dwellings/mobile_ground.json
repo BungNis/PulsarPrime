@@ -1,0 +1,409 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · แม่แบบที่อยู่อาศัยกลุ่ม เคลื่อนที่บนพื้น (รายงานข้อ 20.4) · รูปเดียวทุกชนิด: floors → rooms → links + circulation + gravity · rooms[].n = จำนวน [min,max] · per_occupants = ห้องละกี่คน (จำนวนห้องมาจากผู้อยู่) · required=false = ใส่เมื่อขนาด/ฐานะ/ยุคเอื้อ",
+ "group": "mobile_ground",
+ "templates": [
+  {
+   "id": "camper_rv",
+   "th": "รถบ้าน",
+   "group": "mobile_ground",
+   "mobile": true,
+   "era_range": [
+    "industrial",
+    "post_collapse"
+   ],
+   "occupants": [
+    1,
+    6
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นเดียว",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "driver_cab",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "main_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "kitchenette",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "sleeping_nook",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "wet_cell",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "linked_chain",
+   "entry": "driver_cab",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "mobile"
+   ],
+   "reasons": [
+    "dwell_mobile_frame"
+   ]
+  },
+  {
+   "id": "caravan_wagon",
+   "th": "เกวียนคาราวาน",
+   "group": "mobile_ground",
+   "mobile": true,
+   "era_range": [
+    "neolithic",
+    "gunpowder"
+   ],
+   "occupants": [
+    1,
+    6
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ตัวเกวียน",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "main_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "sleeping_nook",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "single_space",
+   "entry": "main_room",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "mobile"
+   ],
+   "reasons": [
+    "dwell_mobile_frame"
+   ]
+  },
+  {
+   "id": "train",
+   "th": "รถไฟ (ตู้ต่อกัน)",
+   "group": "mobile_ground",
+   "mobile": true,
+   "era_range": [
+    "industrial",
+    "post_collapse"
+   ],
+   "occupants": [
+    20,
+    600
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ตู้ต่อกัน",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "driver_cab",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cabin",
+       "required": true,
+       "n": [
+        6,
+        6
+       ]
+      },
+      {
+       "kind": "lounge",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "mess",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "galley",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cargo_hold",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "linked_chain",
+   "entry": "cabin",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "mobile"
+   ],
+   "reasons": [
+    "dwell_mobile_frame"
+   ]
+  },
+  {
+   "id": "crawler",
+   "th": "รถตีนตะขาบยักษ์/เมืองเคลื่อนที่",
+   "group": "mobile_ground",
+   "mobile": true,
+   "era_range": [
+    "industrial",
+    "post_collapse"
+   ],
+   "occupants": [
+    50,
+    5000
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นล่าง",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "engine_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cargo_hold",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "workshop",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f1",
+     "th": "ชั้นพัก",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "habitat_block",
+       "required": true,
+       "n": [
+        6,
+        6
+       ]
+      },
+      {
+       "kind": "mess",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "galley",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "medbay",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "th": "ชั้นบน",
+     "level": 2,
+     "rooms": [
+      {
+       "kind": "cockpit",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "observation",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lounge",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "stairs",
+     "from": "f0",
+     "to": "f1"
+    },
+    {
+     "kind": "stairs",
+     "from": "f1",
+     "to": "f2"
+    },
+    {
+     "kind": "lift",
+     "from": "f0",
+     "to": "f2"
+    }
+   ],
+   "circulation": "deck_stack",
+   "entry": "habitat_block",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ship"
+   ],
+   "reasons": [
+    "dwell_mobile_frame"
+   ]
+  }
+ ]
+}

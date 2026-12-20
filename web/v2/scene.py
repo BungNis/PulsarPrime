@@ -21,6 +21,10 @@ PC = "pc"
 ACTOR_SLOTS = ("hair", "eyes", "build", "clothes", "beard", "voice", "skin", "scar")
 PLACE_SLOTS = ("light", "smell", "sound", "furniture", "floor", "walls")
 FILL_MAX_CH = 80
+# NPCGEN N3 · the narrative slots npcgen leaves empty on a card it made (src "gen"): identity.about · looks.face · speech.narr.
+# Not in ACTOR_SLOTS on purpose — the Auditor never fills them before the prose (`open_slots` is the Auditor's list);
+# the Narrator describes the person the first time, the Tagger's net reads it and locks it (`gen_open` is the net's list).
+GEN_SLOTS = ("about", "face", "narr")
 
 
 class SaveError(Exception):
@@ -67,6 +71,11 @@ class Save:
             if (self.db / "Meta.json").exists() else {}
 
     # ── identity ────────────────────────────────────────────────────────────────────────────
+    def force_mode(self) -> bool:
+        """PCFORCE P0 · is the campaign's forced-PC-scene mode on? (data only; no turn path reads this yet)"""
+        from . import force as F
+        return F.enabled(self)
+
     def name(self, aid: str) -> str:
         return (self.actors.get(aid) or {}).get("name") or aid
 
@@ -100,7 +109,27 @@ class Save:
             return self.opening.get("place") or next(iter(self.places), "")
         return (self.actors.get(aid) or {}).get("home") or ""
 
+    def _cosmos_guard(self, aid: str, place: str) -> bool:
+        """MAPGEN G5.10 · the ONE choke point of an NPC's move (routines, APPROACH, away, shortplan, the Auditor's where-op all end here):
+        in a cosmos campaign an NPC is never walked from one planet/station/ship to another — it stays where it is (True = refused).
+        A campaign without World/cosmos/rules.json answers False at once: no other file is read."""
+        on = getattr(self, "_cosmos_on", None)
+        if on is None:
+            on = self._cosmos_on = (self.db / "World" / "cosmos" / "rules.json").is_file()
+        if not on:
+            return False
+        from .cosmos import journey as _jr
+        if aid == PC:
+            self._pc_prev = self.where(PC)                 # who stood with the PC before this move may follow it (companions)
+            return False
+        if _jr.npc_move_ok(self, aid, self.where(aid), place):
+            return False
+        self.blocked_moves = list(getattr(self, "blocked_moves", [])) + [(aid, self.where(aid), place)]
+        return True
+
     def set_where(self, aid: str, place: str):
+        if self._cosmos_guard(aid, place):
+            return
         if self._defer is not None:                    # 5.10 · inside an off-screen walk: written once, at the end
             self._defer[aid] = place
             self._where[aid] = self._resolve(aid, {"place": place})
@@ -150,6 +179,8 @@ class Save:
         """owner = actor id, or 'place:<id>'. Authored looks win; then a locked fill; else None."""
         if owner.startswith("place:"):
             base = ((self.places.get(owner[6:]) or {}).get("looks") or {}).get(slot)
+        elif slot in GEN_SLOTS:                           # NPCGEN N3 · the card's own field first, then the lock
+            base = self._gen_base(owner, slot)
         else:
             base = ((self.actors.get(owner) or {}).get("looks") or {}).get(slot)
             if not base:                                   # 5A.2 · the structured look, then worn clothes (phase 4)
@@ -164,6 +195,23 @@ class Save:
             return base
         f = self.fills().get(f"{owner}.{slot}")
         return f.get("v") if isinstance(f, dict) else None
+
+    def _gen_base(self, owner: str, slot: str) -> str:
+        c = self.actors.get(owner) or {}
+        if slot == "about":
+            return str(c.get("about") or "").strip()
+        if slot == "face":
+            from . import looks as LK
+            return str(LK.load(self.db, owner).get("face") or (c.get("looks") or {}).get("face") or "").strip()
+        from . import speech as SPC
+        return str(SPC.load(self, owner).get("narr") or "").strip()
+
+    def gen_open(self, owner: str) -> list:
+        """NPCGEN N3 · the narrative slots still empty on a person npcgen made — [] for anyone else (an author's card
+        keeps its blanks blank, exactly as before)."""
+        if owner.startswith("place:") or (self.actors.get(owner) or {}).get("src") != "gen":
+            return []
+        return [s for s in GEN_SLOTS if not self.slot_value(owner, s)]
 
     def open_slots(self, owner: str) -> list:
         kinds = PLACE_SLOTS if owner.startswith("place:") else ACTOR_SLOTS

@@ -1,0 +1,87 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · ชุดวัฒนธรรมเมือง: เมืองลานกลางบ้านชายทะเลทราย · แรงบันดาลใจ: เมืองโอเอซิสซอยแคบมีร่มเงา · ไม่ลอกตรงและไม่ใช้ชื่อประเทศจริง (Q16) · ผู้เขียนผสม/แก้ได้",
+ "id": "desert_courtyard",
+ "th": "เมืองลานกลางบ้านชายทะเลทราย",
+ "inspired_th": "เมืองโอเอซิสซอยแคบมีร่มเงา",
+ "name_set": "desert_courtyard",
+ "street_pattern_weights": {
+  "alley_maze": 0.6,
+  "organic_winding": 0.25,
+  "radial_ring": 0.1,
+  "orthogonal_grid": 0.05
+ },
+ "materials_weights": {
+  "early": {
+   "adobe_mud": 0.7,
+   "canvas_hide": 0.2,
+   "timber": 0.1
+  },
+  "classical": {
+   "adobe_mud": 0.5,
+   "brick": 0.25,
+   "stone": 0.15,
+   "plaster_tile": 0.1
+  },
+  "industrial": {
+   "brick": 0.3,
+   "concrete": 0.5,
+   "plaster_tile": 0.2
+  },
+  "space": {
+   "concrete": 0.4,
+   "alloy_composite": 0.3,
+   "steel_glass": 0.2,
+   "adobe_mud": 0.1
+  }
+ },
+ "centre_weights": {
+  "bazaar_hall": 0.45,
+  "temple_complex": 0.3,
+  "well_square": 0.25
+ },
+ "civic_types": [
+  "customs_house",
+  "court_house",
+  "bath_house",
+  "granary"
+ ],
+ "market_style": "covered_bazaar",
+ "district_splits": [
+  "by_tribe",
+  "by_religion",
+  "by_trade"
+ ],
+ "wall_weights": {
+  "sand_wall": 0.5,
+  "single_wall": 0.35,
+  "none": 0.15
+ },
+ "curfew_default": true,
+ "address_style": {
+  "numbering": "by_block_then_lot",
+  "soi": "mixed",
+  "house_number_format": "{n}",
+  "sub_number_format": "{n}/{m}",
+  "street_label_th": "ถนน",
+  "soi_label_th": "ซอย"
+ },
+ "lot_frontage_m": [
+  8,
+  18
+ ],
+ "people_per_ha_core": [
+  150,
+  400
+ ],
+ "house_weights": {
+  "courtyard_house": 0.55,
+  "row_house": 0.15,
+  "shop_house": 0.2,
+  "inn": 0.05,
+  "hut": 0.05
+ },
+ "reasons": [
+  "cult_shade_courtyard"
+ ]
+}

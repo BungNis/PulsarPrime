@@ -1,0 +1,318 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · แม่แบบเมือง: เมืองแม่น้ำยุคกลาง (Q15) · recipe ครบ 9 ขั้นตามทะเบียน towns/common.json · districts = สัดส่วนพื้นที่รวม 1 · landmarks = จำนวนต่อประชากร · rules = รหัสกฎความสมจริง",
+ "id": "river_medieval",
+ "th": "เมืองแม่น้ำยุคกลาง",
+ "settlement_kinds": [
+  "river_town",
+  "mountain_town",
+  "oasis_town",
+  "border_fort_town",
+  "mining_town",
+  "pilgrim_town",
+  "ruined_city",
+  "magic_special"
+ ],
+ "era_range": [
+  "ancient",
+  "modern"
+ ],
+ "culture_weights": {
+  "walled_medieval": 0.35,
+  "moat_river": 0.15,
+  "desert_courtyard": 0.1,
+  "grid_capital": 0.1,
+  "terrace_highland": 0.1,
+  "frontier_colony": 0.1,
+  "planned_utopia": 0.1
+ },
+ "population_range": [
+  1000,
+  100000
+ ],
+ "area_km2_range": [
+  0.3,
+  20
+ ],
+ "recipe": [
+  {
+   "step": "site",
+   "params": {
+    "tags": [
+     "river",
+     "defensible_hill_optional",
+     "road_junction"
+    ],
+    "road_in": "roads_become_gates"
+   }
+  },
+  {
+   "step": "core",
+   "params": {
+    "type": "by_founding_era",
+    "choices": [
+     "cathedral_square",
+     "castle_mound",
+     "temple_complex",
+     "palace_citadel",
+     "well_square"
+    ]
+   }
+  },
+  {
+   "step": "rings",
+   "params": {
+    "eras": [
+     "medieval",
+     "gunpowder",
+     "industrial"
+    ],
+    "wall_to_ring_road_after": "gunpowder"
+   }
+  },
+  {
+   "step": "streets",
+   "params": {
+    "patterns": [
+     "organic_winding",
+     "radial_ring",
+     "alley_maze"
+    ]
+   }
+  },
+  {
+   "step": "districts",
+   "params": {
+    "required": [
+     "old_core",
+     "market_quarter",
+     "gate_market",
+     "inns_row",
+     "craft_street",
+     "tannery_row",
+     "noble_hill",
+     "temple_precinct",
+     "graveyard",
+     "slum"
+    ]
+   }
+  },
+  {
+   "step": "blocks_lots",
+   "params": {
+    "max_floors_by_era": {
+     "ancient": 2,
+     "medieval": 4,
+     "gunpowder": 5
+    },
+    "lot_frontage_m": [
+     5,
+     25
+    ]
+   }
+  },
+  {
+   "step": "landmarks",
+   "params": {
+    "per_pop": "see landmarks"
+   }
+  },
+  {
+   "step": "people",
+   "params": {
+    "mix": "by_district"
+   }
+  },
+  {
+   "step": "names",
+   "params": {
+    "style": "culture_name_set"
+   }
+  }
+ ],
+ "level_outputs": {
+  "l0": [
+   "ชื่อ",
+   "ขนาด",
+   "หน้าที่ตลาด/ท่าน้ำ",
+   "ยุค",
+   "วัฒนธรรม"
+  ],
+  "l1": [
+   "เส้นกำแพง",
+   "ประตู",
+   "ย่านตลาด/เนินผู้ดี/ปลายน้ำ",
+   "ถนนหลวง",
+   "ปราสาทหรือวิหาร"
+  ],
+  "l2": [
+   "ซอย บล็อก แปลง",
+   "โรงเตี๊ยม ตลาด โรงช่าง",
+   "บ้านเลขที่ในซอยและบ้านคนรับใช้"
+  ],
+  "l3": [
+   "ผังห้องของบ้านแถว คฤหาสน์ โรงเตี๊ยม ปราสาท"
+  ]
+ },
+ "district_weights": {
+  "old_core": 0.1,
+  "market_quarter": 0.07,
+  "gate_market": 0.03,
+  "inns_row": 0.04,
+  "craft_street": 0.1,
+  "tannery_row": 0.03,
+  "dyers_row": 0.02,
+  "noble_hill": 0.07,
+  "temple_precinct": 0.05,
+  "barracks_quarter": 0.02,
+  "graveyard": 0.03,
+  "slum": 0.1,
+  "residential_ring": 0.34
+ },
+ "districts": [
+  {
+   "kind": "old_core",
+   "min_pop": 0
+  },
+  {
+   "kind": "market_quarter",
+   "min_pop": 0
+  },
+  {
+   "kind": "gate_market",
+   "min_pop": 0
+  },
+  {
+   "kind": "inns_row",
+   "min_pop": 0
+  },
+  {
+   "kind": "craft_street",
+   "min_pop": 0
+  },
+  {
+   "kind": "tannery_row",
+   "min_pop": 0
+  },
+  {
+   "kind": "dyers_row",
+   "min_pop": 0
+  },
+  {
+   "kind": "noble_hill",
+   "min_pop": 0
+  },
+  {
+   "kind": "temple_precinct",
+   "min_pop": 0
+  },
+  {
+   "kind": "barracks_quarter",
+   "min_pop": 0
+  },
+  {
+   "kind": "graveyard",
+   "min_pop": 0
+  },
+  {
+   "kind": "slum",
+   "min_pop": 0
+  },
+  {
+   "kind": "residential_ring",
+   "min_pop": 0
+  }
+ ],
+ "landmarks": [
+  {
+   "kind": "well",
+   "per_pop": 400,
+   "min": 2,
+   "min_pop": 0
+  },
+  {
+   "kind": "inn_building",
+   "per_pop": 1500,
+   "min": 1,
+   "min_pop": 300
+  },
+  {
+   "kind": "temple_building",
+   "per_pop": 2500,
+   "min": 1,
+   "min_pop": 300
+  },
+  {
+   "kind": "bath_house_building",
+   "per_pop": 3000,
+   "min": 0,
+   "min_pop": 2000
+  },
+  {
+   "kind": "gate",
+   "per_pop": 8000,
+   "min": 2,
+   "min_pop": 300,
+   "max": 8
+  },
+  {
+   "kind": "bridge",
+   "per_pop": 5000,
+   "min": 1,
+   "min_pop": 300
+  },
+  {
+   "kind": "castle_building",
+   "per_pop": 30000,
+   "min": 0,
+   "min_pop": 3000,
+   "max": 1
+  },
+  {
+   "kind": "prison_building",
+   "per_pop": 20000,
+   "min": 0,
+   "min_pop": 5000
+  }
+ ],
+ "rules": [
+  "noxious_downstream",
+  "noxious_downwind",
+  "rich_upwind",
+  "rich_high_ground",
+  "poor_low_ground",
+  "poor_outside_walls",
+  "market_at_node",
+  "gate_market_at_gate",
+  "inn_near_arrival",
+  "sacred_high_or_central",
+  "graveyard_outside",
+  "craft_cluster",
+  "water_coverage",
+  "cbd_centre_suburb_highway",
+  "bridge_at_crossing",
+  "gates_at_roads",
+  "wall_to_ring_road",
+  "station_outside_core",
+  "factory_by_rail_port",
+  "workers_by_factory",
+  "star_fort_gunpowder",
+  "slum_unwanted_land",
+  "mill_at_stream"
+ ],
+ "integrity_rules": [
+  "lot_has_frontage",
+  "unique_house_number_in_soi",
+  "houses_le_population",
+  "streets_connected",
+  "deterministic",
+  "pins_kept",
+  "overrides_kept"
+ ],
+ "reasons": [
+  "town_recipe_seeded"
+ ],
+ "hand_pin_examples_th": [
+  "นครครอส (4 ย่าน)"
+ ]
+}

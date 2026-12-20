@@ -575,7 +575,31 @@ def apply(save, ev: dict, out: dict, now_min: int, turn: int, place=None, locked
     return res
 
 
-def stamina_cost(save, res: dict, mins: int) -> dict:
+def _debit(save, a: str, d: int, pre=None, now=None):
+    """FB9 F3 · take `d` points of strength from `a` → points taken, or None when the body has no such value. `pre` = the
+    strength before this turn's walk: the walk regained some over the very minutes of the act, and a body that works regains
+    nothing — so it never ends above pre − d. `now` = the turn's end minute: the body is then exerting for lock_min more."""
+    from . import store
+    from .values import clamp, num
+    st = store.load(save.db, "actor", a)
+    vid = table()["tired_value"]
+    if not st or vid not in st["values"]:
+        return None
+    from .bodies import rules, race_of, _known
+    row = (rules().view(_known(race_of(save.actors.get(a) or {}, save.db))) or {}).get(vid) or {}
+    cur = old = num(st["values"][vid])
+    if pre and a in pre:
+        old = min(old, num(pre[a]))
+    st["values"][vid] = clamp(row, old - d) if row else max(0, old - d)
+    if st["values"][vid] != cur:
+        store.save(save.db, st)
+    if now is not None:
+        from . import stamina as STM
+        STM.mark_exerting(save, a, now)
+    return d
+
+
+def stamina_cost(save, res: dict, mins: int, pre=None, now=None) -> dict:
     """tired → the strength value (poses.json tired_value) for the minutes in the pose (per side) · {id: points taken}."""
     from . import store
     from .values import clamp, num
@@ -593,20 +617,12 @@ def stamina_cost(save, res: dict, mins: int) -> dict:
         lvs = ["low", "mid", "high"]
         lv = lvs[min(2, lvs.index(lv) + extra)] if lv in lvs else "mid"
         d = round(int(per.get(lv, 10)) * min(int(mins), 240) / 60)
-        st = store.load(save.db, "actor", a)
-        vid = table()["tired_value"]
-        if not d or not st or vid not in st["values"]:
-            continue
-        from .bodies import rules, race_of, _known
-        row = (rules().view(_known(race_of(save.actors.get(a) or {}, save.db))) or {}).get(vid) or {}
-        old = num(st["values"][vid])
-        st["values"][vid] = clamp(row, old - d) if row else max(0, old - d)
-        store.save(save.db, st)
-        out[a] = d
+        if _debit(save, a, d, pre, now):
+            out[a] = d
     return out
 
 
-def act_stamina_cost(save, ev: dict, out: dict, mins: int) -> dict:
+def act_stamina_cost(save, ev: dict, out: dict, mins: int, pre=None, now=None) -> dict:
     """10-?? NEEDFIX · an act with no pose in it still tires the bodies (แรง = เหนื่อย · need.sleep is ง่วง):
     the act's own group sets the rate (pen heaviest, skin/kiss lightest), the one only receiving is one step
     lighter, a fast/rough label one step heavier. This is the path a sex label takes when no pose was applied
@@ -630,16 +646,8 @@ def act_stamina_cost(save, ev: dict, out: dict, mins: int) -> dict:
             lv = lvs[max(0, lvs.index(lv) - 1)]
         lv = lvs[min(2, lvs.index(lv) + extra)]
         d = round(int(per.get(lv, 8)) * min(int(mins), 240) / 60)
-        st = store.load(save.db, "actor", a)
-        vid = t["tired_value"]
-        if not d or not st or vid not in st["values"]:
-            continue
-        from .bodies import rules, race_of, _known
-        row = (rules().view(_known(race_of(save.actors.get(a) or {}, save.db))) or {}).get(vid) or {}
-        old = num(st["values"][vid])
-        st["values"][vid] = clamp(row, old - d) if row else max(0, old - d)
-        store.save(save.db, st)
-        taken[a] = d
+        if _debit(save, a, d, pre, now):
+            taken[a] = d
     return taken
 
 

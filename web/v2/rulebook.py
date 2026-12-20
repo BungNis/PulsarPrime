@@ -70,7 +70,17 @@ def _books_tbl(v):
     return out
 
 
-SHAPES = {"law": {"crimes": _crimes_tbl, "books": _books_tbl}}
+# FB8 12-08 · World/rules/travel.json (two real saves): the Wingman agent's whole-key Set wrote "methods" the skill's
+# PROPOSAL way (a list of {id, th, kmh, on}) — atlas.leg_min then called .get() on the list and the SSE broke
+# ("Error in input stream"). Read and written as the table {id: row}, always.
+def _methods_tbl(v):
+    if not isinstance(v, list):
+        return v
+    return {str(m["id"]): {k: x for k, x in m.items() if k != "id"} for m in v if isinstance(m, dict) and m.get("id")}
+
+
+SHAPES = {"law": {"crimes": _crimes_tbl, "books": _books_tbl},
+          "travel": {"methods": _methods_tbl}}
 
 
 def shaped(kind: str, key: str, value):

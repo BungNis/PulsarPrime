@@ -42,6 +42,22 @@ def entries(db) -> dict:
     return {k: v for k, v in e.items() if isinstance(v, dict)} if isinstance(e, dict) else {}
 
 
+def narr_entries(db) -> dict:
+    """NR · R3 — what the Narrator may be sent: the book without any entry that names a race the world has not met
+    (contact unknown/rumor — its title carries the race's name or id). The author's editor still sees all (entries)."""
+    from . import races as RACES
+    book = entries(db)
+    gone = RACES.hidden(db)
+    if not gone:
+        return book
+    tab = RACES.table(db)
+    words = [w for r in gone for w in (r, str((tab.get(r) or {}).get("name") or "")) if len(w) >= 2]
+    def names_it(e):
+        ti = str(e.get("title") or "").strip()
+        return any(w in ti or (len(ti) >= 2 and ti in w) for w in words)
+    return {k: e for k, e in book.items() if not names_it(e)}
+
+
 def counts(db) -> dict:
     """{topic: n} for every topic (0 included) — an unknown topic counts as other."""
     out = {t: 0 for t in TOPICS}
@@ -89,7 +105,7 @@ def _line(e) -> str:
 
 def core_lines(db) -> tuple:
     """→ (lines that fit the cap, chars the core entries need in all)."""
-    rows = [_line(e) for e in entries(db).values() if e.get("core")]
+    rows = [_line(e) for e in narr_entries(db).values() if e.get("core")]
     out, used = [], 0
     for ln in rows:
         if used + len(ln) > CORE_CAP:
@@ -111,7 +127,7 @@ def hits(db, *, names=(), said="") -> list:
     low = said.lower()
     topics = {t for t, ws in TRIGGERS.items() if any(w in low for w in ws)}
     out, by_topic = [], []
-    for eid, e in entries(db).items():
+    for eid, e in narr_entries(db).items():
         if e.get("core"):
             continue
         title, text = str(e.get("title") or ""), str(e.get("text") or "")
@@ -127,7 +143,7 @@ def keep(db, scene: str, found: list) -> tuple:
     from . import scene as S
     fp = Path(db).joinpath(*KEEP_FILE)
     cur = S.read(fp, {}) or {}
-    book = entries(db)
+    book = narr_entries(db)
     ids = [i for i in cur.get("ids") or [] if i in book] if cur.get("scene") == scene else []
     reset = cur.get("scene") != scene
     merged = ids + [i for i in found if i not in ids and i in book]
@@ -142,7 +158,7 @@ def keep(db, scene: str, found: list) -> tuple:
 
 
 def scene_block(db, ids) -> str:
-    book = entries(db)
+    book = narr_entries(db)
     rows = [_line(book[i]) for i in ids if i in book]
     # K6 (real model): with the twelve gods in layer B the narrator still had a villager name "a god of fire" — say what
     # the block IS: canon, the names to use, nothing of the same kind made up beside it

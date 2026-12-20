@@ -1,0 +1,263 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · แม่แบบเมือง: เมืองระหว่างดวงดาวและท่ายาน (Q15) · recipe ครบ 9 ขั้นตามทะเบียน towns/common.json · districts = สัดส่วนพื้นที่รวม 1 · landmarks = จำนวนต่อประชากร · rules = รหัสกฎความสมจริง",
+ "id": "interstellar_port",
+ "th": "เมืองระหว่างดวงดาวและท่ายาน",
+ "settlement_kinds": [
+  "spaceport_town",
+  "station_arcology",
+  "underground_city",
+  "mobile_city",
+  "base_or_resort"
+ ],
+ "era_range": [
+  "space_local",
+  "post_collapse"
+ ],
+ "culture_weights": {
+  "neon_megacity": 0.35,
+  "planned_utopia": 0.2,
+  "frontier_colony": 0.25,
+  "grid_capital": 0.2
+ },
+ "population_range": [
+  5000,
+  40000000
+ ],
+ "area_km2_range": [
+  5,
+  5000
+ ],
+ "recipe": [
+  {
+   "step": "site",
+   "params": {
+    "tags": [
+     "flat",
+     "near_equator_optional",
+     "launch_clear_sky"
+    ],
+    "road_in": "highway_and_skylane"
+   }
+  },
+  {
+   "step": "core",
+   "params": {
+    "type": "spaceport_core",
+    "choices": [
+     "spaceport_core",
+     "tower_core"
+    ]
+   }
+  },
+  {
+   "step": "rings",
+   "params": {
+    "eras": [
+     "space_local",
+     "interstellar"
+    ],
+    "outer_ring": "spaceport_on_edge_or_raised_platform"
+   }
+  },
+  {
+   "step": "streets",
+   "params": {
+    "patterns": [
+     "vertical_stack",
+     "orthogonal_grid",
+     "alley_maze"
+    ],
+    "air_traffic_layers": true
+   }
+  },
+  {
+   "step": "districts",
+   "params": {
+    "required": [
+     "spaceport_quarter",
+     "customs_zone",
+     "warehouse_row",
+     "inns_row",
+     "black_market",
+     "tower_stack",
+     "conservation_zone"
+    ]
+   }
+  },
+  {
+   "step": "blocks_lots",
+   "params": {
+    "max_floors_by_era": {
+     "space_local": 60,
+     "interstellar": 120
+    },
+    "lot_frontage_m": [
+     6,
+     40
+    ]
+   }
+  },
+  {
+   "step": "landmarks",
+   "params": {
+    "per_pop": "see landmarks"
+   }
+  },
+  {
+   "step": "people",
+   "params": {
+    "mix": "by_district"
+   }
+  },
+  {
+   "step": "names",
+   "params": {
+    "style": "culture_name_set"
+   }
+  }
+ ],
+ "level_outputs": {
+  "l0": [
+   "ชื่อ",
+   "จำนวนประชากร",
+   "หน้าที่ท่ายาน",
+   "ยุค",
+   "วัฒนธรรม"
+  ],
+  "l1": [
+   "ลานท่ายาน",
+   "ย่านท่ายาน",
+   "ย่านตึกยักษ์",
+   "เขตอนุรักษ์",
+   "ถนน/ทางยกระดับหลัก"
+  ],
+  "l2": [
+   "ซอยและชั้นตึก",
+   "ศุลกากร โกดัง โรงแรม บาร์ ตลาดมืด",
+   "บ้านเลขที่ตามชั้นและห้อง"
+  ],
+  "l3": [
+   "ผังห้องของตึกและห้องพัก (dwellings/skyscraper, apartment_block, spaceport_hotel)"
+  ]
+ },
+ "district_weights": {
+  "spaceport_quarter": 0.12,
+  "customs_zone": 0.03,
+  "warehouse_row": 0.1,
+  "inns_row": 0.05,
+  "black_market": 0.03,
+  "tower_stack": 0.32,
+  "cbd": 0.1,
+  "slum": 0.08,
+  "residential_ring": 0.12,
+  "conservation_zone": 0.05
+ },
+ "districts": [
+  {
+   "kind": "spaceport_quarter",
+   "min_pop": 0
+  },
+  {
+   "kind": "customs_zone",
+   "min_pop": 0
+  },
+  {
+   "kind": "warehouse_row",
+   "min_pop": 0
+  },
+  {
+   "kind": "inns_row",
+   "min_pop": 0
+  },
+  {
+   "kind": "black_market",
+   "min_pop": 0
+  },
+  {
+   "kind": "tower_stack",
+   "min_pop": 0
+  },
+  {
+   "kind": "cbd",
+   "min_pop": 0
+  },
+  {
+   "kind": "slum",
+   "min_pop": 0
+  },
+  {
+   "kind": "residential_ring",
+   "min_pop": 0
+  },
+  {
+   "kind": "conservation_zone",
+   "min_pop": 0
+  }
+ ],
+ "landmarks": [
+  {
+   "kind": "spaceport_pad",
+   "per_pop": 100000,
+   "min": 1,
+   "min_pop": 5000,
+   "max": 12
+  },
+  {
+   "kind": "customs_house_building",
+   "per_pop": 300000,
+   "min": 1,
+   "min_pop": 5000,
+   "max": 6
+  },
+  {
+   "kind": "hotel_building",
+   "per_pop": 8000,
+   "min": 1,
+   "min_pop": 5000
+  },
+  {
+   "kind": "hospital_building",
+   "per_pop": 150000,
+   "min": 1,
+   "min_pop": 5000
+  },
+  {
+   "kind": "well",
+   "per_pop": 15000,
+   "min": 0,
+   "min_pop": 0
+  },
+  {
+   "kind": "prison_building",
+   "per_pop": 500000,
+   "min": 0,
+   "min_pop": 50000
+  }
+ ],
+ "rules": [
+  "spaceport_services",
+  "customs_at_port",
+  "black_market_edge",
+  "inn_near_arrival",
+  "slum_unwanted_land",
+  "poor_low_ground",
+  "rich_upwind",
+  "noxious_downwind"
+ ],
+ "integrity_rules": [
+  "lot_has_frontage",
+  "unique_house_number_in_soi",
+  "houses_le_population",
+  "streets_connected",
+  "deterministic",
+  "pins_kept",
+  "overrides_kept"
+ ],
+ "reasons": [
+  "town_recipe_seeded"
+ ],
+ "hand_pin_examples_th": [
+  "เมืองฐานเรดเกต"
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · ชุดวัฒนธรรมเมือง: เมืองหลวงวางผังตารางตามทิศ · แรงบันดาลใจ: เมืองหลวงวางผังกำแพงซ้อนชั้นตามแกนทิศ · ไม่ลอกตรงและไม่ใช้ชื่อประเทศจริง (Q16) · ผู้เขียนผสม/แก้ได้",
+ "id": "grid_capital",
+ "th": "เมืองหลวงวางผังตารางตามทิศ",
+ "inspired_th": "เมืองหลวงวางผังกำแพงซ้อนชั้นตามแกนทิศ",
+ "name_set": "grid_capital",
+ "street_pattern_weights": {
+  "orthogonal_grid": 0.7,
+  "symmetric_planned": 0.2,
+  "radial_ring": 0.05,
+  "organic_winding": 0.05
+ },
+ "materials_weights": {
+  "early": {
+   "timber": 0.5,
+   "adobe_mud": 0.4,
+   "bamboo_thatch": 0.1
+  },
+  "classical": {
+   "timber": 0.4,
+   "brick": 0.3,
+   "plaster_tile": 0.25,
+   "stone": 0.05
+  },
+  "industrial": {
+   "brick": 0.3,
+   "concrete": 0.5,
+   "steel_glass": 0.2
+  },
+  "space": {
+   "concrete": 0.3,
+   "steel_glass": 0.3,
+   "alloy_composite": 0.4
+  }
+ },
+ "centre_weights": {
+  "palace_citadel": 0.7,
+  "temple_complex": 0.2,
+  "plaza_spire": 0.1
+ },
+ "civic_types": [
+  "council_hall",
+  "court_house",
+  "granary",
+  "school_hall"
+ ],
+ "market_style": "street_market",
+ "district_splits": [
+  "by_sector_number",
+  "by_trade",
+  "by_class"
+ ],
+ "wall_weights": {
+  "nested_walls": 0.6,
+  "single_wall": 0.3,
+  "none": 0.1
+ },
+ "curfew_default": true,
+ "address_style": {
+  "numbering": "by_block_then_lot",
+  "soi": "numbered",
+  "house_number_format": "{n}",
+  "sub_number_format": "{n}/{m}",
+  "street_label_th": "ถนน",
+  "soi_label_th": "ซอย"
+ },
+ "lot_frontage_m": [
+  10,
+  30
+ ],
+ "people_per_ha_core": [
+  120,
+  350
+ ],
+ "house_weights": {
+  "courtyard_house": 0.4,
+  "row_house": 0.25,
+  "shop_house": 0.2,
+  "apartment_block": 0.1,
+  "palace": 0.05
+ },
+ "reasons": [
+  "cult_planned_axis"
+ ]
+}

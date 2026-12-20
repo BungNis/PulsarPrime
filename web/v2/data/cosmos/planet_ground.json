@@ -1,0 +1,452 @@
+{
+ "_about": "PLANET P4 (12-19) - ground-map tables ported from docs/misc/design/planet3d_sample_2026-12-18/ground2d.js: FAC (territory: radius per site type, in the sample's 800-wide units) / URB / RANK / ROADT / SEAT / BCOST (walking cost per terrain label) / R0T (town radius in km on the local map) / fertile labels. Read by web/v2/cosmos/planet.py (regional / local).",
+ "fac": {
+  "col": {
+   "th": "ดินแดนอาณานิคม",
+   "c": [
+    77,
+    163,
+    255
+   ],
+   "R": {
+    "capital": 150,
+    "city": 105,
+    "town": 72,
+    "dome": 62,
+    "undercity": 52,
+    "iceCity": 52,
+    "outpost": 56,
+    "spaceport": 44,
+    "dock": 30,
+    "milbase": 40,
+    "prison": 26,
+    "spin": 30
+   }
+  },
+  "nat": {
+   "th": "ดินแดนชาวพื้นเมือง",
+   "c": [
+    94,
+    224,
+    138
+   ],
+   "R": {
+    "native": 140,
+    "village": 78,
+    "reserve": 100
+   }
+  },
+  "corp": {
+   "th": "สัมปทานบริษัท",
+   "c": [
+    255,
+    216,
+    77
+   ],
+   "R": {
+    "mine": 58,
+    "icemine": 58,
+    "claim": 48,
+    "factory": 74,
+    "farm": 64,
+    "greenhouse": 40,
+    "solar": 52,
+    "massdriver": 40,
+    "drill": 40
+   }
+  }
+ },
+ "territory_scale": 1000,
+ "urb": [
+  "capital",
+  "city",
+  "town",
+  "outpost",
+  "native",
+  "village",
+  "dome",
+  "undercity",
+  "iceCity",
+  "floating",
+  "seafloor",
+  "spin",
+  "spaceport",
+  "dock"
+ ],
+ "rank": {
+  "capital": 10,
+  "city": 9,
+  "spaceport": 8,
+  "native": 8,
+  "town": 7,
+  "dome": 7,
+  "undercity": 6,
+  "iceCity": 6,
+  "floating": 6,
+  "seafloor": 5,
+  "dock": 5,
+  "spin": 5,
+  "outpost": 5,
+  "village": 4,
+  "mine": 4,
+  "icemine": 4,
+  "factory": 4,
+  "milbase": 4,
+  "research": 3,
+  "claim": 3,
+  "farm": 3,
+  "greenhouse": 3,
+  "solar": 3,
+  "rig": 3,
+  "drill": 3,
+  "massdriver": 3
+ },
+ "roadt": [
+  "capital",
+  "city",
+  "town",
+  "outpost",
+  "native",
+  "village",
+  "dome",
+  "undercity",
+  "spaceport",
+  "dock",
+  "mine",
+  "icemine",
+  "claim",
+  "factory",
+  "farm",
+  "greenhouse",
+  "research",
+  "solar",
+  "massdriver",
+  "milbase",
+  "prison",
+  "observ",
+  "drill",
+  "spin"
+ ],
+ "seat": [
+  "floating",
+  "seafloor",
+  "rig"
+ ],
+ "road_urban": [
+  "capital",
+  "city",
+  "town",
+  "spaceport",
+  "dock",
+  "dome"
+ ],
+ "road_track": [
+  "village",
+  "native",
+  "outpost"
+ ],
+ "bcost": {
+  "beach": 1,
+  "grass": 1,
+  "steppe": 1.1,
+  "desert": 1.5,
+  "dune": 2,
+  "tundra": 1.5,
+  "forest": 1.9,
+  "jungle": 2.8,
+  "twilight": 1.2,
+  "mountain": 3.5,
+  "snow": 4.5,
+  "ice": 2,
+  "scorch": 1.8,
+  "glacier": 3,
+  "basalt": 1.1,
+  "highland": 1.8,
+  "canyon": 4.5,
+  "polar": 1.3,
+  "mare": 1,
+  "lunarhigh": 1.3,
+  "crater": 2.2,
+  "iceplain": 1.1,
+  "lineae": 2.8,
+  "chaos": 2.6,
+  "vent": 2,
+  "basin": 1.6,
+  "rift": 5,
+  "volcanic": 3.2,
+  "cryo": 3,
+  "salt": 1.2,
+  "regolith": 1.3,
+  "metal": 1.6,
+  "rockpit": 3,
+  "melt": 4,
+  "nightfrost": 1.8,
+  "frost": 1.8,
+  "island": 1.2,
+  "reef": 3
+ },
+ "r0t": {
+  "capital": 1.7,
+  "city": 1.1,
+  "town": 0.7,
+  "native": 0.55,
+  "village": 0.3,
+  "outpost": 0.2,
+  "dome": 0.55,
+  "undercity": 0.5,
+  "iceCity": 0.5,
+  "spaceport": 0.5,
+  "dock": 0.3,
+  "factory": 0.5,
+  "milbase": 0.5,
+  "research": 0.2,
+  "spin": 0.2,
+  "farm": 0.3,
+  "greenhouse": 0.25
+ },
+ "ring": {
+  "capital": [
+   5.5,
+   110
+  ],
+  "city": [
+   5,
+   90
+  ],
+  "town": [
+   3.8,
+   60
+  ],
+  "village": [
+   2.3,
+   36
+  ],
+  "native": [
+   2.6,
+   36
+  ],
+  "farm": [
+   3.4,
+   50
+  ],
+  "outpost": [
+   1.1,
+   14
+  ]
+ },
+ "fertile": [
+  "grass",
+  "steppe",
+  "twilight",
+  "forest",
+  "island",
+  "beach"
+ ],
+ "fertile_forms": [
+  "garden",
+  "eyeball",
+  "ocean"
+ ],
+ "river_forms": [
+  "garden",
+  "eyeball"
+ ],
+ "window_km": [
+  30,
+  20
+ ],
+ "slope_max": 0.006,
+ "veh": {
+  "foot": {
+   "th": "เดินเท้า",
+   "v": 4.5,
+   "road": 0.85,
+   "pow": 1.0,
+   "sl": 25,
+   "river": 1.4,
+   "cross": "ลุยข้ามแม่น้ำ",
+   "day_h": 10
+  },
+  "animal": {
+   "th": "สัตว์พาหนะ",
+   "v": 9,
+   "road": 0.8,
+   "pow": 0.9,
+   "sl": 22,
+   "river": 0.8,
+   "cross": "ให้สัตว์ลุยข้ามแม่น้ำ",
+   "day_h": 10
+  },
+  "car": {
+   "th": "รถ",
+   "v": 62,
+   "road": 0.55,
+   "pow": 1.35,
+   "sl": 55,
+   "river": 0.6,
+   "cross": "หาที่ข้ามตื้น"
+  },
+  "flyer": {
+   "th": "ยานบินในชั้นบรรยากาศ",
+   "v": 240,
+   "road": 1,
+   "pow": 0,
+   "sl": 0,
+   "river": 0,
+   "fly": true
+  },
+  "boat": {
+   "th": "เรือ",
+   "v": 30,
+   "road": 1,
+   "pow": 0,
+   "sl": 0,
+   "river": 0,
+   "boat": true
+  },
+  "rover": {
+   "th": "รถสำรวจ",
+   "v": 24,
+   "road": 0.7,
+   "pow": 1.25,
+   "sl": 65,
+   "river": 0.5,
+   "cross": "ข้ามร่องแตก"
+  },
+  "hopper": {
+   "th": "ยานกระโดด",
+   "v": 130,
+   "road": 1,
+   "pow": 0,
+   "sl": 0,
+   "river": 0,
+   "fly": true,
+   "ignore_hazard": true
+  }
+ },
+ "veh_avail": {
+  "_about": "which vehicles exist on a world: forms (planet form) x tech ids of eras.json axis_tech; needs_sea = the grid has water; needs_life = the body has life",
+  "foot": {
+   "forms": [
+    "garden",
+    "eyeball"
+   ],
+   "tech": "*"
+  },
+  "animal": {
+   "forms": [
+    "garden",
+    "eyeball"
+   ],
+   "tech": [
+    "neolithic",
+    "ancient",
+    "medieval",
+    "gunpowder",
+    "industrial",
+    "modern",
+    "space_local",
+    "interstellar",
+    "post_collapse"
+   ],
+   "needs_life": true
+  },
+  "car": {
+   "forms": [
+    "garden",
+    "eyeball"
+   ],
+   "tech": [
+    "industrial",
+    "modern",
+    "space_local",
+    "interstellar",
+    "post_collapse"
+   ]
+  },
+  "flyer": {
+   "forms": [
+    "garden",
+    "eyeball"
+   ],
+   "tech": [
+    "modern",
+    "space_local",
+    "interstellar"
+   ]
+  },
+  "boat": {
+   "forms": [
+    "garden",
+    "eyeball",
+    "ocean",
+    "icemoon",
+    "hotrock"
+   ],
+   "tech": [
+    "neolithic",
+    "ancient",
+    "medieval",
+    "gunpowder",
+    "industrial",
+    "modern",
+    "space_local",
+    "interstellar",
+    "post_collapse"
+   ],
+   "needs_sea": true
+  },
+  "rover": {
+   "forms": [
+    "hotrock",
+    "icemoon",
+    "ocean",
+    "airless",
+    "asteroid"
+   ],
+   "tech": [
+    "industrial",
+    "modern",
+    "space_local",
+    "interstellar"
+   ]
+  },
+  "hopper": {
+   "forms": [
+    "hotrock",
+    "icemoon",
+    "ocean",
+    "airless",
+    "asteroid"
+   ],
+   "tech": [
+    "space_local",
+    "interstellar"
+   ]
+  }
+ },
+ "route": {
+  "_about": "PLANET P6 (12-19) - route.planet: edge cost = km x mean terrain multiplier x (1 + slope term) / speed (+ river hours). slope term = |elev step| / slope_ref x sl/25. A hazard region multiplies a cell by hazard_mult (a detour is taken when one is cheaper). road_cls = road speed factor per road class on top of the vehicle's road factor. method_veh maps a journey method to a vehicle.",
+  "slope_ref": 0.04,
+  "hazard_mult": 40,
+  "mult_cap": 14,
+  "coast_mult": 4,
+  "road_cls": {
+   "hwy": 1.0,
+   "road": 1.15,
+   "track": 1.5
+  },
+  "method_veh": {
+   "walk": "foot",
+   "ride": "animal",
+   "horse": "animal",
+   "cart": "animal",
+   "drive": "car",
+   "fly": "flyer",
+   "sail": "boat",
+   "boat": "boat"
+  },
+  "sea_min_frac": 0.04,
+  "cache": 64
+ }
+}

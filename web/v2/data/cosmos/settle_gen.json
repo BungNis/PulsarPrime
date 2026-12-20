@@ -1,0 +1,498 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G4a · ค่าตั้งของตัวสร้างเมือง (settle.py) · ตารางต้องการของแต่ละย่านบนผัง (district_prefs) · ความหนาแน่นสัมพัทธ์ (district_density) · ชนิดบ้านตามย่าน (house_by_district) · reasons = ดัชนีรหัสเหตุผลที่ settle.py ใช้ (เทสตรวจว่าทุกรหัสแปลได้) · ชุดวัฒนธรรม/แม่แบบ/กฎความสมจริงอยู่ที่ towns/ cultures/ ไม่ซ้ำที่นี่",
+ "density": {
+  "base_of_core": 0.7,
+  "household_min": 1,
+  "wells_max": 2500
+ },
+ "block": {
+  "cell_min_m": 28,
+  "cell_max_m": 110,
+  "cell_per_frontage": 2.0,
+  "max_blocks": 1200,
+  "fill": 0.82,
+  "road_clear": 0.42,
+  "lane_m": 5,
+  "max_run": 8,
+  "backlot_share": 0.06
+ },
+ "site": {
+  "hill_amp_m": 38,
+  "hill_sigma": 0.28,
+  "river_half_width_m": [
+   7,
+   18
+  ],
+  "wall_radius": 0.62,
+  "region": 1.45,
+  "wind_spread_rad": 1.0,
+  "min_radius_m": 170.0
+ },
+ "retry": 14,
+ "tol": {
+  "at_feature_m": 130,
+  "centre_frac": 0.4
+ },
+ "district_density": {
+  "old_core": 1.3,
+  "market_quarter": 0.9,
+  "gate_market": 0.8,
+  "inns_row": 0.9,
+  "harbor_quarter": 0.8,
+  "sailors_quarter": 1.2,
+  "warehouse_row": 0.25,
+  "craft_street": 1.1,
+  "goldsmith_row": 0.9,
+  "smith_row": 1.0,
+  "tannery_row": 0.7,
+  "dyers_row": 0.7,
+  "slaughter_row": 0.5,
+  "noble_hill": 0.45,
+  "temple_precinct": 0.3,
+  "palace_precinct": 0.3,
+  "castle_hill": 0.25,
+  "barracks_quarter": 0.9,
+  "graveyard": 0.0,
+  "slum": 1.5,
+  "workers_rows": 1.4,
+  "factory_belt": 0.2,
+  "rail_station_quarter": 0.6,
+  "cbd": 1.6,
+  "suburb": 0.6,
+  "spaceport_quarter": 0.8,
+  "customs_zone": 0.2,
+  "black_market": 1.3,
+  "boat_quarter": 1.1,
+  "canal_market": 0.9,
+  "farm_belt": 0.03,
+  "village_green": 0.2,
+  "conservation_zone": 0.0,
+  "residential_ring": 1.0,
+  "foreign_quarter": 1.0,
+  "tower_stack": 2.2
+ },
+ "district_prefs": {
+  "old_core": {
+   "w": {
+    "center": 2.0
+   }
+  },
+  "market_quarter": {
+   "w": {
+    "junction": 3.0,
+    "center": 0.5
+   }
+  },
+  "gate_market": {
+   "w": {
+    "gate": 3.0
+   }
+  },
+  "inns_row": {
+   "w": {
+    "gate": 1.6,
+    "port": 1.6,
+    "spaceport": 1.6,
+    "center": 0.3
+   }
+  },
+  "harbor_quarter": {
+   "w": {
+    "port": 3.0
+   }
+  },
+  "sailors_quarter": {
+   "w": {
+    "port": 1.6,
+    "low": 0.5
+   }
+  },
+  "warehouse_row": {
+   "w": {
+    "port": 2.5,
+    "spaceport": 1.6,
+    "river": 0.5
+   }
+  },
+  "craft_street": {
+   "w": {
+    "river": 0.6,
+    "center": 0.6,
+    "junction": 0.4
+   }
+  },
+  "goldsmith_row": {
+   "w": {
+    "center": 1.5
+   }
+  },
+  "smith_row": {
+   "w": {
+    "river": 0.4,
+    "center": 0.4
+   }
+  },
+  "tannery_row": {
+   "w": {
+    "downstream": 1.6,
+    "downwind": 1.4,
+    "river": 1.6,
+    "edge": 0.4
+   },
+   "mask": [
+    "downstream",
+    "downwind"
+   ]
+  },
+  "dyers_row": {
+   "w": {
+    "downstream": 1.4,
+    "downwind": 1.2,
+    "river": 1.6,
+    "edge": 0.3
+   },
+   "mask": [
+    "downstream",
+    "downwind"
+   ]
+  },
+  "slaughter_row": {
+   "w": {
+    "downwind": 1.6,
+    "edge": 0.6
+   },
+   "mask": [
+    "downwind"
+   ]
+  },
+  "noble_hill": {
+   "w": {
+    "high": 3.0,
+    "upstream": 0.8,
+    "center": 0.3
+   },
+   "mask": [
+    "inside"
+   ]
+  },
+  "temple_precinct": {
+   "w": {
+    "center": 1.4,
+    "high": 0.6
+   },
+   "mask": [
+    "inside"
+   ]
+  },
+  "palace_precinct": {
+   "w": {
+    "center": 1.2,
+    "high": 0.6
+   },
+   "mask": [
+    "inside"
+   ]
+  },
+  "castle_hill": {
+   "w": {
+    "high": 2.5,
+    "center": 0.4
+   },
+   "mask": [
+    "inside"
+   ]
+  },
+  "barracks_quarter": {
+   "w": {
+    "gate": 1.2,
+    "edge": 0.4
+   }
+  },
+  "graveyard": {
+   "w": {
+    "edge": 1.4,
+    "high": 0.3
+   },
+   "mask": [
+    "outside"
+   ]
+  },
+  "slum": {
+   "w": {
+    "low": 1.2,
+    "edge": 0.8,
+    "downstream": 0.5,
+    "river": 0.3
+   },
+   "mask": [
+    "outside"
+   ]
+  },
+  "workers_rows": {
+   "w": {
+    "factory": 2.0,
+    "edge": 0.3
+   }
+  },
+  "factory_belt": {
+   "w": {
+    "downwind": 1.2,
+    "river": 1.0,
+    "edge": 0.8
+   }
+  },
+  "spaceport_quarter": {
+   "w": {
+    "spaceport": 3.5
+   }
+  },
+  "customs_zone": {
+   "w": {
+    "spaceport": 4.0
+   }
+  },
+  "black_market": {
+   "w": {
+    "near:spaceport_quarter": 2.5,
+    "edge": 0.4
+   }
+  },
+  "tower_stack": {
+   "w": {
+    "center": 1.0
+   }
+  },
+  "cbd": {
+   "w": {
+    "center": 2.2
+   }
+  },
+  "suburb": {
+   "w": {
+    "edge": 1.0
+   }
+  },
+  "boat_quarter": {
+   "w": {
+    "river": 3.0
+   }
+  },
+  "canal_market": {
+   "w": {
+    "river": 2.0,
+    "center": 0.5
+   }
+  },
+  "foreign_quarter": {
+   "w": {
+    "gate": 0.8,
+    "port": 0.8,
+    "river": 0.4
+   }
+  },
+  "farm_belt": {
+   "w": {
+    "edge": 3.0
+   }
+  },
+  "village_green": {
+   "w": {
+    "center": 4.0
+   }
+  },
+  "conservation_zone": {
+   "w": {
+    "edge": 1.0,
+    "river": 1.0
+   }
+  }
+ },
+ "house_by_district": {
+  "noble_hill": {
+   "manor_house": 0.55,
+   "courtyard_house": 0.25,
+   "row_house": 0.2
+  },
+  "slum": {
+   "hut": 0.55,
+   "row_house": 0.3,
+   "shop_house": 0.15
+  },
+  "craft_street": {
+   "shop_house": 0.6,
+   "row_house": 0.3,
+   "hut": 0.1
+  },
+  "goldsmith_row": {
+   "shop_house": 0.7,
+   "manor_house": 0.3
+  },
+  "market_quarter": {
+   "shop_house": 0.6,
+   "inn": 0.1,
+   "row_house": 0.3
+  },
+  "gate_market": {
+   "shop_house": 0.7,
+   "inn": 0.15,
+   "row_house": 0.15
+  },
+  "inns_row": {
+   "inn": 0.5,
+   "shop_house": 0.35,
+   "row_house": 0.15
+  },
+  "tannery_row": {
+   "hut": 0.4,
+   "shop_house": 0.4,
+   "row_house": 0.2
+  },
+  "dyers_row": {
+   "hut": 0.4,
+   "shop_house": 0.4,
+   "row_house": 0.2
+  },
+  "harbor_quarter": {
+   "shop_house": 0.4,
+   "inn": 0.2,
+   "dock_warehouse": 0.25,
+   "row_house": 0.15
+  },
+  "warehouse_row": {
+   "dock_warehouse": 0.7,
+   "shop_house": 0.3
+  },
+  "sailors_quarter": {
+   "row_house": 0.5,
+   "hut": 0.3,
+   "inn": 0.2
+  },
+  "tower_stack": {
+   "apartment_block": 0.6,
+   "skyscraper": 0.3,
+   "row_house": 0.1
+  },
+  "cbd": {
+   "skyscraper": 0.5,
+   "apartment_block": 0.4,
+   "shop_house": 0.1
+  },
+  "village_green": {
+   "hut": 0.5,
+   "farmhouse": 0.5
+  },
+  "farm_belt": {
+   "farmhouse": 0.8,
+   "hut": 0.2
+  },
+  "workers_rows": {
+   "row_house": 0.7,
+   "apartment_block": 0.3
+  },
+  "black_market": {
+   "shop_house": 0.5,
+   "hut": 0.3,
+   "row_house": 0.2
+  }
+ },
+ "landmark_homes": {
+  "inn_building": [
+   "inns_row",
+   "gate_market",
+   "harbor_quarter",
+   "market_quarter",
+   "residential_ring",
+   "village_green"
+  ],
+  "temple_building": [
+   "temple_precinct",
+   "old_core",
+   "village_green",
+   "residential_ring"
+  ],
+  "bath_house_building": [
+   "old_core",
+   "residential_ring"
+  ],
+  "castle_building": [
+   "castle_hill",
+   "noble_hill"
+  ],
+  "prison_building": [
+   "barracks_quarter",
+   "residential_ring"
+  ],
+  "hospital_building": [
+   "cbd",
+   "old_core",
+   "residential_ring"
+  ],
+  "warehouse_building": [
+   "warehouse_row",
+   "harbor_quarter"
+  ],
+  "hotel_building": [
+   "spaceport_quarter",
+   "inns_row"
+  ],
+  "customs_house_building": [
+   "customs_zone"
+  ],
+  "granary_building": [
+   "farm_belt",
+   "village_green",
+   "residential_ring"
+  ],
+  "spaceport_pad": [
+   "__spaceport__"
+  ],
+  "lighthouse": [
+   "__port__"
+  ],
+  "mill": [
+   "__river__"
+  ],
+  "well": [
+   "__cover__"
+  ],
+  "gate": [
+   "__gates__"
+  ],
+  "bridge": [
+   "__bridges__"
+  ],
+  "roadside_shrine": [
+   "__junctions__"
+  ]
+ },
+ "reasons": [
+  "civ_town_site_river",
+  "civ_town_wall_by_era",
+  "civ_town_gate_from_road",
+  "civ_town_core_at_junction",
+  "civ_town_blocks_grid",
+  "civ_town_pop_split",
+  "civ_town_district_placed",
+  "civ_town_wells_cover",
+  "civ_town_soi_run",
+  "civ_town_numbering_style",
+  "civ_town_house_kind_by_district",
+  "civ_town_landmark_placed",
+  "civ_town_retry_for_rules",
+  "civ_town_era_clamped",
+  "civ_town_cityform_fallback",
+  "civ_town_transport_node",
+  "civ_town_label_inferred",
+  "civ_town_rural_layout",
+  "civ_town_places_materialized",
+  "civ_town_house_stable_id",
+  "civ_town_no_house_without_pop",
+  "town_recipe_seeded",
+  "town_lazy_levels",
+  "town_unique_address",
+  "town_no_overbuild",
+  "town_streets_connected",
+  "town_lot_frontage"
+ ]
+}

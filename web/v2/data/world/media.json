@@ -1,0 +1,33 @@
+{
+ "schema": "v2.media.1",
+ "about": "LIVINGWORLD W3 ช่อง 2 · สื่อในโลก — ข่าวใหญ่ที่เป็นสาธารณะกลายเป็นหัวข่าวจากแม่แบบ (ไม่เรียกโมเดล) ส่งถึง PC ตามยุคและระยะ · World/rules/media.json ตั้ง `era` ได้ (โลกที่ไม่ตั้ง: โมเดลเดาครั้งเดียวจาก genre/era/tone ใน Meta.json แล้วจดลงที่นั่น ผู้เขียนแก้ได้)",
+ "era": "",
+ "eras": {
+  "notice":   {"th": "ใบประกาศ",     "en": "notice board",  "label": "ใบประกาศหน้าตลาด",   "delay": {"same": [0, 1], "region": [2, 5], "max": 9}},
+  "crier":    {"th": "ประกาศเมือง",   "en": "town crier",    "label": "ผู้ประกาศเมืองเล่าว่า", "delay": {"same": [0, 0], "region": [1, 3], "max": 6}},
+  "newspaper":{"th": "หนังสือพิมพ์",  "en": "newspaper",     "label": "หนังสือพิมพ์ฉบับล่าสุด", "delay": {"same": [0, 1], "region": [1, 2], "max": 4}},
+  "broadcast":{"th": "สถานีข่าว",     "en": "broadcast",     "label": "ข่าวจากสถานี",        "delay": {"same": [0, 0], "region": [0, 0], "max": 1}},
+  "network":  {"th": "เครือข่ายดาว",  "en": "star network",  "label": "เครือข่ายดาวรายงาน",   "delay": {"same": [0, 0], "region": [0, 1], "max": 2}}
+ },
+ "frame": "{label}: {body}",
+ "max_per_day": 5,
+ "drop_after_days": 3,
+ "public": {
+  "about": "ชนิดข่าวที่ขึ้นสื่อได้ — เรื่องส่วนตัว (ความลับหลุด · หักหลัง · เลิกกัน · เรื่องบนเตียง) ไม่ขึ้น · เหตุที่อยู่ในกลุ่มนี้ต้องเป็น big เท่านั้น",
+  "life": ["marriage", "leave_town", "official_trouble", "lose_job", "new_job", "severe_ill"],
+  "gate": ["fight", "leave_town", "new_job"],
+  "families": ["death", "birth"],
+  "prefixes": ["crime:"]
+ },
+ "family": {
+  "life":  {"body": "{what}"},
+  "gate":  {"body": "{what}"},
+  "death": {"body": "แจ้งข่าวมรณกรรม — {what}"},
+  "birth": {"body": "ข่าวดี — {what}"},
+  "crime": {"body": "เหตุร้าย — {what}"}
+ },
+ "guess": {
+  "about": "คำถามเดียวต่อโลก · ตัวเลือกคือ id ของยุคด้านบน",
+  "max_chars": 200
+ }
+}

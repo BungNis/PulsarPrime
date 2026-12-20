@@ -1,0 +1,1 @@
+[DECIDE] member={faction:<id>,rank:<one of that faction's ranks>}only when the brief says they belong to one(none→leave member out).A group the world has no faction for→still give it:faction=a new short lowercase ascii snake_case id,name=its name in the story's language,rank=their rank there—the machine has the world room's /ฝ่าย make it first(never leave it out).standing=

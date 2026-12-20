@@ -141,6 +141,9 @@ def size_state(bd: dict, kind: str, rank: int, length: float, ongoing: bool, now
     t = table().get("size_life") or {}
     exp = int((bd or {}).get("exp") or 0)
     known = int(t.get("known_exp20", 2)) if exp >= 20 else int(t.get("known_fresh", 1))
+    ks = ((bd or {}).get("known_size") or {}).get(kind)    # DEPTH2 12-07 · the author's word: the size this body has met
+    if isinstance(ks, int) and not isinstance(ks, bool) and 0 <= ks <= 4:
+        known = ks
     rank = int(rank or 0)
     if rank <= known:
         return {"known": known, "prior": None, "strain": None, "exp": exp, "first": False}
@@ -259,15 +262,40 @@ def _girth(rank: int) -> float:
     return float(g.get(words[max(0, min(4, int(rank)))], 4.3))
 
 
+def build_of(save, who: str) -> str:
+    """FB9 F3 ข้อ 10 · the receiver's build as the bulge table reads it: slim · average · plump — off the card's build word
+    (heft.level: ผอม … อ้วน, drifting with play). A body under frame.small_cm counts as slim unless the build says plump."""
+    from . import heft as HF, intim as IN
+    ba = table()["bulge_axes"]["build"]
+    try:
+        lv = int(HF.level(save, who, "build"))
+    except Exception:
+        lv = 50
+    h = IN.height_of(save, who)
+    small = bool(h) and int(h) < int(IN.table()["frame"]["small_cm"])
+    if lv >= int(ba["plump_min"]):
+        return "plump"
+    return "slim" if (small or lv <= int(ba["slim_max"])) else "average"
+
+
+def bulge_from_zone(kind: str, rank: int, build) -> str:
+    """FB9 F3 ข้อ 10 · the first zone of this canal from which the other's size shows from outside: girth (rank) × the
+    receiver's build decide WHETHER and how early, the depth decides WHERE it reaches. '' = nothing new (ใหญ่ลงมา = เดิม)."""
+    ba = table()["bulge_axes"]
+    row = (ba["from"].get(str(int(rank or 0))) or {}).get(str(build or "average"))
+    return ((ba["zone"].get(kind) or {}).get(row) or "") if row else ""
+
+
 def reach(kind: str, length: float, height, rank: int, exp: int, want: str, by: str = "", prev=None,
           mods=(), pose_row=None, force: bool = False, force_n: int = 0, opened=None, hw_in=None, ar=None,
-          pain=None) -> dict:
+          pain=None, pace: bool = False, build=None) -> dict:
     """The tip and the zone it reaches this turn → {kind, stage (1-based), key, alias, th, tip_in, zone_from, zone_to,
     gate, stopped, bulge (broad: neck/belly), bulge_level, bulge_th, left_th, react_th, over, by, hw_in, full,
     through_open, opened_new}. The tip = min(length, the anatomy's end) − the pose's penalty, then each zone's gate is
     walked in order: the cervix stops it unless force was given, pressing past needs force, passing needs force two turns
     running. DEPTHFIX: a gate already `opened` this scene passes without force; once `through` is open the way takes the
-    whole length (โดจิน); experience lowers the force a gate needs (force_need)."""
+    whole length (โดจิน); experience lowers the force a gate needs (force_need). DEPTH2 12-07: `pace` = a size above what the
+    body knows — a default-full kind then walks prev+step (first on the scene's first turn), `want deep` included."""
     from . import intim as IN
     t, k = table(), table()["kinds"][kind]
     an = anatomy(kind, height)
@@ -279,12 +307,13 @@ def reach(kind: str, length: float, height, rank: int, exp: int, want: str, by: 
     through_open = ("through" in opened) or ("esophagus_deep" in opened)
     limit = max(float(an["limit"]), length) if through_open else float(an["limit"])   # โดจิน: the opened way takes all
     raw = max(0.0, min(length, limit) - pose_penalty(pose_row) * an["r"])
+    paced = bool(pace) and k["default"] == "full"          # DEPTH2 12-07 · a size the body has not met goes in by stages
     if want == "shallow":                                  # the player's 'แค่ปลาย' is the tip · a shallow pose part way
         cap = zs[0]["to"] if (by == "player" or kind == "mouth") else zs[int(k.get("shallow_pose", 1)) - 1]["to"]
         desired = min(raw, cap)
-    elif want == "deep":
+    elif want == "deep" and not paced:
         desired = raw
-    elif k["default"] == "full":
+    elif k["default"] == "full" and not paced:
         desired = raw
     elif prev:
         step = int(k["rough_step"] if "rough" in (mods or ()) else k["step"])
@@ -354,6 +383,13 @@ def reach(kind: str, length: float, height, rank: int, exp: int, want: str, by: 
             level = "belly_high"                            # the tip is at the fundus: the shape climbs above the navel
         broad = "neck" if level.startswith("neck") else "belly"
         bulge_th = _upto(k["bulge_th"].get(level) or [], length)
+    zf = bulge_from_zone(kind, rank, build)                 # FB9 F3 · girth × build: the shape shows from an earlier zone
+    if not level and zf:
+        zi = next((i for i, q in enumerate(zs) if q["key"] == zf), None)
+        if zi is not None and idx >= zi:
+            level = table()["bulge_axes"]["level"]
+            broad = "belly"
+            bulge_th = _upto(k["bulge_th"].get(level) or [], length)
     return {"kind": kind, "stage": idx + 1, "key": z["key"], "alias": z.get("alias") or "", "th": z["th"],
             "tip_in": round(tip, 3), "zone_from": round(z["from"], 3), "zone_to": round(z["to"], 3),
             "gate": z.get("gate") or "normal", "stopped": stopped, "stop_gate": gate_at,
@@ -440,6 +476,36 @@ def cum_ml(rank_word, now_min, prev_peak, chain_n) -> float:
 
 def cum_band(ml: float) -> str:
     return next((w for lo, w in reversed(table()["cum"]["bands"]) if float(ml) >= lo), table()["cum"]["bands"][0][1])
+
+
+def cum_floor_ml(card: dict) -> float:
+    """FB9 F3 ข้อ 11 Q3 · the least a card's own amount can fall to when releases repeat: a card มาก never below the ปกติ band,
+    มหาศาล never below มาก (cumfx.vol_floor → the band's lower edge). 0 = no floor."""
+    fl = (table().get("cumfx") or {}).get("vol_floor") or {}
+    band = fl.get(str((card or {}).get("vol") or ""))
+    if not band:
+        return 0.0
+    return next((float(lo) for lo, w in table()["cum"]["bands"] if w == band), 0.0)
+
+
+def cum_ml_card(size, now_min, prev_peak, chain_n, card: dict) -> float:
+    """The release in ml with the card's amount: base release × the card's volume, repeats still reduce it as before — but
+    never under the card's floor (cum_floor_ml)."""
+    return max(cum_ml(size, now_min, prev_peak, chain_n) * float(card["vol_x"]), cum_floor_ml(card))
+
+
+def visual_kind(where: str) -> str:
+    """The visual table a landing place reads: inside · outside · mouth · condom (cumfx.visual.where)."""
+    return ((table().get("cumfx") or {}).get("visual") or {}).get("where", {}).get(str(where or ""), "inside")
+
+
+def visual(band: str, kind: str = "inside", step: int = 0) -> str:
+    """FB9 F3 ข้อ 11 Q2 · the picture for an amount band at a landing kind — `step` climbs it (a long release, one a turn)."""
+    v = (table().get("cumfx") or {}).get("visual") or {}
+    rows = v.get(kind) or v.get("inside") or []
+    names = [w for _lo, w in table()["cum"]["bands"]]
+    i = names.index(band) if band in names else 0
+    return rows[min(len(rows) - 1, i + max(0, int(step)))] if rows else ""
 
 
 def cum_player(text: str, ml: float) -> float:
@@ -532,7 +598,7 @@ def spots_for(act, reach_cm: int) -> list:
     return got or rows[:1]
 
 
-def spray(save, ev: dict, out: dict, player_text: str, turn: int, now_min=None, write: bool = True) -> dict:
+def spray(save, ev: dict, out: dict, player_text: str, turn: int, now_min=None, write: bool = True, only=None) -> dict:
     """CUMFX · after attach: every male who finished this turn — his card's force and reach, where it can land outside
     (any act: a hand, a mouth pulled off, breasts, a pull-out), an inside load past what the place holds (overflow while
     still pulsing), a condom that swells, and a release that keeps coming over the next turns (cum_run)."""
@@ -542,7 +608,7 @@ def spray(save, ev: dict, out: dict, player_text: str, turn: int, now_min=None, 
     rl = out.get("roles") or {}
     out.setdefault("cum", {})
     nm = int(now_min or 0)
-    for who in out.get("peaked") or []:
+    for who in (list(only) if only is not None else out.get("peaked") or []):    # PEAKCATCH · `only`: the caught ones
         if (save.actors.get(who) or {}).get("sex") != "male":
             continue
         r = rl.get(who) or {}
@@ -553,8 +619,8 @@ def spray(save, ev: dict, out: dict, player_text: str, turn: int, now_min=None, 
         target = r.get("with") or next((x for x in (out.get("pair") or []) if x != who), None)
         if not mine:                                         # nothing went in (a hand · breasts · thighs …): outside
             size = IN.size_of(IN.body(save.db, who), (save.actors.get(who) or {}).get("sex"))
-            ml = cum_ml(size, nm, (out.get("_prev_peak") or {}).get(who) or (out.get("_pent_from") or {}).get(who),
-                        (out.get("chain") or {}).get(who) or 1) * card["vol_x"]
+            ml = cum_ml_card(size, nm, (out.get("_prev_peak") or {}).get(who) or (out.get("_pent_from") or {}).get(who),
+                             (out.get("chain") or {}).get(who) or 1, card)
             ml = cum_player(player_text, ml)
             e = {"band": cum_band(ml), "where": "outside", "ml": round(ml, 1), "by": who}
             key = target or who
@@ -565,7 +631,7 @@ def spray(save, ev: dict, out: dict, player_text: str, turn: int, now_min=None, 
             where = e.get("where") or ""
             if where == "condom":
                 size = IN.size_of(IN.body(save.db, who), (save.actors.get(who) or {}).get("sex"))
-                ml = cum_ml(size, nm, (out.get("_prev_peak") or {}).get(who), (out.get("chain") or {}).get(who) or 1) * card["vol_x"]
+                ml = cum_ml_card(size, nm, (out.get("_prev_peak") or {}).get(who), (out.get("chain") or {}).get(who) or 1, card)
                 e["swell"] = cum_band(cum_player(player_text, ml))
             elif where == "outside":
                 sp = spots_for(act, card["cm"])
@@ -622,8 +688,10 @@ def cum_run_turn(save, tc, write: bool = True) -> list:
             cap = float((c.get("cap_ml") or {}).get(where, 0) or 0)
             over = bool(cap) and have + add > cap
         left = int(run["left"]) - 1
+        vk = visual_kind(where)
         rows.append({"who": a, "to": to, "where": where, "left": left, "band": run.get("band") or "", "over": over,
-                     "step": n + 1, "spots": run.get("spots") or []})
+                     "step": n + 1, "spots": run.get("spots") or [],
+                     "visual": visual(run.get("band") or "", vk, n + 1)})   # FB9 F3 · one step up for every turn it runs
         if left <= 0:
             bd.pop("cum_run", None)
         else:
@@ -645,36 +713,15 @@ def _cum_add(save, target: str, entry: dict, now_min) -> None:
 
 
 # ── the condom ──────────────────────────────────────────────────────────────────────────────────────────────────────
-def _neg(text: str, word: str) -> bool:
-    return any(n + word in text for n in ("ไม่", "ไม่ได้", "no ", "without "))
-
-
-def _off_hit(text: str, c: dict) -> bool:
-    """CONDOMSTATE 11-13 · any way the words say the condom came off. The old list only knew `ถอดถุง`; live
-    `เส้นสาม` T219 said `ถอนถุงออก` and the prose `รูดถุง…ออก` — the state stayed on for the rest of the scene.
-    The verb+ถุง pattern catches those, while the inside phrases (`ถุงค้างใน` / `ถุงหลุดใน`) are never an off."""
-    low = str(text or "").lower()
-    if any(w in low for w in c.get("off_words") or ()):
-        return True
-    if any(w in low for w in c.get("neg_words") or ()):
-        return True
-    if any(_neg(low, w) for w in c.get("on_words") or ()):
-        return True
-    if "ถุง" in low and any(v in low for v in c.get("off_verbs") or ()) and any(x in low for x in ("ออก", "หลุด")):
-        if any(w in low for w in c.get("inside_words") or ()):
-            return False
-        return True
-    return False
-
-
 def condom_state(text: str, ev: dict, save, now_min, turn: int = None) -> tuple:
-    """(owner, state) after this turn's words: on · off · used · broke · '' — the wearer is the one with the penis.
-    Nothing is rolled here; a break only if the player says so. CONDOMSTATE: a spent (`used`) condom is taken off
-    before the next penetration instead of being worn into it; every state is stamped with the turn so the scene-end
-    sweep and the read-side guard can tell a fresh one from an old one."""
+    """(owner, state) after this turn's label: on · off · used · '' — the wearer is the one with the penis.
+    FB9 F1: the on/off SIGNAL is the Auditor's `condom` field on the sex label (on | off, inferred from the story + the
+    line) — no word of the player's line (`text` is kept for old callers and never read) or of the prose is caught here.
+    No field = keep the body's state. CONDOMSTATE: a spent (`used`) condom is never worn into the next penetration — the
+    machine takes it off and the narrate pass is told to show the change; every state is stamped with the turn so the
+    scene-end sweep and the read-side guard can tell a fresh one from an old one."""
     from . import intim as IN
     c = table()["condom"]
-    low = str(text or "").lower()
     rl = ev.get("_roles") or {}
     mouth = kind_of(ev.get("act")) == "mouth"
     owner = None
@@ -690,24 +737,24 @@ def condom_state(text: str, ev: dict, save, now_min, turn: int = None) -> tuple:
             break
     if not owner:
         return None, ""
+    sig = str(ev.get("condom") or "").strip().lower()
     bd = IN.body(save.db, owner)
     st = dict(bd.get("condom") or {})
     pen = kind_of(ev.get("act")) in ("vagina", "anus")   # a new penetration is the line the spent condom cannot cross
-    state = ""
-    if any(w in low for w in c["break_words"]):
-        st = {"on": False, "used": True, "by": owner, "at": now_min, "turn": turn, "broken": True}
+    if sig == "broke" and (st.get("on") or st.get("used")):
+        st = {"on": False, "used": True, "by": owner, "at": now_min, "turn": turn, "broken": True}   # FB9 F1 · the Auditor read it tear
         state = "broke"
-    elif _off_hit(low, c):
+    elif sig == "off":
         st = {"on": False, "used": False, "by": owner, "at": now_min, "turn": turn}   # taken off: no longer worn
         state = "off"
-    elif any(w in low for w in c["on_words"]):
-        st = {"on": True, "used": False, "by": owner, "at": now_min, "turn": turn}
-        state = "on"
     elif st.get("used") and pen:
         # CONDOMSTATE Q2 · a used condom is not worn into the next penetration: the machine takes it off and the
         # narrate pass is told to show the change (out["condom_off"] in attach), never silently reuse it.
         st = {"on": False, "used": False, "by": owner, "at": now_min, "turn": turn, "why": "used"}
         state = "off"
+    elif sig == "on" and not st.get("used"):
+        st = {"on": True, "used": False, "by": owner, "at": now_min, "turn": turn}
+        state = "on"
     elif st.get("on") and now_min is not None and int(now_min) - int(st.get("at") or 0) > int(c["sweep_h"]) * 60:
         st = {"on": False, "used": False, "by": owner, "at": now_min, "turn": turn}   # the scene is long over
         state = "off"
@@ -720,56 +767,18 @@ def condom_state(text: str, ev: dict, save, now_min, turn: int = None) -> tuple:
 
 
 def condom_turn(save, tc, text: str = None) -> None:
-    """ANATOMY Q36 · a condom goes on/off on the player's words (or, with `text`, the Narrator's own prose) even on a turn with NO sex label (the player puts it on
-    before the act), and a condom left from an old scene is swept after the table's hours. The wearer is the one with the
-    penis: named in the line, else the only male present, else the male of this turn's acts."""
+    """ANATOMY Q36 · FB9 F1 · the condom bookkeeping that needs no word-catching: a label/out that already says a condom
+    is in use (`at: in_condom` / the `condom` row) is recorded on the body, and a condom left from an old scene is swept
+    after the table's hours. The on/off signal itself is the Auditor's `condom` field (condom_state); `text` is kept for
+    old callers and never read."""
     from . import intim as IN
     from .scene import PC
-    text = str(text if text is not None else getattr(tc, "player_input", "") or "")
-    low = text.lower()
     c = table()["condom"]
     now = int(getattr(tc, "now_after", 0) or 0)
     turn = int(getattr(tc, "turn", 0) or 0)
     here = [a for a in dict.fromkeys([PC] + list(getattr(tc, "present_after", None) or []))]
-    males = [a for a in here if (save.actors.get(a) or {}).get("sex") == "male"]
-    broke = any(w in low for w in c["break_words"])
-    off = _off_hit(low, c)
-    on = any(w in low for w in c["on_words"]) and not (off or broke)
-    if on or off or broke:
-        allm = [a for a in dict.fromkeys(list(save.npcs()) + [PC]) if (save.actors.get(a) or {}).get("sex") == "male"]
-        pick = None
-        # VOICEFIX · prefer a male who is HERE and is not the PC; a generic pronoun ("เขา") must not hand the condom to
-        # the player's body just because the PC is also male (the real save's PC is female, but the rule must hold)
-        try:
-            from . import cutaway as CUT
-            pick = next((a for a in males if a != PC and any(v and v in text for v in CUT._variants(save, a))), None)
-            if pick is None:
-                pick = next((a for a in males if a != PC and save.name(a) in text), None)
-        except Exception:
-            pick = next((a for a in males if a != PC and save.name(a) in text), None)
-        if pick is None:                                    # the male of this turn's labels
-            acts = {x for o in getattr(tc, "intim_out", None) or [] for x in (o.get("pair") or []) if x in males}
-            pick = next(iter(acts)) if len(acts) == 1 else None
-        if pick is None:                                    # the male still joined (a pronoun with two males here)
-            joined_males = [a for a in males if (IN.body(save.db, a).get("joined") or {}).get("with")]
-            pick = joined_males[0] if len(joined_males) == 1 else None
-        if pick is None and len(males) == 1:
-            pick = males[0]
-        if pick is None and len(allm) == 1:
-            pick = allm[0]
-        if pick:
-            bd = IN.body(save.db, pick)
-            st = dict(bd.get("condom") or {})
-            if broke:
-                st = {"on": False, "used": True, "by": pick, "at": now, "turn": turn, "broken": True}
-            elif off:
-                st = {"on": False, "used": False, "by": pick, "at": now, "turn": turn}
-            else:
-                st = {"on": True, "used": False, "by": pick, "at": now, "turn": turn}
-            bd["condom"] = st
-            IN.save_body(save.db, pick, bd)
     # VOICEFIX · the label/out already says a condom is in use (`at: in_condom` / the `condom` row) — record it even
-    # when the prose/player line never said the word (วัฒน์ T50: the Auditor wrote in_condom, the body state was empty)
+    # when the Auditor never sent the field (วัฒน์ T50: the Auditor wrote in_condom, the body state was empty)
     for o in getattr(tc, "intim_out", None) or []:
         if not isinstance(o, dict):
             continue
@@ -843,6 +852,53 @@ def condom_view(save, a: str, intimate: bool) -> dict:
     return st
 
 
+def deposit(save, ev: dict, out: dict, whos: list, player_text: str, turn: int, now_min, write: bool, owner, cstate, rl: dict, kind) -> None:
+    """The semen deposit: each male in `whos` who finished while his size was in someone (inside · the condom · outside by the
+    player's words) → out['cum'][target]. Split out of attach (PEAKCATCH 12-07) so a climax booked after the prose goes the
+    same way: attach passes the turn's peaked, intim.catch_peak's caller passes the caught one."""
+    from . import intim as IN
+    out.setdefault("cum", {})
+    now_min = int(now_min or 0)
+    for who in whos:
+        if (save.actors.get(who) or {}).get("sex") != "male":
+            continue
+        r = rl.get(who) or {}
+        if "genitals" not in (r.get("used") or []) and "genitals" not in (r.get("got") or []):
+            continue
+        target = r.get("with")
+        tf = out.get("fit", {}).get(target) or {}
+        d = tf.get("depth")
+        if not target or not d or float(d.get("tip_in") or 0) <= 0:
+            continue
+        if owner == who and cstate in ("on", "used"):        # a broken one is NOT protection: the seed goes in
+            bd = IN.body(save.db, who)
+            st = dict(bd.get("condom") or {})
+            if st.get("on") or st.get("used"):
+                st.update({"on": False, "used": True, "by": who, "at": now_min})
+                bd["condom"] = st
+                if write:
+                    IN.save_body(save.db, who, bd)
+                out["cum"][target] = {"band": "", "where": "condom", "ml": 0, "by": who}
+                continue
+        ml = cum_ml_card(tf.get("size"), now_min, (out.get("_prev_peak") or {}).get(who) or (out.get("_pent_from") or {}).get(who),
+                         (out.get("chain") or {}).get(who) or 1, cum_card(save, who))          # CUMFX · the card's amount (FB9 F3 floor)
+        ml = cum_player(player_text, ml)
+        band = cum_band(ml)
+        if cum_outside(player_text):                         # the player's words win: it did not land inside
+            out["cum"][target] = {"band": band, "where": "outside", "ml": round(ml, 1), "by": who}
+            continue
+        where = cum_where(d.get("kind") or kind, d, IN.height_of(save, target))
+        if write:
+            _cum_add(save, target, {"ml": round(ml, 1), "by": who, "where": where, "band": band, "at": now_min, "t": int(turn)}, now_min)
+        out["cum"][target] = {"band": band, "where": where, "ml": round(ml, 1), "by": who}
+        # the liquid's own bulge can be the one the prose sees
+        bd = IN.body(save.db, target)
+        b, lvl, th = cum_bulge(bd, now_min, IN.height_of(save, target))
+        order = {"": 0, "belly_low": 1, "belly": 2, "belly_high": 3, "neck_low": 1, "neck_mid": 2, "neck_notch": 3, "neck_chest": 4}
+        if order.get(lvl, 0) > order.get(d.get("bulge_level") or "", 0):
+            d["bulge"], d["bulge_level"], d["bulge_th"] = b, lvl, th
+
+
 def attach(save, ev: dict, out: dict, player_text: str, turn: int, now_min=None, write: bool = True,
            place: str = None) -> dict:
     """After intim.apply_sex · each body in out['fit'] (it took the other's size this turn) gets its depth · the scene's
@@ -913,9 +969,11 @@ def attach(save, ev: dict, out: dict, player_text: str, turn: int, now_min=None,
         fprev = int((last or {}).get("force_n") or 0)
         fn = fprev + 1 if force else 0
         pain = max(0, int(bd_me.get("pain") or 0) - pain_decay)
+        pace = ss["strain"] is not None and int(f["strain"]) >= 1          # DEPTH2 12-07 · bigger than it knows: stage by stage
+        bld = build_of(save, me)                           # FB9 F3 · the receiver's build: slim · average · plump
         d = reach(k2, L, IN.height_of(save, me), int(rank_t[f["size"]]), gexp, want, by, prev=prev,
                   mods=ev.get("mods") or (), pose_row=row, force=force, force_n=fn, opened=opened, hw_in=hw,
-                  ar=int(bd_me.get("ar") or 0), pain=pain)
+                  ar=int(bd_me.get("ar") or 0), pain=pain, pace=pace, build=bld)
         tried = False
         if d["stopped"] and d["stop_gate"] in ("force", "brutal") and not force and of != IN.PC:
             bd_of = IN.body(save.db, of)
@@ -927,7 +985,7 @@ def attach(save, ev: dict, out: dict, player_text: str, turn: int, now_min=None,
                 fn = fprev + 1
                 d = reach(k2, L, IN.height_of(save, me), int(rank_t[f["size"]]), gexp, want, by, prev=prev,
                           mods=ev.get("mods") or (), pose_row=row, force=True, force_n=fn, opened=opened, hw_in=hw,
-                          ar=int(bd_me.get("ar") or 0), pain=pain)
+                          ar=int(bd_me.get("ar") or 0), pain=pain, pace=pace, build=bld)
                 d["pushed"] = True
             else:
                 d["push_failed"] = why
@@ -937,6 +995,8 @@ def attach(save, ev: dict, out: dict, player_text: str, turn: int, now_min=None,
             pain = min(100, pain + (pain_add if tried else max(1, pain_add // 2)))
         newly = [g for g in d.get("opened_new") or [] if g not in opened]
         d["opened_this_turn"] = list(newly)
+        d["strain"] = f["strain"] if ss["strain"] is not None else None   # DEPTH2 · line() words the struggle from it
+        d["gate_key"] = next((z["key"] for z in reversed(zones(k2, IN.height_of(save, me))) if z["key"] in newly), "")
         for g in newly:
             opened[g] = int(turn)
         gates = dict(life.get("gates") or {})
@@ -969,47 +1029,7 @@ def attach(save, ev: dict, out: dict, player_text: str, turn: int, now_min=None,
                 IN.save_pair(save.db, a, b, p)
         f["depth"] = d
         got[me] = d
-    # the deposit: a male who finished while his size was in someone
-    out.setdefault("cum", {})
-    now_min = int(now_min or 0)
-    for who in out.get("peaked") or []:
-        if (save.actors.get(who) or {}).get("sex") != "male":
-            continue
-        r = rl.get(who) or {}
-        if "genitals" not in (r.get("used") or []) and "genitals" not in (r.get("got") or []):
-            continue
-        target = r.get("with")
-        tf = out.get("fit", {}).get(target) or {}
-        d = tf.get("depth")
-        if not target or not d or float(d.get("tip_in") or 0) <= 0:
-            continue
-        if owner == who and cstate in ("on", "used"):        # a broken one is NOT protection: the seed goes in
-            bd = IN.body(save.db, who)
-            st = dict(bd.get("condom") or {})
-            if st.get("on") or st.get("used"):
-                st.update({"on": False, "used": True, "by": who, "at": now_min})
-                bd["condom"] = st
-                if write:
-                    IN.save_body(save.db, who, bd)
-                out["cum"][target] = {"band": "", "where": "condom", "ml": 0, "by": who}
-                continue
-        ml = cum_ml(tf.get("size"), now_min, (out.get("_prev_peak") or {}).get(who) or (out.get("_pent_from") or {}).get(who),
-                    (out.get("chain") or {}).get(who) or 1) * cum_card(save, who)["vol_x"]     # CUMFX · the card's amount
-        ml = cum_player(player_text, ml)
-        band = cum_band(ml)
-        if cum_outside(player_text):                         # the player's words win: it did not land inside
-            out["cum"][target] = {"band": band, "where": "outside", "ml": round(ml, 1), "by": who}
-            continue
-        where = cum_where(d.get("kind") or kind, d, IN.height_of(save, target))
-        if write:
-            _cum_add(save, target, {"ml": round(ml, 1), "by": who, "where": where, "band": band, "at": now_min, "t": int(turn)}, now_min)
-        out["cum"][target] = {"band": band, "where": where, "ml": round(ml, 1), "by": who}
-        # the liquid's own bulge can be the one the prose sees
-        bd = IN.body(save.db, target)
-        b, lvl, th = cum_bulge(bd, now_min, IN.height_of(save, target))
-        order = {"": 0, "belly_low": 1, "belly": 2, "belly_high": 3, "neck_low": 1, "neck_mid": 2, "neck_notch": 3, "neck_chest": 4}
-        if order.get(lvl, 0) > order.get(d.get("bulge_level") or "", 0):
-            d["bulge"], d["bulge_level"], d["bulge_th"] = b, lvl, th
+    deposit(save, ev, out, list(out.get("peaked") or []), player_text, turn, now_min, write, owner, cstate, rl, kind)
     return got
 
 
@@ -1060,6 +1080,12 @@ def friction(save, ev: dict, out: dict, act, rl: dict) -> dict:
     return {}
 
 
+def gate_badge(d: dict) -> str:
+    """DEPTH2 12-07 · the badge words for a gate the story just opened: 'ผ่าน<name>แล้ว' (the deepest one this turn), else the old text."""
+    nm = ((table()["kinds"].get(d.get("kind")) or {}).get("gate_th") or {}).get(d.get("gate_key") or "")
+    return table()["gate_badge_th"].replace("{gate}", nm) if nm else "ฝ่าได้แล้ว"
+
+
 def line(name: str, d: dict) -> str:
     """One body's depth for the size directive, in the words of depth.json — no numbers."""
     parts = [d["th"], d.get("bulge_th"), d.get("left_th"), d.get("react_th")]
@@ -1068,6 +1094,12 @@ def line(name: str, d: dict) -> str:
         s += " · the whole length is inside"
     elif float(d.get("length") or 0):
         s += " · the rest of it stays outside"
+        kd = table()["kinds"].get(d.get("kind")) or {}      # DEPTH2 12-07 · no contact yet · still being worked in
+        if kd.get("no_contact_th"):
+            s += " · " + kd["no_contact_th"].replace("{left}", str(d.get("left_th") or "").strip())
+        sw = (kd.get("struggle_th") or {}).get(str(int(d["strain"]))) if d.get("strain") is not None and int(d["strain"]) >= 1 else ""
+        if sw:
+            s += " · " + sw
     if d.get("through_open"):
         s += " · the way past the barrier is already open this scene"
     if d.get("hw_in") and float(d["hw_in"]) > float(d.get("tip_in") or 0) + 0.5:

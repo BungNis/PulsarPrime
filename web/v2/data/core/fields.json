@@ -31,6 +31,7 @@
    "cycle_start": "-system:intim.py (the cycle day · the Wingman's intim card writes it)",
    "life_stage": "-system:turn.py (an age event's stage · the author's word when there is no number)",
    "src": "-meta",
+   "gen": "-meta",
    "turn": "-meta",
    "notes": "-words"
   },
@@ -68,7 +69,8 @@
    "melodic": "-words",
    "on_shock": "-words",
    "on_trust": "-words",
-   "timbre": "-words"
+   "timbre": "-words",
+   "face_style": "-words"
   },
   "goals.json": {
    "schema": "-meta",
@@ -111,6 +113,7 @@
    "contra": "intim.contra",
    "sti": "intim.sti",
    "pent": "intim.pent",
+   "known_size": "intim.known_size.{kind}",
    "pace": "intim.pace.{key}",
    "likes": "intim.likes.{trig}",
    "offs": "intim.offs.{trig}",
@@ -123,6 +126,15 @@
    "cum_force": "-words",
    "cum_len": "-words",
    "cum_run": "-system:depth.py (CUMFX · a release still going over the next turns)",
+   "peakcatch": "-system:peakcatch.py (PEAKCATCH 12-07 · a finish the prose wrote and the machine booked after · the next turn continues from it)",
+   "face": "-system:intim.py (FB9 F3 · the held face level 0-3 + the minute the act last touched it · read as now.face)",
+   "ahegao_n": "-system:intim.py (AHEGAO2 · how many times this body has been taken to ahegao · grows the habit)",
+   "ahegao_at": "-system:intim.py (AHEGAO2 · the game minute of the last ahegao)",
+   "ahegao_by": "-system:intim.py (FACEHAB H1 12-11 · who took them to ahegao last · the outside flash reads it)",
+   "ahegao_hab_floor": "-words",
+   "face_flash_day": "-system:intim.py (FACEHAB H1 12-11 · the game day the face last slipped outside the act · once a day)",
+   "exert_until": "-system:stamina.py (FB9 F3 · no strength regained until this game minute)",
+   "scale_last": "-system:bodyscale.py (FB9 F3 · the size-comparison images offered last turn, per partner · never the same twice running)",
    "t_min": "-internal",
    "peak_at": "-internal",
    "cl_st": "-internal",
@@ -772,6 +784,14 @@
       "level": "optional",
       "depth": "rich",
       "when_empty": "ร่างตามเผ่า"
+     },
+     "known_size": {
+      "used_by": [
+       "depth.py:size_state"
+      ],
+      "level": "optional",
+      "depth": "rich",
+      "when_empty": "ตามประสบการณ์ (known_fresh/known_exp20 · DEPTH2)"
      },
      "refractory_min": {
       "used_by": [

@@ -1,0 +1,10 @@
+{
+ "schema": "v2.director.1",
+ "about": "LIVINGWORLD W4 · ตัวกำกับเบา — ปรับแค่ 'ตัวคูณ' โอกาสเกิดเรื่องชีวิต (lifeevents) รายวัน ไม่เสกเรื่อง ไม่เพิ่มชนิด ไม่ข้ามเงื่อนไข · คำนวณจากข่าวใหญ่ที่เกิดแล้ว (World/facts.jsonl · ชนิด life:/gate:) ก่อนวันนั้น — ไม่เก็บค่า (ตัดกลางได้ผลเท่าเดิม) · เพิ่งมีเรื่องใหญ่ภายใน rest_days วัน → พัก (rest_mult) · เงียบมา q วัน → ไต่จาก 1 ขึ้นถึง max_mult ภายใน quiet_full[pace] วัน · ระดับ calm/mid/hot ใช้ pace เดิมของโลก (World/rules/world.json) · โลกทับได้ที่ World/rules/director.json",
+ "kinds": ["life:", "gate:"],
+ "rest_days": 2,
+ "rest_mult": "1/2",
+ "max_mult": 2,
+ "quiet_full": {"calm": 21, "mid": 10, "hot": 5},
+ "lookback_days": 60
+}

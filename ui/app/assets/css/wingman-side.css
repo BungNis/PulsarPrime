@@ -1,0 +1,324 @@
+/* One surface for the story status and its details. */
+.wm2-grid:has(#wm2-side) {
+  grid-template-columns: minmax(0, 1fr) 380px;
+}
+
+#wm2-side {
+  padding: 16px 20px 20px;
+  --readiness-ink: var(--muted);
+  --readiness-tint: var(--card-bg);
+}
+
+#wm2-side .wm2-sidehead {
+  margin: 0 0 9px;
+}
+
+#wm2-side .wm2-sidetitle {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+#wm2-side .wm2-fold {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+}
+
+#wm2-side .wm2-fold:hover {
+  background: var(--accent-soft);
+}
+
+#wm2-side .wm2-gate {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: none;
+  gap: 11px;
+}
+
+#wm2-side .wm2-gate-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+#wm2-side .wm2-gate-head h3 {
+  color: var(--text-strong);
+  font-size: clamp(22px, 2.1vw, 29px);
+  line-height: 1.2;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+
+#wm2-side .wm2-gate-symbol,
+#wm2-side .wm2-rail-light {
+  flex: none;
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--readiness-ink);
+  background: var(--readiness-tint);
+  box-shadow: none;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+#wm2-side .wm2-gate-symbol {
+  margin-top: 3px;
+}
+
+#wm2-side :is(.wm2-gate.ok, .wm2-rail-light.ok) {
+  --readiness-ink: var(--wm2-add);
+  --readiness-tint: var(--wm2-add-soft);
+}
+
+#wm2-side :is(.wm2-gate.yellow, .wm2-rail-light.yellow) {
+  --readiness-ink: var(--wm2-attn);
+  --readiness-tint: var(--wm2-attn-soft);
+}
+
+#wm2-side :is(.wm2-gate.red, .wm2-rail-light.red) {
+  --readiness-ink: var(--wm2-remove);
+  --readiness-tint: var(--wm2-remove-soft);
+}
+
+#wm2-side .wm2-gate-list {
+  padding-inline-start: 14px;
+  margin-inline-start: 21px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+#wm2-side .wm2-gate-list li::marker {
+  color: var(--readiness-ink);
+}
+
+#wm2-side #wm2-gate-fix {
+  justify-content: flex-start;
+  min-height: 40px;
+  max-width: 100%;
+  text-align: start;
+}
+
+#wm2-side .wm2-start {
+  width: auto;
+  min-height: 40px;
+  margin: 11px 0 15px;
+  padding: 7px 14px;
+  background: var(--accent);
+  border-radius: 7px;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: start;
+}
+
+#wm2-side :is(.wm2-start:not(:disabled), #wm2-gate-fix) {
+  color: #071923;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+#wm2-side :is(.wm2-start:not(:disabled), #wm2-gate-fix):hover {
+  background: var(--accent-hot);
+}
+
+:is([data-theme="light"], [data-theme="cream"]) #wm2-side :is(.wm2-start:not(:disabled), #wm2-gate-fix) {
+  color: #fff;
+}
+
+#wm2-side .wm2-start:disabled {
+  opacity: 1;
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+
+#wm2-side .wm2-bookbtn,
+#wm2-side .wm2-lock,
+#wm2-side .wm2-ptabs {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+#wm2-side .wm2-bookbtn {
+  margin: 0;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  min-height: 42px;
+  font-size: 13px;
+}
+
+#wm2-side .wm2-bookbtn svg {
+  color: var(--muted);
+}
+
+#wm2-side :is(.wm2-bookbtn, .wm2-rail-book):hover {
+  color: var(--accent-hot);
+  background: var(--accent-soft);
+}
+
+#wm2-side .wm2-bookcnt:not(:empty) {
+  display: inline-block;
+}
+
+#wm2-side .wm2-lock {
+  margin: 0;
+  padding: 4px 0 14px;
+}
+
+#wm2-side .wm2-lock-row {
+  justify-content: space-between;
+  gap: 3px 10px;
+}
+
+#wm2-side #wm2-lock-btn {
+  min-height: 34px;
+  padding-inline: 0 5px;
+  border: 0;
+  background: none;
+}
+
+#wm2-side #wm2-lock-btn:hover {
+  color: var(--accent-hot);
+}
+
+#wm2-side .wm2-lock-hint {
+  margin-top: 3px;
+}
+
+#wm2-side .wm2-ptabs {
+  overflow: visible;
+  border-bottom: 1px solid var(--line);
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+#wm2-side .wm2-ptab {
+  min-height: 39px;
+  padding: 6px 0;
+  border: 0;
+  font-weight: 600;
+}
+
+#wm2-side .wm2-ptab:hover {
+  color: var(--text-strong);
+}
+
+#wm2-side .wm2-ptab.active {
+  background: none;
+  box-shadow: inset 0 -2px var(--accent);
+}
+
+#wm2-side .wm2-dghead {
+  margin-bottom: 1px;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+#wm2-side summary.wm2-dghead {
+  padding-block: 6px;
+}
+
+#wm2-side .wm2-dgroup + .wm2-dgroup {
+  border-top: 1px solid var(--line);
+}
+
+#wm2-side .wm2-dgfull:not(.part) {
+  color: var(--wm2-add);
+}
+
+#wm2-side :is(button, summary, [role="tabpanel"]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* The folded control surface occupies only the space it needs. */
+.wm2-grid.side-folded:has(#wm2-side) {
+  grid-template-columns: minmax(0, 1fr) 68px;
+}
+
+#wm2-side.folded {
+  align-self: start;
+  padding: 5px;
+  overflow: visible;
+}
+
+#wm2-side.folded .wm2-rail {
+  gap: 3px;
+  height: auto;
+}
+
+#wm2-side .wm2-rail-open,
+#wm2-side .wm2-rail-start,
+#wm2-side .wm2-rail-book {
+  min-width: 40px;
+  min-height: 42px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+}
+
+#wm2-side .wm2-rail-open {
+  flex: none;
+  gap: 5px;
+  padding: 6px 3px;
+  border-bottom: 1px solid var(--line);
+}
+
+#wm2-side .wm2-rail-open:hover,
+#wm2-side .wm2-rail-start:hover:not(:disabled) {
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+
+#wm2-side .wm2-rail-label {
+  writing-mode: horizontal-tb;
+  white-space: normal;
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: normal;
+  color: var(--text-strong);
+}
+
+#wm2-side .wm2-rail-start:not(:disabled) {
+  color: var(--accent-hot);
+}
+
+#wm2-side .wm2-rail-book {
+  max-width: none;
+  padding: 4px 6px;
+}
+
+#wm2-side .wm2-rail-book .wm2-bookcnt:not(:empty) {
+  max-width: none;
+  padding: 1px 5px;
+  border-radius: 10px;
+  background: var(--wm2-attn-soft);
+}
+
+@media (max-width: 899px) {
+  #wm2-side.folded {
+    align-self: end;
+    max-width: 100%;
+  }
+
+  #wm2-side .wm2-rail-open {
+    width: auto;
+    padding-inline: 4px 9px;
+    border-bottom: 0;
+    border-inline-end: 1px solid var(--line);
+  }
+}

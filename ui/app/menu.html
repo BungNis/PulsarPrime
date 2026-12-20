@@ -6,12 +6,15 @@
 <title>PulsarPrime · Main Menu</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="stylesheet" href="assets/css/app.css">
+<link rel="stylesheet" href="assets/css/menu.css">
 <script src="assets/js/theme.js"></script>
 <script src="assets/i18n/en.js"></script>
 <script src="assets/i18n/th.js"></script>
 <script src="assets/js/i18n.js"></script>
+<link rel="stylesheet" href="assets/css/splash.css">
+<script src="assets/js/splash.js"></script>
 </head>
-<body>
+<body class="menu-page">
   <div class="boot-loader" id="boot-loader"><span class="ldr big"></span></div>
   <div class="space"></div>
 
@@ -19,12 +22,11 @@
     <!-- fixed top bar -->
     <header class="topbar">
       <button class="brand" id="brand" data-i18n-title="menu.back_home" title="Back to Main Menu">PulsarPrime.AI</button>
-      <div class="page-title" id="page-title" data-i18n="menu.page_title">Main Menu</div>
       <div class="actions">
         <button class="act" id="create-btn" data-i18n-title="menu.create_campaign" title="Create campaign">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M12 5v14M5 12h14"/></svg>
-          <span data-i18n="common.create">Create</span>
+          <span data-i18n="menu.create_campaign">Create campaign</span>
         </button>
         <button class="act" id="import-btn" data-i18n-title="menu.import_campaign" title="Import a shared campaign">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -35,7 +37,7 @@
         <button class="act" id="settings-btn" data-i18n-title="menu.settings" title="Settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <circle cx="12" cy="12" r="3.2"/>
-            <path d="M12 2.5v2.4M12 19.1v2.4M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/>
+            <path stroke-linejoin="round" d="M10 2h4l.6 2.5 1.7.7 2.2-1.3 2.8 2.8-1.3 2.2.7 1.7 2.3.6v3.6l-2.3.6-.7 1.7 1.3 2.2-2.8 2.8-2.2-1.3-1.7.7L14 24h-4l-.6-2.5-1.7-.7-2.2 1.3-2.8-2.8L4 17.1l-.7-1.7L1 14.8v-3.6l2.3-.6.7-1.7-1.3-2.2 2.8-2.8 2.2 1.3 1.7-.7z" transform="translate(1 0) scale(.92)"/>
           </svg>
           <span data-i18n="menu.settings">Settings</span>
         </button>
@@ -43,10 +45,29 @@
     </header>
 
     <!-- scrollable content -->
+    <div id="menu-notices"></div>
     <main class="scroll" id="scroll">
+      <section class="menu-hero" id="menu-hero" hidden></section>
       <div class="camp-head">
-        <h1 class="camp-title" data-i18n="menu.campaigns">Campaigns</h1>
-        <span class="camp-count" id="stats"></span>
+        <div>
+          <div class="menu-page-info">
+            <span id="page-title" data-i18n="menu.page_title">Main Menu</span>
+            <span class="camp-count" id="stats"></span>
+          </div>
+          <h1 class="camp-title" data-i18n="menu.all_campaigns">All campaigns</h1>
+        </div>
+        <div class="menu-tools">
+          <label class="menu-search">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg>
+            <input type="search" id="menu-search" data-i18n-aria="menu.search" data-i18n-ph="menu.search" placeholder="Search campaigns">
+          </label>
+          <button type="button" id="menu-grid" aria-pressed="true" data-i18n-title="menu.grid" data-i18n-aria="menu.grid">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></svg>
+          </button>
+          <button type="button" id="menu-list" aria-pressed="false" data-i18n-title="menu.list" data-i18n-aria="menu.list">
+            <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M2 5h20M2 12h20M2 19h20"/></svg>
+          </button>
+        </div>
       </div>
       <div class="grid" id="grid">
         <div class="sentinel" id="sentinel"></div>
@@ -54,24 +75,27 @@
     </main>
   </div>
 
-  <!-- create-campaign modal -->
-  <div class="overlay" id="overlay">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <!-- create-campaign modal · DS-CREATE 12-19: three equal ways in, the chosen form opens below -->
+  <div class="overlay" id="overlay" inert>
+    <div class="modal create-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <h2 id="modal-title" data-i18n="menu.new_campaign">New Campaign</h2>
-      <p data-i18n="menu.new_campaign_desc">Give your campaign a name to begin.</p>
+      <p class="create-lead" data-i18n="menu.new_campaign_desc">Choose how to start your campaign.</p>
       <div class="mode-pick" id="mode-pick">
         <button type="button" class="mode-card active" data-mode="oc">
+          <span class="mode-art" data-art-slot="original-world" aria-hidden="true"></span>
           <span class="mode-t" data-i18n="menu.mode_oc">Original world</span>
-          <span class="mode-d" data-i18n="menu.mode_oc_desc">Build your own setting from scratch.</span>
+          <span class="mode-d" data-i18n="menu.mode_oc_desc">Build a new world with Wingman.</span>
         </button>
         <button type="button" class="mode-card" data-mode="fanfic">
+          <span class="mode-art" data-art-slot="fanfic-world" aria-hidden="true"></span>
           <span class="mode-t" data-i18n="menu.mode_fanfic">Fanfic world</span>
-          <span class="mode-d" data-i18n="menu.mode_fanfic_desc">Play in a world that already exists — we research it for you.</span>
+          <span class="mode-d" data-i18n="menu.mode_fanfic_desc">Start from an existing story.</span>
         </button>
         <!-- SHAREKIT ② · a world or a whole campaign someone shared (.ppcamp) -->
         <button type="button" class="mode-card" data-mode="import">
+          <span class="mode-art" data-art-slot="import-world" aria-hidden="true"></span>
           <span class="mode-t" data-i18n="menu.mode_import">Import a world</span>
-          <span class="mode-d" data-i18n="menu.mode_import_desc">From a .ppcamp file someone shared — a world, or a whole campaign.</span>
+          <span class="mode-d" data-i18n="menu.mode_import_desc">Open a world or campaign from a .ppcamp file.</span>
         </button>
       </div>
       <div id="import-fields" class="imp-fields" hidden>
@@ -89,10 +113,12 @@
             <span><b data-i18n="menu.imp_chat_fresh">Only the data — start the chat fresh</b><br><span class="imp-d" data-i18n="menu.imp_chat_fresh_desc">The world and everything in it come in; the Wingman starts at round 1.</span></span></label>
         </div>
       </div>
+      <label class="create-label" for="camp-name" data-i18n="menu.campaign_name_label">Campaign name</label>
       <input id="camp-name" type="text" maxlength="60" data-i18n-ph="menu.campaign_name_ph" placeholder="Campaign name…" autocomplete="off">
-      <p class="hint" id="imp-name-hint" data-i18n="menu.imp_name_hint" hidden>Leave the name empty to keep the name from the file.</p>
       <p class="hint warn" id="camp-name-err" hidden></p>
+      <p class="hint" id="imp-name-hint" data-i18n="menu.imp_name_hint" hidden>Leave the name empty to keep the name from the file.</p>
       <div id="fanfic-fields" hidden>
+        <label class="create-label" for="fanfic-source" data-i18n="menu.fanfic_source_label">Source title</label>
         <input id="fanfic-source" type="text" maxlength="80" data-i18n-ph="menu.fanfic_source_ph" placeholder="Anime, game, or novel…" autocomplete="off">
         <p class="hint" id="fanfic-count" hidden></p>
         <div class="ff-row">

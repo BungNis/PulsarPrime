@@ -7,12 +7,14 @@
     close · open · destroy   the state of `to` (default here)
     found     a new settlement/holding of `by` (new + owner)
     relocate  a place that moves (a ship, a walking castle — `mobile`) now sits under `parent`
+    map       (SPACE3D S2 · armband cosmos only) `by` (pc or an NPC id) now holds a higher star map: name = "tier" or "tier:faction",
+              about = how (bought · given by rank · stolen · hacked). Writes World/cosmos/overrides.json maps.
 """
 T = "place"
-OPS = ("new", "discover", "seize", "close", "open", "destroy", "found", "relocate")
+OPS = ("new", "discover", "seize", "close", "open", "destroy", "found", "relocate", "map")
 PROMPT_LINE = ("the map changes this turn: new (a place first met — name, under here or parent; never name a place without it) · "
                "discover (the PC learns a hidden way from here to `to`) · seize (by = the new holder) · close/open/destroy "
-               "(to, default here) · found (a new holding of by) · relocate (a mobile place `to` now lies under parent)")
+               "(to, default here) · found (a new holding of by) · relocate (a mobile place `to` now lies under parent)")   # SPACE3D S7 · op map is explained only in the armband [MAPS] note (no cost to other worlds)
 EXAMPLE = {"t": "place", "op": "new", "name": "ตรอกหลังร้านขนมปัง"}
 
 
@@ -25,9 +27,29 @@ def _name_taken(save, name, parent):
     return any((p or {}).get("name") == name and (p or {}).get("parent") == parent for p in save.places.values())
 
 
+def _validate_map(ev, bc):
+    """name = "tier" | "tier:faction" (faction = id or name) · by = the holder (default pc) · about = how it was obtained"""
+    from ...cosmos import world as W, maptiers as MT
+    if not W.enabled(bc.save.db):
+        return "map: this world has no cosmos"
+    tier, _, fac = str(ev.get("name") or "").partition(":")
+    if not tier:
+        return "map needs name = tier or tier:faction"
+    ev["by"] = str(ev.get("by") or "pc")
+    why = MT.check_grant(bc.save, tier.strip(), fac.strip() or None, ev["by"])
+    if why:
+        return "map: " + why
+    if bc.claimed("map", f"{tier}:{fac}:{ev['by']}"):
+        return "map: already given this turn"
+    ev["to"] = bc.here
+    return None
+
+
 def validate(ev, bc):
     from ... import atlas
     save, op = bc.save, ev["op"]
+    if op == "map":
+        return _validate_map(ev, bc)
     if op in ("seize", "found") and len(str(ev.get("by") or "")) > 40:
         return "by: the holder's id or short name (≤ 40)"
     if op not in ("seize", "found"):
@@ -77,6 +99,9 @@ def validate(ev, bc):
 
 
 def claim(ev, bc):
+    if ev["op"] == "map":
+        t, _, f = str(ev.get("name") or "").partition(":")
+        bc.claim("map", f"{t}:{f}:{ev.get('by')}", True)
     if ev["op"] in ("new", "found"):
         bc.claim("place_name", f"{ev.get('parent') or bc.here}/{ev['name']}", True)
 
@@ -89,6 +114,12 @@ def narr(ev, bc):
     s, op = bc.save, ev["op"]
     if op in ("new", "found"):
         return f"พบสถานที่ใหม่: {ev['name']}"
+    if op == "map":
+        from ...cosmos import world as W, maptiers as MT
+        t, _, f = str(ev.get("name") or "").partition(":")
+        fid = MT.resolve_faction(W.ctx(s.db), f) if f.strip() else None
+        who = "ผู้เล่น" if ev.get("by") in (None, "pc") else (s.actors.get(ev["by"]) or {}).get("name") or ev["by"]
+        return f"{who}ได้{MT.summary_th({'tier': t.strip(), 'faction': fid}, W.ctx(s.db))}" + (f" ({ev['about']})" if ev.get("about") else "")
     to = s.place_name(ev.get("to") or bc.here)
     return {"discover": f"รู้ทางลับไป{to}แล้ว", "seize": f"{to}ตกเป็นของ{ev.get('by')}", "close": f"{to}ปิดแล้ว",
             "open": f"{to}เปิดแล้ว", "destroy": f"{to}ถูกทำลาย", "relocate": f"{to}ย้ายไปอยู่ที่{s.place_name(ev.get('parent'))}"}[op]

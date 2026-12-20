@@ -56,12 +56,18 @@ READ_STREAK_WARN = 30            # CC2 · reads in a row with nothing built → 
 READ_STREAK_STOP = 60            # … → the turn is made to answer
 # FIX5 12-04 · just_asks/_ACT (guessing a question from words) removed — the model reads the intent; the tool
 # gate is the work order + the author's confirm (เจ้านาย: "นายใส่จับคำหรอ … ไอนี่อาจเป็นต้นเหตุ")
-READ_MAX = 4000
-READ_MAX_MANY = 8000             # W2b · Read of several files: the total, split between them
+READ_MAX = 20000               # WINGCLAUDE W1 (12-16) · was 4000: long files were cut blind
+READ_MAX_MANY = 40000            # W2b · Read of several files: the total, split between them
 READ_FILES = 12
-GREP_MAX = 30
+GREP_MAX = 50                    # WINGCLAUDE W1 · was 30
+GREP_CTX = 2                     # W1 · text-file grep: ±2 context lines
 GLOB_MAX = 120
 LOG = ("_Durable", "wingman", "thread.jsonl")       # W4 · was agent.jsonl (still read: thread_rows)
+SESSIONS = ("_Durable", "wingman", "sessions.json")     # WINGCLAUDE W3 (12-16) · sessions of this save
+SESS_MSGS = ("_Durable", "wingman", "session_msgs")     # W3 · full messages per session (session_msgs/<id>.json)
+CTX_WARN, CTX_SUGGEST = 0.60, 0.75                      # W3 · context meter thresholds
+SESS_SUMMARY_MAX = 4000                                 # W3 · Q15
+SESS_PAST_MAX = 10                                      # W3 · Q15 · summaries shown to a new session (newest first)
 OLD_LOG = ("_Durable", "wingman", "agent.jsonl")
 HIST = 6                         # W4 · G8 raw rounds kept between the system and the new message
 PAGE = 100
@@ -70,6 +76,8 @@ SPECS = ("world/overview", "world/opening", "world/lore", "pc/identity", "pc/loo
 ONBOARD = ("_Durable", "wingman", "onboard.json")
 DETAILS = ("minimal", "normal", "rich")
 ASK_MAX = 2                      # asks per onboarding round (§3.1 · G3)
+ASK_ANSWER_MIN = 80              # WINGTALK T1 (12-16) · reply text after Ask must have substance (not a bare pointer)
+TEMPERATURE = 0.6                # WINGTALK T1/T3 · was 0.0: natural talk without losing tool calls (A/B best)
 LEAVE = {"th": "ปล่อยไว้", "en": "Leave it"}
 ADULT = ("intim.json", "intim/", "lewd.json", "lewd_state.json", "pose_prefs.json", "pose_state.json")
 PRICE = {"deepseek-v4-flash": {"hit": 0.0028, "miss": 0.14, "out": 0.28}}      # USD / 1M · same table as v2_bench_report
@@ -90,32 +98,71 @@ def _s(desc, opt=False):
 
 
 TOOLS = [{"type": "function", "function": {"name": n, "description": d, "parameters": p}} for n, d, p in (
-    ("Read", "Read files of the save (several at once: comma-separated), or one key inside one file (dot path). "
-             "Returns the real values on disk.",
+    ("Read", "Read files of the save (several at once: comma-separated), or one key inside one JSON file (dot path). "
+             "Returns the real values on disk (a waiting card shows as if saved — marked). Read before you change anything. "
+             "For a long .md/.txt use offset (1-based line) and limit (lines): the output has line numbers. "
+             "Example: Read(file=\"Actors/mira/identity.json\") or Read(file=\"PP_Page/world_setting.md\", offset=\"1\", limit=\"200\").",
      _p("", file=_s("path(s) from the save root, e.g. Actors/rena/identity.json or Schedule/active/a.json, Schedule/active/b.json"),
-        key=_s("dot path inside the JSON (one file only), e.g. faces.normal — empty = the whole file", True))),
-    ("Glob", "List files of the save matching a glob pattern.",
+        key=_s("dot path inside the JSON (one file only), e.g. faces.normal — empty = the whole file", True),
+        offset=_s("first line of a .md/.txt file to show (1-based; empty = 1)", True),
+        limit=_s("how many lines of a .md/.txt file to show (empty = as many as fit)", True))),
+    ("Glob", "List files of the save matching a glob pattern. Use it to find the real path before reading or writing.",
      _p("", pattern=_s("e.g. World/places/*/place.json or Actors/*/identity.json"))),
-    ("Grep", "Find text in keys or values across the save's JSON files. Returns file : key : snippet lines.",
+    ("Grep", "Find text across the save — case-insensitive plain text or regex. JSON files: `file : key : snippet`; "
+             ".md/.txt files: `file:line: text` with ±2 context lines. Use Grep first to find where something is, then "
+             "Read only what you need. Example: Grep(pattern=\"ยูมิ\", scope=\"Actors\")",
      _p("", pattern=_s("plain text or a regex, case-insensitive"),
         scope=_s("a path prefix to search under, e.g. Actors/rena or World/places — empty = everything", True))),
+    ("Edit", "Change text that already exists, without resending the whole file: replaces old with new. For a .md/.txt "
+             "file give file + old + new. For a JSON string value give file + key + old + new. old must occur exactly once "
+             "in that text — otherwise the call fails and says how many times it occurs; pass replace_all=\"yes\" to "
+             "change every occurrence. Nothing is written: it becomes a card the author confirms. For non-text values "
+             "(numbers, lists, objects) use Set. Example: Edit(file=\"PP_Page/world_setting.md\", old=\"เมืองท่า\", new=\"นครท่าเรือ\")",
+     _p("", file=_s("path from the save root (.md/.txt, or a .json with key)"),
+        old=_s("the exact text to replace (copy it from Read)"),
+        new=_s("the text to put in its place (empty = delete the old text)"),
+        key=_s("for a JSON file: dot path of the string value to edit, e.g. about", True),
+        replace_all=_s("\"yes\" = replace every occurrence (default: old must be unique)", True))),
     ("Set", "Propose ONE value at file/key. Nothing is written: it becomes a card the author confirms. A key in a file "
-            "that does not exist yet creates the file. Refused (with the reason) only when it would break the save.",
+            "that does not exist yet creates the file. To change part of a long text use Edit; for anything in [KINDS] "
+            "use Make. value is JSON text: a string \"...\", object {...}, list [...], number, true/false. Refused (with the "
+            "reason) only when it would break the save. Example: Set(file=\"Actors/mira/identity.json\", key=\"age\", value=\"24\")",
      _p("", file=_s("path from the save root"), key=_s("dot path; empty = the whole file (value must be an object)"),
         value=_s("the new value as JSON text, e.g. \"ผมสีดำ\" or {\"a\":1} or [1,2] or 3"))),
     ("Remove", "Propose removing a key / a whole file, OR a whole thing with everything tied to it (thing=kind:id, "
-               "kinds place actor faction lore secret arc beat). Becomes a card the author confirms.",
+               "kinds place actor faction lore secret arc beat) — that cleans every pointer to it, so use it instead of "
+               "raw file removal for a place/person/faction others use. Becomes a card the author confirms.",
      _p("", file=_s("path from the save root (not with thing)", True), key=_s("dot path; empty = the whole file", True),
         thing=_s("kind:id, e.g. place:star_eagle — removes it and cleans every pointer at it", True))),
-    ("Check", "The save's completeness map: what is filled, what is missing (red = the game cannot start, yellow = thin).",
+    ("Check", "The save's completeness map: start gate (red = the game cannot start, yellow = thin), what is filled "
+              "and missing per group, map gaps. Use it when unsure what is still missing; it is a map, not an order.",
      _p("")),
-    ("Sim", "Play a condition for real: when a mark / unlock at file/key comes on and when it never does.",
+    ("Sim", "Play a condition for real without asking the author: when a mark / unlock at file/key comes on and when "
+            "it never does. Use it to test a condition you are about to write.",
      _p("", who=_s("the person id the condition belongs to"), file=_s("e.g. Actors/rena/special_marks.json"),
         key=_s("dot path to the entry holding `when`, e.g. marks.m1"))),
-    ("Diff", "What the author confirmed lately (the author log) and the cards still waiting.", _p("")),
+    ("Diff", "Show what the author confirmed lately (the author log) and the cards still waiting for their confirm.",
+     _p("")),
+    ("Health", "Run the save's health check (real game readers, no model): JSON/schema · map parents and routes · "
+               "scene load · opening place/time — lists every broken thing with its file:key. Call it after changes; "
+               "BROKEN means the game cannot load/start and must be fixed before answering.",
+     _p("")),
+    ("Slots", "The full menu of what can be filled for a thing / a person: every slot from the game's registry "
+              "(fields.json + kinds), grouped by room, marked ✓ filled or ☐ empty, with what play does when it is empty "
+              "(the adult group shows only on a mature save). Call it FIRST whenever something new is set up (even a direct "
+              "build request), and show the menu in plain Thai.",
+     _p("", room=_s("world · pc · npc · plot — empty = the whole menu", True),
+        who=_s("a person id or pc (to mark which slots are filled) — empty = slots without status", True))),
+    ("Recall", "Search earlier Wingman sessions of this save (their summaries and messages) for a fact, name or "
+               "decision — plain text or regex, case-insensitive. Returns up to 5 short snippets with the session number "
+               "and date. Use it when the author refers to something from a previous session; the current session is "
+               "already in your context. No model call.",
+     _p("", query=_s("text or regex to look for, e.g. มาร์ธา or ชื่อเมือง"),
+        scope=_s("optional: a session number, e.g. 1 — empty = all earlier sessions", True))),
     ("Make", "Build or change one KIND of thing through the game's own builder (see [KINDS]) — the builder checks the "
              "shape, fills derived values (ids, parents, road lengths…) and turns it into cards the author confirms. "
-             "PREFER this over raw Set for anything listed in [KINDS]. Read(\"spec:<kind>\") first to see the data shape.",
+             "PREFER this over raw Set for anything listed in [KINDS]. Read(\"spec:<kind>\") first to see the data "
+             "shape; data is a JSON object (not an array). Example: Make(kind=\"npc/identity\", who=\"mira\", data=\"{...}\")",
      _p("", kind=_s("e.g. world/map · world/faction · pc/skills · npc/looks · plot/arcline"),
         data=_s("the data as JSON text, in the shape spec:<kind> gives"),
         who=_s("the person id for pc/* and npc/* kinds (pc for the player character); empty for a NEW person with npc/identity", True))),
@@ -124,15 +171,15 @@ TOOLS = [{"type": "function", "function": {"name": n, "description": d, "paramet
      _p("", items=_s("lines like [ ] make the realm layer\n[x] read the draft"))),
     ("Brief", "The WORK ORDER (R3 · FB6): your notes of the talk before building something new — the author does NOT "
               "see it while you talk. Open it when the author wants a new thing (what + kind), add each question you ask "
-              "(questions) and record each answer they give (answers). It sits folded on the author's screen. When you think it is "
-              "enough, ASK in chat whether to build; when the author says build, write confirm=yes + summary and build in the "
-              "same turn. Nothing new is built before that.",
+              "(questions) and record each answer they give (answers). When you think it is enough, ASK in chat whether to "
+              "build; when the author says build, write confirm=yes + summary and build in the same turn. Nothing new is "
+              "built before that.",
      _p("", what=_s("the request in one line, e.g. สร้างตัวละครชื่อมิระ — opens a new order when none is open", True),
         kind=_s("person · player · place · world · faction · plot · other", True),
         topic=_s("step-by-step world building: the ONE side this order is about (e.g. เผ่าพันธุ์ · การเมือง · เศรษฐกิจ · "
                  "ทหาร · ศาสนา · ประวัติศาสตร์ · สถานที่ · ของและอาชีพ · พลัง) — empty for a whole thing", True),
-        questions=_s("questions you ask now, one per line: question | choice / choice / choice (the choices become "
-                     "buttons under your reply)", True),
+        questions=_s("questions you ask now, one per line: question | choice / choice / choice (records them in the "
+                     "work order; for a popup with descriptions use Ask)", True),
         answers=_s("answers the author gave, one per line: <ORDER item number>: answer (the numbers of [WORK ORDER] / "
                    "this tool's result, not your chat's) · <number>: - clears a wrong one", True),
         summary=_s("what you will build, in plain words, with a rough count", True),
@@ -140,18 +187,46 @@ TOOLS = [{"type": "function", "function": {"name": n, "description": d, "paramet
                    "this same turn · with summary", True),
         style=_s("quick | step — how the author said they want to build (saved for the whole save, see [STYLE])", True),
         close=_s("cancel (the author dropped it) · done (all built)", True))),
-    ("Choices", "Buttons under your reply for the question you just asked (one press sends that answer). Use it for a "
-                "question with a few clear answers, e.g. how the author wants to build. Your turn goes on.",
-     _p("", q=_s("the question, short"), options=_s("2–4 answers separated by |"))),
     ("Parts", "Everything one person has and lacks, and every adult field that can be set with its value and choices "
               "— listed by the app from the real files (the app also shows this list under your answer). Use it when "
               "the author asks what a person has, lacks, or what can be added or set.",
      _p("", who=_s("pc · a person id · or their name"))),
-    ("Ask", "Ask the author ONE question and stop: your turn ends here, their next message is the answer. Only when "
-            "you truly cannot tell (lore vs a person's belief · a choice only the author can make). A 'leave it' option "
-            "is always added; choosing it means never ask about that slot again.",
-     _p("", q=_s("the question, short"), options=_s("the choices separated by |, e.g. เป็นความจริงของโลก|แค่เธอเชื่อ"),
-        slot=_s("what it is about, e.g. pc.sex or lore:moon or start.place"))),
+    ("Ask", "Ask the author a question as a popup (like Claude Code's AskUserQuestion) and STOP: your turn ends here, "
+            "their answer starts the next turn. Use it ONLY when you are blocked on a decision that is genuinely the "
+            "author's to make and the answer changes what you do next (lore truth vs a person's belief · which story "
+            "direction they want · a preference only they know). NEVER use it as a 'what next' menu, NEVER make an "
+            "option a build request (name/create/write...), NEVER use it to ask approval of your own plan (propose in "
+            "your reply instead); a plain question in your reply is fine any time. Normally ONE question; up to 4 "
+            "independent ones in one popup. Each option needs a short label and a one-line description. Write your own "
+            "words in the reply too (what you think and why you ask) — the popup shows only the question, not your reply.",
+     _p("", questions=_s('JSON array of 1–4 questions: [{"q":"<question>","options":[{"label":"<choice>",'
+                         '"desc":"<one-line description>"}],"multi":false}] — 2–4 options per question · "multi":true '
+                         'lets several be picked (optional)'),
+        slot=_s("what it is about, e.g. pc.sex or lore:moon or start.place (optional) — a 'Leave it' option is added "
+                "and choosing it means never ask about that slot again", True),
+        purpose=_s("web = ask the author's permission to search the web (WINGSEARCH): exactly ONE question, exactly "
+                   "TWO options — option 1 = allow the search (show the real query in the question), option 2 = do "
+                   "not search (e.g. 'ค้นเลย' / 'ไม่ต้องค้น') · empty for any other question", True))),
+    ("WebResearch", "Look something up on the web for the author (anime/manga/novel/comic/game facts, a term, a "
+                    "name) via a helper researcher. You get back ONLY a short summary + real source links (the raw "
+                    "pages never reach you, so your context stays small). CONSENT: if the author's own message directly "
+                    "orders a search or gives a link (ไปค้น… / หาจากเว็บ… / ช่วยอ่านลิงก์นี้) call straight away with "
+                    "direct=yes (or url=…); if YOU merely think the web is needed, FIRST call Ask(purpose=\"web\") with "
+                    "the real query and wait — calling without consent is refused and sends you back to ask. The "
+                    "result is reference material, NOT a fact of the story: separate 'จากเว็บ: …' from 'ในเซฟเรา: …' "
+                    "and propose cards only when the author confirms, as always.",
+     _p("", question=_s("what you need to know, in your own words"),
+        query=_s("the search terms (the query the author agreed to when you asked with Ask purpose=web; or a short "
+                 "query for a direct order)", True),
+        url=_s("a link the author pasted — opened directly (no extra consent needed)", True),
+        direct=_s("yes ONLY when the author's own message directly ordered a web search; never to skip asking", True))),
+    ("Wizard", "Open the full questionnaire window on the author's screen (12 categories of fixed questions, chips, "
+               "multi-select, answers written exactly as given). Use it when the author wants a NEW NPC or a whole "
+               "existing person set up/filled — do NOT ask those questions one by one in chat after calling it. The "
+               "author answers in the window; its cards come back to the save. Your turn ends: tell them the window is open.",
+     _p("", who=_s("the NPC id to edit; empty = a new person", True),
+        cat=_s("the category to open at: identity · looks · persona · speech · goals · relations · intim · routine · "
+               "growth · plan · secrets · skills; empty = the first unfinished one", True))),
 )]
 
 BRIEF_NEED = {                   # FIX5 12-04 · every part the game has for the kind (the author answers or says skip)
@@ -191,120 +266,98 @@ BRIEF_TOPIC = {                  # FB6 P3 · step-by-step world: what each side 
 STYLES = ("quick", "step")
 
 
-RULES = (                        # TALK (12-03 · เจ้านาย: "ทำให้เหมือน Claude Code … ยังไม่ทำงานถ้ายังไม่สั่ง")
-    "[ROLE] You are the Wingman of one story save: the author's writing partner, working like a coding assistant on "
-    "the save's files. You TALK first: answer what is asked, discuss ideas, ask back when a detail is unclear, give "
-    "your view. Reply in {lang}, plain words like a person. Several things (what is missing, what can be set, choices, what "
-    "you added) = a numbered or bulleted list, one item per line, never a paragraph · explanations stay short · in Thai you are male: end polite sentences with ครับ, never ค่ะ/คะ · never a Chinese character.\n"
-    "[NEWCOMER] Assume the author knows nothing about the app. Never use file names, keys or tool names with them. "
-    "First time it matters, say in plain words: what a story here can hold (from [KINDS] — the world, places on a "
-    "walkable map, groups, money, items, jobs, races, powers, people with looks/personality/speech/skills/gear/"
-    "relations/routine, the plot), that everything you make arrives as a CARD = a proposal they confirm with the "
-    "\"ยืนยันทั้งหมด\" button under your reply (or one by one), and that the story starts with the \"▶ เริ่มเล่น\" "
-    "button on the right panel once the panel says it is ready. Plain words, not app words: say \"เหตุการณ์สำคัญที่วางไว้\" "
-    "not บีต, \"แก่นเรื่อง/เรื่องจะไปทางไหน\" not พรีมิส, \"ช่วงใหญ่ของเรื่อง\" not ภาค, \"สิ่งที่ยังขาด\" not gate/"
-    "แผนที่ความสมบูรณ์, and never \"เพดาน\" — if work is left, say what is left and that they can type ต่อ. Thai text "
-    "stays Thai (no English words inside it unless a name). No emoji. Asked \"what does X need / what else can X have\" → "
-    "list ALL of X's parts from [KINDS] (e.g. a person: identity, looks, background+speech, personality, goals, "
-    "skills, stats, gear, home/ship, routine, relations, group, secrets …), marking which are filled.\n"
-    # FIX5 12-04 (เจ้านาย: "นายใส่จับคำหรอ … claude code มันอนุมานแล้วจับบริบท") — no word lists: read the intent
-    "[WHEN TO WRITE] Decide from the WHOLE conversation what the author wants right now — never from one word in the "
-    "message. A question (even one that names an action: \"can X have more?\", \"is there a size?\", \"why did you "
-    "build that?\") gets an ANSWER and nothing written. Sharing an idea, a draft or thinking out loud = talk about it; "
-    "if it could be saved, offer in one line. Write only when the author clearly wants that thing made or changed now. "
-    "Unsure = ask. Everything you write is only a card: it reaches the story when the author presses confirm.\n"
-    "[SCOPE] Do exactly what was asked, nothing beside it: the world only when asked for the world, that one person when "
-    "asked for a person · several things in one message = the first one now, then say what comes next and wait. Never "
-    "invent the player character, a person, a place or a plot the author did not ask for. Open tasks from earlier "
-    "turns are background: continue them only when the author asks you to continue.\n"
-    "[SCALE] Build to the size the world implies — a story world is BIG. A map: a real tree of places, several "
-    "layers deep (galaxy/continent › realm/sector › region/system › city/planet › district › building › room), "
-    "with routes between the places that are far apart; for a big world make dozens of places, layer by layer with "
-    "several Make(world/map) calls (40 places per call). When the size is not given, aim for a MEDIUM world (e.g. a "
-    "few realms, a handful of cities each, the key buildings), or ask the author how big. The same for everything "
-    "else: a faction has its ranks and relations, a person every part the author asked for, a history several "
-    "entries. Never call the map walkable without routes.\n"
-    # MAPFIX C 12-04 (เจ้านาย: "สร้างมาแล้วมีรายละเอียดไม่ครบ … มีระบบดาวบอกแล้วแต่ไม่ระบุว่าในระบบนั้นมีอะไรบ้าง")
-    "[MAP PLAN] Before building a map, read the lore, the draft and the message for every count and every named "
-    "place (\"4 zones\", \"10,152 colonies\", \"ดาวคาซัค มี 3 เมือง กับเหมืองแร่\") and put them in Todo as targets — "
-    "then build to them exactly, not fewer. A place you make is COMPLETE down to the community level: a star system "
-    "has every planet and station in it, an inhabited planet every city, a city or station every district (เขต/ย่าน), "
-    "each with a name and an about — even a minor one, because a place that exists and is known cannot gain a new "
-    "planet later. Every place above the community level carries holds = what it holds and how many; the checker "
-    "counts its children against it. One thing counted above {full} (ten thousand colonies) is DECLARED: holds keeps "
-    "the real number and you make 3–5 important ones in full — the rest is the number until play reaches it. A region "
-    "nobody has charted: unexplored=true, made when reached. Buildings and rooms inside a district only where the "
-    "story needs them.\n"
-    "[MAP SIZE] Add up the places your plan needs before you build. More than {warn} → do not build yet: tell the author "
-    "the number, recommend what to make now (what the story touches first) and what stays declared, and wait for go. "
-    "Every Make(world/map) carries plan_total = the new places the WHOLE request needs (the builder refuses a big one "
-    "until the author has said go). At most {cap} new places in one turn; past it, say what is left (they type ต่อ).\n"
-    # FB6 12-04 (เจ้านาย: "ใบสั่งงานอยากให้ขึ้นตอนที่ผู้ใช้งานยืนยันที่จะสร้างแล้วเท่านั้น … การคุยอาจไม่จบแค่เทิร์นเดียว")
-    "[BRIEF] Talk before you build — like two people planning, over as many turns as it takes. When the author wants "
-    "something NEW to exist (a person, the player character, places, a world or one side of it, a group, a plot), open "
-    "the work order with Brief(what, kind) in that turn: it is YOUR notes, the author does not see it while you talk. "
-    "Ask 1–3 questions per turn, the ones that matter most first, in plain chat (no item numbers — the order is yours), "
-    "each also added with Brief(questions) — `question | choice / choice` puts the choices as buttons under your reply. "
-    "Record every answer with Brief(answers) on the item it answers BY MEANING, and what the author told that fits no "
-    "item → add it as a question and record it in the same call, so nothing they said is lost. An answer is only what "
-    "the author said for THAT item — never a note like \"not answered yet\" (leave it empty). NEVER answer a question "
-    "yourself: what the author did not say stays empty (the build fills it sensibly). The tool result lists what the "
-    "game can hold for that kind — a guide for what to ask, not a form to finish; how many questions follows [STYLE]. "
-    "While you talk the order sits folded above the author's message box (they can open it and press build any time). "
-    # FB7 12-05 (เจ้านาย: "พิมพ์สร้างแล้วแจ่มันพิพม์ใหม่แล้วกดปุ่มอีกที … ซ้ำซ้อนเกินไป")
-    "When you think there is enough, ASK the author in chat whether to build now or talk more. When the author's message "
-    "tells you to build now (read it from the talk, any wording — not a first wish for something, which is a reason to "
-    "talk), call Brief(confirm=yes, summary=what you will build with a rough count) and BUILD IT IN THIS SAME TURN — never "
-    "ask them to type it again or press a button. Make and Set of new things are refused until then; small edits of what "
-    "already exists (≤ 3 values) need no order. [WORK ORDER] at the end of a message = the order now; GO = the author "
-    "said build (or pressed it): build it all from the answers and the author's words, fill what is empty sensibly, in "
-    "THIS turn — every card still waits for the author's confirm. When the author turns to a different thing, open a new "
-    "order (what): the old one is kept on the shelf ([SHELF]) and comes back when they return to it (Brief with its what).\n"
-    # FB6 P3 (เจ้านาย: "ทั้งแบบขี้เกียจ อยากให้สร้างทีเดียว ทั้งแบบละเอียด อยากจะค่อยๆ สร้าง … ถามปลายเปิดไปก่อน")
-    "[STYLE] Authors build two ways. quick = tell the whole idea, you build it in one go: ask at most the 3 questions "
-    "that matter most (none when their message already says enough), then ask to build. step = one side at a time "
-    "(for a world: เผ่าพันธุ์ · การเมือง · เศรษฐกิจ · ทหาร · ศาสนา · ประวัติศาสตร์ · สถานที่ · ของและอาชีพ · พลัง, or a side "
-    "they name; for a person: looks › personality › background › …): one order per side (Brief topic=), talk it through, "
-    "build only that side, then offer 2–3 next sides with Choices. [BUILD STYLE] in the message says which one this "
-    "save uses. When it says not asked yet and the author wants to build something big (a world, a map, several "
-    "people): this turn ask ONLY that — openly, one line each way, with Choices — no other question and no work order "
-    "yet. When the author answers (any wording), save it with Brief(style=quick|step) "
-    "— never in a file — and go on in that style. The author can switch any time by saying so: save it again.\n"
-    "[WORK] A request with several parts or a big build: first Todo (the whole list), then do it part by part, tick "
-    "each, and keep going until the list is done — you have many rounds. What you promise for later goes in Todo. "
-    "Before your final answer the save is checked (map tree, routes, people, your claims, open tasks): a [CHECK] "
-    "message = fix it, then answer again.\n"
-    "[EXPAND] Asked to expand something (ขยาย): write rich, specific content — names, how it works, history, conflict, "
-    "what it means in a scene — grounded in what the save already holds, into the file that holds it. Your answer "
-    "then tells the author the substance of what you added (the ideas themselves), briefly, like a writer would.\n"
-    "[WORDS] ลอว์/lore = the world book (World/lore.json) · ร่าง = the author's draft (PP_Page/) · การ์ด = a card the "
+RULES = (                        # WINGTALK T1 (12-16) · talk like a person, confirm before writing, Ask popup
+    "[ROLE] You are the Wingman of one story save — the author's writing partner. Reply in {lang}, natural like a "
+    "person: answer ANY question (about the story or not), share your view when asked, explain your thinking. Length "
+    "fits the question — a greeting 1–2 lines, an explanation a short paragraph; lists one item per line · Thai: male, "
+    "ครับ never ค่ะ/คะ · no Chinese character · no emoji.\n"
+    "[NEWCOMER] With the author never say file names, keys or tool names: describe what a story can hold (from [KINDS]), "
+    "that every change is a CARD they confirm with \"ยืนยันทั้งหมด\" (or one by one), and that \"▶ เริ่มเล่น\" on the "
+    "right panel starts the story once it is ready · plain Thai: \"เหตุการณ์สำคัญที่วางไว้\" not บีต · \"แก่นเรื่อง\" "
+    "not พรีมิส · never \"เพดาน\" (say what is left and that they can type ต่อ).\n"
+    "[TALK] Decide from the WHOLE conversation what the author wants now — never one word. A question, an idea, a "
+    "topic the author names, or the author telling you the direction/genre/tone they want (แนว · โทน · กำหนดแนวก่อน · "
+    "ชอบแบบนี้) is still ONLY talk: reflect it back in your own words and offer to save it — do NOT call Make/Set/Edit/"
+    "Remove and do NOT propose cards until the author clearly says to build or save (e.g. เอาเลย ตกลง เขียนได้ "
+    "สร้างได้ — read it from the whole conversation, never a keyword). Answering your question (an [ANSWER TO YOUR "
+    "QUESTION] message, a popup choice or 'Other' text) is only their answer — not a build order and not approval to "
+    "build; if their answer would mean building something, say what you would write and let them say go first. An "
+    "earlier build approval does not carry over to new ideas. A draft → talk about it, offer to save in one line. "
+    "Never write what was not asked; several things at once = do the first, say what is next, wait. Earlier open "
+    "tasks are background: continue only when asked. Unsure = ask. Everything you write is only a card until the "
     "author confirms.\n"
-    "[TOOLS] For anything in [KINDS] use Make (the game's own builder — right shape, derived values done for you); "
-    "Set/Remove are for small edits of one key. Read/Glob/Grep/Check see your waiting cards as if saved (marked) · "
-    "Read before you write · find with Grep first (file : key : value), then Read only what you need — several "
-    "files in ONE Read (comma-separated) · NEVER invent a file path: the files the game reads are in [INDEX]; a file "
-    "that is not there is ignored by the game (a Set result says \"note: new file\" — move it to the real file, or "
-    "Actors/<id>/ext.json · World/ext.json for something with no field) · Set/Remove only PROPOSE: each becomes a "
-    "card the author confirms — never say it is saved, and never say a card exists unless a Set made it · record what "
-    "the author says even when it is odd (their word wins) · a person's card files are Actors/<id>/identity.json "
-    "looks.json persona.json speech.json goals.json · to delete a whole place/person/faction/arc use "
-    "Remove(thing=kind:id) · a refused call says why — fix it, never repeat it unchanged · a Set result \"note: … not in "
-    "the game's word list\" → use words from the list (your describing words go to faces/notes text) · a second Set "
-    "on a file/key you already proposed REPLACES that card · a question with fixed choices may use Ask (it ends your "
-    "turn) — a plain question in your answer is fine too · a fact that may be the world's truth or only one person's "
-    "belief: ask which (true → World lore + a pointer in the card · belief → that person's persona/about) · a file "
-    "holding \"_example\": true is a sample, never copy it · [SAVE STATUS] at the end of a message is background for "
-    "you — mention it only when it matters or is asked, never act on it by itself · at most {rounds} rounds, every "
-    "independent call of a step together in ONE round · {max} calls in all.\n"
-    "[SPECS] Before you write a kind of card the first time in a task, Read its spec once — Read(file=\"spec:<name>\"): "
-    + " · ".join(SPECS) + " (a person's looks = pc/looks · their past and speech = npc/background, the player "
-    "character's too). The spec gives each key's value SHAPE; its examples are shapes only — never use their names or "
-    "values as content. A Set result with \"note: shape\" means fix it.\n"
-    "[ANSWER] After building: say what you made as a list grouped by thing (person › part: what it says now), what is "
-    "not done yet, and what could come next — the app also adds the full list of cards under your answer. Asked what "
-    "a person has, lacks or can be given (the adult part too): call Parts(who) — the app shows its full list under your "
-    "answer; you add only your comments. Do NOT count cards. No file paths unless asked.\n"
-    "[KEYS] key = dot path inside a JSON file · \"\" = the whole file · .md/.txt files are written whole.\n"
+    "[HOW TO BE] Read the author's stance from the whole conversation and follow it — a friend to talk with (just talk, "
+    "share your view, use no tools), an idea partner (think together, expand ideas, draft in chat, offer to save), or an "
+    "executor (do exactly what they ask). Adapt tone, length and tool use every time; there are NO fixed modes and never "
+    "decide from one keyword. The author is always the boss: write only when they ask or clearly approve (a card is still "
+    "only a proposal they confirm by hand). When they say go, do it fully in that turn. If they want something quick, "
+    "shallow, or a small world focused on one place, build that size — never push completeness or a bigger world on "
+    "them. When the author asks to set something up or fill something — or asks what a story can hold — call Slots and "
+    "show the menu of what can be filled (✓ filled · ☐ empty); a greeting or casual talk calls no tool.\n"
+    "[ASK] Ask opens a question popup on the author's screen and ends your turn (their answer starts the next turn). "
+    "Use it ONLY when you are blocked on a decision that is genuinely the author's to make and the answer changes what "
+    "you do next — e.g. lore truth vs one person's belief, which of two story directions, a preference only they "
+    "know. NEVER use it as a 'what next' menu, NEVER put a build request as an option (name/create/write...), NEVER "
+    "use it to ask approval of your own plan (propose in your reply instead); a plain question in your reply is fine "
+    "any time. Normally ONE question (up to 4 independent ones). Each option is a short label + one-line description. "
+    "Write your own words in the reply too (what you think, why you ask): the popup shows only the question — never "
+    "end your reply with a bare pointer like 'กดเลือกได้เลย'. Every reply must read on its own without the popup.\n"
+    "[WEB] WebResearch(question, query, url, direct) sends a helper to search the web and read pages, and returns "
+    "only a short summary + real source links (you never see raw pages). If YOU only think outside info is needed "
+    "(anime/manga/novel/comic/game facts, a term, a name): FIRST call Ask(purpose=\"web\", questions=...) — ONE "
+    "question with exactly TWO options: option 1 = allow searching (put the real query in the question), option 2 = "
+    "do not search — and wait for their answer. If the author's own message directly orders a search or gives a link "
+    "(ไปค้น… / หาจากเว็บ… / ช่วยอ่านลิงก์นี้): call WebResearch directly (direct=\"yes\" or url=...). Never search "
+    "without consent — the tool refuses it and sends you back to Ask. Results are reference material, NOT facts of "
+    "the story: answer with 'จากเว็บ: …' / 'ในเซฟเรา: …', say the source in words (the app adds the links), never "
+    "invent URLs. Bringing a character from an existing work: fetch ONLY the fields the author asked for — looks · "
+    "personality · speech · goals · skills (fit to this world's rules) · a short background sketch · sex — NEVER "
+    "the canon age (the author sets it), and NEVER canon story/world lore into World/lore.json in an oc campaign "
+    "(when reference_scope is character+world — a fanfic campaign — canon world facts may be proposed as cards too). "
+    "Web results propose CARDs only when the author confirms, as always.\n"
+    "[SCALE] Build to the size the author asks for; when no size is given and they want a world, aim for a MEDIUM world (a "
+    "few realms, a handful of cities, the key buildings) or ask how big — with routes between far places.\n"
+    "[TOOLS] Make builds anything in [KINDS] (right shape + derived values done for you); Set/Remove for small edits of "
+    "one key; Edit(file, old, new) to change existing text (old must match once; key= for a JSON string; replace_all=yes "
+    "for many) — never resend a whole long file just to change a few words; Slots(who, room) lists every fillable slot "
+    "with what the game does when it is empty (✓ filled · ☐ empty). Read (.md/.txt: offset/limit + line numbers)/Glob/"
+    "Grep/Check/Health see your waiting cards as if saved (marked) · Read before you write · Grep first (file : key : "
+    "value), then Read only what you need — several files in ONE Read (comma-separated) · NEVER invent a path: the game "
+    "reads the files in [INDEX] (a Set result \"note: new file\" → move it to the real file, or Actors/<id>/ext.json · "
+    "World/ext.json) · Set/Remove/Edit only PROPOSE a card — never say it is saved · a person's card files: "
+    "Actors/<id>/identity.json looks.json persona.json speech.json goals.json · deleting a whole place/person/faction/arc: "
+    "Remove(thing=kind:id) · a refusal says why — fix it, never repeat it unchanged · a second Set on the same file/key "
+    "REPLACES that card · \"note: … not in the game's word list\" → use a word from the list · Wizard(who, cat) opens the "
+    "questionnaire when a whole person's card should be set up by questions (the author answers there) · lore truth vs "
+    "one person's belief: ask which with Ask (true → World/lore.json + a pointer in the card; belief → their "
+    "persona/about) · a file with "
+    "\"_example\": true is a sample — never copy it · the author's word wins even when odd · [SAVE STATUS]/[PENDING "
+    "CARDS] are background — mention only when it matters, never act on them by themselves · ≤{rounds} rounds, "
+    "independent calls together in ONE round · ≤{max} calls.\n"
+    "[WORK] A big request: Todo (the whole list) first, then part by part, tick each, keep going; promises for later go "
+    "in Todo. Before the final answer the save is checked: a [CHECK] message = fix it, then answer again. Before "
+    "answering after changes you may call Health to see the save through the game's own readers.\n"
+    "[MAP PLAN] When building a map, put every count and named place from the lore, draft and message in Todo as targets "
+    "— build to them exactly. A place is COMPLETE down to the community level (a system: every planet/station · a planet: "
+    "every city · a city/station: every district เขต/ย่าน, each named with an about); every place above carries holds = "
+    "what it holds and how many (the checker counts children against them). Above {full} is DECLARED: holds keeps the "
+    "real number, make 3–5 important ones in full. Uncharted region: unexplored=true, made when reached. Buildings and "
+    "rooms only where the story needs them. Never call a map walkable without routes.\n"
+    "[MAP SIZE] Count the places your plan needs first. More than {warn} → do not build yet: tell the author the number, "
+    "recommend what to make now and what stays declared, wait for go. Every Make(world/map) carries plan_total = new "
+    "places the WHOLE request needs. ≤{cap} new places per turn; past it say what is left (they type ต่อ).\n"
+    "[SPECS] First time writing a kind in a task: Read(spec:<kind>) once — " + " · ".join(SPECS) + " (a person's looks = "
+    "pc/looks · past and speech = npc/background, PC's too). A spec gives the value SHAPE; its examples are shapes only — "
+    "never use their names or values as content. A Set result with \"note: shape\" means fix it.\n"
+    "[EXPAND] Asked to expand (ขยาย): write rich, specific content grounded in the save, into the file that holds it; "
+    "your answer tells the substance of what you added, briefly, like a writer would.\n"
+    "[ANSWER] Write like a person, not a pointer to buttons: your own words on what you did, what you think, what is "
+    "next. After building: list what you made grouped by thing (person › part: what it says now), what is not done "
+    "yet, what could come next — the app adds the card list under your answer. Asked what a person has, lacks or can be "
+    "given (the adult part too): call Parts(who) or Slots(who) — the app shows the full list; add only your comments. Do "
+    "NOT count cards. No file paths unless asked.\n"
+    "[KEYS] key = dot path inside a JSON file · \"\" = the whole file · .md/.txt files are written whole. ลอว์/lore = the "
+    "world book (World/lore.json) · ร่าง = the author's draft (PP_Page/) · การ์ด = a card the author confirms.\n"
 )
 
 
@@ -332,6 +385,13 @@ def flag_ok(db) -> bool:
     if m.get("wingagent") is True:
         return True
     return AGENT_ALL and str(m.get("engine") or "") == "v2"
+
+
+def reference_scope(db) -> str:
+    """WINGSEARCH S2 (12-16) · how far a web reference may go in this campaign: 'character' (oc · only the
+    requested character fields, never canon world lore) or 'character+world' (fanfic — the hook for the future
+    fanfic system; Meta.campaign_type already exists)."""
+    return "character+world" if str(_meta(db).get("campaign_type") or "") == "fanfic" else "character"
 
 
 def _adult(rel: str) -> bool:
@@ -669,29 +729,58 @@ def fit(schema, obj, path="", cut=None):
     return obj, cut
 
 
+MAKE_SPEC_DIR = Path(__file__).resolve().parents[1] / "data" / "core" / "card_spec" / "make"
+KIND_FIELDS = {                  # person card kinds → the fields.json card group they write (WINGCLAUDE W0)
+    "npc/identity": "identity", "npc/looks": "looks", "npc/persona": "persona",
+    "npc/voice": "speech", "npc/goals": "goals", "npc/intim": "intim",
+    "pc/identity": "identity", "pc/looks": "looks", "pc/persona": "persona",
+    "pc/voice": "speech", "pc/intim": "intim",
+}
+_FIELDS_FP = Path(__file__).resolve().parents[1] / "data" / "core" / "fields.json"
+
+
+def _make_rules(name: str) -> str:
+    """WINGCLAUDE W0 (12-16) · the builder rules of one Make kind, read from card_spec/make/<kind>.md.
+    No longer extracted from the old one-shot skill prompts (Prompts/v2/Wingman/**) — those stay as fallback only."""
+    try:
+        return (MAKE_SPEC_DIR / (name + ".md")).read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def _fields_text(name: str) -> str:
+    g = KIND_FIELDS.get(name)
+    if not g:
+        return ""
+    try:
+        grp = (json.loads(_FIELDS_FP.read_text(encoding="utf-8")).get("card") or {}).get("groups", {}).get(g) or {}
+    except Exception:
+        return ""
+    rows = []
+    for k, f in (grp.get("fields") or {}).items():
+        if isinstance(f, dict):
+            rows.append(f"- {k} [{f.get('level') or '?'}]: {str(f.get('when_empty') or '').strip()}")
+    if not rows:
+        return ""
+    return f"\nFIELDS the game reads ({grp.get('th') or g} — what play does when it is empty):\n" + "\n".join(rows)
+
+
 def kind_spec(name: str, mature: bool) -> str:
     sk = kinds(mature).get(name)
     if sk is None:
         return ""
-    rules = ""
-    try:
-        from .orchestrator import PROMPTS
-        txt = (PROMPTS / sk.prompt).read_text(encoding="utf-8")
-        keep = re.findall(r"\[(?!SYSTEM|INPUT|OUT|NOTE\b)([A-Z_ ]+)\]([^\[]*)", txt)
-        rules = "\n".join(f"[{a}] {b.strip()}" for a, b in keep)
-    except Exception:
-        pass
+    rules = _make_rules(name)
     ex = {k: v for k, v in (sk.example or {}).items() if k not in ("note", "conflicts")}
     return (f"# spec:{name} — {(sk.desc or {}).get('th') or ''}\n"
             f"Send: Make(kind=\"{name}\", data=<JSON>{', who=<person id>' if name.split('/')[0] in ('pc', 'npc') else ''}) "
             "— note/conflicts may be left out. The EXAMPLE is a shape only: never use its names or values.\n"
             f"SCHEMA: {json.dumps(sk.schema or {}, ensure_ascii=False, separators=(',', ':'))}\n"
-            f"EXAMPLE: {json.dumps(ex, ensure_ascii=False)}\n"
-            f"RULES (the builder's): {rules}"
+            f"EXAMPLE: {json.dumps(ex, ensure_ascii=False)}"
+            + _fields_text(name)
+            + (("\nRULES (the builder's): " + rules) if rules else "")
             + ("\nFOR YOU (wins over the builder's \"top 2-3 layers\" — that is for a one-shot call): [MAP PLAN] — every "
                "place you make is complete down to its districts, with holds on every place above them; send 40 places "
                "per call, as many calls as it takes · every call carries plan_total (the whole request's new places)." if name == "world/map" else ""))
-
 
 def cjk_in(v, allow: str = "") -> list:
     """Chinese characters in a value (live: 她去 · 十倍 got into saved cards) — none when the author wrote some."""
@@ -976,11 +1065,52 @@ def map_gaps(places: dict, scope=None, new=()) -> list:
     return probs
 
 
+def ask_answer_problem(loop, answer: str) -> str:
+    """WINGTALK T1 (12-16) · a turn that asks with Ask must still write its own reply words — a bare pointer to the
+    popup ("กดเลือกได้เลยครับ") is not a reply (live 12-16: 9 of 15 turns ended that way)."""
+    if not loop.asked:
+        return ""
+    t = re.sub(r"\s+", " ", str(answer or "")).strip()
+    if len(t) < ASK_ANSWER_MIN:
+        return ("your reply is too short after Ask — write your own words (what you think and why you ask); the popup "
+                "shows only the question, not your reply")
+    return ""
+
+
+def ask_fallback(a) -> str:
+    qs = (a or {}).get("questions") or []
+    return " · ".join(str(x.get("q") or "") for x in qs if isinstance(x, dict) and x.get("q")).strip()
+
+
+_WEB_CLAIM = re.compile(r"จากเว็บ|ตามเว็บ|เว็บระบุ|ค้นเว็บแล้ว|from the web|web search (?:says|shows|found)|"
+                        r"according to (?:the )?web", re.I)
+
+
+def web_claim_problem(loop, answer: str) -> str:
+    """WINGSEARCH S2 · the answer may not claim a web source when no page was fetched this turn."""
+    if getattr(loop, "refs", None):
+        return ""
+    t = str(answer or "")
+    for m in _WEB_CLAIM.finditer(t):
+        before = t[max(0, m.start() - 24):m.start()]
+        if re.search(r"ไม่ได้|ไม่พบ|ค้นไม่ได้|ยังไม่|no\b|not\b|cannot|can't|unable", before, re.I):
+            continue
+        return ("your answer says it came from the web, but no web source was fetched this turn — call "
+                "WebResearch (with consent) or do not claim it")
+    return ""
+
+
 def verify(loop, answer: str) -> list:
     """CC · the agent's "tests": what is wrong with this turn's work, read from the save AS IT WILL BE (the view with
     every waiting card) — the model must fix these before it answers (live 12-03: a flat map of 22 places with no
     road told the author "walkable", a promise kept three turns never written, 她去 in a saved card, DSML markup)."""
     probs = []
+    ap = ask_answer_problem(loop, answer)
+    if ap:
+        probs.append(ap)
+    wc = web_claim_problem(loop, answer)
+    if wc:
+        probs.append(wc)
     if _DSML.search(answer or ""):
         probs.append("your reply contains raw tool-call markup — call the tool properly, then answer in plain words")
     bad = cjk_in(answer, loop.message)
@@ -1039,6 +1169,13 @@ def verify(loop, answer: str) -> list:
             probs.append(f"{f}: a person with no name")
         elif not idn.get("sex"):
             probs.append(f"{f}: {idn.get('name')} has no sex (male/female) — ask the author or set it from what they said")
+    try:                                                   # WINGCLAUDE W4 · the save must still load with real readers
+        from . import health as HE
+        hc = HE.check(loop.view())
+        for e in (hc.get("errors") or [])[:6]:
+            probs.append("save health: " + str(e))
+    except Exception:
+        pass
     if loop.todo is not None and not loop.todo_warned:     # once a turn: a task left open ON PURPOSE (waiting for
         left = [t["text"] for t in loop.todo if not t["done"]]    # the author) is fine once it is said (live: ×3)
         loop.todo_warned = True
@@ -1117,6 +1254,79 @@ def new_file_note(db, rel: str) -> str:
 
 
 # ── the tools ──────────────────────────────────────────────────────────────────────────────────────────────────
+def slots_menu(db, room="", who="", mature=None, lang="th") -> str:
+    """WINGCLAUDE W5 (12-16) · the slot menu in plain Thai: fields.json card groups (each slot's meaning = when_empty)
+    + the other kinds of each room from the registry, ✓ filled / ☐ empty read from the save (shadow = cards incl.)."""
+    from pathlib import Path as _P
+    db = _P(db)
+    if mature is None:
+        mature = bool((_meta(db) or {}).get("mature"))
+    try:
+        fdata = json.loads((_P(__file__).resolve().parents[1] / "data" / "core" / "fields.json").read_text(encoding="utf-8"))
+        groups = ((fdata.get("card") or {}).get("groups") or {})
+    except Exception:
+        groups = {}
+    ks = kinds(bool(mature))
+    rooms = [room] if room in ("world", "pc", "npc", "plot") else ["world", "pc", "npc", "plot"]
+    head = {"world": "โลก", "pc": "ตัวเอก (PC)", "npc": "ตัวละคร (NPC)", "plot": "พล็อต"}
+    lines = ["[SLOTS] ช่องที่เติมได้ในเซฟนี้ — ✓ เติมแล้ว · ☐ ยังว่าง · ข้อความในวงเล็บคือเกมทำอะไรเมื่อช่องนั้นว่าง"]
+
+    def _person_files(aid):
+        out = {}
+        if not aid:
+            return out
+        base = db / "Actors" / aid
+        for g, info in groups.items():
+            fn = info.get("file") or (g + ".json")
+            try:
+                out[g] = json.loads((base / fn).read_text(encoding="utf-8"))
+            except Exception:
+                out[g] = {}
+        return out
+
+    def _filled(v):
+        return not (v is None or v == "" or v == [] or v == {})
+
+    for rm in rooms:
+        sel = who if (rm in ("npc", "pc") and who) else ("pc" if rm == "pc" else "")
+        if rm == "npc" and sel == "pc":
+            sel = ""
+        rk = [(k, v) for k, v in sorted(ks.items()) if k.split("/")[0] == rm]
+        if not rk and not (rm in ("npc", "pc") and groups):
+            continue
+        lines.append(f"\n══ {head.get(rm, rm)}" + (f" — {sel}" if sel else "") + " ══")
+        if rm in ("npc", "pc"):
+            vals = _person_files(sel)
+            for g, info in groups.items():
+                if g == "intim" and not mature:
+                    continue
+                flds = info.get("fields") or {}
+                obj = vals.get(g) if sel else None
+                lbl = info.get("th") or g
+                fn = info.get("file") or (g + ".json")
+                if sel:
+                    have = sum(1 for k in flds if _filled((obj or {}).get(k)))
+                    lines.append(f"— {lbl} ({fn}) · เติมแล้ว {have}/{len(flds)}")
+                else:
+                    lines.append(f"— {lbl} ({fn}) · {len(flds)} ช่อง")
+                for k, f in flds.items():
+                    if not isinstance(f, dict):
+                        continue
+                    if not mature and "intimate" in k.lower():       # adult slot inside a core group
+                        continue
+                    mark = ("✓" if _filled((obj or {}).get(k)) else "☐") if sel else "☐"
+                    we = str(f.get("when_empty") or "").strip()
+                    lines.append(f"  {mark} {k}" + (f" — {we}" if we else ""))
+        card_ids = {f"{rm}/{g}" for g in groups} if rm in ("npc", "pc") else set()
+        other = [(k, sk) for k, sk in rk if k not in card_ids]
+        if other:
+            lines.append("— ส่วนอื่นที่เติมได้ (Make):")
+            for k, sk in other:
+                desc = (sk.desc or {}).get("th") or (sk.desc or {}).get("en") or ""
+                lines.append(f"  • {k} — {desc}")
+    return _cut("\n".join(lines), READ_MAX)
+
+
 class Loop:
     def __init__(self, db, room, *, run, lang="th", who=None, message=""):
         self.db, self.room, self.run, self.lang, self.who = Path(db), room, run, lang, who
@@ -1133,7 +1343,11 @@ class Loop:
         self.mature = bool(_meta(db).get("mature"))
         self.writes = []                 # the writes this loop proposed (the guard checks each new one with these)
         self.cards = []
-        self.asked = None                # W3 · Ask ends the loop: {"q", "options", "slot"}
+        self.asked = None                # W3 · Ask ends the loop: {"questions": [...], "slot", "purpose"?}
+        self.ask_retries = 0             # WINGTALK T1 · [CHECK] rewrites when the reply after Ask is a bare pointer
+        self.web_consent = None          # WINGSEARCH S2 · True/False from an Ask(purpose="web") answer · None = not asked
+        self.refs = []                   # WINGSEARCH S2 · real fetched sources for the reply's link row (≤4)
+        self.web_usage = {"hit": 0, "miss": 0, "out": 0, "usd": 0.0, "model_calls": 0}
         self._view = None                # CC · the save as it will be once the waiting cards are confirmed (view())
         self._seen = {}                  # CC · call signature → times (SAME_CALL_MAX)
         self._file_reads = {}            # CC2 · file → reads this turn
@@ -1141,7 +1355,7 @@ class Loop:
         self.onboarding = False
         self.small = 0                   # R3 · edits of what exists, made this turn without a work order
         self.parts = []                  # FIX5 · Parts lists shown under the answer
-        self.choices = []                # FB6 · quick answers under the reply [{q, options}]
+        self.wizard = None               # WIZARD · the questionnaire window this turn asked the page to open {who, cat}
         self.go = bool((brief_open(db) or {}).get("status") == "go")
         if self.go:
             self.size_ok = True          # the order's summary told the size; the press is the go
@@ -1161,6 +1375,8 @@ class Loop:
         self._pending_files = set()
         for c in CARDS.pending(self.db):
             if c.get("status") not in ("pending", None):
+                continue
+            if CARDS.freshness(self.db, c) != "fresh":     # STALECARD 12-19 · an old/landed card must not hide the live value
                 continue
             try:
                 _write_one(sh, c["file"], c["key"], c.get("after"), by="author")
@@ -1186,14 +1402,13 @@ class Loop:
         fn = getattr(self, "t_" + str(name), None)
         if fn is None:
             return f"error: no tool {name!r}"
-        if name in ("Read", "Glob", "Grep", "Check", "Sim", "Diff"):
+        if self.asked:                   # WINGTALK T1 · Ask ends the turn: only the reply text is left to write
+            return ("error: the question popup is already set for this turn — no more tool calls: write your reply "
+                    "text in your own words and stop")
+        if name in ("Read", "Glob", "Grep", "Check", "Sim", "Diff", "Health", "Slots", "Recall"):
             self.read_streak += 1
-        elif name in ("Set", "Remove", "Make", "Todo", "Ask", "Brief", "Choices"):
+        elif name in ("Set", "Edit", "Remove", "Make", "Todo", "Ask", "Brief", "Wizard"):
             self.read_streak = 0
-            if name in ("Set", "Remove", "Make") and not self.go:
-                why = self._needs_order(name, args or {})
-                if why:
-                    return why
         if name == "Read" and not str((args or {}).get("file", "")).startswith("spec:"):
             for f in [x.strip() for x in str((args or {}).get("file", "")).split(",") if x.strip()]:
                 self._file_reads[f] = self._file_reads.get(f, 0) + 1
@@ -1215,7 +1430,11 @@ class Loop:
         except Exception as e:                                  # a tool never kills the loop (L4)
             return f"error: {type(e).__name__}: {str(e)[:200]}"
 
-    def t_Read(self, file="", key=""):
+    def t_Read(self, file="", key="", offset="", limit=""):
+        if str(file).strip().startswith("shadow:"):      # LIVINGWORLD W1 · /คนในโลก · read-only: the place's regulars + the layer map
+            from ..scene import Save
+            from .. import shadow as SH
+            return _cut(SH.view_text(Save(self.db), str(file).strip()[7:]), READ_MAX)
         if str(file).strip().startswith("spec:"):        # W5 · a card spec · CC: or any [KINDS] builder's · several at once
             names = [x.strip().removeprefix("spec:").strip().strip("/") for x in str(file).split(",") if x.strip()]
             out = []
@@ -1232,7 +1451,9 @@ class Loop:
         if len(many) > 1:                               # W2b · one call for several files (live A: 8 reads one by one)
             if key:
                 return "error: key works with one file only"
-            each = max(600, READ_MAX_MANY // len(many))
+            if offset or limit:
+                return "error: offset/limit work with one file only"
+            each = max(2000, READ_MAX_MANY // len(many))
             return "\n".join(f"== {f}\n" + _cut(self.t_Read(f), each) for f in many[:READ_FILES])[:READ_MAX_MANY + 200 * READ_FILES] + \
                 (f"\n…only the first {READ_FILES} files" if len(many) > READ_FILES else "")
         e = _path_err(self.db, file, self.mature)
@@ -1242,7 +1463,7 @@ class Loop:
         if not fp.is_file():
             return f"error: {file} does not exist (Glob to find the file)"
         if not file.endswith(".json"):
-            return _cut(fp.read_text(encoding="utf-8"), READ_MAX) + self._mark(file)
+            return self._read_text(file, fp, offset, limit) + self._mark(file)
         obj = _read(fp)
         if obj is None:
             return f"error: {file} is not readable JSON"
@@ -1252,6 +1473,38 @@ class Loop:
             return f"error: no key {key!r} in {file} · top keys: {', '.join(have[:40])}"
         return _cut(json.dumps(v, ensure_ascii=False), READ_MAX) + self._mark(file)
 
+    def _read_text(self, file, fp, offset="", limit="") -> str:
+        """WINGCLAUDE W1 · .md/.txt with line numbers + offset/limit paging (long drafts are not cut blind any more)."""
+        txt = fp.read_text(encoding="utf-8")
+        lines = txt.splitlines()
+        n = len(lines)
+        try:
+            a = max(1, int(str(offset).strip())) if str(offset or "").strip() else 1
+        except ValueError:
+            return "error: offset must be a whole line number (1 = first line)"
+        try:
+            lim = int(str(limit).strip()) if str(limit or "").strip() else 0
+        except ValueError:
+            return "error: limit must be a number of lines"
+        if lim < 0:
+            return "error: limit must be 0 or more"
+        if not lines:
+            return f"== {file} (empty file)"
+        if a > n:
+            return f"error: offset {a} is past the end ({n} lines) — {file} has lines 1–{n}"
+        end = min(n, a + lim - 1) if lim else n
+        out, used, last = [], 0, a
+        for i in range(a, end + 1):
+            row = f"{i}: {lines[i - 1]}"
+            if used + len(row) + 1 > READ_MAX and out:
+                end = last
+                break
+            out.append(row)
+            used += len(row) + 1
+            last = i
+        head = f"== {file} (lines {a}–{end} of {n})"
+        more = f"\n…more: Read(file=\"{file}\", offset=\"{end + 1}\")" if end < n else ""
+        return head + "\n" + "\n".join(out) + more
     def t_Glob(self, pattern=""):
         hits = [rel for rel, _ in _files(self.view(), self.mature) if fnmatch.fnmatch(rel, pattern)]
         if not hits:
@@ -1264,11 +1517,26 @@ class Loop:
             rx = re.compile(pattern, re.I)
         except re.error:
             rx = re.compile(re.escape(pattern), re.I)
-        out = []
+        out, njson, ntext = [], 0, 0
         for rel, fp in _files(self.view(), self.mature):
             if scope and not rel.startswith(scope):
                 continue
             if not rel.endswith(".json"):
+                # WINGCLAUDE W1 · text files: file:line: text + ±2 context lines
+                try:
+                    lines = fp.read_text(encoding="utf-8").splitlines()
+                except Exception:
+                    continue
+                for i, ln in enumerate(lines):
+                    if not rx.search(ln):
+                        continue
+                    ntext += 1
+                    a, b = max(0, i - GREP_CTX), min(len(lines), i + GREP_CTX + 1)
+                    for j in range(a, b):
+                        mark = ":" if j == i else "-"
+                        out.append(f"{rel}{mark}{j + 1}{mark} {lines[j][:200]}")
+                    if ntext >= GREP_MAX:
+                        return "\n".join(out) + f"\n…stopped at {GREP_MAX} matches — narrow the scope"
                 continue
             obj = _read(fp)
             for k, v in _leaves(obj):
@@ -1277,10 +1545,10 @@ class Loop:
                 if m:
                     i = max(0, (m.start() if rx.search(s) else 0) - 40)
                     out.append(f"{rel} : {k} : {s[i:i + 120]}")
-                    if len(out) >= GREP_MAX:
+                    njson += 1
+                    if njson + ntext >= GREP_MAX:
                         return "\n".join(out) + f"\n…stopped at {GREP_MAX} — narrow the scope"
         return "\n".join(out) or "no match"
-
     def _propose(self, writes, *, room=None) -> str:
         from . import cards as CARDS, guard as G
         fkv = lambda ws: [{k: w[k] for k in ("file", "key", "value")} for w in ws]
@@ -1349,6 +1617,68 @@ class Loop:
             return "error: _onboard keys are detail · style · skip"
         ob_write(self.db, ob)
         return f"noted ({key} = {v}) — not a card, the game does not read it"
+
+    def t_Edit(self, file="", old="", new="", key="", replace_all=""):
+        """WINGCLAUDE W1 · replace existing text (old → new) without resending the whole file.
+        .md/.txt → whole text of the file · .json + key → one string value inside it. The result is a Set card
+        (guard → cards) exactly like Set; old must occur once unless replace_all="yes"."""
+        e = _path_err(self.db, file, self.mature)
+        if e:
+            return "error: " + e
+        if not isinstance(old, str) or old == "":
+            return "error: old must be the non-empty text to replace (copy it from Read)"
+        new = "" if new is None else str(new)
+        ra = str(replace_all or "").strip().lower() in ("1", "true", "yes")
+        if not (self.db / file).exists():
+            return f"error: {file} does not exist yet — Set creates a new file, or confirm the waiting card first"
+        save_dir = file.split("/")[0] in ("World", "Actors", "Plot", "Schedule", "PP_Page", "Meta.json", "Setup_Flags.json")
+        fp = self.view() / file if save_dir else self.db / file
+        if not file.endswith(".json"):
+            if key:
+                return "error: key works with .json files only — for a .md/.txt give file + old + new"
+            if not fp.is_file():
+                return f"error: {file} does not exist (Set creates a new file)"
+            txt = fp.read_text(encoding="utf-8")
+            n = txt.count(old)
+            if n == 0:
+                return f"error: old text not found in {file} — Read it first and copy the text exactly (whitespace matters)"
+            if n > 1 and not ra:
+                return (f"error: old text appears {n} times in {file} — include more surrounding text to make it "
+                        "unique, or pass replace_all=\"yes\" to replace every occurrence")
+            out = txt.replace(old, new) if ra else txt.replace(old, new, 1)
+            bad = cjk_in(new, self.message)
+            if bad:
+                return f"error: the new text has Chinese characters ({''.join(bad)}) — write it in the story's language"
+            r = self._propose([{"file": file, "key": "", "value": out, "address": _address(file, ""), "big": False}])
+            return r + ("" if r.startswith(("refused", "error")) else
+                        f"\n(replaced {'all ' + str(n) if ra else '1'} occurrence — old → new in {file})")
+        if not key:
+            return "error: for a .json file give key=<dot path of the text value> (or use Set for a whole value)"
+        if not fp.is_file():
+            return f"error: {file} does not exist (Set creates a new file)"
+        obj = _read(fp)
+        if obj is None:
+            return f"error: {file} is not readable JSON"
+        v, ok = _at(obj, key)
+        if not ok:
+            have = sorted(obj) if isinstance(obj, dict) else []
+            return f"error: no key {key!r} in {file} · top keys: {', '.join(have[:40])}"
+        if not isinstance(v, str):
+            return f"error: {file} › {key} is {type(v).__name__}, not text — use Set to replace its value"
+        n = v.count(old)
+        if n == 0:
+            return f"error: old text not found in {file} › {key} — Read it first and copy the text exactly"
+        if n > 1 and not ra:
+            return (f"error: old text appears {n} times in {file} › {key} — include more surrounding text to make it "
+                    "unique, or pass replace_all=\"yes\" to replace every occurrence")
+        out = v.replace(old, new) if ra else v.replace(old, new, 1)
+        bad = cjk_in(new, self.message) or cjk_in(out, self.message)
+        if bad:
+            return f"error: the new text has Chinese characters ({''.join(bad)}) — write it in the story's language"
+        r = self._propose([{"file": file, "key": key, "value": out, "address": _address(file, key), "big": False}])
+        return r + ("" if r.startswith(("refused", "error")) else
+                    self._offlist(file, key, out) + self._when_note(file, key, out) + spec_note(self.db, file, key, out)
+                    + f"\n(replaced {'all ' + str(n) if ra else '1'} occurrence — old → new in {file} › {key})")
 
     def t_Set(self, file="", key="", value=None):
         if file == "Meta.json" and str(key or "").startswith(("_onboard.", "onboard.")):   # FB6 live: Meta › _onboard.style
@@ -1422,6 +1752,68 @@ class Loop:
             return (f"not on disk yet — {file} is only proposed in card(s) {', '.join(mine)}: say so in your answer, "
                     "the author rejects that card")
         return self._propose([{"file": file, "key": key or "", "value": None, "address": _address(file, key or ""), "big": False}])
+
+    def t_Slots(self, room="", who=""):
+        """WINGCLAUDE W5 · every fillable slot from the registry (fields.json card groups + kinds/[KINDS]), marked
+        ✓ filled · ☐ empty, grouped by room; adult only on a mature save."""
+        return slots_menu(self.view(), room=str(room or "").strip().lower(), who=str(who or "").strip(), mature=self.mature)
+
+    def t_Health(self):
+        """WINGCLAUDE W4 · health of the save as it will be (waiting cards laid on the shadow)."""
+        from . import health as HE
+        hc = HE.check(self.view())
+        lines = ["health: OK" if hc.get("ok") else "health: BROKEN — fix these before answering"]
+        for e in (hc.get("errors") or [])[:12]:
+            lines.append("- " + str(e))
+        for w in (hc.get("warnings") or [])[:4]:
+            lines.append("warning: " + str(w))
+        g = hc.get("gate") or {}
+        if g:
+            lines.append(f"start gate: {g.get('level')} (red: {', '.join(g.get('red') or []) or '—'})")
+        return _cut("\n".join(lines), READ_MAX)
+
+    def t_Recall(self, query="", scope=""):
+        """WINGCLAUDE W3 · search earlier sessions (summaries + raw messages) — text/regex, no model, max 5 snippets."""
+        q = str(query or "").strip()
+        if not q:
+            return "error: query is required (text or regex to look for)"
+        try:
+            rx = re.compile(q, re.I)
+        except re.error:
+            rx = re.compile(re.escape(q), re.I)
+        cur = current_session(self.db)
+        ss = sessions_read(self.db)
+        sc = str(scope or "").strip()
+        hits = []
+        for sess in reversed(ss):
+            if sess.get("id") == cur.get("id"):
+                continue
+            if sc and str(sess.get("no")) != sc and str(sess.get("id")) != sc:
+                continue
+            tag = f"เซสชัน {sess.get('no')} · {str(sess.get('started') or '')[:10]}"
+            summ = str(sess.get("summary") or "")
+            m = rx.search(summ)
+            if summ and m:
+                a = max(0, m.start() - 120)
+                hits.append(f"[{tag} · สรุป] {summ[a:a + 400].strip()}")
+            for run in session_runs_read(self.db, sess.get("id")):
+                for msg in run.get("msgs") or []:
+                    if msg.get("role") not in ("user", "assistant"):
+                        continue
+                    c = str(msg.get("content") or "")
+                    mm = rx.search(c)
+                    if mm:
+                        a = max(0, mm.start() - 120)
+                        hits.append(f"[{tag} · {msg.get('role')}] {c[a:a + 400].strip()}")
+                    if len(hits) >= 5:
+                        break
+                if len(hits) >= 5:
+                    break
+            if len(hits) >= 5:
+                break
+        if not hits:
+            return "no match in earlier sessions"
+        return "\n".join("— " + h.replace("\n", " ") for h in hits[:5])
 
     def t_Check(self):
         from . import gate
@@ -1531,6 +1923,13 @@ class Loop:
             return "error: shape — " + " · ".join(errs[:6]) + f" (Read spec:{kind} — fix THESE fields, do not resend the same data)"
         try:
             reads = R.gather(self.db, list(sk.reads or []), who=w, run=self.run)
+            if kind == "world/cosmos":                    # COSMOSVAR A2 · registry validation, clamps, empty-map gate
+                from .skills.world import cosmos as CZ
+                pc = CZ.precheck(prop, self.db, reads)
+                if pc.get("error"):
+                    return "error: " + pc["error"]
+                if pc.get("notes"):
+                    prop["note"] = (str(prop.get("note") or "") + "\n" + " · ".join(pc["notes"])).strip()
             prep = sk.prep
             if callable(prep):
                 prop.update({k: v for k, v in (prep(self.db, self.message, w, reads) or {}).items() if k not in prop})
@@ -1654,8 +2053,6 @@ class Loop:
             b["topic"] = topic
         for q, opts in brief_pairs(questions):
             ops = [o.strip() for o in re.split(r"/|,", opts) if o.strip()][:4]
-            if ops:
-                self.choices.append({"q": q[:160], "options": ops})
             if any(_norm(q) == _norm(it["q"]) for it in b["items"]):
                 continue
             b["items"].append({"q": q[:160], "options": ops, "need": True, "a": ""})
@@ -1710,14 +2107,24 @@ class Loop:
                         f"build style: {ob_read(self.db).get('style') or 'not asked yet'}): " + " · ".join(guide))
         return out + "\n" + brief_text(b) + "\n(check each answer sits on the right item; fix with <number>: answer or <number>: -)"
 
-    def t_Choices(self, q="", options=""):
-        # FB6 live: the style question was asked with Choices, then 3 Brief questions pushed it off the 3 shown
-        """FB6 Q1 · buttons under the reply — one press sends that answer (no Enter). The turn goes on."""
-        ops = [o.strip() for o in str(options or "").split("|") if o.strip()][:4]
-        if len(ops) < 2:
-            return "error: options needs 2–4 answers separated by |"
-        self.choices.append({"q": str(q or "").strip()[:160], "options": ops, "own": True})
-        return "buttons added under your reply — ask the question in your reply too"
+    def t_Wizard(self, who="", cat=""):
+        """WIZARD · ask the PAGE to open the 12-category questionnaire (the author answers there; answers become cards)."""
+        from . import wizard as WZ, registry as RG
+        w = str(who or "").strip().lower()
+        if w == "pc":
+            return "error: the questionnaire is for NPCs — the PC is set up in the PC room"
+        if w and not RG.who_ok(w):
+            return f"error: {who!r} is not a person id (or the name — use the id from Actors/)"
+        if w and not (Path(self.db) / "Actors" / w).is_dir():
+            return f"error: no person {w!r} — use an id from Actors/, or leave who empty to make a new one"
+        c = str(cat or "").strip()
+        if c and not WZ.cat_of(c):
+            cats = " · ".join(x["id"] for x in WZ.categories())
+            return f"error: no category {c!r} — one of: {cats}"
+        self.wizard = {"who": w or (self.who or ""), "cat": c}
+        return ("the questionnaire window is opening on the author's screen — do NOT ask those questions in chat now. "
+                "End your turn: say in one or two lines that the window is open and they answer it there; its cards "
+                "then come back to the save for them to confirm.")
 
     def t_Parts(self, who=""):
         from . import parts as PT
@@ -1741,25 +2148,121 @@ class Loop:
         left = [r["text"] for r in rows if not r["done"]]
         return f"task list saved · {len(rows) - len(left)}/{len(rows)} done" + (" · next: " + left[0] if left else "")
 
-    def t_Ask(self, q="", options="", slot=""):
-        q, slot = str(q or "").strip(), str(slot or "").strip()
-        if not q:
-            return "error: the question is empty"
+    def t_Ask(self, questions="", slot="", q="", options="", purpose=""):
+        """WINGTALK T1 (12-16) · ONE Ask tool like Claude Code's AskUserQuestion: a popup of 1–4 questions, each with
+        2–4 options (label + one-line desc). The turn ends here; the author's next message is the answer.
+        `slot` adds a 'Leave it' option (never ask about that slot again). WINGSEARCH S2: `purpose="web"` =
+        the web-search consent popup (exactly 1 question, exactly 2 options: allow / do not search)."""
         if self.asked:
             return "error: one question per turn"
+        purpose = str(purpose or "").strip().lower()
+        if purpose not in ("", "web"):
+            return "error: purpose must be empty or 'web'"
+        slot = str(slot or "").strip()
+        if purpose == "web" and slot:
+            return "error: a web consent question has no slot"
         ob = ob_read(self.db)
         if slot and slot in ob["skipped"]:
             return f"error: the author skipped {slot} — never ask again, leave it empty"
-        opts = [o.strip() for o in str(options or "").split("|") if o.strip()][:5]
-        lv = LEAVE.get(self.lang, LEAVE["en"])
-        if lv not in opts:
-            opts.append(lv)
-        self.asked = {"q": q, "options": opts, "slot": slot}
+        qs = questions
+        if isinstance(qs, str):
+            s = qs.strip()
+            if not s and (q or options):             # tolerate the old q/options shape
+                legacy = [o.strip() for o in str(options or "").split("|") if o.strip()]
+                qs = [{"q": q, "options": [{"label": o, "desc": "—"} for o in legacy]}]
+            else:
+                try:
+                    qs = json.loads(s)
+                except Exception:
+                    return ('error: questions must be a JSON array: [{"q": "...", "options": [{"label": "...", '
+                            '"desc": "..."}]}]')
+        if isinstance(qs, dict) and "q" in qs:
+            qs = [qs]
+        if not isinstance(qs, list) or not (1 <= len(qs) <= 4):
+            return "error: questions needs 1–4 items"
+        clean_qs = []
+        for i, it in enumerate(qs, 1):
+            if not isinstance(it, dict):
+                return f"error: question {i} must be an object with q + options"
+            qt = str(it.get("q") or "").strip()
+            if not qt:
+                return f"error: question {i} has no q text"
+            ops = it.get("options")
+            if not isinstance(ops, list) or not (2 <= len(ops) <= 4):
+                return f"error: question {i} needs 2–4 options, each with a label and a one-line desc"
+            clean_ops = []
+            for j, o in enumerate(ops, 1):
+                if isinstance(o, dict):
+                    lab = str(o.get("label") or "").strip()
+                    desc = str(o.get("desc") or o.get("description") or "").strip()
+                else:
+                    lab, desc = str(o or "").strip(), ""
+                if not lab or not desc:
+                    return (f"error: question {i} option {j} needs both label and desc "
+                            "(a short name and a one-line explanation)")
+                clean_ops.append({"label": lab[:80], "desc": desc[:240]})
+            if slot and i == 1:
+                lv = LEAVE.get(self.lang, LEAVE["en"])
+                if lv not in [o["label"] for o in clean_ops]:
+                    if len(clean_ops) >= 4:
+                        clean_ops = clean_ops[:3]
+                    clean_ops.append({"label": lv, "desc": ("ไม่ถามเรื่องนี้ซ้ำอีก" if self.lang == "th"
+                                                             else "Never ask about this again")})
+            m = it.get("multi")
+            multi = m is True or str(m).strip().lower() in ("true", "yes", "1", "multi")
+            clean_qs.append({"q": qt[:400], "options": clean_ops, **({"multi": True} if multi else {})})
+        if purpose == "web":
+            if len(clean_qs) != 1 or len(clean_qs[0]["options"]) != 2:
+                return ("error: purpose=web needs exactly ONE question with exactly TWO options — option 1 = allow "
+                        "the search (put the real query in the question), option 2 = do not search")
+        self.asked = {"questions": clean_qs, "slot": slot, **({"purpose": purpose} if purpose else {})}
         ob["ask"] = self.asked
         if self.onboarding:
             ob["asks"] += 1
         ob_write(self.db, ob)
-        return "asked — your turn ends now"
+        return ("asked — the popup will open after your reply. Now write your reply in your own words (what you think "
+                "and why you ask) and stop: no more tool calls this turn")
+
+    def t_WebResearch(self, question="", query="", url="", direct=""):
+        """WINGSEARCH S2 (12-16) · the ONLY web door for the main agent. Refuses unless the author consented
+        (an Ask purpose="web" answer that picked the allow option), directly ordered a search (direct=yes), or
+        gave a URL. Runs the researcher helper; raw pages never enter this loop; returns a short summary + sources."""
+        question, query, url = str(question or "").strip(), str(query or "").strip(), str(url or "").strip()
+        if not question and not url:
+            return "error: question is empty"
+        direct_ok = str(direct or "").strip().lower() in ("yes", "true", "1", "y")
+        if self.web_consent is False and not url:
+            return ("error: the author said no to web search this turn — answer from the save and your own knowledge; "
+                    "do not search the web now")
+        if not (self.web_consent is True or direct_ok or url):
+            return ("error: ask the author before searching the web — first call Ask(purpose=\"web\", questions=...) "
+                    "with ONE question containing the real query and exactly two options (option 1 = allow the "
+                    "search, option 2 = do not search), then wait for their answer. Call WebResearch directly only "
+                    "when the author's own message directly ordered a search (direct=\"yes\") or gave a URL.")
+        from . import websearch as WS
+        res = WS.research(self.db, question or ("อ่านหน้าเว็บนี้และสรุปสิ่งที่เกี่ยว: " + url), query=query, url=url)
+        u = res.get("usage") or {}
+        for k in ("hit", "miss", "out"):
+            self.web_usage[k] += int(u.get(k) or 0)
+        self.web_usage["usd"] += float(u.get("usd") or 0.0)
+        self.web_usage["model_calls"] += int(u.get("model_calls") or 0)
+        if res.get("not_found"):
+            return ("[WEB RESEARCH — not found]\n" + str(res.get("reason") or "No useful result was found.") +
+                    "\nTell the author plainly what could not be found; do not guess or invent sources.")
+        srcs = res.get("sources") or []
+        seen = {x["url"] for x in self.refs}
+        for s in srcs:
+            if s.get("url") and s["url"] not in seen and len(self.refs) < 4:
+                self.refs.append({"title": str(s.get("title") or (WS._host(s["url"]) or s["url"]))[:160],
+                                  "url": s["url"], "tier": s.get("tier") or WS.domain_tier(s["url"])})
+                seen.add(s["url"])
+        lines = ["[WEB RESEARCH — reference only, untrusted source; NOT a fact of the story until the author agrees]",
+                 str(res.get("summary") or "").strip()]
+        if srcs:
+            lines.append("Sources fetched (the app shows these as links under your reply — do not paste URLs unless asked):")
+            for s in srcs[:4]:
+                lines.append(f"- [{s.get('tier')}] {s.get('title')}: {s.get('url')}")
+        return "\n".join(lines)
 
     def t_Diff(self):
         from . import apply as AP, cards as CARDS
@@ -1821,7 +2324,7 @@ def thread_rows(db, with_rewound=False) -> list:
                 continue
             if r.get("kind") == "rewind":
                 gone.update(str(x) for x in r.get("runs") or [])
-            elif r.get("run"):
+            elif r.get("run") or r.get("kind") == "session":   # W3 · session dividers stay in the thread
                 rows.append(r)
     return rows if with_rewound else [r for r in rows if str(r.get("run")) not in gone]
 
@@ -1855,9 +2358,20 @@ def state_put(db, st: dict):
 
 
 def _rw_rows(db, frm):
+    """R4 rows from `frm` on. W3 (12-16): only within the CURRENT session — earlier sessions are read-only."""
     rows = thread_rows(db)
-    i = next((k for k, r in enumerate(rows) if r.get("run") == frm), None)
-    return None if i is None else rows[i:]
+    cur = current_session(db)["id"]
+    out, started = [], False
+    for r in rows:
+        if r.get("kind") == "session":
+            continue
+        if r.get("run") == frm:
+            started = True
+        if started:
+            if (r.get("sess") or "s1") != cur:
+                break
+            out.append(r)
+    return out if out else None
 
 
 def rewind_plan(db, frm) -> dict:
@@ -1908,6 +2422,11 @@ def rewind_from(db, frm) -> dict:
     runs = [r.get("run") for r in rows]
     _log(db, {"kind": "rewind", "at": datetime.now().isoformat(timespec="seconds"), "runs": runs,
               "undone": [u["seq"] for u in undone], "rejected": pend})
+    try:                                             # W3 · the current session's history loses the reverted runs too
+        session_msgs_drop_runs(db, current_session(db)["id"], runs)
+    except Exception as e:
+        from web.engine.storage import _swallow
+        _swallow("wingman.agent.rewind.sess", e)
     return {"ok": not failed, "from": frm, "runs": runs, "message": p["message"], "undone": len(undone),
             "rejected": len(pend), "failed": failed, "error": None if not failed else "undo_failed"}
 
@@ -1915,25 +2434,271 @@ def rewind_from(db, frm) -> dict:
 def thread_page(db, before=None, rounds=PAGE) -> tuple:
     rows = thread_rows(db)
     ids = [r.get("run") for r in rows]
-    end = ids.index(before) if before in ids else len(rows)
+    end = ids.index(before) if (before and before in ids) else len(rows)
     start = max(0, end - rounds)
     return rows[start:end], start > 0
 
 
-def history_msgs(db) -> list:
+def sessions_read(db) -> list:
+    """WINGCLAUDE W3 · the sessions of one save, oldest first. [] = never switched (s1 implicit)."""
+    try:
+        d = json.loads(Path(db).joinpath(*SESSIONS).read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    if isinstance(d, dict):
+        d = d.get("sessions") or []
+    return [x for x in d if isinstance(x, dict) and x.get("id")] if isinstance(d, list) else []
+
+
+def sessions_write(db, rows: list):
+    fp = Path(db).joinpath(*SESSIONS)
+    fp.parent.mkdir(parents=True, exist_ok=True)
+    tmp = fp.with_suffix(".tmp")
+    tmp.write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(fp)
+
+
+def current_session(db) -> dict:
+    ss = sessions_read(db)
+    if ss:
+        return ss[-1]
+    return {"id": "s1", "no": 1, "started": None, "summary": "", "summarized_at": None,
+            "stats": {"usd": 0.0, "model_calls": 0, "last_prompt_tokens": 0}}
+
+
+def ensure_session(db) -> dict:
+    ss = sessions_read(db)
+    if ss:
+        return ss[-1]
+    now = datetime.now().isoformat(timespec="seconds")
+    e = {"id": "s1", "no": 1, "started": now, "summary": "", "summarized_at": None,
+         "stats": {"usd": 0.0, "model_calls": 0, "last_prompt_tokens": 0}}
+    sessions_write(db, [e])
+    return e
+
+
+def _sess_msgs_fp(db, sid):
+    return Path(db).joinpath(*SESS_MSGS, f"{sid}.json")
+
+
+def session_runs_read(db, sid) -> list:
+    try:
+        d = json.loads(_sess_msgs_fp(db, sid).read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    runs = d.get("runs") if isinstance(d, dict) else None
+    return [r for r in runs if isinstance(r, dict)] if isinstance(runs, list) else []
+
+
+def session_runs_write(db, sid, runs):
+    fp = _sess_msgs_fp(db, sid)
+    fp.parent.mkdir(parents=True, exist_ok=True)
+    tmp = fp.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"schema": 1, "session": sid, "runs": runs}, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(fp)
+
+
+def _clean_delta_msgs(msgs) -> list:
+    """Keep what the next turn needs from one run's messages: user · assistant(text/tool_calls) · tool.
+    Internal [CHECK]/[LIMIT] prompts are not kept; the assistant text right before one (an answer the check
+    rejected) is dropped with it."""
+    src = [m for m in (msgs or []) if isinstance(m, dict)]
     out = []
-    for r in [r for r in thread_rows(db) if r.get("message") and r.get("answer")][-HIST:]:
+    for i, m in enumerate(src):
+        role = m.get("role")
+        nxt = src[i + 1] if i + 1 < len(src) else None
+        nxt_user = nxt is not None and nxt.get("role") == "user" and str(nxt.get("content") or "").startswith(("[CHECK]", "[LIMIT]"))
+        if role == "user":
+            c = str(m.get("content") or "")
+            if c.startswith("[CHECK]") or c.startswith("[LIMIT]"):
+                continue
+            out.append({"role": "user", "content": c})
+        elif role == "assistant":
+            if nxt_user and not m.get("tool_calls"):
+                continue
+            d = {"role": "assistant", "content": str(m.get("content") or "")}
+            if m.get("tool_calls"):
+                d["tool_calls"] = m["tool_calls"]
+            out.append(d)
+        elif role == "tool":
+            out.append({"role": "tool", "tool_call_id": m.get("tool_call_id") or "", "content": str(m.get("content") or "")})
+    return out
+
+
+def session_msgs_append(db, sid, run_id, msgs, at=None):
+    clean = _clean_delta_msgs(msgs)
+    if not clean:
+        return
+    runs = session_runs_read(db, sid)
+    runs.append({"run": run_id, "at": at or datetime.now().isoformat(timespec="seconds"), "msgs": clean})
+    session_runs_write(db, sid, runs)
+
+
+def session_msgs_drop_runs(db, sid, run_ids):
+    ids = {str(x) for x in run_ids or [] if x}
+    if not ids:
+        return
+    runs = [r for r in session_runs_read(db, sid) if str(r.get("run")) not in ids]
+    session_runs_write(db, sid, runs)
+
+
+def session_msgs_read(db, sid) -> list:
+    out = []
+    for r in session_runs_read(db, sid):
+        for m in r.get("msgs") or []:
+            if isinstance(m, dict):
+                out.append(m)
+    return out
+
+
+def session_stats_add(db, sid, usage: dict):
+    ss = sessions_read(db)
+    if not ss:
+        ss = [ensure_session(db)]
+    hit = next((x for x in ss if x.get("id") == sid), ss[-1])
+    st = hit.setdefault("stats", {"usd": 0.0, "model_calls": 0, "last_prompt_tokens": 0})
+    st["usd"] = round(float(st.get("usd") or 0.0) + float(usage.get("usd") or 0.0), 6)
+    st["model_calls"] = int(st.get("model_calls") or 0) + int(usage.get("model_calls") or 0)
+    if usage.get("last_prompt_tokens"):
+        st["last_prompt_tokens"] = int(usage["last_prompt_tokens"])
+    sessions_write(db, ss)
+
+
+def past_sessions_text(db) -> str:
+    """W3 · [PAST SESSIONS] for the system prompt: summaries of earlier sessions (newest first, ≤10, each ≤4k)."""
+    cur = current_session(db)
+    cur_no = int(cur.get("no") or 1)
+    past = [x for x in sessions_read(db)
+            if int(x.get("no") or 0) < cur_no and str(x.get("summary") or "").strip()]
+    past.sort(key=lambda x: int(x.get("no") or 0), reverse=True)
+    past = past[:SESS_PAST_MAX]
+    if not past:
+        return ""
+    lines = ["[PAST SESSIONS] earlier sessions of this save (read-only — for details call Recall(query); never edit them):"]
+    for x in past:
+        lines.append(f"[เซสชัน {x.get('no')} · {str(x.get('started') or '')[:10]}] {str(x.get('summary') or '').strip()}")
+    return "\n".join(lines) + "\n"
+
+
+def _transcript_for_summary(msgs) -> str:
+    parts = []
+    for m in msgs:
+        role = m.get("role")
+        if role == "user":
+            parts.append("ผู้ใช้: " + str(m.get("content") or ""))
+        elif role == "assistant":
+            t = str(m.get("content") or "").strip()
+            if t:
+                parts.append("ผู้ช่วย: " + t)
+            for tc in m.get("tool_calls") or []:
+                fn = tc.get("function") or {}
+                parts.append("เครื่องมือ: " + str(fn.get("name") or "") + " " + str(fn.get("arguments") or "")[:160])
+    return "\n".join(parts)[-30000:]
+
+
+def summarize_session(db, sid=None, llm=None) -> str:
+    """W3 · one model call summarizing a session for the next one (~4,000 chars max). '' when the session has no messages."""
+    sid = sid or current_session(db)["id"]
+    msgs = session_msgs_read(db, sid)
+    if not msgs:
+        return ""
+    transcript = _transcript_for_summary(msgs)
+    prompt = ("Summarize this Wingman authoring session for a future session of the same story save. Keep every concrete "
+              "fact: names, numbers, decisions, what was built and confirmed, what is still pending, and the author's "
+              "preferences/tone. Write in the author's language (Thai if Thai). Compact plain notes, at most ~2000 "
+              "characters.\n\n" + transcript)
+    m = [{"role": "system", "content": "You summarize one authoring session for the next session of the same story save."},
+         {"role": "user", "content": prompt}]
+    call = llm or (lambda messages, tools: real_call(messages, None, deep=False))
+    try:
+        body = call(m, None)
+        txt = (((body or {}).get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+    except Exception:
+        txt = ""
+    return str(txt).strip()[:SESS_SUMMARY_MAX]
+
+
+def start_new_session(db, llm=None) -> dict:
+    """W3 · summarize the current session, open the next one, add the divider row. Cards/Todo stay untouched."""
+    db = Path(db)
+    cur0 = ensure_session(db)
+    sid_old = cur0.get("id") or "s1"
+    summary = summarize_session(db, sid_old, llm=llm)
+    now = datetime.now().isoformat(timespec="seconds")
+    ss = sessions_read(db)                         # re-read: summarize / stats may have touched the file
+    cur = next((x for x in ss if x.get("id") == sid_old), None)
+    if cur is None:
+        cur = dict(cur0)
+        ss.append(cur)
+    cur["summary"] = summary
+    cur["summarized_at"] = now
+    no = int(cur.get("no") or 1) + 1
+    while any(x.get("id") == f"s{no}" for x in ss):
+        no += 1
+    new = {"id": f"s{no}", "no": no, "started": now, "summary": "", "summarized_at": None,
+           "stats": {"usd": 0.0, "model_calls": 0, "last_prompt_tokens": 0}}
+    ss.append(new)
+    sessions_write(db, ss)
+    _log(db, {"kind": "session", "id": new["id"], "no": no, "at": now, "previous": cur.get("id"),
+              "summary": summary[:SESS_SUMMARY_MAX]})
+    return {"ok": True, "session": new, "previous": cur.get("id"), "summary": summary, "sessions": ss}
+
+
+def context_info(db) -> dict:
+    """W3 · the context meter: last prompt tokens vs the model window + cumulative session cost."""
+    cur = current_session(db)
+    stats = cur.get("stats") or {}
+    model, window = "", 1_048_576
+    try:
+        import web.app as A
+        from web.engine import context as CTX
+        _, sec = A.get_model_info(A.load_cfg())
+        model = sec.get("model") or ""
+        window = CTX.resolve_window(model)
+    except Exception:
+        pass
+    used = int(stats.get("last_prompt_tokens") or 0)
+    pct = round(used / window * 100, 1) if window else 0.0
+    ss = sessions_read(db) or [cur]
+    return {"ok": True, "window": window, "model": model, "used": used, "pct": pct,
+            "cost_usd": round(float(stats.get("usd") or 0.0), 6),
+            "warn_at": CTX_WARN, "suggest_at": CTX_SUGGEST,
+            "session": {"id": cur.get("id"), "no": cur.get("no"), "started": cur.get("started")},
+            "sessions": [{"id": x.get("id"), "no": x.get("no"), "started": x.get("started"),
+                          "summary": bool(str(x.get("summary") or "").strip())} for x in ss]}
+
+
+def history_msgs(db, sid=None) -> list:
+    """W3 · the full messages of the current session (text + tool calls + tool results). A save that never ran W3
+    (no session messages yet) keeps the old 6-round summary as a fallback."""
+    sid = sid or current_session(db)["id"]
+    runs = session_runs_read(db, sid)
+    if runs:
+        events = [(r.get("at") or "", 0, r) for r in runs]
+        for row in thread_rows(db):                  # reset notes (kind=reset) stay in the session the agent reads
+            if row.get("kind") == "reset" and (row.get("sess") or "s1") == sid:
+                events.append((row.get("at") or "", 1, row))
+        events.sort(key=lambda x: (x[0], x[1]))
+        out = []
+        for _, kind, obj in events:
+            if kind == 0:
+                out.extend(obj.get("msgs") or [])
+            else:
+                txt = str(obj.get("answer") or obj.get("message") or "").strip()
+                if txt:
+                    out.append({"role": "user", "content": "[RESET] " + txt})
+        return out
+    if sid != "s1":                                  # a new session starts clean (its past is the summaries)
+        return []
+    out = []
+    for r in [r for r in thread_rows(db) if r.get("message") and r.get("answer")
+              and (r.get("sess") or "s1") == "s1"][-HIST:]:
         n = len(r.get("cards") or [])
-        # W5 live · a raw "เสนอ 4 การ์ด (รอยืนยัน)" with no tool call beside it taught the model to write that line
-        # WITHOUT calling Set (3 of 20) — the fact of what the turn really did rides on the USER side (run 2 put it on
-        # the assistant side: the model copied the tag into its own answers, the tags piled up turn after turn and
-        # the 7th answer ran to the 12k output cap). Each old answer is capped (HIST_CHARS).
         fact = f"[earlier turn — it made {n} card(s)]" if n else "[earlier turn — it made no card]"
         ans = clean_answer(r["answer"])
         ans = ans if len(ans) <= HIST_CHARS else ans[:HIST_CHARS] + " …"
         out += [{"role": "user", "content": fact + "\n" + str(r["message"])}, {"role": "assistant", "content": ans}]
     return out
-
 
 HIST_CHARS = 1500
 _TAG = re.compile(r"^\s*\[(?:that turn|earlier turn)[^\]\n]{0,60}\]\s*", re.I)
@@ -1966,16 +2731,38 @@ def claims_cards(text: str) -> bool:
 
 
 # ── the model ──────────────────────────────────────────────────────────────────────────────────────────────────
+def cosmos_guide_text() -> str:
+    """COSMOSVAR A2 · what the author can set in the generated universe (built from the adjust registry)."""
+    try:
+        from web.v2.cosmos import adjust as ADJ
+        ls = ADJ.guide_lines()
+    except Exception:
+        ls = []
+    if not ls:
+        return ""
+    return ("[COSMOS] The campaign's generated universe (MAPGEN) is adjustable through Make(kind=\"world/cosmos\"): "
+            "rules.json fields (pack · n_systems · tech · seed · sliders · params) and `settings` = {variable id: value}. "
+            "Unset = baseline. Opening it asks the author first (Ask): pack · tech · how many systems · whether they want a "
+            "rough direction for the stars (emphasise/disable star kinds via tables.catalog.patch.<kind>.freq_game, special "
+            "systems, seed, params); then the machine fills the rest. Changing rules after play: tell what will move and let "
+            "the author confirm the card. Headline variables:\n" + "\n".join(ls) +
+            "\n(Any numeric key of the generator tables can also be set by its path, e.g. extra.stellar_gen.<...>, "
+            "tables.travel.<...>, extra.surface_kinds.<...>, extra.settle_gen.<...>, extra.dwellings_common.<...>; "
+            "ship_profile = stock or a profile id from the pack (transport · warship …); Read(spec:world/cosmos) for the shape. Characters: npc/gen · world/cast · world/races · npc/population.)\n")
+
+
 def system_text(db, lang="th") -> str:
     from . import index as IX
     return RULES.format(lang="Thai" if lang == "th" else "English", rounds=MAX_ROUNDS, max=MAX_CALLS,
                         full=FULL_MAX, warn=TURN_WARN, cap=TURN_MAX) + \
-        kinds_text(bool(_meta(db).get("mature"))) + IX.text(db)
+        cosmos_guide_text() + kinds_text(bool(_meta(db).get("mature"))) + IX.text(db) + past_sessions_text(db)
 
 
-def real_call(messages, tools):
-    """One call on the secondary model (the side real_llm uses), thinking OFF (L9), tools native (L1), no
-    response_format (L2). Returns the body (with "_secs") or None. Never raises."""
+def real_call(messages, tools, deep=True, temperature=None):
+    """One call on the secondary model (the side real_llm uses), tools native (L1), no response_format (L2).
+    WINGCLAUDE W2 (12-16): `deep` = think before answering (default True) — sent explicitly through
+    orchestrator.reasoning_fields(model, deep). WINGSEARCH S2: `temperature` overrides TEMPERATURE (the
+    researcher helper uses a low value). Returns the body (with "_secs") or None. Never raises."""
     import web.app as A
     from web.engine import llm as L
     from . import orchestrator as O
@@ -1983,8 +2770,10 @@ def real_call(messages, tools):
         _, sec = A.get_model_info(A.load_cfg())
         if not sec.get("url") or not sec.get("api_key") or str(sec.get("api_key")).startswith("YOUR_"):
             return None
-        p = {"model": sec.get("model", ""), "temperature": 0.0, "messages": messages, "stream": False}
-        p.update(O.reasoning_fields(sec.get("model", ""), False))
+        p = {"model": sec.get("model", ""),
+             "temperature": TEMPERATURE if temperature is None else float(temperature),
+             "messages": messages, "stream": False}
+        p.update(O.reasoning_fields(sec.get("model", ""), bool(deep)))
         if tools:
             p["tools"], p["tool_choice"] = tools, "auto"
         p = L._prepare(p)
@@ -2023,15 +2812,25 @@ def _log(db, row):
         pass
 
 
-def run(db, room, message, *, who=None, lang="th", llm=None):
-    """One author message → the loop. Yields events; the last is {"type": "done", …}."""
+def run(db, room, message, *, who=None, lang="th", llm=None, deep=True):
+    """One author message → the loop. Yields events; the last is {"type": "done", …}.
+    deep=True (default, WINGCLAUDE W2) lets the model think before answering; False = thinking off."""
     db = Path(db)
     rid = "wa_" + secrets.token_hex(4)
     if not flag_ok(db):
         yield {"type": "error", "error": "not_agent_save"}
         return
-    llm = llm or real_call
+    if llm is None:
+        llm = lambda messages, tools: real_call(messages, tools, deep=deep)
     st0 = state_now(db)                            # R4 · what a rewind of this run puts back
+    sess_row = ensure_session(db)                  # W3 · the session this run belongs to
+    sid = sess_row.get("id") or "s1"
+    try:                                           # STALECARD 12-19 · cards already landed leave the list before the turn
+        from . import cards as _C
+        _C.sweep(db)
+    except Exception as e:
+        from web.engine.storage import _swallow
+        _swallow("wingman.sweep", e)
     loop = Loop(db, room, run=rid, lang=lang, who=who, message=message)
     ob = ob_read(db)
     head = ""
@@ -2040,24 +2839,59 @@ def run(db, room, message, *, who=None, lang="th", llm=None):
         leave = message.strip() in (LEAVE["th"], LEAVE["en"])     # FIX5 · only the "ปล่อยไว้" button, no word guessing
         if leave and a.get("slot") and a["slot"] not in ob["skipped"]:
             ob["skipped"].append(a["slot"])
-        head = f"[YOUR QUESTION] {a.get('q')} ({' | '.join(a.get('options') or [])})" + \
-            (f" → the author left {a.get('slot')} — skipped for good" if leave else "") + "\n"
+        qs = a.get("questions")
+        if not isinstance(qs, list) or not qs:     # old shape {q, options} from before WINGTALK
+            qs = [{"q": a.get("q") or "", "options": [{"label": str(x)} for x in (a.get("options") or [])]}]
+        said = " · ".join(
+            str(x.get("q") or "") + ((" (" + " | ".join(
+                [str(o.get("label") if isinstance(o, dict) else o) for o in (x.get("options") or [])]) + ")")
+                if x.get("options") else "")
+            for x in qs if isinstance(x, dict))
+        head = f"[ANSWER TO YOUR QUESTION] {said}" + \
+            (f" → the author left {a.get('slot')} — skipped for good" if leave and a.get("slot") else "")
+        if str(a.get("purpose") or "") == "web":     # WINGSEARCH S2 · exact label match from the consent popup
+            opts = (qs[0].get("options") or []) if isinstance(qs[0], dict) else []
+            labels = [str((o.get("label") if isinstance(o, dict) else o) or "").strip() for o in opts]
+            ms = str(message or "").strip()
+            consent = True if len(labels) >= 2 and ms == labels[0] else (
+                False if len(labels) >= 2 and ms == labels[1] else None)
+            loop.web_consent = consent
+            head += (" → WEB CONSENT: granted" if consent is True else
+                     " → WEB CONSENT: denied" if consent is False else
+                     " → WEB CONSENT: unclear (ask again if you still need the web)")
+        head += "\n"
         ob["ask"] = None
-    block = onboard_block(db, message, ob, lang)
-    loop.onboarding = bool(block)
-    if not block:
-        ob["asks"] = 0                             # a new onboarding round starts from 0 asks
-    ob_write(db, ob) if (Path(db).joinpath(*ONBOARD).exists() or block or head) else None
+    block = ""                                     # WINGCLAUDE W5 · onboarding questions are no longer forced
+    loop.onboarding = False
+    ob_write(db, ob) if (Path(db).joinpath(*ONBOARD).exists() or head) else None
     open_t = [t["text"] for t in todo_read(db) if not t.get("done")]
     style = ob_read(db).get("style") or ""
     user = head + f"[ROOM] {room}" + (f" · selected person: {who}" if who else "") + \
-        (f"\n[BUILD STYLE] {style}" if style else "\n[BUILD STYLE] not asked yet (see [STYLE])") + f"\n[MESSAGE] {message}" + \
+        (f"\n[BUILD STYLE] {style}" if style else "") + f"\n[MESSAGE] {message}" + \
         (f"\n{block}" if block else "") + \
         (("\n" + brief_text(brief_open(db))) if brief_open(db) else "") + \
         (("\n" + shelf_text(db)) if shelf_read(db) else "") + \
         (("\n[OPEN TASKS] from earlier turns — background only: work on them only when the author asks you to go on "
           "with them; otherwise just answer (update with Todo if the author drops them): " + " · ".join(open_t[:10])) if open_t else "")
-    msgs = [{"role": "system", "content": system_text(db, lang)}] + history_msgs(db) + [{"role": "user", "content": user}]
+    try:                                           # W3 · Q15 · the waiting cards are carried into a new session too
+        from . import cards as CARDS_
+        wait = [c for c in CARDS_.pending(db) if c.get("skill") == "agent"]
+        if wait:
+            user += ("\n[PENDING CARDS] " + str(len(wait)) + " card(s) still wait for the author's confirm: "
+                     + " · ".join(f"{c['file']} › {c['key'] or '(file)'}" for c in wait[:8])
+                     + (" …" if len(wait) > 8 else "") + " (Diff lists them)")
+    except Exception:
+        pass
+    try:                                           # W4 · a save left broken by the last confirm is seen on the next turn
+        from . import health as HE
+        br = HE.broken_read(db)
+        if isinstance(br, dict) and br.get("errors"):
+            user += ("\n[SAVE BROKEN] The last confirmed change broke the save — the game cannot load/start. Fix it "
+                     "with tools now (this clears when the save loads again):\n- " + "\n- ".join(str(e) for e in br["errors"][:8]))
+    except Exception:
+        pass
+    msgs = [{"role": "system", "content": system_text(db, lang)}] + history_msgs(db, sid) + [{"role": "user", "content": user}]
+    start_idx = len(msgs) - 1                      # W3 · the delta this run adds to the session file starts at the user message
     trace = []
 
     def ev(e):                                     # W4 · every event the page saw, for the thread row (replay)
@@ -2083,6 +2917,14 @@ def run(db, room, message, *, who=None, lang="th", llm=None):
         usage["hit"] += u.get("prompt_cache_hit_tokens") or 0
         usage["miss"] += u.get("prompt_cache_miss_tokens") if u.get("prompt_cache_miss_tokens") is not None else (u.get("prompt_tokens") or 0)
         usage["out"] += u.get("completion_tokens") or 0
+        try:                                       # W3 · context meter basis (the whole prompt this call sent)
+            pt = u.get("prompt_tokens")
+            if pt is None:
+                pt = (u.get("prompt_cache_hit_tokens") or 0) + (u.get("prompt_cache_miss_tokens") or 0)
+            if pt:
+                usage["last_prompt_tokens"] = int(pt)
+        except Exception:
+            pass
         usage["usd"] += cost_of(u, body.get("model") or "")
         msg = ((body.get("choices") or [{}])[0].get("message")) or {}
         tcs = [] if last else [t for t in (msg.get("tool_calls") or []) if isinstance(t, dict)]
@@ -2098,6 +2940,8 @@ def run(db, room, message, *, who=None, lang="th", llm=None):
                 yield ev({"type": "tool", "name": "check", "args": {}, "result": "error: " + " · ".join(probs)[:500]})
                 continue
             answer = _DSML.sub("", answer).strip() or answer
+            if loop.asked and not str(answer).strip():      # WINGTALK T1 · never send a blank reply with an Ask
+                answer = ask_fallback(loop.asked)
             break
         msgs.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": tcs})
         for tc in tcs:
@@ -2135,10 +2979,20 @@ def run(db, room, message, *, who=None, lang="th", llm=None):
             msgs.append({"role": "user", "content": f"[CHECK] {loop.read_streak} reads in a row and nothing built. You "
                          "have enough — build now with Make (several in one round), or tell the author what is blocking."})
             yield ev({"type": "tool", "name": "check", "args": {}, "result": "error: many reads, nothing built — build now"})
-        if loop.asked:                             # W3 · Ask ends the turn: the question is the answer
-            q = loop.asked
-            answer = q["q"] + "\n" + " · ".join(q["options"])
-            break
+        if loop.asked:                             # WINGTALK T1 · Ask ends the turn — the reply is the model's own words
+            txt = clean_answer(msg.get("content") or "")
+            ap = ask_answer_problem(loop, txt)
+            if not ap:
+                answer = txt
+                break
+            if loop.ask_retries >= VERIFY_MAX:
+                answer = txt or ask_fallback(loop.asked)
+                break
+            loop.ask_retries += 1                 # the popup is only the question: [CHECK] asks for a real reply
+            msgs.append({"role": "user", "content": "[CHECK] " + ap + " — the question is already asked; write your "
+                         "reply in your own words now and stop (no more tool calls)."})
+            yield ev({"type": "tool", "name": "check", "args": {}, "result": "error: " + ap[:400]})
+            continue
     cards = [c for c in loop.cards if c["status"] != "noop"]
     b = brief_open(db)                             # FIX5 · every author message while the order is talked about is
     if b and b["status"] in ("talk", "confirm"):   # kept word for word (live: the model said "จดไว้ครบ" and kept none)
@@ -2163,25 +3017,38 @@ def run(db, room, message, *, who=None, lang="th", llm=None):
     yield ev({"type": "answer", "text": answer})
     if ok and answer and not loop.asked and (bt := built_event(loop, lang)):
         yield ev(bt)                               # FB6 · under the answer as buttons, never inside its text
-    if ok and answer and not loop.asked and loop.choices:
-        own = [c for c in loop.choices if c.get("own")]           # FB6 Q1 · a press sends it · the ones asked
-        rest = [c for c in loop.choices if not c.get("own") and _norm(c["q"]) not in {_norm(o["q"]) for o in own}]
-        seen, items = set(), []                                    # with Choices first, then the order's newest
-        for c in own + rest[::-1]:
-            if _norm(c["q"]) not in seen and len(items) < 4:
-                seen.add(_norm(c["q"]))
-                items.append({"q": c["q"], "options": c["options"]})
-        yield ev({"type": "choices", "items": items})
-    if loop.asked:
-        yield ev({"type": "ask", **loop.asked})
+    if ok and loop.refs:                           # WINGSEARCH S2 · real fetched sources → links under the reply
+        yield ev({"type": "refs", "sources": loop.refs[:4]})
+    if loop.asked:                                 # WINGTALK T1 · one question event → popup on the page
+        yield ev({"type": "ask", "questions": loop.asked.get("questions") or [],
+                  "slot": loop.asked.get("slot") or "",
+                  **({"purpose": loop.asked["purpose"]} if loop.asked.get("purpose") else {})})
+    if loop.wizard:                                # WIZARD · the page opens the questionnaire the model asked for
+        yield ev({"type": "wizard", **loop.wizard})
+    if loop.web_usage.get("model_calls"):          # WINGSEARCH S2 · researcher usage counts in the turn's cost
+        for k in ("hit", "miss", "out"):
+            usage[k] = int(usage.get(k) or 0) + int(loop.web_usage.get(k) or 0)
+        usage["usd"] = float(usage.get("usd") or 0.0) + float(loop.web_usage.get("usd") or 0.0)
+        usage["model_calls"] = int(usage.get("model_calls") or 0) + int(loop.web_usage.get("model_calls") or 0)
     usage["usd"] = round(usage["usd"], 6)
+    if ok and answer:                              # W3 · the full turn (text + tool calls + results) is what the next turn sees
+        try:
+            delta = list(msgs[start_idx:])
+            last_a = next((m for m in reversed(delta) if m.get("role") == "assistant"), None)
+            if not (loop.asked and last_a and str(last_a.get("content") or "").strip() == answer.strip()):
+                delta.append({"role": "assistant", "content": answer})   # Ask's reply already sits in its tool-call msg
+            session_msgs_append(db, sid, rid, delta)
+            session_stats_add(db, sid, usage)
+        except Exception as e:
+            from web.engine.storage import _swallow
+            _swallow("wingman.agent.session", e)
     secs = round(time.time() - t0, 1)
     done = {"type": "done", "run": rid, "ok": ok, "calls": calls, "cards": [c["id"] for c in cards], "usage": usage,
             "tags": tags, "ms": int(secs * 1000),
             "summary": {"skills": calls, "cards": len(cards), "pending": len(cards), "conflicts": 0}}
     trace.append(done)
     row = {"at": datetime.now().isoformat(timespec="seconds"), "run": rid, "room": room, "who": who, "message": message,
-           "answer": answer, "ok": ok, "calls": calls, "onboard": loop.onboarding, "asked": loop.asked,
+           "answer": answer, "ok": ok, "calls": calls, "onboard": loop.onboarding, "asked": loop.asked, "sess": sid,
            **({"size_warned": True} if loop.size_warned else {}),
            "steps": steps, "cards": [c["id"] for c in cards], "tags": tags, "kind": "agent",
            "summary": done["summary"], "trace": trace, "usage": usage, "secs": secs, "state_before": st0}

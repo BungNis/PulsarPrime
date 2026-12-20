@@ -1,0 +1,806 @@
+{
+ "schema": "v1.0",
+ "_about": "PLANET P3 (12-19) - the 28 situations (SIT of the approved sample, weights as DATA) + the fixed danger zones per form (HZ + terrain). levels F/L/E = the system-layer level of the body. w = [[cond, weight], ...] first matching cond wins, else default (a weight 0 = never). cond keys (all must hold): site (a site of that type exists on the body) · site_any · water · life_in · choke (the system stands on a chokepoint) · atmo_ne (atmosphere is not that) · form_in · star_re / star_kind (star of the system) · res_ge [min v, excluded resource key|null]. where = site types the situation sits at, or res (a region holding a resource) / hazard (a danger-zone region) / life (a region with fauna) / remote (a region with no site) / any. hook = QUEST Q0 hook id (planet:<id>); offer = the short hint of what a job there looks like. counts = situations per level: base + one more with chance p_more. Danger zones are FIXED for the body: no storm moves with time (owner 12-19). terrain = a region whose main or 2nd label is that label is a zone of that kind (from the P1 labels).",
+ "counts": {
+  "F": {
+   "base": 2,
+   "p_more": 0.5
+  },
+  "L": {
+   "base": 1,
+   "p_more": 0.5
+  },
+  "E": {
+   "base": 0,
+   "p_more": 0.75
+  }
+ },
+ "situations": [
+  {
+   "id": "grow",
+   "th": "อาณานิคมกำลังขยายตัว",
+   "why": "ผู้อพยพหลั่งไหลเข้า ที่ดินและงานแย่งกัน",
+   "tone": "good",
+   "levels": "F",
+   "w": [
+    [
+     {},
+     3
+    ]
+   ],
+   "default": 0,
+   "where": [
+    "capital",
+    "city"
+   ],
+   "hook": "planet:grow",
+   "offer": "งานก่อสร้าง/ขนส่ง รับจ้างเยอะ"
+  },
+  {
+   "id": "develop",
+   "th": "เมืองกำลังพัฒนา",
+   "why": "ยังขาดไฟฟ้า น้ำสะอาด และอะไหล่",
+   "tone": "good",
+   "levels": "F",
+   "w": [
+    [
+     {},
+     3
+    ]
+   ],
+   "default": 0,
+   "where": [
+    "city",
+    "town",
+    "capital",
+    "dome"
+   ],
+   "hook": "planet:develop",
+   "offer": "ขนเสบียง/ซ่อมระบบ"
+  },
+  {
+   "id": "vote",
+   "th": "การเมืองร้อน — ใกล้เลือกตั้ง",
+   "why": "สองขั้วแย่งคุมอาณานิคม ข่าวลือใส่ร้ายเต็มเมือง",
+   "tone": "warn",
+   "levels": "F",
+   "w": [
+    [
+     {},
+     2
+    ]
+   ],
+   "default": 0,
+   "where": [
+    "capital"
+   ],
+   "hook": "planet:vote",
+   "offer": "คุ้มกันผู้สมัคร/ขุดความลับคู่แข่ง"
+  },
+  {
+   "id": "strike",
+   "th": "แรงงานเหมืองประท้วง",
+   "why": "หยุดงานเรียกค่าแรง บริษัทจ้างคนมาปราบ",
+   "tone": "warn",
+   "levels": "F",
+   "w": [
+    [
+     {
+      "site": "mine"
+     },
+     2
+    ]
+   ],
+   "default": 0,
+   "where": [
+    "mine"
+   ],
+   "hook": "planet:strike",
+   "offer": "เลือกข้าง: คนงานหรือบริษัท"
+  },
+  {
+   "id": "riot",
+   "th": "จลาจลในเมือง",
+   "why": "ราคาอาหารพุ่ง คนลงถนน",
+   "tone": "bad",
+   "levels": "F",
+   "w": [
+    [
+     {},
+     1
+    ]
+   ],
+   "default": 0,
+   "where": [
+    "city",
+    "capital"
+   ],
+   "hook": "planet:riot",
+   "offer": "พาคนสำคัญออกจากเมือง"
+  },
+  {
+   "id": "short",
+   "th": "ขาดแคลนน้ำ/อาหาร",
+   "why": "เสบียงจากนอกดาวมาไม่ถึง",
+   "tone": "bad",
+   "levels": "F",
+   "w": [
+    [
+     {
+      "water": "none"
+     },
+     2
+    ]
+   ],
+   "default": 0.6,
+   "where": [
+    "capital",
+    "city",
+    "dome"
+   ],
+   "hook": "planet:short",
+   "offer": "ขนน้ำ/อาหารฝ่าด่าน"
+  },
+  {
+   "id": "plague",
+   "th": "โรคระบาด",
+   "why": "เชื้อไม่ทราบชนิดลามในเขตชุมชน",
+   "tone": "bad",
+   "levels": "F",
+   "w": [
+    [
+     {
+      "life_in": [
+       "microbe",
+       "simple",
+       "complex",
+       "sapient"
+      ]
+     },
+     1.5
+    ]
+   ],
+   "default": 0.4,
+   "where": [
+    "city",
+    "town",
+    "capital"
+   ],
+   "hook": "planet:plague",
+   "offer": "หาตัวอย่างเชื้อ/ส่งยา"
+  },
+  {
+   "id": "corp",
+   "th": "บริษัทกำลังยึดอำนาจ",
+   "why": "ซื้อตัวเจ้าหน้าที่ ตั้งกองกำลังเอกชน",
+   "tone": "warn",
+   "levels": "F",
+   "w": [
+    [
+     {},
+     1
+    ]
+   ],
+   "default": 0,
+   "where": [
+    "factory",
+    "capital"
+   ],
+   "hook": "planet:corp",
+   "offer": "หาหลักฐานคอร์รัปชัน"
+  },
+  {
+   "id": "civilwar",
+   "th": "สงครามกลางเมือง",
+   "why": "เขตหนึ่งประกาศแยกตัว สู้กันตามแนวเขต",
+   "tone": "bad",
+   "levels": "F",
+   "w": [
+    [
+     {},
+     0.4
+    ]
+   ],
+   "default": 0,
+   "where": [
+    "city",
+    "town"
+   ],
+   "hook": "planet:civilwar",
+   "offer": "ลักลอบส่งอาวุธ/ช่วยพลเรือนหนี"
+  },
+  {
+   "id": "siege",
+   "th": "ถูกปิดล้อมจากวงโคจร",
+   "why": "กองเรือฝ่ายตรงข้ามคุมเส้นทางขึ้นลง",
+   "tone": "bad",
+   "levels": "F",
+   "w": [
+    [
+     {
+      "choke": true
+     },
+     1
+    ]
+   ],
+   "default": 0.25,
+   "where": [
+    "spaceport"
+   ],
+   "hook": "planet:siege",
+   "offer": "ฝ่าการปิดล้อม"
+  },
+  {
+   "id": "native",
+   "th": "ขัดแย้งกับชาวพื้นเมือง",
+   "why": "อาณานิคมรุกที่ดินศักดิ์สิทธิ์",
+   "tone": "warn",
+   "levels": "FL",
+   "w": [
+    [
+     {
+      "life_in": [
+       "sapient"
+      ]
+     },
+     3
+    ]
+   ],
+   "default": 0,
+   "where": [
+    "native",
+    "reserve",
+    "village"
+   ],
+   "hook": "planet:native",
+   "offer": "เจรจาหรือเลือกข้าง"
+  },
+  {
+   "id": "dig",
+   "th": "เหมืองกำลังขุดเต็มกำลัง",
+   "why": "ขบวนสินแร่ขึ้นวงโคจรทุกวัน",
+   "tone": "good",
+   "levels": "FL",
+   "w": [
+    [
+     {
+      "site": "mine"
+     },
+     3
+    ]
+   ],
+   "default": 0,
+   "where": [
+    "mine"
+   ],
+   "hook": "planet:dig",
+   "offer": "คุ้มกันขบวนสินแร่"
+  },
+  {
+   "id": "vein",
+   "th": "เจอสายแร่ใหม่",
+   "why": "สำรวจพบแหล่งใหญ่ ยังไม่มีใครจับจอง",
+   "tone": "good",
+   "levels": "FLE",
+   "w": [
+    [
+     {
+      "res_ge": [
+       2,
+       "water"
+      ]
+     },
+     2
+    ]
+   ],
+   "default": 0.5,
+   "where": "res",
+   "hook": "planet:vein",
+   "offer": "แย่งจับจองก่อนคู่แข่ง"
+  },
+  {
+   "id": "collapse",
+   "th": "อุโมงค์เหมืองถล่ม",
+   "why": "คนงานติดอยู่ใต้ดิน อากาศเหลือไม่กี่วัน",
+   "tone": "bad",
+   "levels": "FL",
+   "w": [
+    [
+     {
+      "site": "mine"
+     },
+     1
+    ]
+   ],
+   "default": 0,
+   "where": [
+    "mine"
+   ],
+   "hook": "planet:collapse",
+   "offer": "ภารกิจกู้ภัย"
+  },
+  {
+   "id": "claimwar",
+   "th": "ขัดแย้งสัมปทาน",
+   "why": "สองบริษัทอ้างสิทธิ์แปลงเดียวกัน",
+   "tone": "warn",
+   "levels": "FL",
+   "w": [
+    [
+     {
+      "site": "claim"
+     },
+     1.5
+    ]
+   ],
+   "default": 0,
+   "where": [
+    "claim"
+   ],
+   "hook": "planet:claimwar",
+   "offer": "สืบเอกสารสิทธิ์/คุ้มกันทีมสำรวจ"
+  },
+  {
+   "id": "raid",
+   "th": "โจรบุก",
+   "why": "กลุ่มโจรปล้นฐานและขบวนขนส่ง",
+   "tone": "bad",
+   "levels": "FL",
+   "w": [
+    [
+     {
+      "site": "den"
+     },
+     2
+    ]
+   ],
+   "default": 0.8,
+   "where": [
+    "outpost",
+    "mine",
+    "town",
+    "dock"
+   ],
+   "hook": "planet:raid",
+   "offer": "ไล่ล่าโจร/ป้องกันฐาน"
+  },
+  {
+   "id": "pirate",
+   "th": "โจรสลัดตั้งฐานลับบนดาว",
+   "why": "ใช้ดาวเป็นที่ซ่อมยานและซ่อนของ",
+   "tone": "warn",
+   "levels": "LE",
+   "w": [
+    [
+     {
+      "choke": true
+     },
+     1.5
+    ]
+   ],
+   "default": 0.6,
+   "where": "remote",
+   "hook": "planet:pirate",
+   "offer": "หาที่ตั้งฐาน/ขายข่าว"
+  },
+  {
+   "id": "beast",
+   "th": "สัตว์ท้องถิ่นบุกฐาน",
+   "why": "ฝูงสัตว์ล่าเหยื่อเข้ามาในเขตคน",
+   "tone": "bad",
+   "levels": "FL",
+   "w": [
+    [
+     {
+      "life_in": [
+       "complex",
+       "sapient"
+      ]
+     },
+     2.5
+    ],
+    [
+     {
+      "life_in": [
+       "simple"
+      ]
+     },
+     0.6
+    ]
+   ],
+   "default": 0,
+   "where": "life",
+   "hook": "planet:beast",
+   "offer": "ล่า/ย้ายฝูงสัตว์"
+  },
+  {
+   "id": "storm",
+   "th": "พายุใหญ่กำลังเข้า",
+   "why": "คาดว่าถึงเขตชุมชนในไม่กี่วัน",
+   "tone": "warn",
+   "levels": "FLE",
+   "w": [
+    [
+     {
+      "atmo_ne": "none",
+      "site_any": [
+       "capital",
+       "city",
+       "town",
+       "outpost",
+       "native",
+       "village",
+       "dome",
+       "undercity",
+       "iceCity",
+       "floating",
+       "seafloor",
+       "spin",
+       "spaceport",
+       "dock"
+      ]
+     },
+     2
+    ]
+   ],
+   "default": 0,
+   "where": "hazard",
+   "hook": "planet:storm",
+   "offer": "อพยพ/เสริมกำแพง",
+   "note": "owner 12-19: a story event only (no moving storm on the map); needs a community on the body"
+  },
+  {
+   "id": "quake",
+   "th": "แผ่นดินไหวต่อเนื่อง",
+   "why": "เปลือกดาวเคลื่อน ฐานบางแห่งเสียหาย",
+   "tone": "warn",
+   "levels": "FLE",
+   "w": [
+    [
+     {
+      "form_in": [
+       "icemoon",
+       "hotrock"
+      ]
+     },
+     1.2
+    ]
+   ],
+   "default": 0.3,
+   "where": "hazard",
+   "hook": "planet:quake",
+   "offer": "ซ่อมฐาน/สำรวจรอยแยกใหม่"
+  },
+  {
+   "id": "flare",
+   "th": "คลื่นรังสีรุนแรงกำลังมา",
+   "why": "ทุกคนต้องลงหลุมหลบภัยหลายวัน",
+   "tone": "warn",
+   "levels": "FL",
+   "w": [
+    [
+     {
+      "star_re": "pulsar|black|magnetar|neutron"
+     },
+     2.5
+    ],
+    [
+     {
+      "star_kind": "star_m"
+     },
+     1.5
+    ]
+   ],
+   "default": 0.4,
+   "where": [
+    "capital",
+    "outpost",
+    "dome"
+   ],
+   "hook": "planet:flare",
+   "offer": "พาคนเข้าที่หลบภัยให้ทัน"
+  },
+  {
+   "id": "silent",
+   "th": "ฐานขาดการติดต่อ",
+   "why": "เงียบหายมาสามวัน ยังไม่มีใครลงไปดู",
+   "tone": "bad",
+   "levels": "L",
+   "w": [
+    [
+     {},
+     1.2
+    ]
+   ],
+   "default": 0,
+   "where": [
+    "outpost",
+    "research",
+    "listening"
+   ],
+   "hook": "planet:silent",
+   "offer": "ลงไปดูว่าเกิดอะไรขึ้น"
+  },
+  {
+   "id": "smuggle",
+   "th": "ขบวนลักลอบใช้ดาวเป็นทางผ่าน",
+   "why": "ลานจอดลับรับส่งของเถื่อน",
+   "tone": "warn",
+   "levels": "FL",
+   "w": [
+    [
+     {
+      "site_any": [
+       "smuggle",
+       "stash",
+       "blackmkt"
+      ]
+     },
+     1.5
+    ]
+   ],
+   "default": 0.3,
+   "where": [
+    "smuggle",
+    "stash",
+    "blackmkt"
+   ],
+   "hook": "planet:smuggle",
+   "offer": "ดักจับหรือร่วมวง"
+  },
+  {
+   "id": "survey",
+   "th": "รอการสำรวจ",
+   "why": "ยังไม่มีแผนที่ละเอียด มีค่าหัวสำหรับข้อมูลผิวดาว",
+   "tone": "good",
+   "levels": "E",
+   "w": [
+    [
+     {},
+     3
+    ]
+   ],
+   "default": 0,
+   "where": "any",
+   "hook": "planet:survey",
+   "offer": "รับงานสำรวจ"
+  },
+  {
+   "id": "sos",
+   "th": "สัญญาณขอความช่วยเหลือจากผิวดาว",
+   "why": "สัญญาณอัตโนมัติ ไม่มีใครตอบ",
+   "tone": "bad",
+   "levels": "E",
+   "w": [
+    [
+     {},
+     1
+    ]
+   ],
+   "default": 0,
+   "where": "any",
+   "hook": "planet:sos",
+   "offer": "ลงไปตามสัญญาณ"
+  },
+  {
+   "id": "lost",
+   "th": "ทีมสำรวจหายตัว",
+   "why": "ลงไปเมื่อเดือนก่อน ไม่กลับขึ้นมา",
+   "tone": "bad",
+   "levels": "E",
+   "w": [
+    [
+     {},
+     0.8
+    ]
+   ],
+   "default": 0,
+   "where": "any",
+   "hook": "planet:lost",
+   "offer": "ตามหาทีม"
+  },
+  {
+   "id": "wreck",
+   "th": "ข่าวลือซากยานบรรทุกของมีค่า",
+   "why": "นักล่าสมบัติหลายกลุ่มกำลังมุ่งมา",
+   "tone": "warn",
+   "levels": "E",
+   "w": [
+    [
+     {
+      "site": "crash"
+     },
+     2
+    ]
+   ],
+   "default": 0.6,
+   "where": [
+    "crash"
+   ],
+   "hook": "planet:wreck",
+   "offer": "แข่งไปถึงซากก่อน"
+  },
+  {
+   "id": "rush",
+   "th": "แห่จับจองสัมปทาน",
+   "why": "ข่าวแหล่งแร่ทำให้คนแห่ลงมา",
+   "tone": "warn",
+   "levels": "E",
+   "w": [
+    [
+     {
+      "res_ge": [
+       3,
+       null
+      ]
+     },
+     1.5
+    ]
+   ],
+   "default": 0.3,
+   "where": "res",
+   "hook": "planet:rush",
+   "offer": "คุ้มกัน/ปักหมุดก่อน"
+  }
+ ],
+ "hazards": {
+  "forms": {
+   "garden": [
+    {
+     "kind": "local_storm",
+     "th": "พายุหมุนประจำถิ่น",
+     "why": "ลมแรงตลอดฤดู ยานเล็กลงจอดไม่ได้",
+     "pick": {
+      "sea_flag": 1
+     }
+    },
+    {
+     "kind": "beast",
+     "th": "ถิ่นสัตว์ร้าย",
+     "why": "สัตว์นักล่าขนาดใหญ่ ชาวพื้นเมืองไม่เข้า",
+     "pick": {
+      "has": [
+       "jungle"
+      ]
+     },
+     "needs_life": [
+      "complex",
+      "sapient"
+     ]
+    }
+   ],
+   "eyeball": [
+    {
+     "kind": "heat",
+     "th": "จุดใต้ดาว (ร้อนสุด)",
+     "why": "ร้อนจนโลหะอ่อน พายุร้อนไม่หยุด",
+     "pick": {
+      "has": [
+       "scorch"
+      ]
+     }
+    },
+    {
+     "kind": "cold_wind",
+     "th": "ลมเย็นจัดไหลจากด้านมืด",
+     "why": "ลมแรงพัดเข้าหาด้านกลางวันตลอด",
+     "pick": {
+      "has": [
+       "glacier"
+      ]
+     }
+    }
+   ],
+   "hotrock": [
+    {
+     "kind": "dust_storm",
+     "th": "พายุฝุ่นร้อน",
+     "why": "ผิวร้อนจัดช่วงกลางวัน",
+     "pick": {
+      "has": [
+       "basalt",
+       "highland"
+      ]
+     }
+    }
+   ],
+   "ocean": [
+    {
+     "kind": "high_wave",
+     "th": "พายุมหาสมุทร",
+     "why": "ไม่มีแผ่นดินกั้น คลื่นสูงหลายสิบเมตร",
+     "pick": {
+      "has": [
+       "deep"
+      ]
+     }
+    },
+    {
+     "kind": "pressure",
+     "th": "แรงดันน้ำลึก",
+     "why": "โดมธรรมดาลงไม่ได้",
+     "pick": {
+      "has": [
+       "trench"
+      ]
+     }
+    }
+   ],
+   "airless": [
+    {
+     "kind": "radiation",
+     "th": "เขตรังสีลมสุริยะ",
+     "why": "ไม่มีสนามแม่เหล็กกัน ออกนอกโดมได้ไม่กี่ชั่วโมง",
+     "pick": {
+      "has": [
+       "lunarhigh",
+       "mare"
+      ]
+     }
+    }
+   ],
+   "icemoon": [
+    {
+     "kind": "geyser",
+     "th": "น้ำพุน้ำแข็งพุ่ง",
+     "why": "พ่นไอน้ำและผลึกน้ำแข็งสูงหลายร้อยกิโลเมตร",
+     "pick": {
+      "has": [
+       "vent"
+      ]
+     }
+    },
+    {
+     "kind": "cracked_ice",
+     "th": "แผ่นดินไหวน้ำแข็ง",
+     "why": "แรงดึงดาวแม่ทำให้เปลือกแตกเป็นจังหวะ",
+     "pick": {
+      "has": [
+       "lineae"
+      ]
+     }
+    }
+   ],
+   "asteroid": [
+    {
+     "kind": "collapse_zone",
+     "th": "เขตอุโมงค์ถล่ม",
+     "why": "เจาะทะลุจนหินบางเกิน",
+     "pick": {
+      "has": [
+       "rockpit"
+      ]
+     }
+    }
+   ]
+  },
+  "terrain": {
+   "volcanic": {
+    "kind": "volcanic",
+    "th": "ทุ่งภูเขาไฟ",
+    "why": "ลาวา เถ้า และก๊าซพิษพุ่งไม่เป็นเวลา"
+   },
+   "cryo": {
+    "kind": "cryovolcano",
+    "th": "ทุ่งภูเขาไฟน้ำแข็ง",
+    "why": "ลาวาน้ำแข็งและไอเย็นพุ่งจากกรวย"
+   },
+   "rift": {
+    "kind": "rift",
+    "th": "หุบรอยแยกเปลือกดาว",
+    "why": "ผนังชันและพื้นแตก ยานภาคพื้นผ่านไม่ได้"
+   },
+   "melt": {
+    "kind": "melt",
+    "th": "แอ่งหลอม",
+    "why": "ผิวร้อนจนหินหลอมช่วงกลางวัน"
+   },
+   "nightfrost": {
+    "kind": "deep_frost",
+    "th": "ที่ราบเยือกแข็ง",
+    "why": "หนาวจัดตลอดเวลา เครื่องยนต์และคนเป็นน้ำแข็ง"
+   }
+  },
+  "max_per_body": 6
+ }
+}

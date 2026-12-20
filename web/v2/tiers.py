@@ -72,8 +72,8 @@ def computed(save, aid: str, sc: float, t: dict) -> str:
     card = save.actors.get(aid) or {}
     tier = "main" if sc >= t["up"]["main"] else "support" if sc >= t["up"]["support"] else "extra"
     # the author's `tier` is a FLOOR (they said this person matters — three quiet days must not undo that; test T1b)
-    # and `tier_lock` fixes it both ways. A person the machine made (src born) may sink to extra.
-    floor = t["floor_authored"] if card.get("src") != "born" else "extra"
+    # and `tier_lock` fixes it both ways. A person the machine made (src born · NPCGEN src gen) may sink to extra.
+    floor = t["floor_authored"] if card.get("src") not in ("born", "gen") else "extra"
     if card.get("tier") in ORDER and ORDER.index(card["tier"]) > ORDER.index(floor):
         floor = card["tier"]
     hf = heart_floor(save, aid)                         # GROW B · a lover/spouse of the PC never sinks below the heart's floor

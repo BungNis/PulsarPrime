@@ -1,0 +1,194 @@
+{
+ "_about": "PLANET P1 (12-19) · ทรัพยากรผิวดาว 12 ชนิด · RES (รหัส+ชื่อไทย) / RESBASE (ค่าตั้งต้น 0-3 ต่อรูปแบบ) / RESWHERE (ป้ายภูมิประเทศที่แหล่งแร่ไปอยู่) พอร์ตจากตัวอย่าง planet3d 12-18",
+ "res": [
+  [
+   "fe",
+   "เหล็ก-นิกเกิล"
+  ],
+  [
+   "rare",
+   "โลหะหายาก"
+  ],
+  [
+   "pgm",
+   "ทองคำ/แพลทินัม"
+  ],
+  [
+   "rad",
+   "แร่กัมมันตรังสี"
+  ],
+  [
+   "si",
+   "ซิลิกอน/แร่ก่อสร้าง"
+  ],
+  [
+   "water",
+   "น้ำ/น้ำแข็ง"
+  ],
+  [
+   "he3",
+   "ฮีเลียม-3"
+  ],
+  [
+   "hc",
+   "ไฮโดรคาร์บอน/มีเทน"
+  ],
+  [
+   "d2",
+   "ดิวเทอเรียม"
+  ],
+  [
+   "bio",
+   "ชีวมวล/อาหาร"
+  ],
+  [
+   "gene",
+   "สารพันธุกรรมสิ่งมีชีวิต"
+  ],
+  [
+   "exo",
+   "ผลึกแปลกปลอม"
+  ]
+ ],
+ "base": {
+  "garden": {
+   "fe": 1,
+   "rare": 1,
+   "pgm": 1,
+   "rad": 1,
+   "si": 2,
+   "water": 3,
+   "bio": 3,
+   "hc": 1
+  },
+  "eyeball": {
+   "fe": 2,
+   "rare": 1,
+   "si": 2,
+   "water": 2,
+   "bio": 2,
+   "rad": 1
+  },
+  "hotrock": {
+   "fe": 3,
+   "rare": 2,
+   "pgm": 1,
+   "rad": 2,
+   "si": 3
+  },
+  "ocean": {
+   "water": 3,
+   "d2": 3,
+   "hc": 1,
+   "si": 1
+  },
+  "airless": {
+   "fe": 2,
+   "rare": 1,
+   "pgm": 1,
+   "si": 2,
+   "he3": 3,
+   "rad": 1
+  },
+  "icemoon": {
+   "water": 3,
+   "d2": 2,
+   "hc": 1,
+   "si": 1
+  },
+  "asteroid": {
+   "fe": 3,
+   "pgm": 3,
+   "rare": 2,
+   "si": 1,
+   "water": 1
+  }
+ },
+ "where": {
+  "fe": [
+   "mountain",
+   "highland",
+   "metal",
+   "volcanic",
+   "basin",
+   "lunarhigh",
+   "rockpit",
+   "basalt"
+  ],
+  "rare": [
+   "volcanic",
+   "rift",
+   "basin",
+   "canyon",
+   "mountain"
+  ],
+  "pgm": [
+   "basin",
+   "metal",
+   "rockpit",
+   "crater"
+  ],
+  "rad": [
+   "rift",
+   "canyon",
+   "volcanic",
+   "highland"
+  ],
+  "si": [
+   "desert",
+   "dune",
+   "basalt",
+   "mare",
+   "salt",
+   "regolith"
+  ],
+  "water": [
+   "ice",
+   "glacier",
+   "polar",
+   "iceplain",
+   "nightfrost",
+   "snow",
+   "sea"
+  ],
+  "he3": [
+   "mare",
+   "regolith",
+   "lunarhigh"
+  ],
+  "hc": [
+   "sea",
+   "shelf",
+   "deep",
+   "chaos"
+  ],
+  "d2": [
+   "deep",
+   "sea",
+   "iceplain",
+   "vent"
+  ],
+  "bio": [
+   "forest",
+   "jungle",
+   "grass",
+   "twilight",
+   "reef",
+   "island"
+  ],
+  "gene": [
+   "jungle",
+   "forest",
+   "vent",
+   "reef",
+   "twilight"
+  ],
+  "exo": [
+   "basin",
+   "rift",
+   "cryo",
+   "volcanic",
+   "crater"
+  ]
+ }
+}

@@ -6,27 +6,30 @@
 <title>PulsarPrime · Settings</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="stylesheet" href="assets/css/app.css">
+<link rel="stylesheet" href="assets/css/settings.css">
 <script src="assets/js/theme.js"></script>
 <script src="assets/i18n/en.js"></script>
 <script src="assets/i18n/th.js"></script>
 <script src="assets/js/i18n.js"></script>
+<link rel="stylesheet" href="assets/css/splash.css">
+<script src="assets/js/splash.js"></script>
 </head>
-<body>
+<body class="settings-page">
   <div class="boot-loader" id="boot-loader"><span class="ldr big"></span></div>
   <div class="space"></div>
 
   <div class="app">
     <header class="topbar">
       <a class="brand" href="menu.html" data-i18n-title="menu.back_home" title="Back to Main Menu">PulsarPrime.AI</a>
-      <div class="page-title" data-i18n="settings.page_title">Settings</div>
+      <h1 class="page-title" data-i18n="settings.page_title">Settings</h1>
       <div class="actions">
-        <a class="act" href="menu.html?create=1" data-i18n-title="menu.create_campaign" title="Create campaign">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <a class="act" data-i18n-aria="menu.create_campaign" href="menu.html?create=1" data-i18n-title="menu.create_campaign" title="Create campaign">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M12 5v14M5 12h14"/></svg>
           <span data-i18n="common.create">Create</span>
         </a>
-        <a class="act" href="menu.html" data-i18n-title="menu.back_home" title="Back to Main Menu">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <a class="act" data-i18n-aria="common.back" href="menu.html" data-i18n-title="menu.back_home" title="Back to Main Menu">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M15 18l-6-6 6-6"/></svg>
           <span data-i18n="common.back">Back</span>
         </a>
@@ -36,186 +39,198 @@
     <main class="scroll">
       <div class="settings-wrap">
 
-        <!-- ── APPEARANCE ── theme ── -->
-        <div class="slot">
-          <div class="slot-title" data-i18n="settings.appearance_theme">Appearance — Theme</div>
-          <div class="mode-cards theme-cards">
-            <div class="mode-card" data-theme-opt="dark" onclick="pickTheme('dark')">
-              <span class="mode-icon">🌙</span>
-              <div class="mode-info"><span class="mode-name" data-i18n="settings.theme_dark">Dark</span><span class="mode-desc" data-i18n="settings.theme_dark_desc">Low-light</span></div>
-            </div>
-            <div class="mode-card" data-theme-opt="light" onclick="pickTheme('light')">
-              <span class="mode-icon">☀️</span>
-              <div class="mode-info"><span class="mode-name" data-i18n="settings.theme_light">Light</span><span class="mode-desc" data-i18n="settings.theme_light_desc">Bright</span></div>
-            </div>
-            <div class="mode-card" data-theme-opt="cream" onclick="pickTheme('cream')">
-              <span class="mode-icon">🌾</span>
-              <div class="mode-info"><span class="mode-name" data-i18n="settings.theme_cream">Cream</span><span class="mode-desc" data-i18n="settings.theme_cream_desc">Warm</span></div>
-            </div>
-          </div>
+        <div class="settings-appearance">
+            <fieldset>
+              <legend data-i18n="settings.appearance_theme">Theme</legend>
+              <div class="settings-choices">
+                <label class="settings-choice">
+                  <input type="radio" name="theme" value="dark" onchange="pickTheme(this.value)">
+                  <span class="theme-swatch" data-theme="dark" aria-hidden="true"><i></i></span>
+                  <span data-i18n="settings.theme_dark">Dark</span>
+                </label>
+                <label class="settings-choice">
+                  <input type="radio" name="theme" value="light" onchange="pickTheme(this.value)">
+                  <span class="theme-swatch" data-theme="light" aria-hidden="true"><i></i></span>
+                  <span data-i18n="settings.theme_light">Light</span>
+                </label>
+                <label class="settings-choice">
+                  <input type="radio" name="theme" value="cream" onchange="pickTheme(this.value)">
+                  <span class="theme-swatch" data-theme="cream" aria-hidden="true"><i></i></span>
+                  <span data-i18n="settings.theme_cream">Cream</span>
+                </label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend data-i18n="settings.language">Language</legend>
+              <div class="settings-choices">
+                <label class="settings-choice">
+                  <input type="radio" name="language" value="en" onchange="pickLang(this.value)">
+                  <span lang="en">English</span>
+                </label>
+                <label class="settings-choice">
+                  <input type="radio" name="language" value="th" onchange="pickLang(this.value)">
+                  <span lang="th">ไทย</span>
+                </label>
+              </div>
+            </fieldset>
+          <p class="settings-appearance-hint" data-i18n="settings.appearance_hint">Theme and language apply immediately.</p>
         </div>
-
-        <!-- ── APPEARANCE ── language ── -->
-        <div class="slot">
-          <div class="slot-title" data-i18n="settings.language">Language</div>
-          <div class="mode-cards lang-cards">
-            <div class="mode-card" data-lang-opt="en" onclick="pickLang('en')">
-              <span class="mode-icon">🌐</span>
-              <div class="mode-info"><span class="mode-name">English</span><span class="mode-desc">EN</span></div>
+        <div class="settings-models" id="settings-models">
+          <!-- ── PRIMARY ── Narrator (Creative) ── -->
+          <section class="settings-model" aria-labelledby="pri-title">
+            <header class="settings-model-heading">
+              <h2 id="pri-title" data-i18n="settings.primary_role">Narrator</h2>
+              <p data-i18n="settings.primary_purpose">Primary model</p>
+            </header>
+            <fieldset>
+                <legend data-i18n="settings.connection">Connection</legend>
+                <div class="settings-choices">
+                  <label class="settings-choice">
+                    <input type="radio" name="pri-mode" value="key" onchange="setMode('pri', this.value)" checked>
+                    <span data-i18n="settings.mode_key">API Key</span>
+                  </label>
+                  <label class="settings-choice">
+                    <input type="radio" name="pri-mode" value="url" onchange="setMode('pri', this.value)">
+                    <span data-i18n="settings.mode_url">Custom URL</span>
+                  </label>
+                </div>
+              </fieldset>
+            <label class="settings-vault-label" for="pri-vault" data-i18n="settings.vault">Key vault</label>
+            <div class="key-sel-row">
+              <select id="pri-vault" onchange="onVaultSelect('pri', this.value)">
+                <option value="" data-i18n="settings.load_saved_key">Choose a saved key…</option>
+              </select>
+              <button class="btn-icon-sm" onclick="saveKey('pri')" data-i18n-title="settings.save_key" data-i18n-aria="settings.save_key" title="Save key">💾</button>
+              <button class="btn-icon-sm" id="pri-vault-ren" onclick="renameKey('pri')" disabled data-i18n-title="common.rename" data-i18n-aria="common.rename" title="Rename">🖊</button>
+              <button class="btn-icon-sm" id="pri-vault-del" onclick="deleteKey('pri')" disabled data-i18n-title="common.delete" data-i18n-aria="common.delete" title="Delete">🗑</button>
             </div>
-            <div class="mode-card" data-lang-opt="th" onclick="pickLang('th')">
-              <span class="mode-icon">🇹🇭</span>
-              <div class="mode-info"><span class="mode-name">ไทย</span><span class="mode-desc">TH</span></div>
-            </div>
-          </div>
-        </div>
 
-        <hr class="settings-divider">
-
-        <!-- ── PRIMARY ── Narrator (Creative) ── -->
-        <div class="slot">
-          <div class="slot-title" data-i18n="settings.primary_model">Primary Model — Narrator (Creative)</div>
-          <div class="mode-cards">
-            <div class="mode-card active" id="pri-card-key" onclick="setMode('pri','key')">
-              <span class="mode-icon">🔑</span>
-              <div class="mode-info"><span class="mode-name" data-i18n="settings.mode_key">API Key</span><span class="mode-desc" data-i18n="settings.mode_key_desc">Cloud provider</span></div>
-            </div>
-            <div class="mode-card" id="pri-card-url" onclick="setMode('pri','url')">
-              <span class="mode-icon">🌐</span>
-              <div class="mode-info"><span class="mode-name" data-i18n="settings.mode_url">Custom URL</span><span class="mode-desc" data-i18n="settings.mode_url_desc">Local or custom endpoint</span></div>
-            </div>
-          </div>
-
-          <div class="key-sel-row">
-            <select id="pri-vault" onchange="onVaultSelect('pri', this.value)">
-              <option value="" data-i18n="settings.load_saved_key">📂 Load saved key…</option>
-            </select>
-            <button class="btn-icon-sm" onclick="saveKey('pri')" data-i18n-title="common.save" data-i18n-aria="common.save" title="Save">💾</button>
-            <button class="btn-icon-sm" id="pri-vault-ren" onclick="renameKey('pri')" disabled data-i18n-title="common.rename" data-i18n-aria="common.rename" title="Rename">🖊</button>
-            <button class="btn-icon-sm" id="pri-vault-del" onclick="deleteKey('pri')" disabled data-i18n-title="common.delete" data-i18n-aria="common.delete" title="Delete">🗑</button>
-          </div>
-
-          <div class="fields show" id="pri-fields-key">
-            <div class="field-row">
-              <div class="field">
-                <label data-i18n="settings.f_api_key">API Key</label>
-                <input id="pri-key" type="password" placeholder="sk-...  gsk_...  sk-or-..." oninput="onKey('pri')">
+            <div class="fields show" id="pri-fields-key">
+              <div class="field-row">
+                <div class="field">
+                  <label for="pri-key"><span data-i18n="settings.f_api_key">API Key</span></label>
+                  <input id="pri-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...  gsk_...  sk-or-..." oninput="onKey('pri')">
+                </div>
+                <div class="field">
+                  <label for="pri-prov"><span data-i18n="settings.f_provider">Provider</span></label>
+                  <select id="pri-prov" onchange="onProv('pri')">
+                    <option value="" data-i18n="settings.select_placeholder">— select —</option>
+                    <option value="deepseek">DeepSeek</option>
+                    <option value="openai">OpenAI</option>
+                    <option value="groq">Groq</option>
+                    <option value="openrouter">OpenRouter</option>
+                    <option value="mistral">Mistral</option>
+                    <option value="together">Together AI</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field url-row">
+                <label for="pri-url-auto"><span data-i18n="settings.f_url">URL</span> <span class="hint" data-i18n="settings.hint_autofilled">— auto-filled, read-only</span></label>
+                <input id="pri-url-auto" type="text" readonly data-i18n-ph="settings.ph_select_provider" placeholder="Select provider above">
+                <span class="auto-tag" data-i18n="settings.auto_tag">auto</span>
               </div>
               <div class="field">
-                <label data-i18n="settings.f_provider">Provider</label>
-                <select id="pri-prov" onchange="onProv('pri')">
-                  <option value="" data-i18n="settings.select_placeholder">— select —</option>
-                  <option value="deepseek">DeepSeek</option>
-                  <option value="openai">OpenAI</option>
-                  <option value="groq">Groq</option>
-                  <option value="openrouter">OpenRouter</option>
-                  <option value="mistral">Mistral</option>
-                  <option value="together">Together AI</option>
-                </select>
+                <label for="pri-model-k"><span data-i18n="settings.f_model_override">Model override</span> <span class="hint" data-i18n="settings.hint_optional">(optional)</span></label>
+                <input id="pri-model-k" type="text" data-i18n-ph="settings.ph_blank_default" placeholder="Leave blank for default">
               </div>
             </div>
-            <div class="field url-row">
-              <label data-i18n="settings.f_url">URL <span class="hint" data-i18n="settings.hint_autofilled">— auto-filled, read-only</span></label>
-              <input id="pri-url-auto" type="text" disabled data-i18n-ph="settings.ph_select_provider" placeholder="Select provider above">
-              <span class="auto-tag" data-i18n="settings.auto_tag">auto</span>
-            </div>
-            <div class="field">
-              <label data-i18n="settings.f_model_override">Model override <span class="hint" data-i18n="settings.hint_optional">(optional)</span></label>
-              <input id="pri-model-k" type="text" data-i18n-ph="settings.ph_blank_default" placeholder="Leave blank for default">
-            </div>
-          </div>
 
-          <div class="fields" id="pri-fields-url">
-            <div class="field">
-              <label data-i18n="settings.f_endpoint_url">Endpoint URL</label>
-              <input id="pri-url-c" type="text" placeholder="https://api.deepseek.com/v1/chat/completions">
-            </div>
-            <div class="field">
-              <label data-i18n="settings.f_api_key">API Key <span class="hint" data-i18n="settings.hint_optional_local">(optional — leave blank for local)</span></label>
-              <input id="pri-key-c" type="password" data-i18n-ph="settings.ph_key_optional" placeholder="sk-... or blank">
-            </div>
-            <div class="field">
-              <label data-i18n="settings.f_model_override">Model override <span class="hint" data-i18n="settings.hint_optional">(optional)</span></label>
-              <input id="pri-model-u" type="text" placeholder="e.g. deepseek-v4-flash">
-            </div>
-          </div>
-        </div>
-
-        <hr class="settings-divider">
-
-        <!-- ── SECONDARY ── Auditor (Logic) ── -->
-        <div class="slot">
-          <div class="slot-title" data-i18n="settings.secondary_model">Secondary Model — Auditor (Logic)</div>
-          <div class="mode-cards">
-            <div class="mode-card active" id="sec-card-key" onclick="setMode('sec','key')">
-              <span class="mode-icon">🔑</span>
-              <div class="mode-info"><span class="mode-name" data-i18n="settings.mode_key">API Key</span><span class="mode-desc" data-i18n="settings.mode_key_desc">Cloud provider</span></div>
-            </div>
-            <div class="mode-card" id="sec-card-url" onclick="setMode('sec','url')">
-              <span class="mode-icon">🌐</span>
-              <div class="mode-info"><span class="mode-name" data-i18n="settings.mode_url">Custom URL</span><span class="mode-desc" data-i18n="settings.mode_url_desc">Local or custom endpoint</span></div>
-            </div>
-          </div>
-
-          <div class="key-sel-row">
-            <select id="sec-vault" onchange="onVaultSelect('sec', this.value)">
-              <option value="" data-i18n="settings.load_saved_key">📂 Load saved key…</option>
-            </select>
-            <button class="btn-icon-sm" onclick="saveKey('sec')" data-i18n-title="common.save" data-i18n-aria="common.save" title="Save">💾</button>
-            <button class="btn-icon-sm" id="sec-vault-ren" onclick="renameKey('sec')" disabled data-i18n-title="common.rename" data-i18n-aria="common.rename" title="Rename">🖊</button>
-            <button class="btn-icon-sm" id="sec-vault-del" onclick="deleteKey('sec')" disabled data-i18n-title="common.delete" data-i18n-aria="common.delete" title="Delete">🗑</button>
-          </div>
-
-          <div class="fields show" id="sec-fields-key">
-            <div class="field-row">
+            <div class="fields" id="pri-fields-url">
               <div class="field">
-                <label data-i18n="settings.f_api_key">API Key <span class="hint" data-i18n="settings.local_ollama_hint">(local? pick Ollama under Provider)</span></label>
-                <input id="sec-key" type="password" data-i18n-ph="settings.ph_key_optional" placeholder="sk-... or leave blank" oninput="onKey('sec')">
+                <label for="pri-url-c"><span data-i18n="settings.f_endpoint_url">Endpoint URL</span></label>
+                <input id="pri-url-c" type="text" placeholder="https://api.deepseek.com/v1/chat/completions">
               </div>
               <div class="field">
-                <label data-i18n="settings.f_provider">Provider</label>
-                <select id="sec-prov" onchange="onProv('sec')">
-                  <option value="" data-i18n="settings.select_placeholder">— select —</option>
-                  <option value="ollama">Ollama (local)</option>
-                  <option value="deepseek">DeepSeek</option>
-                  <option value="groq">Groq</option>
-                  <option value="openai">OpenAI</option>
-                  <option value="openrouter">OpenRouter</option>
-                  <option value="mistral">Mistral</option>
-                </select>
+                <label for="pri-key-c"><span data-i18n="settings.f_api_key">API Key</span> <span class="hint" data-i18n="settings.hint_optional_local">(optional — leave blank for local)</span></label>
+                <input id="pri-key-c" type="password" autocomplete="off" spellcheck="false" data-i18n-ph="settings.ph_key_optional" placeholder="sk-... or blank">
+              </div>
+              <div class="field">
+                <label for="pri-model-u"><span data-i18n="settings.f_model_override">Model override</span> <span class="hint" data-i18n="settings.hint_optional">(optional)</span></label>
+                <input id="pri-model-u" type="text" placeholder="e.g. deepseek-v4-flash">
               </div>
             </div>
-            <div class="field url-row">
-              <label data-i18n="settings.f_url">URL <span class="hint" data-i18n="settings.hint_autofilled">— auto-filled, read-only</span></label>
-              <input id="sec-url-auto" type="text" disabled data-i18n-ph="settings.ph_select_provider" placeholder="Select provider above">
-              <span class="auto-tag" data-i18n="settings.auto_tag">auto</span>
-            </div>
-            <div class="field">
-              <label data-i18n="settings.f_model_override">Model override <span class="hint" data-i18n="settings.hint_optional">(optional)</span></label>
-              <input id="sec-model-k" type="text" placeholder="e.g. llama3:8b">
-            </div>
-          </div>
+          </section>
 
-          <div class="fields" id="sec-fields-url">
-            <div class="field">
-              <label data-i18n="settings.f_endpoint_url">Endpoint URL</label>
-              <input id="sec-url-c" type="text" placeholder="http://localhost:11434/v1/chat/completions">
+          <!-- ── SECONDARY ── Auditor (Logic) ── -->
+          <section class="settings-model" aria-labelledby="sec-title">
+            <header class="settings-model-heading">
+              <h2 id="sec-title" data-i18n="settings.secondary_role">Auditor</h2>
+              <p data-i18n="settings.secondary_purpose">Secondary model</p>
+            </header>
+            <fieldset>
+                <legend data-i18n="settings.connection">Connection</legend>
+                <div class="settings-choices">
+                  <label class="settings-choice">
+                    <input type="radio" name="sec-mode" value="key" onchange="setMode('sec', this.value)" checked>
+                    <span data-i18n="settings.mode_key">API Key</span>
+                  </label>
+                  <label class="settings-choice">
+                    <input type="radio" name="sec-mode" value="url" onchange="setMode('sec', this.value)">
+                    <span data-i18n="settings.mode_url">Custom URL</span>
+                  </label>
+                </div>
+              </fieldset>
+            <label class="settings-vault-label" for="sec-vault" data-i18n="settings.vault">Key vault</label>
+            <div class="key-sel-row">
+              <select id="sec-vault" onchange="onVaultSelect('sec', this.value)">
+                <option value="" data-i18n="settings.load_saved_key">Choose a saved key…</option>
+              </select>
+              <button class="btn-icon-sm" onclick="saveKey('sec')" data-i18n-title="settings.save_key" data-i18n-aria="settings.save_key" title="Save key">💾</button>
+              <button class="btn-icon-sm" id="sec-vault-ren" onclick="renameKey('sec')" disabled data-i18n-title="common.rename" data-i18n-aria="common.rename" title="Rename">🖊</button>
+              <button class="btn-icon-sm" id="sec-vault-del" onclick="deleteKey('sec')" disabled data-i18n-title="common.delete" data-i18n-aria="common.delete" title="Delete">🗑</button>
             </div>
-            <div class="field">
-              <label data-i18n="settings.f_api_key">API Key <span class="hint" data-i18n="settings.hint_optional">(optional)</span></label>
-              <input id="sec-key-c" type="password" data-i18n-ph="settings.ph_blank_default" placeholder="Leave blank for local">
+
+            <div class="fields show" id="sec-fields-key">
+              <div class="field-row">
+                <div class="field">
+                  <label for="sec-key"><span data-i18n="settings.f_api_key">API Key</span> <span class="hint" data-i18n="settings.local_ollama_hint">(local? pick Ollama under Provider)</span></label>
+                  <input id="sec-key" type="password" autocomplete="off" spellcheck="false" data-i18n-ph="settings.ph_key_optional" placeholder="sk-... or leave blank" oninput="onKey('sec')">
+                </div>
+                <div class="field">
+                  <label for="sec-prov"><span data-i18n="settings.f_provider">Provider</span></label>
+                  <select id="sec-prov" onchange="onProv('sec')">
+                    <option value="" data-i18n="settings.select_placeholder">— select —</option>
+                    <option value="ollama">Ollama (local)</option>
+                    <option value="deepseek">DeepSeek</option>
+                    <option value="groq">Groq</option>
+                    <option value="openai">OpenAI</option>
+                    <option value="openrouter">OpenRouter</option>
+                    <option value="mistral">Mistral</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field url-row">
+                <label for="sec-url-auto"><span data-i18n="settings.f_url">URL</span> <span class="hint" data-i18n="settings.hint_autofilled">— auto-filled, read-only</span></label>
+                <input id="sec-url-auto" type="text" readonly data-i18n-ph="settings.ph_select_provider" placeholder="Select provider above">
+                <span class="auto-tag" data-i18n="settings.auto_tag">auto</span>
+              </div>
+              <div class="field">
+                <label for="sec-model-k"><span data-i18n="settings.f_model_override">Model override</span> <span class="hint" data-i18n="settings.hint_optional">(optional)</span></label>
+                <input id="sec-model-k" type="text" placeholder="e.g. llama3:8b">
+              </div>
             </div>
-            <div class="field">
-              <label data-i18n="settings.f_model_override">Model override <span class="hint" data-i18n="settings.hint_optional">(optional)</span></label>
-              <input id="sec-model-u" type="text" placeholder="e.g. llama3:8b">
+
+            <div class="fields" id="sec-fields-url">
+              <div class="field">
+                <label for="sec-url-c"><span data-i18n="settings.f_endpoint_url">Endpoint URL</span></label>
+                <input id="sec-url-c" type="text" placeholder="http://localhost:11434/v1/chat/completions">
+              </div>
+              <div class="field">
+                <label for="sec-key-c"><span data-i18n="settings.f_api_key">API Key</span> <span class="hint" data-i18n="settings.hint_optional">(optional)</span></label>
+                <input id="sec-key-c" type="password" autocomplete="off" spellcheck="false" data-i18n-ph="settings.ph_blank_default" placeholder="Leave blank for local">
+              </div>
+              <div class="field">
+                <label for="sec-model-u"><span data-i18n="settings.f_model_override">Model override</span> <span class="hint" data-i18n="settings.hint_optional">(optional)</span></label>
+                <input id="sec-model-u" type="text" placeholder="e.g. llama3:8b">
+              </div>
             </div>
-          </div>
+          </section>
         </div>
 
         <div class="settings-actions">
-          <span class="status" id="status"></span>
+          <span class="status" id="status" role="status" aria-live="polite"></span>
           <a class="btn" href="menu.html" data-i18n="common.cancel">Cancel</a>
-          <button class="btn primary" id="btn-save" onclick="save()" data-i18n="common.save">Save</button>
+          <button class="btn primary" id="btn-save" disabled onclick="save()" data-i18n="settings.save_changes">Save changes</button>
         </div>
         <div class="app-version" id="app-version"></div>
 
@@ -224,10 +239,10 @@
   </div>
 
   <!-- prompt modal (name a saved key) -->
-  <div class="overlay" id="prompt-overlay">
-    <div class="modal" role="dialog" aria-modal="true">
+  <div class="overlay" id="prompt-overlay" inert>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="prompt-title">
       <h2 id="prompt-title" data-i18n="settings.save_key_as">Save key as</h2>
-      <input id="prompt-input" type="text" autocomplete="off" data-i18n-ph="settings.name_ph" placeholder="Name…">
+      <input id="prompt-input" aria-labelledby="prompt-title" type="text" autocomplete="off" data-i18n-ph="settings.name_ph" placeholder="Name…">
       <div class="modal-actions">
         <button class="btn" id="prompt-cancel" data-i18n="common.cancel">Cancel</button>
         <button class="btn primary" id="prompt-ok" data-i18n="common.ok">OK</button>
@@ -235,7 +250,7 @@
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status"></div>
 
   <script src="assets/js/ui.js"></script>
   <script src="assets/js/settings.js"></script>

@@ -204,7 +204,7 @@ def pc_snapshot(db) -> str:
     # W13 · the talker never saw /เพศ's file and ticked ✅ for a 9-inch nobody stored — mature saves only
     from web.v2 import intim as IN
     if IN.mature_db(db):
-        im = {k: v for k, v in (_j(A_ / "intim.json") or {}).items() if k in ("exp", "contra", "sti", "form", "drive", "pace", "pent", "likes", "offs", "refractory_min", "notes", "cum_vol", "cum_force", "cum_len")}
+        im = {k: v for k, v in (_j(A_ / "intim.json") or {}).items() if k in ("exp", "contra", "sti", "form", "drive", "pace", "pent", "likes", "offs", "refractory_min", "notes", "cum_vol", "cum_force", "cum_len", "known_size")}
         if im.get("refractory_min") is None and idc.get("refractory_min") is not None:   # CARDSTANDARD C4 · the old home
             im["refractory_min"] = idc["refractory_min"]
         out.append("[INTIM] " + (json.dumps(im, ensure_ascii=False) if im else "(nothing saved)"))

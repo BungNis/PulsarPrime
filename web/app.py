@@ -5697,7 +5697,9 @@ def _screen_rows(turns: list) -> list:
              "narrator": t.get("narrator_output", ""),
              **({"auto": True} if ((t.get("auditor_output") or {}).get("v2") or {}).get("auto") else {}),
              # v2 6C.4: the news card of a time skip — shown above that turn's prose, kept with the turn (undo drops it)
-             **({"skip": _v2s} if (_v2s := ((t.get("auditor_output") or {}).get("v2") or {}).get("skip")) else {})}
+             **({"skip": _v2s} if (_v2s := ((t.get("auditor_output") or {}).get("v2") or {}).get("skip")) else {}),
+             # LIVINGWORLD W3 ④ · the "while you were away" card (a ≥1-day road in a turn · back to a town left ≥3 days ago): same shape as `skip` + kind
+             **({"away": _v2a} if (_v2a := ((t.get("auditor_output") or {}).get("v2") or {}).get("away")) else {})}
             for t in turns]
 
 def build_history_messages(db: Path, budget_chars: int, query: tuple = None, cfg: dict = None,
@@ -20819,14 +20821,22 @@ def list_campaign_folders(root: Path, active: Path = None, show_test: bool = Fal
 # worse with every turn played. Measured: everything else the menu needs costs 2ms for 18 campaigns.
 #
 # So the walk moved OFF the menu (เจ้านายเคาะ 2026-08-22): a campaign is measured when it is
-# OPENED — /api/campaigns/select, the one moment that is allowed to be slow, and it costs 0.38s
-# because it walks ONE folder — and the number is remembered here. The menu only reads it back.
-# The campaign page calls select BEFORE it reads the list, so the number you see is the one that
-# was just measured.
+# OPENED — /api/campaigns/select — and the number is remembered here. The menu only reads it back.
+# CLICKLAG 12-19: select no longer waits for the walk (Snapshots hold ~700 files per turn; the
+# biggest save here has 65,945 files = 4.3 s cold). select answers at once and a daemon thread
+# named "pp-size*" measures the opened campaign. The page may still show the previously remembered
+# number for that one open; the walk's number is in the cache for the next read. Requests for the
+# same campaign while a walk is running are coalesced into one extra pass (7 rapid clicks → ≤2
+# walks). The cache file is guarded by one lock around every read-modify-write (never the walk
+# itself); a per-name generation, bumped by forget/rekey, stops a walk that finished after a
+# delete/rename from writing that key back.
 #
 # The store deliberately lives OUTSIDE Database/Campaigns/: this is a derived convenience number,
 # and nothing about the menu should be able to write into real campaign data.
 CAMPAIGN_SIZE_CACHE = BASE / "Database" / "Events" / "campaign_sizes.json"
+_CAMPAIGN_SIZE_LOCK = threading.Lock()
+_CAMPAIGN_SIZE_JOBS = {}        # name → {"again": bool, "gen": int} while a pp-size thread works
+_CAMPAIGN_SIZE_GEN = {}         # name → bumped by forget/rekey: an in-flight walk must not resurrect it
 
 def _measure_campaign_size(folder: Path) -> int:
     """Bytes on disk under one campaign. THE expensive call — never put this on a list endpoint."""
@@ -20845,31 +20855,86 @@ def _size_cache_write(cache: dict) -> None:
     except Exception: pass
 
 def campaign_size_refresh(folder: Path) -> int:
-    """Measure this ONE campaign now and remember it. Called when a campaign is opened."""
+    """Measure this ONE campaign now and remember it (the synchronous callers: import etc.).
+    /api/campaigns/select no longer calls this — it schedules campaign_size_start instead."""
     n = _measure_campaign_size(folder)
-    c = _size_cache_read()
-    c[folder.name] = n
-    _size_cache_write(c)
+    with _CAMPAIGN_SIZE_LOCK:
+        c = _size_cache_read()
+        c[folder.name] = n
+        _size_cache_write(c)
     return n
 
 def campaign_size_forget(name: str) -> None:
-    c = _size_cache_read()
-    if c.pop(name, None) is not None:
-        _size_cache_write(c)
+    with _CAMPAIGN_SIZE_LOCK:
+        # a walk already running for this name must not write it back after the delete
+        _CAMPAIGN_SIZE_GEN[name] = _CAMPAIGN_SIZE_GEN.get(name, 0) + 1
+        c = _size_cache_read()
+        if c.pop(name, None) is not None:
+            _size_cache_write(c)
 
 def campaign_size_rekey(old: str, new: str) -> None:
     """Follow a rename, so a renamed campaign keeps its number instead of falling back to a walk."""
-    c = _size_cache_read()
-    if old in c:
-        c[new] = c.pop(old)
-        _size_cache_write(c)
+    with _CAMPAIGN_SIZE_LOCK:
+        # both names: a walk of the old name must not resurrect it, and one already running for
+        # the new name must not overwrite the moved number with its stale result
+        _CAMPAIGN_SIZE_GEN[old] = _CAMPAIGN_SIZE_GEN.get(old, 0) + 1
+        _CAMPAIGN_SIZE_GEN[new] = _CAMPAIGN_SIZE_GEN.get(new, 0) + 1
+        c = _size_cache_read()
+        if old in c:
+            c[new] = c.pop(old)
+            _size_cache_write(c)
 
 def campaign_size_copy(src_name: str, new_name: str) -> None:
     """A duplicate is a byte-for-byte copytree, so it inherits the source's number — no walk needed."""
-    c = _size_cache_read()
-    if src_name in c:
-        c[new_name] = c[src_name]
-        _size_cache_write(c)
+    with _CAMPAIGN_SIZE_LOCK:
+        c = _size_cache_read()
+        if src_name in c:
+            c[new_name] = c[src_name]
+            _size_cache_write(c)
+
+def campaign_size_start(folder: Path) -> None:
+    """CLICKLAG 12-19 · measure this campaign in the background after /api/campaigns/select has
+    answered. One job per name at a time; more opens while it runs set `again` (and follow any
+    forget/rekey generation) and are coalesced into one more pass after the current walk."""
+    name = folder.name
+    with _CAMPAIGN_SIZE_LOCK:
+        gen = _CAMPAIGN_SIZE_GEN.get(name, 0)
+        job = _CAMPAIGN_SIZE_JOBS.get(name)
+        if job is not None:
+            job["again"] = True
+            job["gen"] = gen
+            return
+        _CAMPAIGN_SIZE_JOBS[name] = {"again": False, "gen": gen}
+    threading.Thread(target=_campaign_size_worker, args=(folder,),
+                     name=f"pp-size:{name}", daemon=True).start()
+
+def _campaign_size_worker(folder: Path) -> None:
+    """The pp-size thread. Walk outside the lock; merge the number into the cache under it, only
+    if the campaign was not forgotten/rekeyed since this pass started and the folder is still
+    there. `again` and the job's removal happen in the same critical section the next select
+    takes, so a select lands in this pass or in a fresh job — never in a lost corner."""
+    name = folder.name
+    try:
+        while True:
+            with _CAMPAIGN_SIZE_LOCK:
+                job = _CAMPAIGN_SIZE_JOBS.get(name)
+                gen = job["gen"] if job is not None else _CAMPAIGN_SIZE_GEN.get(name, 0)
+            n = _measure_campaign_size(folder)
+            with _CAMPAIGN_SIZE_LOCK:
+                job = _CAMPAIGN_SIZE_JOBS.get(name)
+                if (job is not None and job["gen"] == gen
+                        and _CAMPAIGN_SIZE_GEN.get(name, 0) == gen and folder.is_dir()):
+                    c = _size_cache_read()
+                    c[name] = n
+                    _size_cache_write(c)
+                if job is not None and job.get("again"):
+                    job["again"] = False
+                    continue
+                _CAMPAIGN_SIZE_JOBS.pop(name, None)
+                return
+    except Exception:
+        with _CAMPAIGN_SIZE_LOCK:
+            _CAMPAIGN_SIZE_JOBS.pop(name, None)
 
 def campaign_size_cached(folder: Path, cache: dict) -> int:
     """The remembered size. `cache` is read once per request and MUTATED on a miss, so the caller
@@ -21803,6 +21868,39 @@ class V2Host:
                                    short_turns=self.recall_covered())
         return [(t, self.recall_guard(ln)) for t, ln in _rk.split_block(block)]   # V1IN A4 · copy only
 
+    def recall_ask(self, query: str, save, here: str, budget_chars: int = None) -> list:
+        """PLAYAID R (12-16) · a recall the Auditor asked for itself instead of a plan — the same finder, the
+        Auditor's own query (`q`), its own small budget. Excludes the anchored prose window like recall()."""
+        from web.v2.prompt import recall as _rk
+        from web.v2 import recap as RC
+        if not self.cfg.get("recall", True):
+            return []
+        qtxt = str(query or "").strip()
+        if not qtxt:
+            return []
+        tb = RC.table()
+        budget = int(budget_chars or tb["recall_ask_chars"])
+        k = max(1, int(tb["recall_ask_k"]))
+        snip = max(80, int(tb["recall_ask_snippet"]))
+        q = build_query(qtxt, {"npcs": [], "geography": {}}, self.db)
+        names = [save.name(a) for a in save.present(here)]
+        ws = self.window_start()
+        recent = {int(t.get("turn_id") or 0) for t in all_logged_turns(self.db)
+                  if int(t.get("turn_id") or 0) >= ws}
+        block, _ids = recall_block(self.db, q[0], names, save.place_name(here), budget, recent, k, snip,
+                                   query_text=qtxt, cfg=self.cfg, q_tags=(q[4] if len(q) > 4 else None))
+        return [(t, self.recall_guard(ln)) for t, ln in _rk.split_block(block)]
+
+    def recap_call(self, msgs: list) -> str:
+        """PLAYAID R (12-16) · one compact story recap from the secondary model. Failures return "" — the caller
+        (V2Host.after_turn) swallows them; a turn is never lost to its memory."""
+        payload = {"model": self.sec["model"], "temperature": 0.2, "messages": msgs,
+                   "response_format": {"type": "json_object"}, "stream": False}
+        obj = _chat_json(self.sec["url"], payload, {"Authorization": f"Bearer {self.sec['api_key']}"},
+                         timeout=60, retries=0, tag="v2_recap",
+                         valid=lambda o: isinstance(o, dict) and isinstance(o.get("recap"), str))
+        return str((obj or {}).get("recap") or "").strip()
+
     def prev_scene(self) -> str:
         return get_last_scene(self.db, 4000)
 
@@ -21832,11 +21930,13 @@ class V2Host:
                                       first_deadline=float(self.cfg.get("v2_narr_first", V2_NARR_FIRST) or 0) or None)
             return
         prose = []
-        for d in _chat_stream(self.pri["url"], payload, headers, timeout=60, tag="narrate",
-                                      first_deadline=float(self.cfg.get("v2_narr_first", V2_NARR_FIRST) or 0) or None):
-            prose.append(d)
-            yield d
-        bench_capture_write(bench, payload, "".join(prose))
+        try:                                             # STATFREEZE 12-21 · a loop-cut closes this generator early: still capture what was sent
+            for d in _chat_stream(self.pri["url"], payload, headers, timeout=60, tag="narrate",
+                                          first_deadline=float(self.cfg.get("v2_narr_first", V2_NARR_FIRST) or 0) or None):
+                prose.append(d)
+                yield d
+        finally:
+            bench_capture_write(bench, payload, "".join(prose))
 
     # end of turn
     def log_turn(self, turn, player_input, auditor_out, narration, index):
@@ -21845,6 +21945,11 @@ class V2Host:
     def after_turn(self, turn, player_input, narration, auditor_out, open_slots: dict, speech: dict = None):
         enqueue_tag_job(self.db, turn, player_input, narration, auditor_out, self.sec, self.cfg,
                         v2_net={"ticket": bg_ticket(self.db, turn), "open": open_slots, "speech": speech})
+        try:                                             # PLAYAID R · one recap every `every` (5) logged turns
+            from web.v2 import recap as _RC
+            _RC.ensure(self, self.db, all_logged_turns(self.db))
+        except Exception as _e:
+            _swallow("v2.recap", _e)
         # 8G · v1's Showrunner never runs on a v2 save: the plot room (web/v2/plot.py · 8E) is the story's director —
         # left on, it spent extra calls every few turns writing a v1-shape Plot/ the v2 engine never reads.
 
@@ -21859,6 +21964,14 @@ class V2Host:
         return _chat_json(self.sec["url"], payload, {"Authorization": f"Bearer {self.sec['api_key']}"},
                           timeout=V2_AUDITOR_TIMEOUT, retries=1, tag="v2_gate",
                           deadline=float(self.cfg.get("v2_auditor_budget", V2_AUDITOR_BUDGET) or 0) or None)
+
+    def peak_call(self, msgs):
+        """PEAKCATCH 12-07 · the one short JSON read after the prose of an intimate turn (v2/peakcatch.py). Same model and
+        timeout as the gate's call, but no retry: it runs in the player's wait, so a miss costs nothing and waits once."""
+        payload = {"model": self.sec["model"], "temperature": 0.0, "messages": msgs,
+                   "response_format": {"type": "json_object"}, "stream": False}
+        return _chat_json(self.sec["url"], payload, {"Authorization": f"Bearer {self.sec['api_key']}"},
+                          timeout=min(V2_AUDITOR_TIMEOUT, 30), retries=0, tag="v2_peakcheck")
 
     def gate_day(self, save, now_min: int, turn: int):
         """v2 5E.2 · the day's ONE off-scene call (web/v2/gate.py), after the turn and in the background: the player never
@@ -21880,6 +21993,74 @@ class V2Host:
             return
         threading.Thread(target=job, daemon=True, name="v2-gate").start()
 
+
+    def shadow_layers(self, save, turn: int):
+        """LIVINGWORLD W1 · which author layer names are settlements (web/v2/shadow.py): ONE call with the secondary model per
+        world per new name, in the background behind the epoch guard. A failed call writes nothing and is retried next turn
+        (not twice in one turn). A test save never spends a call unless the test hands a model (`shadow_llm`: msgs → raw
+        JSON text or dict); `gate_sync` runs it in line. Until a layer is classified its places own no shadows."""
+        from web.v2 import shadow as SH
+        names = SH.unclassified(save)
+        if not names or getattr(self, "_shadow_turn", None) == (str(self.db), turn):
+            return
+        llm = getattr(self, "shadow_llm", None)
+        if llm is None:
+            if (self.db / TEST_CAMPAIGN_MARKER).exists():
+                return
+            llm = self.gate_call
+        self._shadow_turn = (str(self.db), turn)
+        ticket = bg_ticket(self.db, turn)
+        tctx = dict(timing_snapshot(self.db), turn=turn, engine="v2")
+        msgs = SH.classify_messages(save, names)
+
+        def job():
+            timing_bind(tctx)
+            try:
+                got = SH.classify_check(llm(msgs), names)
+            except Exception as e:
+                _swallow("v2.shadow_layers", e)
+                got = {}
+            if got:
+                bg_write_guard(self.db, ticket, lambda: SH.classify_apply(save.db, got))
+            self.record({"tag": "v2_shadow_classify", "turn": turn, "names": names, "n": len(got), "ok": bool(got),
+                         "kinds": sorted(set(got.values()))})
+        if getattr(self, "gate_sync", False):
+            job()
+            return
+        threading.Thread(target=job, daemon=True, name="v2-shadow").start()
+
+    def media_era(self, save, turn: int):
+        """LIVINGWORLD W3 · a world with no news medium (World/rules/media.json `era`): ONE call with the secondary model, from the
+        world's Meta.json genre/era/tone only (web/v2/media.py) — validated by code, stored where the author can edit it. Background,
+        behind the epoch guard; a failed call writes nothing and is retried next turn (not twice in one turn). A test save never
+        spends a call unless the test hands a model (`media_llm`: msgs → raw JSON text or dict); `gate_sync` runs it in line."""
+        from web.v2 import media as MD
+        if not MD.needs_guess(save) or getattr(self, "_media_turn", None) == (str(self.db), turn):
+            return
+        llm = getattr(self, "media_llm", None)
+        if llm is None:
+            if (self.db / TEST_CAMPAIGN_MARKER).exists():
+                return
+            llm = self.gate_call
+        self._media_turn = (str(self.db), turn)
+        ticket = bg_ticket(self.db, turn)
+        tctx = dict(timing_snapshot(self.db), turn=turn, engine="v2")
+        msgs = MD.guess_messages(save)
+
+        def job():
+            timing_bind(tctx)
+            try:
+                got = MD.guess_check(llm(msgs))
+            except Exception as e:
+                _swallow("v2.media_era", e)
+                got = ""
+            if got:
+                bg_write_guard(self.db, ticket, lambda: MD.guess_apply(save.db, got))
+            self.record({"tag": "v2_media_era", "turn": turn, "era": got, "ok": bool(got)})
+        if getattr(self, "gate_sync", False):
+            job()
+            return
+        threading.Thread(target=job, daemon=True, name="v2-media").start()
 
     def grow_jobs(self, save, ids, now_min: int, turn: int):
         """GROW A (10-17) · a card that grows with the story (web/v2/grow.py): who is due now → their sheet + the Wingman's
@@ -22070,8 +22251,10 @@ def api_v2_modes():
 
 @app.route("/api/v2/voice_style", methods=["POST"])
 def api_v2_voice_style():
-    """VOXSTYLE 11-09 · /สไตล์เสียง — set the campaign's moan style. Instant: no turn is played.
-    {style: normal|doujin} → {ok, style, options}. Thai + mature only; anything else is refused."""
+    """VOXSTYLE 11-09 · FB9 F4 · /สไตล์เสียง — set the moan style. Instant: no turn is played.
+    {text: "<แกน>" | "<ชื่อ> <แกน>"} (what the player typed after the command) or {style, who?} → {ok, scope: story|person, style,
+    who?, name?, options}. The whole story writes Meta.voice_style; a person writes their card's `moan_style` (overrides the
+    story). Axes: ปกติ · เกินจริง · โดจิน (an old ikigoe reads as เกินจริง). Thai + mature only; anything else is refused."""
     from web.v2 import vox as _vox, intim as _intim
     from web.v2.scene import Save
     cfg = load_cfg(); db = get_db(cfg)
@@ -22081,11 +22264,15 @@ def api_v2_voice_style():
     if not (_intim.mature(save) and _vox.thai(save)):
         return jsonify({"ok": False, "error": "not_available"}), 400
     body = request.get_json(silent=True) or {}
-    style = str(body.get("style") or "").strip().lower()
-    if not _vox.set_style(save, style):
-        return jsonify({"ok": False, "error": "unknown_style", "options": _vox.styles()}), 400
-    save_campaign_meta(db, {"voice_style": style})
-    return jsonify({"ok": True, "style": style, "options": _vox.styles()})
+    text = body.get("text")
+    if text is None:
+        text = ((str(body.get("who") or "").strip() + " ") if body.get("who") else "") + str(body.get("style") or "")
+    r = _vox.apply_command(save, text)
+    if not r.get("ok"):
+        return jsonify(r), 400
+    if r["scope"] == "story":
+        save_campaign_meta(db, {"voice_style": r["style"]})
+    return jsonify(r)
 
 
 @app.route("/api/v2/sneak_choice", methods=["POST"])
@@ -22296,7 +22483,45 @@ def api_v2_map():
     if not is_v2_save(db):
         return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
     view = "author" if request.args.get("view") == "author" else "player"
-    return jsonify(_atlas.screen(db, absolute_minutes(load_index(db)), view))
+    # MAPGEN G4 item 6 · MAPSCALE M3: ?root=<id>&depth=N asks for one branch; ?full=1 forces the whole tree; with neither a big world
+    # (> atlas.MAP_FULL_MAX places) answers with the default branch and a small one with everything, as before.
+    dp = request.args.get("depth")
+    return jsonify(_atlas.screen(db, absolute_minutes(load_index(db)), view, root=request.args.get("root") or None,
+                                 depth=int(dp) if (dp or "").isdigit() else None, full=request.args.get("full") in ("1", "true")))
+
+
+@app.route("/api/v2/cosmos/screen", methods=["GET"])
+def api_v2_cosmos_screen():
+    """MAPGEN G6 · the data one on-screen map layer draws (web/v2/cosmos/screen.py): ?layer=here|space|system|surface|town|dwelling &id=<place or system id>
+    [&zoom=&cx=&cy= for space] [&lane=<soi key> for town] [&view=author]. Read-only and fog-aware: an unheard-of system has no name in any answer.
+    A save without World/cosmos/rules.json answers {"ok": true, "cosmos": false} (the screen then draws the old place tree)."""
+    from web.v2.cosmos import screen as _screen
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    view = "author" if request.args.get("view") == "author" else "player"
+    def _f(k):
+        try:
+            return float(request.args.get(k)) if request.args.get(k) not in (None, "") else None
+        except ValueError:
+            return None
+    return jsonify(_screen.answer(db, absolute_minutes(load_index(db)), request.args.get("layer") or "here", request.args.get("id") or None, view,
+                                  _f("zoom") or 1.0, _f("cx"), _f("cy"), request.args.get("lane") or None))
+
+
+@app.route("/api/v2/cosmos/raster", methods=["GET"])
+def api_v2_cosmos_raster():
+    """MAPGEN G6 · the planet's surface raster (PNG, the character's era style; labels are drawn on screen as SVG). ?id=<body place id>.
+    Cached under <campaign>/Cache/cosmos/raster (deletable)."""
+    from web.v2.cosmos import screen as _screen, world as _w
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db) or not _w.enabled(db):
+        return jsonify({"ok": False, "error_code": "not_cosmos", "error": "no cosmos in this save"}), 404
+    try:
+        png = _screen.surface_png(db, request.args.get("id") or "")
+    except _screen.NoLayer as e:
+        return jsonify({"ok": False, "error_code": str(e)}), 404
+    return Response(png, mimetype="image/png", headers={"Cache-Control": "private, max-age=600"})
 
 
 @app.route("/api/v2/clock", methods=["GET"])
@@ -22309,6 +22534,33 @@ def api_v2_clock():
         return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
     view = "author" if request.args.get("view") == "author" else "player"
     return jsonify(_sched.screen(db, absolute_minutes(load_index(db)), view))
+
+
+@app.route("/api/v2/news", methods=["GET"])
+def api_v2_news():
+    """LIVINGWORLD W3 · the world's headlines the PC has received (web/v2/media.py): {"items": [{id, day, words, headline, seen}], "unseen": n},
+    newest first. Read-only."""
+    from web.v2 import media as _media
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    return jsonify(_media.listing(db, absolute_minutes(load_index(db))))
+
+
+@app.route("/api/v2/news/seen", methods=["POST"])
+def api_v2_news_seen():
+    """LIVINGWORLD W3 · the player looked at these headlines: body {"ids": [...]} → {"ok": true, "marked": n, "unseen": n}. The flag sits in
+    Turn/news.json (snapshot state: see media.seen)."""
+    from web.v2 import media as _media
+    cfg = load_cfg(); db = get_db(cfg)
+    if not is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    ids = (request.get_json(silent=True) or {}).get("ids")
+    if not isinstance(ids, list):
+        return jsonify({"ok": False, "error_code": "bad_ids", "error": "ids must be a list"}), 400
+    with campaign_lock(db):
+        n = _media.seen(db, [str(i) for i in ids])
+    return jsonify({"ok": True, "marked": n, "unseen": _media.listing(db, absolute_minutes(load_index(db)))["unseen"]})
 
 
 @app.route("/api/v2/rail", methods=["GET"])
@@ -22380,6 +22632,45 @@ def api_v2_npc():
     view = "author" if request.args.get("view") == "author" else "player"
     out = _people.person(db, absolute_minutes(load_index(db)), str(request.args.get("id") or ""), view)
     return jsonify(out), (200 if out.get("ok") else 404)
+
+
+@app.route("/api/v2/unreadable", methods=["GET"])
+def api_v2_unreadable():
+    """FB9 F2 · every mark/unlock/outfit condition and card word of ONE campaign that the machine cannot read, each with the
+    proposed fix (or none). `?campaign=` is ALWAYS explicit. Read-only. ?who= narrows to one person."""
+    from web.v2 import readcheck as _rck
+    db = _campaign_path(request.args.get("campaign", ""))
+    if db is None or not db.is_dir() or not is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "campaign_needed", "error": "name the campaign (?campaign=)"}), 400
+    who = str(request.args.get("who") or "")
+    rows = [f for f in _rck.scan(db) if not who or f["who"] == who]
+    for f in rows:
+        f["proposal"] = _rck.proposed(f)
+    return jsonify({"ok": True, "campaign": db.name, "count": len(rows), "items": rows})
+
+
+@app.route("/api/v2/unreadable/fix", methods=["POST"])
+def api_v2_unreadable_fix():
+    """FB9 F2 · "ซ่อมให้" — without `confirm: true` only shows the proposal; with it, saves it (through the Wingman's own door:
+    log row · read-back · undo). {campaign, id, confirm}. Never runs by itself."""
+    from web.v2 import readcheck as _rck
+    b = request.get_json(silent=True) or {}
+    db = _campaign_path(str(b.get("campaign") or ""))
+    if db is None or not db.is_dir() or not is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "campaign_needed", "error": "name the campaign (campaign)"}), 400
+    hit = next((f for f in _rck.scan(db) if f["id"] == str(b.get("id") or "")), None)
+    if hit is None:
+        return jsonify({"ok": False, "error_code": "not_broken", "error": "ไม่เสียแล้ว"}), 404
+    prop = _rck.proposed(hit)
+    if b.get("confirm") is not True:
+        return jsonify({"ok": True, "confirmed": False, "id": hit["id"], "fix": hit["fix"], "proposal": prop})
+    if hit["fix"] is None:
+        return jsonify({"ok": False, "error_code": "no_fix", "error": prop}), 409
+    try:
+        res = _rck.apply_fix(db, hit)
+    except AuthorTurnInFlight:
+        return jsonify({"ok": False, "error_code": "turn_in_flight", "error": "กำลังเล่นเทิร์นอยู่ ลองใหม่"}), 409
+    return jsonify(dict(res, confirmed=True, id=hit["id"])), (200 if res.get("ok") else 500)
 
 
 @app.route("/api/v2/inner_voice", methods=["GET"])
@@ -22967,11 +23258,23 @@ def api_campaigns_list():
     # One shared cache dict for the whole request: read once, filled in on any miss, written back
     # once below. total_b then reuses those very numbers — the second full walk this endpoint used
     # to do (it re-summed every file just to produce total_mb) is gone.
-    cache   = _size_cache_read()
+    # CLICKLAG 12-19: the miss walk stays (a campaign never opened yet), but the write-back merges
+    # only the names this request measured and has not seen forgotten/rekeyed, under the same lock
+    # as the background pp-size walker — so it cannot clobber their newer results.
+    with _CAMPAIGN_SIZE_LOCK:
+        cache = _size_cache_read()
+        gens  = {f.name: _CAMPAIGN_SIZE_GEN.get(f.name, 0) for f in folders}
     before  = dict(cache)
     camps   = [_campaign_stats(f, active, cache) for f in folders]
-    if cache != before:
-        _size_cache_write(cache)
+    measured = {k: v for k, v in cache.items() if before.get(k) != v}
+    with _CAMPAIGN_SIZE_LOCK:
+        fresh = _size_cache_read()
+        for k, v in measured.items():
+            if _CAMPAIGN_SIZE_GEN.get(k, 0) == gens.get(k):
+                fresh[k] = v
+        if measured:
+            _size_cache_write(fresh)
+        cache = fresh
     total_b = sum(int(cache.get(d.name, 0)) for d in folders)
     _, _, free = shutil.disk_usage(str(root))
     return jsonify({
@@ -23620,19 +23923,20 @@ def api_campaigns_select():
     cfg  = load_cfg()
     cfg["db_path"] = str(campaigns_root() / name) if name else ""
     save_cfg(cfg)
-    # Opening a campaign is the ONE place allowed to pay for the folder walk (เจ้านายเคาะ
-    # 2026-08-22): ~0.38s for the biggest campaign here, against 5.3s on every menu open before.
-    # The campaign page calls this before it reads the list, so the size it then shows is fresh.
+    # CLICKLAG 12-19 · do NOT walk the folder here: the endpoint answers now and the walk runs in
+    # a pp-size daemon thread (campaign_size_start). The campaign page may therefore show the
+    # previously remembered size once; the fresh number lands in the cache for the next read.
     if name and path is not None:
-        campaign_size_refresh(path)
+        campaign_size_start(path)
     return jsonify({"ok":True})
 
-# ─── Campaign page card: per-campaign World/Character summary + cover image ──────
+# ─── Campaign page card: per-campaign synopsis, World/Character summary and cover image ──────
 # These are a launcher-page convenience ONLY — a human- or AI-written blurb + a cover
 # picture stored per campaign under PP_Page/, kept SEPARATE from the engine's structured
 # canon so editing them never rewrites (or is rewritten by) the world/cast the game plays.
 # The AI-summary button distills the REAL canon (worldbook / cast) into that blurb on demand.
 PP_PAGE_COVER_EXTS = ("png", "jpg", "jpeg", "webp", "gif")
+PP_PAGE_SYNOPSIS_MAX = 1200
 
 def _pp_page_dir(db: Path) -> Path:
     p = db / "PP_Page"
@@ -23662,17 +23966,28 @@ def api_campaign_meta():
         try:    return f.read_text(encoding="utf-8") if f.exists() else ""
         except Exception: return ""
     return jsonify({"world": _rd("world.txt"), "character": _rd("character.txt"),
-                    "has_cover": bool(_pp_cover_name(db))})
+                    "synopsis": _rd("synopsis.txt"), "has_cover": bool(_pp_cover_name(db))})
 
 @app.route("/api/campaigns/meta", methods=["POST"])
 @author_endpoint("meta")
 def api_campaign_meta_save():
     b = request.get_json(force=True, silent=True) or {}
-    field = b.get("field")
-    if field not in ("world", "character"):
+    field = b.get("field") if isinstance(b, dict) else None
+    if field not in ("world", "character", "synopsis"):
         return jsonify({"ok": False, "error": "bad field"}), 400
+    if field == "synopsis":
+        text = b.get("text")
+        if not isinstance(text, str) or len(text) > PP_PAGE_SYNOPSIS_MAX:
+            return jsonify({"ok": False, "error": "invalid synopsis"}), 400
+        try:
+            text.encode("utf-8")
+        except UnicodeEncodeError:
+            return jsonify({"ok": False, "error": "invalid synopsis"}), 400
+        text = text.strip()
+    else:
+        text = b.get("text", "") or ""
     db = get_db(load_cfg())
-    save_text(_pp_page_dir(db) / f"{field}.txt", b.get("text", "") or "")
+    save_text(_pp_page_dir(db) / f"{field}.txt", text)
     return jsonify({"ok": True})
 
 @app.route("/api/campaigns/mature")
@@ -26774,7 +27089,7 @@ def api_campaigns_import():
         return jsonify({"ok": False, "error": "import failed", "code": "failed"}), 500
     m = res["manifest"] or {}
     return jsonify({"ok": True, "name": res["name"], "kind": m.get("kind"), "chat": res["chat"],
-                    "counts": m.get("counts", {}), "note": m.get("note", "")})
+                    "counts": m.get("counts", {}), "note": m.get("note", ""), "unreadable": res.get("unreadable", 0)})
     try:
         res = install_share_bundle(data, (request.form.get("name") or "").strip())
     except ValueError as e:

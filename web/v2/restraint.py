@@ -365,6 +365,9 @@ def willing(save, x, a, now_min: int) -> bool:
     from . import intim as IN
     w = table()["willing"]
     if x == PC:                                            # the PC's yes is the player's: open only once they have been
+        from . import force as F                           # PCFORCE P2 · in an author/NPC-ordered forced scene the NPC's
+        if F.scene_on(save):                               # move is not blocked by the PC's own ladder stage
+            return True
         return int(IN.pair(save.db, a, PC)["stage"]) >= int(w["pc_stage"])   # close (the AWAY walk-out stays otherwise)
     cell = IN.compliance(save.db, x, a, int(now_min) // 1440)
     if cell in w["cells"]:

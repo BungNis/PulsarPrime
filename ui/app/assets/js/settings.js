@@ -29,6 +29,8 @@
     ollama:     { url: 'http://localhost:11434/v1/chat/completions',      model: 'llama3:8b' },
   };
   const slotName = { pri: 'primary', sec: 'secondary' };
+  const slots = Object.keys(slotName);
+  const modeFor = (slot) => document.querySelector(`[name=${slot}-mode]:checked`).value;
 
   function detectFromKey(key) {
     if (key.startsWith('gsk_'))   return 'groq';
@@ -38,10 +40,12 @@
 
   // ── mode card switch ──
   window.setMode = function (slot, mode) {
-    $(`${slot}-card-key`).classList.toggle('active', mode === 'key');
-    $(`${slot}-card-url`).classList.toggle('active', mode === 'url');
+    document.querySelector(`[name=${slot}-mode][value=${mode}]`).checked = true;
     $(`${slot}-fields-key`).classList.toggle('show', mode === 'key');
     $(`${slot}-fields-url`).classList.toggle('show', mode === 'url');
+    $(`${slot}-prov`).removeAttribute('aria-invalid');
+    $(`${slot}-url-c`).removeAttribute('aria-invalid');
+    updateDraft();
   };
   window.onKey = function (slot) {
     const prov = detectFromKey($(`${slot}-key`).value.trim());
@@ -50,34 +54,53 @@
   window.onProv = function (slot) {
     const p = PROVIDERS[$(`${slot}-prov`).value];
     const urlEl = $(`${slot}-url-auto`);
-    if (p) {
-      urlEl.value = p.url;
-      const mEl = $(`${slot}-model-k`);
-      if (!mEl.value) mEl.placeholder = I18N.t('settings.default_model_ph', { model: p.model });
-    } else { urlEl.value = ''; }
+    urlEl.value = p ? p.url : '';
+    $(`${slot}-model-k`).placeholder = p
+      ? I18N.t('settings.default_model_ph', { model: p.model })
+      : slot === 'pri' ? I18N.t('settings.ph_blank_default') : 'e.g. llama3:8b';
   };
 
   // ── prompt modal (Promise) ──
   let promptResolve = null;
+  let promptTrigger = null;
   function showPrompt(title, value = '') {
     return new Promise((resolve) => {
       promptResolve = resolve;
+      promptTrigger = document.activeElement;
+      document.querySelector('.settings-page .app').inert = true;
       $('prompt-title').textContent = title;
       const inp = $('prompt-input');
       inp.value = value;
+      $('prompt-overlay').inert = false;
       $('prompt-overlay').classList.add('open');
-      setTimeout(() => { inp.focus(); inp.select(); }, 50);
+      inp.focus();
+      inp.select();
     });
   }
   function closePrompt(val) {
     $('prompt-overlay').classList.remove('open');
+    $('prompt-overlay').inert = true;
+    document.querySelector('.settings-page .app').inert = false;
+    promptTrigger?.focus();
+    promptTrigger = null;
     if (promptResolve) { promptResolve(val); promptResolve = null; }
   }
   $('prompt-ok').addEventListener('click', () => closePrompt($('prompt-input').value.trim() || null));
   $('prompt-cancel').addEventListener('click', () => closePrompt(null));
   $('prompt-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') closePrompt($('prompt-input').value.trim() || null);
+  });
+  $('prompt-overlay').addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closePrompt(null);
+    if (e.key !== 'Tab') return;
+    const first = $('prompt-input'), last = $('prompt-ok');
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
   });
   $('prompt-overlay').addEventListener('click', (e) => { if (e.target === $('prompt-overlay')) closePrompt(null); });
 
@@ -93,6 +116,10 @@
   async function loadKeys(slot) {
     try { const d = await api('/api/keys?slot=' + slotName[slot]); slotKeys[slot] = d.keys || []; }
     catch (e) { slotKeys[slot] = []; console.warn('[settings] vault load failed', e); }
+    renderKeys(slot);
+  }
+
+  function renderKeys(slot) {
     const sel = $(`${slot}-vault`);
     const cur = sel.value;
     sel.innerHTML = `<option value="">${I18N.t('settings.load_saved_key')}</option>`;
@@ -102,7 +129,7 @@
       opt.textContent = `${k.name}  (${k.provider || I18N.t('settings.provider_custom')})`;
       sel.appendChild(opt);
     });
-    if (cur) sel.value = cur;
+    if ([...sel.options].some(option => option.value === cur)) sel.value = cur;
   }
 
   window.onVaultSelect = function (slot, name) {
@@ -110,7 +137,7 @@
     $(`${slot}-vault-ren`).disabled = !name;
     $(`${slot}-vault-del`).disabled = !name;
     if (!k) return;
-    const isKey = $(`${slot}-fields-key`).classList.contains('show');
+    const isKey = modeFor(slot) === 'key';
     if (isKey) {
       $(`${slot}-key`).value = k.api_key || '';
       if (k.provider && PROVIDERS[k.provider]) { $(`${slot}-prov`).value = k.provider; onProv(slot); }
@@ -120,10 +147,12 @@
       $(`${slot}-key-c`).value = k.api_key || '';
       if (k.model) $(`${slot}-model-u`).value = k.model;
     }
+    syncInvalidFields();
+    updateDraft();
   };
 
   window.saveKey = async function (slot) {
-    const isKey = $(`${slot}-fields-key`).classList.contains('show');
+    const isKey = modeFor(slot) === 'key';
     let apiKey, url, prov, model;
     if (isKey) {
       prov = $(`${slot}-prov`).value;
@@ -176,7 +205,7 @@
 
   // ── collect + save config ──
   function collect(slot) {
-    const isKey = $(`${slot}-fields-key`).classList.contains('show');
+    const isKey = modeFor(slot) === 'key';
     if (isKey) {
       const prov = $(`${slot}-prov`).value;
       return {
@@ -192,38 +221,103 @@
     };
   }
 
-  window.save = async function () {
+  let baseline = null;
+  let busy = false;
+  let message = '';
+
+  function snapshot() {
+    return slots.map(slot => {
+      const mode = modeFor(slot);
+      return {
+        ...collect(slot),
+        mode,
+        override: $(`${slot}-model-${mode === 'key' ? 'k' : 'u'}`).value.trim(),
+      };
+    });
+  }
+
+  function renderStatus() {
     const stat = $('status');
-    const pri = collect('pri'), sec = collect('sec');
-    if (!pri.url || !sec.url) {
-      stat.textContent = I18N.t('settings.url_missing');
-      stat.className = 'status err';
+    stat.textContent = message ? I18N.t(message) : '';
+    stat.className = 'status';
+    if (message === 'settings.status_saved') stat.classList.add('ok');
+    if (['settings.url_missing', 'settings.load_error', 'settings.save_error'].includes(message)) stat.classList.add('err');
+    const btn = $('btn-save');
+    btn.disabled = busy || baseline === null;
+    btn.classList.toggle('loading', busy);
+    btn.textContent = I18N.t(busy ? 'common.saving' : 'settings.save_changes');
+  }
+
+  function setMessage(key) {
+    message = key;
+    renderStatus();
+  }
+
+  function updateDraft() {
+    if (!baseline || busy) return;
+    const dirty = JSON.stringify(snapshot()) !== JSON.stringify(baseline);
+    setMessage(dirty ? 'settings.status_pending' : '');
+  }
+
+  function syncInvalidFields() {
+    for (const slot of slots) {
+      if (collect(slot).url) {
+        $(`${slot}-prov`).removeAttribute('aria-invalid');
+        $(`${slot}-url-c`).removeAttribute('aria-invalid');
+      }
+    }
+  }
+
+  $('settings-models').addEventListener('input', event => {
+    if (event.target.type === 'radio' || event.target.tagName === 'SELECT') return;
+    syncInvalidFields();
+    updateDraft();
+  });
+  $('settings-models').addEventListener('change', event => {
+    if (!event.target.id.endsWith('-prov')) return;
+    syncInvalidFields();
+    updateDraft();
+  });
+
+  window.save = async function () {
+    if (busy || !baseline) return;
+    const submitted = snapshot();
+    const [pri, sec] = submitted;
+    const invalid = slots.filter((slot, i) => !submitted[i].url).map(slot =>
+      $(`${slot}-${modeFor(slot) === 'key' ? 'prov' : 'url-c'}`));
+    if (invalid.length) {
+      invalid.forEach(field => field.setAttribute('aria-invalid', 'true'));
+      setMessage('settings.url_missing');
+      invalid[0].focus();
       return;
     }
-    const btn = $('btn-save');
-    btn.disabled = true; btn.classList.add('loading'); btn.textContent = I18N.t('common.saving');
+    busy = true;
+    setMessage('settings.status_saving');
     try {
-      await post('/api/save-settings', {
+      const result = await post('/api/save-settings', {
         pri_url: pri.url, pri_key: pri.api_key, pri_model: pri.model,
         sec_url: sec.url, sec_key: sec.api_key, sec_model: sec.model,
       });
-      stat.textContent = I18N.t('settings.status_saved'); stat.className = 'status ok';
-      toast(I18N.t('settings.saved_toast'));
-      PPUI.checkAiHealth(false);          // config changed → refresh the AI status pill
-
+      if (!result.ok) throw new Error('Save failed');
+      baseline = submitted;
+      const dirty = JSON.stringify(snapshot()) !== JSON.stringify(baseline);
+      message = dirty ? 'settings.status_pending' : 'settings.status_saved';
+      if (dirty) toast(I18N.t('settings.saved_toast'));
+      PPUI.checkAiHealth(false);
     } catch (e) {
-      stat.textContent = '✗ ' + (e.message || I18N.t('settings.save_error')); stat.className = 'status err';
+      message = 'settings.save_error';
+    } finally {
+      busy = false;
+      renderStatus();
     }
-    btn.disabled = false; btn.classList.remove('loading'); btn.textContent = I18N.t('common.save');
   };
 
   // ── prefill last-used config ──
   async function loadSettings() {
     let d;
-    try { d = await api('/api/settings'); } catch (e) { return; }
-    if (!d) return;
-    [['pri', 'primary'], ['sec', 'secondary']].forEach(([slot, key]) => {
-      const s = d[key];
+    d = await api('/api/settings');
+    slots.forEach(slot => {
+      const s = d[slotName[slot]];
       if (!s || !s.url) return;
       const provSel = $(`${slot}-prov`);
       const prov = Object.keys(PROVIDERS).find(k => PROVIDERS[k].url === s.url);
@@ -242,34 +336,49 @@
     });
   }
 
-  // ── theme picker (dark / light / cream) ──
-  function markTheme(t) {
-    document.querySelectorAll('[data-theme-opt]').forEach(c =>
-      c.classList.toggle('active', c.dataset.themeOpt === t));
+  function checkChoice(name, value) {
+    document.querySelector(`[name=${name}][value=${value}]`).checked = true;
   }
-  window.pickTheme = function (t) {
-    if (window.PPTheme) PPTheme.set(t);
-    markTheme(t);
-    toast(I18N.t('settings.theme_toast', { name: I18N.t('settings.theme_' + t) }));
+
+  window.pickTheme = function (theme) {
+    PPTheme.set(theme);
+    checkChoice('theme', theme);
   };
 
-  // ── language picker (en / th) ── reloads so both static and JS-built text re-render
-  function markLang(l) {
-    document.querySelectorAll('[data-lang-opt]').forEach(c =>
-      c.classList.toggle('active', c.dataset.langOpt === l));
-  }
-  window.pickLang = function (l) {
-    markLang(l);
-    if (window.I18N && l !== I18N.lang) I18N.setLang(l, true);
+  window.pickLang = function (lang) {
+    if (I18N.lang === lang) return;
+    I18N.setLang(lang, false);
+    checkChoice('language', lang);
+    for (const slot of slots) {
+      renderKeys(slot);
+      onProv(slot);
+    }
+    renderStatus();
+
+    const pill = $('ai-status');
+    if (pill) pill.title = I18N.t('ai.pill_title');
+    const alert = $('ai-offline-bar');
+    if (alert) {
+      const link = alert.querySelector('a');
+      const close = alert.querySelector('.x');
+      link.textContent = I18N.t('ai.settings');
+      close.title = I18N.t('common.close');
+      close.setAttribute('aria-label', close.title);
+    }
+    PPUI.checkAiHealth(false);
   };
 
-  // ── init ──
-  markTheme(window.PPTheme ? PPTheme.get() : 'dark');
-  markLang(window.I18N ? I18N.lang : 'en');
+  checkChoice('theme', PPTheme.get());
+  checkChoice('language', I18N.lang);
   (async function initSettings() {
-    await loadSettings();
-    await loadKeys('pri');
-    await loadKeys('sec');
+    try {
+      await loadSettings();
+      baseline = snapshot();
+      renderStatus();
+    } catch (e) {
+      setMessage('settings.load_error');
+    }
+    await Promise.all(slots.map(loadKeys));
     // WINGAGENT §16 — which app version is running (text only; a failed fetch just leaves it blank)
     try { const v = (await api('/api/version')).version; if (v) $('app-version').textContent = 'PulsarPrime ' + v; } catch (_e) { /* old server */ }
     PPUI.hideBoot();

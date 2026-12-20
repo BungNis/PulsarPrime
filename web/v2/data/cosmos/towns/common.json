@@ -1,0 +1,1880 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · ทะเบียนกลางของชั้นเมือง (รายงานข้อ 19.2–19.7) · levels = L0–L3 (ข้อ 19.3) · recipe_steps = ลำดับปรุง 9 ขั้น (ข้อ 19.2) · district_kinds/building_kinds/features/tags = คำศัพท์ที่กฎใช้ · realism_rules = กฎความสมจริงตรวจได้ (ข้อ 19.4) · integrity_rules = กฎสมบูรณ์ของผล (ใช้ในเทส G4) · settlement_kinds = ชนิดถิ่นฐาน (ข้อ 19.6) เป็นป้ายหลายอันได้ · era_variants = หน้าตาตามยุค (ข้อ 19.7) · ผังเมืองจริงใช้เรียนสถิติเท่านั้น (19.12 ระดับ 1) ไม่ลอกผัง",
+ "levels": [
+  {
+   "id": "l0",
+   "th": "จุดบนผิวดาว",
+   "contains_th": [
+    "ชื่อ",
+    "ขนาด",
+    "หน้าที่",
+    "ยุค",
+    "วัฒนธรรม"
+   ],
+   "computed_when": "map_view",
+   "cost_th": "ตัวเลขไม่กี่ตัว หมื่นเมืองก็ไม่เป็นไร",
+   "materialize_as_place": false,
+   "reasons": [
+    "town_lazy_levels"
+   ]
+  },
+  {
+   "id": "l1",
+   "th": "ผังเมือง",
+   "contains_th": [
+    "เส้นรอบเมือง",
+    "ย่าน",
+    "ถนนสายหลัก",
+    "จุดสำคัญ"
+   ],
+   "computed_when": "arrive_or_open_town_map",
+   "cost_th": "ไม่ถึงวินาที",
+   "materialize_as_place": false,
+   "reasons": [
+    "town_lazy_levels"
+   ]
+  },
+  {
+   "id": "l2",
+   "th": "ย่าน",
+   "contains_th": [
+    "ถนนรอง",
+    "ซอย",
+    "บล็อก",
+    "อาคารที่มีชื่อ",
+    "บ้านเลขที่"
+   ],
+   "computed_when": "enter_district",
+   "cost_th": "ไม่ถึงวินาที",
+   "materialize_as_place": true,
+   "reasons": [
+    "town_lazy_levels"
+   ]
+  },
+  {
+   "id": "l3",
+   "th": "อาคาร",
+   "contains_th": [
+    "ผังห้อง (ชั้นอาคาร มุมข้างและมุมบน)"
+   ],
+   "computed_when": "open_door",
+   "cost_th": "เล็กมาก",
+   "materialize_as_place": true,
+   "reasons": [
+    "town_lazy_levels"
+   ]
+  }
+ ],
+ "recipe_steps": [
+  {
+   "id": "site",
+   "th": "ลักษณะที่ตั้ง",
+   "level": "L1",
+   "inputs_th": [
+    "น้ำอยู่ตรงไหน",
+    "ความชัน",
+    "จุดที่ป้องกันได้",
+    "ทิศลมประจำ",
+    "ถนนที่เข้ามา"
+   ],
+   "seed_channel": "site",
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "core",
+   "th": "แกนกลางตามยุคก่อตั้ง",
+   "level": "L1",
+   "inputs_th": [
+    "ตลาด/วิหาร/วัง/ป้อม/ท่าเรือตามหน้าที่"
+   ],
+   "seed_channel": "core",
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "rings",
+   "th": "โตเป็นวงทีละยุค",
+   "level": "L1",
+   "inputs_th": [
+    "กำแพง",
+    "ถนนวงแหวน",
+    "สถานี",
+    "ชานเมือง",
+    "ท่ายาน"
+   ],
+   "seed_channel": "rings",
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "streets",
+   "th": "โครงถนน",
+   "level": "L1",
+   "inputs_th": [
+    "ถนนจากประตูเข้าแกนกลาง",
+    "รูปแบบตามยุค/วัฒนธรรม"
+   ],
+   "seed_channel": "streets",
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "districts",
+   "th": "ย่านตามหน้าที่และมูลค่าที่ดิน",
+   "level": "L1",
+   "inputs_th": [
+    "ย่าน",
+    "กฎความสมจริง"
+   ],
+   "seed_channel": "districts",
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "blocks_lots",
+   "th": "บล็อก แปลง ตึก",
+   "level": "L2",
+   "inputs_th": [
+    "ขนาดแปลง",
+    "ความสูงตามยุค วัฒนธรรม ฐานะ",
+    "บ้านเลขที่และซอย"
+   ],
+   "seed_channel": "lots",
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "landmarks",
+   "th": "อาคารสำคัญ",
+   "level": "L2",
+   "inputs_th": [
+    "จำนวนตามประชากรและหน้าที่"
+   ],
+   "seed_channel": "landmarks",
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "people",
+   "th": "ผู้คน",
+   "level": "L2",
+   "inputs_th": [
+    "population.py สัดส่วนต่อย่าน",
+    "NPC สำคัญได้บ้านจริง"
+   ],
+   "seed_channel": "people",
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "names",
+   "th": "ชื่อ",
+   "level": "L2",
+   "inputs_th": [
+    "ชื่อตามสไตล์วัฒนธรรม",
+    "มาจากหน้าที่/ประวัติ"
+   ],
+   "seed_channel": "names",
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  }
+ ],
+ "tags": [
+  {
+   "id": "noxious",
+   "th": "อาชีพเหม็น/สกปรก"
+  },
+  {
+   "id": "wealthy",
+   "th": "ย่านคนรวย"
+  },
+  {
+   "id": "poor",
+   "th": "ย่านคนจน"
+  },
+  {
+   "id": "sacred",
+   "th": "สถานที่ศักดิ์สิทธิ์/อำนาจ"
+  },
+  {
+   "id": "trade",
+   "th": "ย่านค้าขาย"
+  },
+  {
+   "id": "arrival",
+   "th": "จุดที่คนเดินทางมาถึง"
+  },
+  {
+   "id": "industrial",
+   "th": "อุตสาหกรรม"
+  },
+  {
+   "id": "residential",
+   "th": "ที่อยู่อาศัย"
+  },
+  {
+   "id": "defense",
+   "th": "ป้องกัน"
+  },
+  {
+   "id": "water_dependent",
+   "th": "ต้องอยู่ติดน้ำ"
+  },
+  {
+   "id": "outside_walls",
+   "th": "อยู่นอกกำแพง"
+  }
+ ],
+ "district_kinds": [
+  {
+   "id": "old_core",
+   "th": "เมืองเก่าใจกลาง",
+   "tags": [
+    "residential",
+    "trade"
+   ]
+  },
+  {
+   "id": "market_quarter",
+   "th": "ย่านตลาด",
+   "tags": [
+    "trade"
+   ]
+  },
+  {
+   "id": "gate_market",
+   "th": "ตลาดหน้าประตู",
+   "tags": [
+    "trade",
+    "arrival"
+   ]
+  },
+  {
+   "id": "inns_row",
+   "th": "ย่านโรงเตี๊ยมและที่พัก",
+   "tags": [
+    "arrival",
+    "trade"
+   ]
+  },
+  {
+   "id": "harbor_quarter",
+   "th": "ย่านท่าเรือ",
+   "tags": [
+    "arrival",
+    "water_dependent",
+    "trade"
+   ]
+  },
+  {
+   "id": "sailors_quarter",
+   "th": "ย่านกะลาสี",
+   "tags": [
+    "residential",
+    "water_dependent",
+    "poor"
+   ]
+  },
+  {
+   "id": "warehouse_row",
+   "th": "แถวโกดัง",
+   "tags": [
+    "trade",
+    "industrial",
+    "arrival"
+   ]
+  },
+  {
+   "id": "craft_street",
+   "th": "ถนนช่าง",
+   "tags": [
+    "trade",
+    "industrial"
+   ]
+  },
+  {
+   "id": "goldsmith_row",
+   "th": "ถนนช่างทอง",
+   "tags": [
+    "trade",
+    "wealthy"
+   ]
+  },
+  {
+   "id": "smith_row",
+   "th": "ถนนช่างตีเหล็ก",
+   "tags": [
+    "trade",
+    "industrial"
+   ]
+  },
+  {
+   "id": "tannery_row",
+   "th": "โรงฟอกหนัง",
+   "tags": [
+    "noxious",
+    "industrial",
+    "water_dependent"
+   ]
+  },
+  {
+   "id": "dyers_row",
+   "th": "ย่านย้อมผ้า",
+   "tags": [
+    "noxious",
+    "industrial",
+    "water_dependent"
+   ]
+  },
+  {
+   "id": "slaughter_row",
+   "th": "โรงฆ่าสัตว์",
+   "tags": [
+    "noxious",
+    "industrial"
+   ]
+  },
+  {
+   "id": "noble_hill",
+   "th": "เนินคนรวย/ผู้ดี",
+   "tags": [
+    "wealthy",
+    "residential"
+   ]
+  },
+  {
+   "id": "temple_precinct",
+   "th": "เขตวัดหรือวิหาร",
+   "tags": [
+    "sacred"
+   ]
+  },
+  {
+   "id": "palace_precinct",
+   "th": "เขตวังหรือที่ว่าการ",
+   "tags": [
+    "sacred",
+    "defense"
+   ]
+  },
+  {
+   "id": "castle_hill",
+   "th": "เนินปราสาท",
+   "tags": [
+    "sacred",
+    "defense"
+   ]
+  },
+  {
+   "id": "barracks_quarter",
+   "th": "ย่านทหาร",
+   "tags": [
+    "defense"
+   ]
+  },
+  {
+   "id": "graveyard",
+   "th": "สุสาน",
+   "tags": [
+    "outside_walls"
+   ]
+  },
+  {
+   "id": "slum",
+   "th": "ชุมชนแออัด",
+   "tags": [
+    "poor",
+    "residential"
+   ]
+  },
+  {
+   "id": "workers_rows",
+   "th": "ห้องแถวคนงาน",
+   "tags": [
+    "residential",
+    "poor"
+   ]
+  },
+  {
+   "id": "factory_belt",
+   "th": "แนวโรงงาน",
+   "tags": [
+    "industrial",
+    "noxious"
+   ]
+  },
+  {
+   "id": "rail_station_quarter",
+   "th": "ย่านสถานีรถไฟ",
+   "tags": [
+    "arrival",
+    "trade"
+   ]
+  },
+  {
+   "id": "cbd",
+   "th": "ย่านธุรกิจกลางเมือง",
+   "tags": [
+    "trade",
+    "wealthy"
+   ]
+  },
+  {
+   "id": "suburb",
+   "th": "ชานเมือง",
+   "tags": [
+    "residential",
+    "wealthy"
+   ]
+  },
+  {
+   "id": "spaceport_quarter",
+   "th": "ย่านท่ายาน",
+   "tags": [
+    "arrival",
+    "trade"
+   ]
+  },
+  {
+   "id": "customs_zone",
+   "th": "เขตศุลกากร",
+   "tags": [
+    "arrival",
+    "defense"
+   ]
+  },
+  {
+   "id": "black_market",
+   "th": "ตลาดมืด",
+   "tags": [
+    "trade",
+    "poor"
+   ]
+  },
+  {
+   "id": "boat_quarter",
+   "th": "ย่านคนเรือ",
+   "tags": [
+    "residential",
+    "water_dependent"
+   ]
+  },
+  {
+   "id": "canal_market",
+   "th": "ตลาดริมคลอง",
+   "tags": [
+    "trade",
+    "water_dependent"
+   ]
+  },
+  {
+   "id": "farm_belt",
+   "th": "แนวนา/ไร่ล้อมเมือง",
+   "tags": [
+    "residential"
+   ]
+  },
+  {
+   "id": "village_green",
+   "th": "ลานกลางหมู่บ้าน",
+   "tags": [
+    "residential",
+    "sacred"
+   ]
+  },
+  {
+   "id": "conservation_zone",
+   "th": "เขตอนุรักษ์ธรรมชาติ",
+   "tags": []
+  },
+  {
+   "id": "residential_ring",
+   "th": "ย่านที่อยู่อาศัยทั่วไป",
+   "tags": [
+    "residential"
+   ]
+  },
+  {
+   "id": "foreign_quarter",
+   "th": "ย่านต่างชาติ",
+   "tags": [
+    "trade",
+    "residential"
+   ]
+  },
+  {
+   "id": "tower_stack",
+   "th": "แนวตึกยักษ์หลายชั้น",
+   "tags": [
+    "residential",
+    "wealthy",
+    "poor"
+   ]
+  }
+ ],
+ "building_kinds": [
+  {
+   "id": "well",
+   "th": "บ่อน้ำ/ก๊อกสาธารณะ",
+   "dwelling_templates": []
+  },
+  {
+   "id": "market_stall_hall",
+   "th": "ตลาด/โรงตลาด",
+   "dwelling_templates": []
+  },
+  {
+   "id": "inn_building",
+   "th": "โรงเตี๊ยม",
+   "dwelling_templates": [
+    "inn"
+   ]
+  },
+  {
+   "id": "temple_building",
+   "th": "วัด/วิหาร",
+   "dwelling_templates": [
+    "temple"
+   ]
+  },
+  {
+   "id": "palace_building",
+   "th": "วัง",
+   "dwelling_templates": [
+    "palace"
+   ]
+  },
+  {
+   "id": "castle_building",
+   "th": "ปราสาท",
+   "dwelling_templates": [
+    "castle"
+   ]
+  },
+  {
+   "id": "bath_house_building",
+   "th": "โรงอาบน้ำสาธารณะ",
+   "dwelling_templates": []
+  },
+  {
+   "id": "hospital_building",
+   "th": "โรงพยาบาล",
+   "dwelling_templates": [
+    "hospital"
+   ]
+  },
+  {
+   "id": "prison_building",
+   "th": "คุก",
+   "dwelling_templates": [
+    "prison"
+   ]
+  },
+  {
+   "id": "factory_building",
+   "th": "โรงงาน",
+   "dwelling_templates": [
+    "factory"
+   ]
+  },
+  {
+   "id": "warehouse_building",
+   "th": "โกดัง",
+   "dwelling_templates": [
+    "dock_warehouse"
+   ]
+  },
+  {
+   "id": "station_building",
+   "th": "สถานีรถไฟ/ท่ารถ",
+   "dwelling_templates": []
+  },
+  {
+   "id": "lighthouse",
+   "th": "ประภาคาร",
+   "dwelling_templates": []
+  },
+  {
+   "id": "bridge",
+   "th": "สะพาน",
+   "dwelling_templates": []
+  },
+  {
+   "id": "gate",
+   "th": "ประตูเมือง",
+   "dwelling_templates": []
+  },
+  {
+   "id": "wall_segment",
+   "th": "กำแพง",
+   "dwelling_templates": []
+  },
+  {
+   "id": "mill",
+   "th": "โรงสี",
+   "dwelling_templates": []
+  },
+  {
+   "id": "roadside_shrine",
+   "th": "ศาลเจ้าริมทาง",
+   "dwelling_templates": []
+  },
+  {
+   "id": "hotel_building",
+   "th": "โรงแรม",
+   "dwelling_templates": [
+    "spaceport_hotel"
+   ]
+  },
+  {
+   "id": "spaceport_pad",
+   "th": "ลานท่ายาน",
+   "dwelling_templates": []
+  },
+  {
+   "id": "customs_house_building",
+   "th": "ศุลกากร",
+   "dwelling_templates": []
+  },
+  {
+   "id": "star_fort",
+   "th": "ป้อมรูปดาว",
+   "dwelling_templates": []
+  },
+  {
+   "id": "barracks_building",
+   "th": "ค่ายทหาร",
+   "dwelling_templates": [
+    "castle"
+   ]
+  },
+  {
+   "id": "granary_building",
+   "th": "ยุ้งฉาง",
+   "dwelling_templates": [
+    "farmhouse"
+   ]
+  },
+  {
+   "id": "graveyard_ground",
+   "th": "สุสาน",
+   "dwelling_templates": []
+  },
+  {
+   "id": "shop_row",
+   "th": "แถวร้านค้า",
+   "dwelling_templates": [
+    "shop_house"
+   ]
+  },
+  {
+   "id": "housing_row",
+   "th": "แถวห้องแถว",
+   "dwelling_templates": [
+    "row_house"
+   ]
+  },
+  {
+   "id": "stilt_homes",
+   "th": "บ้านใต้ถุน",
+   "dwelling_templates": [
+    "stilt_house"
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "id": "downstream_of",
+   "th": "ปลายน้ำของ"
+  },
+  {
+   "id": "downwind_of",
+   "th": "ใต้ลมของ"
+  },
+  {
+   "id": "upwind_of",
+   "th": "ต้นลมของ"
+  },
+  {
+   "id": "on_high_ground",
+   "th": "อยู่ที่สูง"
+  },
+  {
+   "id": "on_low_ground",
+   "th": "อยู่ที่ต่ำ"
+  },
+  {
+   "id": "at_feature",
+   "th": "อยู่ที่จุดนั้น"
+  },
+  {
+   "id": "within_m",
+   "th": "อยู่ในระยะไม่เกิน m เมตร"
+  },
+  {
+   "id": "outside_walls",
+   "th": "อยู่นอกกำแพง"
+  },
+  {
+   "id": "inside_walls",
+   "th": "อยู่ในกำแพง"
+  },
+  {
+   "id": "central",
+   "th": "อยู่ใจกลางหรือใกล้แกน"
+  },
+  {
+   "id": "clustered",
+   "th": "รวมกลุ่ม ไม่น้อยกว่า N แห่ง"
+  },
+  {
+   "id": "coverage_within_m",
+   "th": "ทุกบ้านอยู่ห่างจุดนั้นไม่เกิน m เมตร"
+  },
+  {
+   "id": "along_feature",
+   "th": "อยู่ตามแนวนั้น"
+  },
+  {
+   "id": "on_unwanted_land",
+   "th": "อยู่บนที่ดินที่ไม่มีใครอยากได้"
+  },
+  {
+   "id": "exists_at_crossing",
+   "th": "มีอยู่ตรงที่ถนนข้ามน้ำ"
+  },
+  {
+   "id": "replaces_after_era",
+   "th": "ถูกแทนที่หลังยุคนั้น"
+  },
+  {
+   "id": "outside_core_edge",
+   "th": "อยู่ขอบนอกของเมืองเก่า"
+  }
+ ],
+ "features": [
+  {
+   "id": "water_intake",
+   "th": "จุดรับน้ำกิน (ต้นน้ำ)"
+  },
+  {
+   "id": "wind",
+   "th": "ทิศลมประจำ"
+  },
+  {
+   "id": "river",
+   "th": "แม่น้ำ"
+  },
+  {
+   "id": "gate",
+   "th": "ประตูเมือง"
+  },
+  {
+   "id": "road_junction",
+   "th": "ทางแยก"
+  },
+  {
+   "id": "waterfront",
+   "th": "ท่าน้ำ"
+  },
+  {
+   "id": "high_ground",
+   "th": "ที่สูง"
+  },
+  {
+   "id": "wall",
+   "th": "กำแพง"
+  },
+  {
+   "id": "rail",
+   "th": "ราง"
+  },
+  {
+   "id": "port",
+   "th": "ท่าเรือ"
+  },
+  {
+   "id": "highway",
+   "th": "ทางหลวง"
+  },
+  {
+   "id": "spaceport",
+   "th": "ท่ายาน"
+  },
+  {
+   "id": "factory",
+   "th": "โรงงาน"
+  },
+  {
+   "id": "street",
+   "th": "ถนน"
+  },
+  {
+   "id": "canal",
+   "th": "คลอง"
+  },
+  {
+   "id": "well",
+   "th": "บ่อน้ำ"
+  },
+  {
+   "id": "road_crossing_water",
+   "th": "จุดที่ถนนข้ามน้ำ"
+  },
+  {
+   "id": "old_core",
+   "th": "เมืองเก่าใจกลาง"
+  },
+  {
+   "id": "ring_road",
+   "th": "ถนนวงแหวน"
+  },
+  {
+   "id": "stream",
+   "th": "ลำธาร"
+  }
+ ],
+ "strengths": [
+  {
+   "id": "hard",
+   "th": "ต้องผ่าน ไม้บรรทัดจับผิดเมื่อพัง"
+  },
+  {
+   "id": "soft",
+   "th": "ควรผ่าน คิดเป็นคะแนน อนุญาตข้อยกเว้นมีเหตุผล"
+  }
+ ],
+ "realism_rules": [
+  {
+   "id": "noxious_downstream",
+   "th": "อาชีพเหม็นอยู่ปลายน้ำของแหล่งน้ำกิน",
+   "subject": {
+    "tag": "noxious"
+   },
+   "relation": "downstream_of",
+   "strength": "hard",
+   "eras": "all",
+   "reasons": [
+    "town_noxious_downstream"
+   ],
+   "target": {
+    "feature": "water_intake"
+   }
+  },
+  {
+   "id": "noxious_downwind",
+   "th": "อาชีพเหม็นอยู่ใต้ลมของย่านอยู่อาศัย",
+   "subject": {
+    "tag": "noxious"
+   },
+   "relation": "downwind_of",
+   "strength": "hard",
+   "eras": "all",
+   "reasons": [
+    "town_noxious_downwind"
+   ],
+   "target": {
+    "tag": "residential"
+   }
+  },
+  {
+   "id": "rich_upwind",
+   "th": "คนรวยอยู่ต้นลมของอาชีพเหม็น",
+   "subject": {
+    "tag": "wealthy"
+   },
+   "relation": "upwind_of",
+   "strength": "soft",
+   "eras": "all",
+   "reasons": [
+    "town_rich_upwind_high"
+   ],
+   "target": {
+    "tag": "noxious"
+   }
+  },
+  {
+   "id": "rich_high_ground",
+   "th": "ผู้ดีอยู่เนินหรือที่สูงต้นน้ำ",
+   "subject": {
+    "kind": "noble_hill"
+   },
+   "relation": "on_high_ground",
+   "strength": "hard",
+   "eras": [
+    "ancient",
+    "medieval",
+    "gunpowder",
+    "industrial"
+   ],
+   "reasons": [
+    "town_rich_upwind_high"
+   ]
+  },
+  {
+   "id": "poor_low_ground",
+   "th": "คนจนอยู่ที่ต่ำ",
+   "subject": {
+    "tag": "poor"
+   },
+   "relation": "on_low_ground",
+   "strength": "soft",
+   "eras": "all",
+   "reasons": [
+    "town_poor_low_ground"
+   ]
+  },
+  {
+   "id": "poor_outside_walls",
+   "th": "คนจนเกาะถนนนอกกำแพง",
+   "subject": {
+    "kind": "slum"
+   },
+   "relation": "outside_walls",
+   "strength": "soft",
+   "eras": [
+    "ancient",
+    "medieval",
+    "gunpowder"
+   ],
+   "reasons": [
+    "town_poor_low_ground"
+   ]
+  },
+  {
+   "id": "market_at_node",
+   "th": "ตลาดอยู่ที่ประตู ทางแยก หรือท่าน้ำ",
+   "subject": {
+    "kind": "market_quarter"
+   },
+   "relation": "at_feature",
+   "strength": "hard",
+   "eras": [
+    "ancient",
+    "medieval",
+    "gunpowder",
+    "industrial"
+   ],
+   "reasons": [
+    "town_market_at_node"
+   ],
+   "target": {
+    "feature": [
+     "gate",
+     "road_junction",
+     "waterfront"
+    ]
+   }
+  },
+  {
+   "id": "gate_market_at_gate",
+   "th": "ตลาดหน้าประตูอยู่ติดประตู",
+   "subject": {
+    "kind": "gate_market"
+   },
+   "relation": "within_m",
+   "strength": "hard",
+   "eras": "all",
+   "reasons": [
+    "town_market_at_node"
+   ],
+   "target": {
+    "feature": "gate"
+   },
+   "params": {
+    "max_m": 120
+   }
+  },
+  {
+   "id": "inn_near_arrival",
+   "th": "โรงเตี๊ยมอยู่ใกล้ประตูหรือท่าเรือ",
+   "subject": {
+    "kind": "inns_row"
+   },
+   "relation": "within_m",
+   "strength": "hard",
+   "eras": "all",
+   "reasons": [
+    "town_inn_near_arrival"
+   ],
+   "target": {
+    "feature": [
+     "gate",
+     "port",
+     "rail",
+     "spaceport"
+    ]
+   },
+   "params": {
+    "max_m": 250
+   }
+  },
+  {
+   "id": "sacred_high_or_central",
+   "th": "วิหารและวังอยู่ที่สูงหรือใจกลาง",
+   "subject": {
+    "tag": "sacred"
+   },
+   "relation": "central",
+   "strength": "soft",
+   "eras": [
+    "neolithic",
+    "ancient",
+    "medieval",
+    "gunpowder"
+   ],
+   "reasons": [
+    "town_sacred_high_central"
+   ],
+   "target": {
+    "feature": "old_core"
+   }
+  },
+  {
+   "id": "graveyard_outside",
+   "th": "สุสานอยู่นอกกำแพง",
+   "subject": {
+    "kind": "graveyard"
+   },
+   "relation": "outside_walls",
+   "strength": "hard",
+   "eras": [
+    "ancient",
+    "medieval",
+    "gunpowder"
+   ],
+   "reasons": [
+    "town_graveyard_outside"
+   ]
+  },
+  {
+   "id": "craft_cluster",
+   "th": "ช่างประเภทเดียวกันรวมเป็นย่าน",
+   "subject": {
+    "kind": "craft_street"
+   },
+   "relation": "clustered",
+   "strength": "hard",
+   "eras": [
+    "ancient",
+    "medieval",
+    "gunpowder",
+    "industrial"
+   ],
+   "reasons": [
+    "town_craft_cluster"
+   ],
+   "params": {
+    "min_count": 3
+   }
+  },
+  {
+   "id": "water_coverage",
+   "th": "ทุกบ้านเดินถึงบ่อน้ำหรือก๊อก",
+   "subject": {
+    "kind": "residential_ring"
+   },
+   "relation": "coverage_within_m",
+   "strength": "hard",
+   "eras": [
+    "neolithic",
+    "ancient",
+    "medieval",
+    "gunpowder"
+   ],
+   "reasons": [
+    "town_water_coverage"
+   ],
+   "target": {
+    "building": "well"
+   },
+   "params": {
+    "max_m": 150
+   }
+  },
+  {
+   "id": "factory_by_rail_port",
+   "th": "โรงงานอยู่ริมรางหรือท่าเรือ",
+   "subject": {
+    "kind": "factory_belt"
+   },
+   "relation": "along_feature",
+   "strength": "hard",
+   "eras": [
+    "industrial",
+    "modern"
+   ],
+   "reasons": [
+    "town_factory_by_rail_port"
+   ],
+   "target": {
+    "feature": [
+     "rail",
+     "port"
+    ]
+   }
+  },
+  {
+   "id": "workers_by_factory",
+   "th": "ห้องแถวคนงานติดโรงงาน",
+   "subject": {
+    "kind": "workers_rows"
+   },
+   "relation": "within_m",
+   "strength": "hard",
+   "eras": [
+    "industrial",
+    "modern"
+   ],
+   "reasons": [
+    "town_workers_by_factory"
+   ],
+   "target": {
+    "kind": "factory_belt"
+   },
+   "params": {
+    "max_m": 400
+   }
+  },
+  {
+   "id": "cbd_centre_suburb_highway",
+   "th": "ย่านธุรกิจกลาง ชานเมืองตามทางหลวง",
+   "subject": {
+    "kind": "suburb"
+   },
+   "relation": "along_feature",
+   "strength": "soft",
+   "eras": [
+    "modern"
+   ],
+   "reasons": [
+    "town_modern_cbd_suburb"
+   ],
+   "target": {
+    "feature": "highway"
+   }
+  },
+  {
+   "id": "spaceport_services",
+   "th": "ย่านท่ายานมีศุลกากร โกดัง โรงแรม บาร์ ตลาดมืด",
+   "subject": {
+    "kind": "spaceport_quarter"
+   },
+   "relation": "within_m",
+   "strength": "hard",
+   "eras": [
+    "space_local",
+    "interstellar",
+    "post_collapse"
+   ],
+   "reasons": [
+    "town_spaceport_services"
+   ],
+   "target": {
+    "feature": "spaceport"
+   },
+   "params": {
+    "max_m": 600
+   }
+  },
+  {
+   "id": "customs_at_port",
+   "th": "ศุลกากรอยู่ติดท่ายาน/ท่าเรือ",
+   "subject": {
+    "kind": "customs_zone"
+   },
+   "relation": "within_m",
+   "strength": "hard",
+   "eras": "all",
+   "reasons": [
+    "town_spaceport_services"
+   ],
+   "target": {
+    "feature": [
+     "spaceport",
+     "port"
+    ]
+   },
+   "params": {
+    "max_m": 200
+   }
+  },
+  {
+   "id": "black_market_edge",
+   "th": "ตลาดมืดอยู่ขอบย่านท่ายาน",
+   "subject": {
+    "kind": "black_market"
+   },
+   "relation": "within_m",
+   "strength": "soft",
+   "eras": [
+    "space_local",
+    "interstellar",
+    "post_collapse"
+   ],
+   "reasons": [
+    "town_spaceport_services"
+   ],
+   "target": {
+    "kind": "spaceport_quarter"
+   },
+   "params": {
+    "max_m": 400
+   }
+  },
+  {
+   "id": "slum_unwanted_land",
+   "th": "ชุมชนแออัดเกิดบนที่ดินที่ไม่มีใครอยากได้",
+   "subject": {
+    "kind": "slum"
+   },
+   "relation": "on_unwanted_land",
+   "strength": "soft",
+   "eras": "all",
+   "reasons": [
+    "town_slum_unwanted_land"
+   ]
+  },
+  {
+   "id": "bridge_at_crossing",
+   "th": "ถนนข้ามน้ำมีสะพาน",
+   "subject": {
+    "building": "bridge"
+   },
+   "relation": "exists_at_crossing",
+   "strength": "hard",
+   "eras": "all",
+   "reasons": [
+    "town_bridge_at_crossing"
+   ],
+   "target": {
+    "feature": "road_crossing_water"
+   }
+  },
+  {
+   "id": "wall_to_ring_road",
+   "th": "กำแพงเก่ากลายเป็นถนนวงแหวน",
+   "subject": {
+    "building": "wall_segment"
+   },
+   "relation": "replaces_after_era",
+   "strength": "soft",
+   "eras": [
+    "industrial",
+    "modern"
+   ],
+   "reasons": [
+    "town_wall_becomes_ring"
+   ],
+   "target": {
+    "feature": "ring_road"
+   },
+   "params": {
+    "era_after": "gunpowder"
+   }
+  },
+  {
+   "id": "station_outside_core",
+   "th": "สถานีรถไฟอยู่ขอบเมืองเก่า",
+   "subject": {
+    "building": "station_building"
+   },
+   "relation": "outside_core_edge",
+   "strength": "hard",
+   "eras": [
+    "industrial",
+    "modern"
+   ],
+   "reasons": [
+    "town_station_outside_core"
+   ],
+   "target": {
+    "feature": "old_core"
+   }
+  },
+  {
+   "id": "star_fort_gunpowder",
+   "th": "ยุคดินปืนมีป้อมรูปดาว",
+   "subject": {
+    "building": "star_fort"
+   },
+   "relation": "inside_walls",
+   "strength": "soft",
+   "eras": [
+    "gunpowder"
+   ],
+   "reasons": [
+    "town_star_fort"
+   ]
+  },
+  {
+   "id": "gates_at_roads",
+   "th": "ถนนที่เข้าเมืองกลายเป็นประตู",
+   "subject": {
+    "building": "gate"
+   },
+   "relation": "at_feature",
+   "strength": "hard",
+   "eras": [
+    "neolithic",
+    "ancient",
+    "medieval",
+    "gunpowder"
+   ],
+   "reasons": [
+    "town_gates_at_roads"
+   ],
+   "target": {
+    "feature": "road_junction"
+   }
+  },
+  {
+   "id": "harbor_warehouses",
+   "th": "ท่าเรือมีโกดังและย่านกะลาสี",
+   "subject": {
+    "kind": "warehouse_row"
+   },
+   "relation": "within_m",
+   "strength": "hard",
+   "eras": "all",
+   "reasons": [
+    "town_harbor_warehouses"
+   ],
+   "target": {
+    "feature": "port"
+   },
+   "params": {
+    "max_m": 300
+   }
+  },
+  {
+   "id": "lighthouse_at_mouth",
+   "th": "ประภาคารอยู่ที่ปากท่า",
+   "subject": {
+    "building": "lighthouse"
+   },
+   "relation": "at_feature",
+   "strength": "soft",
+   "eras": [
+    "ancient",
+    "medieval",
+    "gunpowder",
+    "industrial",
+    "modern"
+   ],
+   "reasons": [
+    "town_harbor_warehouses"
+   ],
+   "target": {
+    "feature": "port"
+   }
+  },
+  {
+   "id": "village_green_well",
+   "th": "หมู่บ้านรวมกลุ่มรอบลานกลางและบ่อน้ำ",
+   "subject": {
+    "kind": "village_green"
+   },
+   "relation": "central",
+   "strength": "soft",
+   "eras": "all",
+   "reasons": [
+    "town_village_green_well"
+   ],
+   "target": {
+    "building": "well"
+   }
+  },
+  {
+   "id": "farm_along_canal",
+   "th": "บ้านและนาเรียงตามคลอง",
+   "subject": {
+    "kind": "farm_belt"
+   },
+   "relation": "along_feature",
+   "strength": "soft",
+   "eras": "all",
+   "reasons": [
+    "town_farm_along_canal"
+   ],
+   "target": {
+    "feature": "canal"
+   }
+  },
+  {
+   "id": "mill_at_stream",
+   "th": "โรงสีอยู่ริมลำธารหรือคลอง",
+   "subject": {
+    "building": "mill"
+   },
+   "relation": "at_feature",
+   "strength": "hard",
+   "eras": "all",
+   "reasons": [
+    "town_mill_at_stream"
+   ],
+   "target": {
+    "feature": [
+     "stream",
+     "canal",
+     "river"
+    ]
+   }
+  },
+  {
+   "id": "roadside_shrine_junction",
+   "th": "ศาลเจ้าริมทางอยู่ที่ทางแยก",
+   "subject": {
+    "building": "roadside_shrine"
+   },
+   "relation": "at_feature",
+   "strength": "soft",
+   "eras": "all",
+   "reasons": [
+    "town_roadside_shrine"
+   ],
+   "target": {
+    "feature": "road_junction"
+   }
+  }
+ ],
+ "integrity_rules": [
+  {
+   "id": "lot_has_frontage",
+   "th": "ทุกแปลงติดถนนหรือซอย",
+   "check": "every_lot_has_street_edge",
+   "reasons": [
+    "town_lot_frontage"
+   ]
+  },
+  {
+   "id": "unique_house_number_in_soi",
+   "th": "บ้านเลขที่ไม่ซ้ำในซอยเดียวกัน",
+   "check": "unique(soi_id, house_number)",
+   "reasons": [
+    "town_unique_address"
+   ]
+  },
+  {
+   "id": "houses_le_population",
+   "th": "จำนวนบ้านไม่เกินที่ประชากรอยู่ได้",
+   "check": "count(house) <= ceil(population / min_household)",
+   "reasons": [
+    "town_no_overbuild"
+   ]
+  },
+  {
+   "id": "streets_connected",
+   "th": "ถนนและซอยต่อกันเป็นผืนเดียว",
+   "check": "single_connected_component(streets)",
+   "reasons": [
+    "town_streets_connected"
+   ]
+  },
+  {
+   "id": "deterministic",
+   "th": "เรียกซ้ำจาก seed เดิมได้ผลเดิม",
+   "check": "generate(seed) == generate(seed)",
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "pins_kept",
+   "th": "หมุดที่ผู้เขียนทำมือไม่ถูกย้ายหรือขัดแย้ง",
+   "check": "hand_made_places_unchanged",
+   "reasons": [
+    "town_pins_hand_made"
+   ]
+  },
+  {
+   "id": "overrides_kept",
+   "th": "ของที่ผู้เล่นเปลี่ยนไม่หายตอนคำนวณใหม่",
+   "check": "overrides_survive_regeneration",
+   "reasons": [
+    "town_hand_changes_kept"
+   ]
+  }
+ ],
+ "settlement_kinds": [
+  {
+   "id": "farming_village",
+   "th": "หมู่บ้านเกษตร",
+   "base_template": "farming_village",
+   "site_tags": [],
+   "notes_th": "layout ตามพืช: เรียงตามคลอง/รวมกลุ่มรอบลานกลาง/ฟาร์มเดี่ยว ทุ่งนาล้อม",
+   "phase": "G4",
+   "multi_label": true
+  },
+  {
+   "id": "countryside",
+   "th": "ชนบท (ระหว่างเมือง)",
+   "base_template": "farming_village",
+   "site_tags": [],
+   "notes_th": "ไม่ปรุงทุกหลัง เป็นความหนาแน่นฟาร์มบนช่องผิวดาว ปรุงหมู่บ้านเมื่อผู้เล่นผ่าน ทางเกวียน ศาลเจ้าริมทาง โรงสี",
+   "phase": "G4",
+   "multi_label": true
+  },
+  {
+   "id": "river_town",
+   "th": "เมืองแม่น้ำ",
+   "base_template": "river_medieval",
+   "site_tags": [
+    "river"
+   ],
+   "notes_th": "เมืองริมแม่น้ำ ตลาดท่าน้ำ สะพาน ป้อมบนเนิน",
+   "phase": "G4",
+   "multi_label": true
+  },
+  {
+   "id": "mountain_town",
+   "th": "เมืองเขา",
+   "base_template": "river_medieval",
+   "site_tags": [
+    "steep"
+   ],
+   "notes_th": "ขั้นบันได ทางซิกแซก บันไดแทนถนน บ้านซ้อนตามความชัน ยุคอุตสาหกรรมขึ้นไปมีกระเช้า/รางไต่เขา",
+   "phase": "G4",
+   "multi_label": true
+  },
+  {
+   "id": "water_town",
+   "th": "เมืองน้ำ",
+   "base_template": "port_water",
+   "site_tags": [
+    "wetland"
+   ],
+   "notes_th": "คลองแทนถนน เรือแทนเกวียน บ้านเสาสูงหรือบ้านแพ ตลาดน้ำ สะพานเป็นจุดชุมนุม",
+   "phase": "G4",
+   "multi_label": true
+  },
+  {
+   "id": "port_town",
+   "th": "เมืองท่า",
+   "base_template": "port_water",
+   "site_tags": [
+    "coast"
+   ],
+   "notes_th": "ท่าเรือ โกดัง ย่านกะลาสี ประภาคาร ย่านต่างชาติ",
+   "phase": "G4",
+   "multi_label": true
+  },
+  {
+   "id": "oasis_town",
+   "th": "โอเอซิส/เมืองทะเลทราย",
+   "base_template": "river_medieval",
+   "site_tags": [
+    "desert",
+    "water_spot"
+   ],
+   "notes_th": "อัดแน่นรอบน้ำ กำแพงกันทราย คาราวานพักนอกเมือง",
+   "phase": "G4",
+   "multi_label": true
+  },
+  {
+   "id": "border_fort_town",
+   "th": "เมืองป้อม/ชายแดน",
+   "base_template": "river_medieval",
+   "site_tags": [
+    "border"
+   ],
+   "notes_th": "กำแพงหนา ค่ายทหาร ตลาดชายแดน ลักลอบ",
+   "phase": "G4",
+   "multi_label": true
+  },
+  {
+   "id": "mining_town",
+   "th": "เมืองเหมือง",
+   "base_template": "river_medieval",
+   "site_tags": [
+    "ore"
+   ],
+   "notes_th": "โตเร็วตายเร็ว บริษัทเป็นเจ้าของทุกอย่าง บาร์ หมดแร่ = เมืองร้าง",
+   "phase": "G4",
+   "multi_label": true
+  },
+  {
+   "id": "pilgrim_town",
+   "th": "เมืองศาสนา/แสวงบุญ",
+   "base_template": "river_medieval",
+   "site_tags": [
+    "holy_site"
+   ],
+   "notes_th": "วิหารยักษ์ ที่พักผู้แสวงบุญ ขบวนเทศกาลตามปฏิทิน",
+   "phase": "later",
+   "multi_label": true
+  },
+  {
+   "id": "seasonal_market",
+   "th": "เมืองคาราวาน/ตลาดนัดตามฤดู",
+   "base_template": "farming_village",
+   "site_tags": [
+    "crossroads"
+   ],
+   "notes_th": "มีอยู่เฉพาะบางฤดู ต่อปฏิทินและ climate",
+   "phase": "later",
+   "multi_label": true
+  },
+  {
+   "id": "underground_city",
+   "th": "เมืองใต้ดิน",
+   "base_template": "interstellar_port",
+   "site_tags": [
+    "cavern"
+   ],
+   "notes_th": "โพรง ปล่องแสง โดมอาณานิคม (ใช้ชั้นอาคาร/โดม)",
+   "phase": "later",
+   "multi_label": true
+  },
+  {
+   "id": "mobile_city",
+   "th": "เมืองเคลื่อนที่",
+   "base_template": "interstellar_port",
+   "site_tags": [
+    "mobile"
+   ],
+   "notes_th": "กองคาราวานเร่ร่อน เมืองเรือ ใช้ mobile:true เดิม",
+   "phase": "later",
+   "multi_label": true
+  },
+  {
+   "id": "refugee_camp_town",
+   "th": "ค่ายผู้ลี้ภัย/ชุมชนแออัด",
+   "base_template": "farming_village",
+   "site_tags": [
+    "disaster"
+   ],
+   "notes_th": "ผังกริดรีบตั้งหรือไร้ผัง เกิดจากสงครามหรือภัย",
+   "phase": "later",
+   "multi_label": true
+  },
+  {
+   "id": "ruined_city",
+   "th": "เมืองร้าง/ซาก",
+   "base_template": "river_medieval",
+   "site_tags": [
+    "abandoned"
+   ],
+   "notes_th": "ผังเดิม + เสื่อมตามเวลาที่ร้าง ของมีค่า สิ่งที่ย้ายเข้ามาอยู่แทน",
+   "phase": "later",
+   "multi_label": true
+  },
+  {
+   "id": "base_or_resort",
+   "th": "ฐานทัพ/สถานีวิจัย/รีสอร์ต/คุก",
+   "base_template": "interstellar_port",
+   "site_tags": [
+    "purpose_built"
+   ],
+   "notes_th": "ผังตามหน้าที่ ไม่ได้โตตามธรรมชาติ",
+   "phase": "later",
+   "multi_label": true
+  },
+  {
+   "id": "station_arcology",
+   "th": "สถานีอวกาศ/อาร์โคโลจี",
+   "base_template": "interstellar_port",
+   "site_tags": [
+    "single_building"
+   ],
+   "notes_th": "เมืองในอาคารเดียว ใช้ชั้นอาคารแทนชั้นเมือง (dwellings/ring_station, skyscraper)",
+   "phase": "G4",
+   "multi_label": true
+  },
+  {
+   "id": "spaceport_town",
+   "th": "เมืองท่ายาน",
+   "base_template": "interstellar_port",
+   "site_tags": [
+    "spaceport"
+   ],
+   "notes_th": "ท่ายานเป็นหัวใจ ศุลกากร โกดัง โรงแรม บาร์ ตลาดมืด",
+   "phase": "G4",
+   "multi_label": true
+  },
+  {
+   "id": "magic_special",
+   "th": "เมืองเวท (ต้นไม้ยักษ์/ลอย/ในเปลือกสัตว์/ในมิติ)",
+   "base_template": "river_medieval",
+   "site_tags": [
+    "magic"
+   ],
+   "notes_th": "ต้องเปิดผ่านชุดกฎเวท (Q6) ลำดับปรุงเดิม",
+   "phase": "later",
+   "multi_label": true
+  }
+ ],
+ "mixed_town_rule": {
+  "th": "เมืองผสมเป็นป้ายหลายอัน ไม่ใช่อันเดียว · ลำดับปรุงรวมกฎของทุกป้าย",
+  "reasons": [
+   "town_recipe_seeded"
+  ]
+ },
+ "era_variants": [
+  {
+   "id": "stone_nomad",
+   "th": "ค่ายเพิงรอบกองไฟ ไม่มีถนน ย้ายตามฤดู",
+   "wall": "none",
+   "max_floors": 1,
+   "landmark_kinds": [
+    "camp"
+   ],
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "neolithic",
+   "th": "บ้านกลุ่มเดียว ยุ้งฉาง คอกสัตว์ รั้วไม้หรือไม่มีกำแพง",
+   "wall": "palisade",
+   "max_floors": 1,
+   "landmark_kinds": [
+    "granary_building",
+    "well"
+   ],
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "ancient",
+   "th": "กำแพงอิฐหินวิหารและวังกลางเมือง ชลประทาน ถนนหลวง ย่านช่าง",
+   "wall": "stone_wall",
+   "max_floors": 3,
+   "landmark_kinds": [
+    "temple_building",
+    "palace_building",
+    "well"
+   ],
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "medieval",
+   "th": "ปราสาท กำแพงหิน จัตุรัสตลาด ถนนคดแคบ สุสานนอกเมือง",
+   "wall": "stone_wall",
+   "max_floors": 4,
+   "landmark_kinds": [
+    "castle_building",
+    "temple_building",
+    "gate",
+    "well"
+   ],
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "gunpowder",
+   "th": "ป้อมรูปดาวกันปืนใหญ่ ท่าเรือใหญ่ ย่านพ่อค้าต่างชาติ",
+   "wall": "star_wall",
+   "max_floors": 5,
+   "landmark_kinds": [
+    "star_fort",
+    "warehouse_building"
+   ],
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "industrial",
+   "th": "ปล่องควัน สถานีรถไฟ ห้องแถวคนงาน สวนสาธารณะแรก ๆ",
+   "wall": "wall_removed",
+   "max_floors": 8,
+   "landmark_kinds": [
+    "factory_building",
+    "station_building",
+    "housing_row"
+   ],
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "modern",
+   "th": "ตึกสูงย่านธุรกิจ ชานเมือง ทางด่วน ห้าง",
+   "wall": "none",
+   "max_floors": 40,
+   "landmark_kinds": [
+    "hospital_building",
+    "station_building"
+   ],
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "space_local",
+   "th": "เพิ่มฐานยิงจรวด ลิฟต์ขึ้นวงโคจร (ถ้ามี)",
+   "wall": "none",
+   "max_floors": 60,
+   "landmark_kinds": [
+    "spaceport_pad"
+   ],
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "interstellar",
+   "th": "ท่ายานเป็นหัวใจ ตึกยักษ์ การจราจรทางอากาศเป็นชั้น ธรรมชาติเป็นเขตอนุรักษ์",
+   "wall": "energy_edge",
+   "max_floors": 120,
+   "landmark_kinds": [
+    "spaceport_pad",
+    "customs_house_building",
+    "hotel_building"
+   ],
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  },
+  {
+   "id": "post_collapse",
+   "th": "เมืองเดิมพังเป็นหย่อม ป้อมทำจากซาก สวนผักบนดาดฟ้า เขตอันตราย",
+   "wall": "salvage_wall",
+   "max_floors": 20,
+   "landmark_kinds": [
+    "wall_segment",
+    "well"
+   ],
+   "reasons": [
+    "town_recipe_seeded"
+   ]
+  }
+ ],
+ "pin_policy": {
+  "th": "เมืองที่ผู้เขียนทำมือ (เช่น นครครอส เมืองฐานเรดเกต) = หมุด · เครื่องเติมรอบ ๆ ต้องไม่ขัดกับบทที่เล่นไปแล้ว · ถามก่อนตาม Q9",
+  "reasons": [
+   "town_pins_hand_made"
+  ]
+ },
+ "born_during_play": {
+  "th": "ร้านที่ผู้เล่าแต่งนอกผัง เครื่องหาแปลงที่สมเหตุสมผลแล้วล็อกทันที (Q17) · ผู้เขียนตรวจย้อนหลังทางรายการ born_during_play",
+  "reasons": [
+   "town_born_during_play"
+  ]
+ },
+ "real_city_policy": {
+  "th": "ผังเมืองจริงใช้เรียนสถิติเท่านั้น (สัดส่วน ระยะ ขนาดแปลง) · การนำเข้าเมืองจริงทั้งเมืองไม่อยู่ในรอบนี้ ต้องอ่าน ODbL และขอเจ้านายก่อน",
+  "reasons": [
+   "town_real_city_stats_only"
+  ]
+ },
+ "reasons": [
+  "town_recipe_seeded"
+ ]
+}

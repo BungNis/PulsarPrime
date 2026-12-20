@@ -61,6 +61,10 @@ def born(save, aid) -> bool:
     return (save.actors.get(aid) or {}).get("src") == "born"
 
 
+def generated(save, aid) -> bool:
+    return (save.actors.get(aid) or {}).get("src") == "gen"
+
+
 def _dead(db, aid) -> bool:
     from .lifecycle import is_dead
     return is_dead(db, aid)
@@ -181,7 +185,7 @@ def tone_ref(save, aid, adult: bool, t) -> str:
     rows = []
     for b in save.npcs():
         c = save.actors.get(b) or {}
-        if b == aid or c.get("src") == "born" or _dead(save.db, b):
+        if b == aid or c.get("src") in ("born", "gen") or _dead(save.db, b):
             continue
         it = IN.body(save.db, b) if adult else {}
         rich = len(str(it.get("form") or "")) + len(str(it.get("drive") or "")) if adult else len(str(c.get("about") or ""))
@@ -257,6 +261,8 @@ def skills_for(save, aid, packs, now_min, t) -> list:
         if p == "G5" and adult and _ok(st, "G4"):
             sids += list(row.get("adult_skills") or [])
         for sid in sids:
+            if p == "G1" and generated(save, aid):
+                continue                                 # NPCGEN N3 · npcgen filled the layers; about/face/narr are the Narrator's (net.py)
             if p == "G5" and not any(f.get("sid") == sid for f in st["fields"].values()):
                 continue                                 # a refresh rewrites only what GROW wrote — never the author's
             if p != "G5" and not born(save, aid) and not layer_empty(save.db, aid, sid):
@@ -299,6 +305,8 @@ def run(db, job, *, llm, now_min, turn, guard=None, record=None) -> dict:
         plan = skills_for(save, aid, packs, now_min, t)
         sheet, settled, note = "", False, ""
         outs = []
+        if not plan and "G1" in packs and generated(save, aid):
+            settled = True                                  # N3 · a made person has no G1 call: G2 (life) may follow
         if plan:
             adult = IN.mature(save) and IN.adult(save, aid, int(now_min)) and any(p in ("G4", "G5") for p in packs)
             system = BRIEF.read_text(encoding="utf-8").strip().replace("{MAX}", str(t["brief_max"])) + \

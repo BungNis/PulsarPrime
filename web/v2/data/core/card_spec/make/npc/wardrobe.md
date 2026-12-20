@@ -1,0 +1,7 @@
+[LOOK] looks=
+[RECIPES] A phrase that is in reads.vars.recipes(e.g.night · alone_with · from_day)may be written as {"recipe":"<id>",<params>} anywhere a condition node goes — the machine turns it into the exact condition.
+[WHEN] when=a condition object the machine reads EVERY turn,ONLY these shapes:{"v":"<value>","eq"|"ne"|"gte"|"lte"|"gt"|"lt"|"in":<x>}·{"all":
+[ORDER] rank=0-99,lower is tried first when several fit(a specific look like the bath or the field before a broad one like home);a look with a condition is always tried before {}.
+[START] start=true on the ONE look worn as the story opens(the author's "ตอนเริ่มเรื่อง");it wins over every condition until the first change.
+[SLOTS] slots={slot:worn|none}=the pieces this look has against a full outfit(top · top_under · bottom · bottom_under · feet worn,head none):no bra/undershirt→top_under:none · no underwear→bottom_under:none · barefoot→feet:none · a hat→head:worn · a one-piece(yukata,dress)stays top+bottom worn.Only what the text says.drop=
+[NAMES] Never write a person's name in text/name/note:{self}=the one it belongs to,{to}=the one it is toward,{<id>}=anyone else({pc}=the player-character) — the machine names them where it is read,so a copy (/โคลน) fits whoever gets it.The name (the label) names nobody at all, not even {self}/{to} — it says the behaviour (ติดใจ,not ติดใจยูจิ or ติดใจ{to}); the machine drops a name it finds there.An id never carries a person's id or name anywhere in it(big_load,not yuji_big_load or big_load_yuji).

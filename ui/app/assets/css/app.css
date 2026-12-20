@@ -1824,6 +1824,13 @@ body.v2-play .npc-tab.on{color:var(--accent-hot);border-color:var(--accent);back
 .skip-card li{margin:2px 0}
 .skip-card .sk-stop{margin-top:8px;color:var(--text-strong)}
 .skip-card .sk-none{margin-top:8px;color:var(--muted)}
+/* LIVINGWORLD W3b · the news tab of the world pane: headlines newest first, a small badge on the ones not yet read */
+.wn-list{list-style:none;margin:0;padding:0}
+.wn-row{padding:10px 4px;border-bottom:1px solid var(--frame)}
+.wn-row.new{border-left:3px solid var(--accent);padding-left:10px}
+.wn-h{color:var(--text-strong);font-size:14px;line-height:1.55}
+.wn-d{color:var(--muted);font-size:12px;margin-top:2px}
+.wn-badge{display:inline-block;margin-left:6px;padding:0 6px;border-radius:99px;font-size:11px;line-height:17px;vertical-align:1px;background:var(--accent);color:#fff}
 /* the breast line sits OVER the bones (drawn under them it vanished behind the ribs) */
 .pcx .bust{fill:none;stroke:var(--pcx-skin-line);stroke-width:2.4;stroke-opacity:1;stroke-linecap:round;pointer-events:none}
 
@@ -1947,24 +1954,13 @@ body.v2-play .page-title{display:none}
 .v2-here{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:4px 10px;border:1px solid var(--card-line);
   border-radius:99px;background:var(--card-bg);color:var(--muted);font-size:12.5px;white-space:nowrap;max-width:220px;vertical-align:middle}
 .v2-here[hidden]{display:none}
+/* FB9-6 · the pill is a button that opens the map */
+button.v2-here{font-family:inherit;line-height:inherit;cursor:pointer}
+button.v2-here:hover{border-color:var(--frame);color:var(--text-strong)}
+button.v2-here:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .v2-here .vh-name{overflow:hidden;text-overflow:ellipsis}
 .v2-here.warn{border-color:var(--accent-hot);color:var(--text-strong)}
 @media (max-width:700px){ .v2-here{max-width:120px;margin-left:4px} }
-/* VOXSTYLE 11-09 · the moan-style chip: looks like the 📍 chip, opens a two-option list */
-.v2-vstyle{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:4px 10px;border:1px solid var(--card-line);
-  border-radius:99px;background:var(--card-bg);color:var(--muted);font-size:12.5px;white-space:nowrap;max-width:180px;
-  vertical-align:middle;cursor:pointer;font-family:inherit}
-.v2-vstyle[hidden]{display:none}
-.v2-vstyle:hover{border-color:var(--accent);color:var(--text-strong)}
-.v2-vstyle .vs-name{overflow:hidden;text-overflow:ellipsis}
-.v2-vstyle-pop{position:absolute;z-index:60;top:calc(100% + 6px);right:0;min-width:210px;padding:6px;border:1px solid var(--card-line);
-  border-radius:12px;background:var(--card-bg);box-shadow:0 10px 30px rgba(0,0,0,.28)}
-.v2-vstyle-pop[hidden]{display:none}
-.v2-vstyle-pop .vs-row{display:block;width:100%;text-align:left;padding:8px 10px;border:0;border-radius:8px;
-  background:none;color:var(--text);font:inherit;font-size:13px;cursor:pointer}
-.v2-vstyle-pop .vs-row:hover,.v2-vstyle-pop .vs-row.on{background:var(--accent-soft);color:var(--text-strong)}
-.v2-vstyle-pop .vs-desc{display:block;margin-top:2px;font-size:11.5px;color:var(--muted)}
-@media (max-width:700px){ .v2-vstyle{max-width:120px;margin-left:4px;padding:4px 8px} }
 .vc-time{font-size:15px;font-weight:700;color:var(--text-strong);font-variant-numeric:tabular-nums}
 .vc-date{font-size:12.5px;color:var(--muted)}
 @media (max-width:560px){ .vc-date{display:none} }
@@ -2628,6 +2624,11 @@ body.sb-open{overflow:hidden}
 .sb-mkline{font-size:13px;line-height:1.55;margin:2px 0;overflow-wrap:anywhere}
 .sb-mkline .sb-k{color:var(--muted);margin-right:6px;font-size:12px}
 .sb-mkwarn{font-size:12.5px;color:var(--wm2-remove);margin-top:4px}
+.rp-warn{margin:8px 0;padding:8px 12px;border:1px solid var(--frame);border-left:3px solid var(--accent-strong);border-radius:10px;background:var(--accent-soft);color:var(--text-strong);font-size:13px}
+.rp-why{display:block;color:var(--text-dim,inherit);opacity:.8;font-size:12px;margin:2px 0 4px}
+.rp-prop{margin-top:6px;padding:6px 8px;border-radius:8px;background:var(--accent-strong)}
+.rp-prop[hidden]{display:none}
+.rp-card{margin:8px 0}
 .sb-mkf{margin-top:6px}
 .sb-mknote{border:1px dashed var(--card-line);border-radius:10px;padding:8px 12px;margin:8px 0 14px;font-size:13px}
 .sb-mknote ul{margin:4px 0 0 18px;padding:0}
@@ -2656,6 +2657,7 @@ body.sb-open{overflow:hidden}
 
 /* ===== 10-23 PCARD · one character card for the 📖 book and the play window (personcard.js) + the clock as a card =====
    The card's own look is the book's (.sb-hero · .sb-chsec · .sb-grid · .sb-kv · .sb-bar) — only what it adds is here. */
+.sb-chip.gen{color:var(--text-strong);border-color:var(--frame);background:var(--accent-soft)}   /* NPCGEN N4 · "made by the system" — the accent tint of .link, ink = the strong text (all 3 themes) */
 .sb-chip.warn{color:var(--text-strong);border-color:var(--wm2-attn);background:var(--wm2-attn-soft)}   /* ink = the strong text (orange on the light theme was 4.37:1) */
 .sb-kv.unset .v{color:var(--muted)}
 .pcd-jump{position:sticky;top:-26px;z-index:2;margin:14px -4px 0;padding:8px 4px;background:var(--panel)}
@@ -2715,13 +2717,48 @@ body.sb-open{overflow:hidden}
 .wm2-brief-foot,.wm2-brief-shelf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .wm2-brief-empty{margin:0;font-size:13px;opacity:.75}
 .wm2-sheet .wm2-pacts{display:flex;justify-content:flex-end;gap:8px;margin:12px 0 0}
-/* FB6 Q1 · quick answers under the reply: one press sends */
-.wm2-qas{display:flex;flex-direction:column;gap:6px;margin:6px 0 0}
-.wm2-qas-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.wm2-qas-q{font-size:12.5px;opacity:.8;margin-right:4px}
-.wm2-qa.chosen{border-color:var(--accent);background:var(--accent-soft)}
-.wm2-qa:disabled{cursor:default;opacity:.55}
-.wm2-qa.chosen:disabled{opacity:1}
+/* WINGTALK T2 (12-16) · Ask popup — Claude-Code style modal (question · option cards · Other · submit)
+   · a compact read-only question note under the reply once the popup closes (also what history replay shows) */
+.wm2-ask-back{position:fixed;inset:0;z-index:920;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+.wm2-ask{width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;background:var(--panel);color:var(--text);
+  border:1px solid var(--frame);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.35);overflow:hidden}
+.wm2-ask-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--frame)}
+.wm2-ask-title{font-size:13px;letter-spacing:.03em;color:var(--muted);font-weight:600}
+.wm2-ask-x{padding:2px 8px;font-size:14px;line-height:1.4}
+.wm2-ask-body{overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 8px;display:flex;flex-direction:column;gap:16px}
+.wm2-ask-qblock{display:flex;flex-direction:column;gap:8px}
+.wm2-ask-q{font-size:15px;font-weight:600;line-height:1.5}
+.wm2-ask-opts{display:flex;flex-direction:column;gap:6px}
+.wm2-ask-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:9px 12px;
+  border:1px solid var(--card-line);border-radius:10px;background:var(--card-bg);color:var(--text);font:inherit;cursor:pointer;
+  transition:border-color .12s,background .12s}
+.wm2-ask-opt:hover{border-color:var(--accent);background:var(--accent-soft)}
+.wm2-ask-opt:focus-visible{outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+.wm2-ask-opt.chosen{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.wm2-ask-opt-l{font-size:14px;font-weight:600;color:var(--text)}
+.wm2-ask-opt.chosen .wm2-ask-opt-l{color:var(--accent-hot)}
+.wm2-ask-opt-d{font-size:12.5px;line-height:1.45;color:var(--muted)}
+.wm2-ask-other{width:100%;padding:8px 10px;border:1px solid var(--card-line);border-radius:9px;background:var(--card-bg);
+  color:var(--text);font:inherit;font-size:13.5px}
+.wm2-ask-other:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.wm2-ask-other[hidden]{display:none}
+.wm2-ask-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px 14px;border-top:1px solid var(--frame)}
+.wm2-ask-hint{margin-right:auto;font-size:12px;color:var(--muted)}
+.wm2-asklog{margin:6px 0 0;display:flex;flex-direction:column;gap:4px}
+.wm2-asklog[hidden]{display:none}
+.wm2-asklog-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12.5px;color:var(--muted)}
+.wm2-asklog-q{color:var(--text);opacity:.85;margin-right:2px}
+.wm2-asklog-o{padding:1px 8px;border:1px solid var(--card-line);border-radius:99px;background:var(--card-bg);font-size:12px}
+@media (max-width:560px){.wm2-ask-back{padding:10px}.wm2-ask{max-height:88vh}.wm2-ask-foot{padding:10px 12px 12px}}
+/* WINGSEARCH S3 (12-16) · web source links under the reply bubble (short pills · new tab) */
+.wm2-refs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 0}
+.wm2-refs-label{font-size:12px;color:var(--muted)}
+.wm2-ref{display:inline-flex;align-items:center;max-width:240px;padding:2px 9px;border:1px solid var(--card-line);
+  border-radius:99px;background:var(--card-bg);color:var(--accent);font-size:12px;line-height:1.5;text-decoration:none;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:border-color .12s,background .12s}
+.wm2-ref:hover{border-color:var(--accent);background:var(--accent-soft)}
+.wm2-ref:focus-visible{outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+.wm2-ref[data-tier="fanwiki"]{color:var(--muted)}
 
 /* R2 12-04 · a card is one line until clicked · the round's save bar sticks to the bottom while its cards are open */
 .wm2-card.compact .wm2-view,.wm2-card.compact .wm2-raw,.wm2-card.compact>.wm2-diff{display:none}
@@ -2782,3 +2819,116 @@ select option{background-color:var(--panel);color:var(--text)}
 .sb-av img{width:100%;height:100%;object-fit:cover;display:block}
 .pcd-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .btn.small.ghost{background:transparent}
+
+/* ===== WIZARD (12-14) · วิงแมนโหมดถามครบตั้งค่าตัวละคร — a full-window questionnaire over wingman.html ===== */
+.wz-back{position:fixed;inset:0;z-index:920;background:var(--overlay);display:flex;align-items:center;justify-content:center;padding:18px}
+.wz-back[hidden]{display:none}
+.wz-win{width:min(1080px,100%);height:min(88vh,940px);display:flex;flex-direction:column;background:var(--panel);color:var(--text);
+  border:1px solid var(--frame);border-radius:14px;box-shadow:0 18px 60px rgba(0,0,0,.45);overflow:hidden}
+.wz-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.wz-title{font-size:16px;color:var(--text-strong)}
+.wz-who{font-size:12px;color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wz-x{margin-left:auto;background:none;border:1px solid var(--line);border-radius:8px;color:var(--text);width:32px;height:32px;cursor:pointer}
+.wz-x:hover{border-color:var(--accent);color:var(--accent)}
+.wz-body{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:0;flex:1}
+.wz-nav{border-right:1px solid var(--line);overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
+.wz-cat{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;background:none;border:1px solid transparent;border-radius:9px;
+  color:var(--text);font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.wz-cat:hover{background:var(--accent-soft)}
+.wz-cat.on{background:var(--accent-soft);border-color:var(--accent-strong);color:var(--text-strong)}
+.wz-cdot{width:1.2em;text-align:center;color:var(--muted)}
+.wz-cat.full .wz-cdot{color:var(--accent)}
+.wz-cname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wz-ccount{font-size:11px;color:var(--muted)}
+.wz-main{overflow-y:auto;padding:16px 20px 24px;min-width:0}
+.wz-cathead{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.wz-cathead>div{flex:1;min-width:0}
+.wz-h2{margin:0 0 4px;font-size:18px;color:var(--text-strong)}
+.wz-desc{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+.wz-form{display:flex;flex-direction:column;gap:16px}
+.wz-q{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card-bg)}
+.wz-q.inferred{border-color:var(--accent-strong)}
+.wz-qlab{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;font-size:13.5px;color:var(--text-strong);line-height:1.45}
+.wz-tag{font-size:10.5px;padding:1px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-strong)}
+.wz-req{color:#ff9d9d}
+.wz-inp{width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:13.5px}
+.wz-inp:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea.wz-inp{resize:vertical;min-height:64px;line-height:1.5}
+.wz-selectrow{display:flex;gap:8px;flex-wrap:wrap}
+.wz-selectrow .wz-inp{flex:1;min-width:180px}
+.wz-free{flex:2}
+.wz-check{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text)}
+.wz-chips{display:flex;flex-wrap:wrap;gap:6px}
+.wz-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:99px;font-size:12.5px;cursor:pointer}
+.wz-chip:has(input:checked){background:var(--accent-soft);border-color:var(--accent-strong);color:var(--accent)}
+.wz-group{display:flex;flex-direction:column;gap:10px}
+.wz-sub{display:flex;flex-direction:column;gap:5px}
+.wz-sublab{font-size:12px;color:var(--muted)}
+.wz-tags{display:flex;flex-direction:column;gap:6px}
+.wz-tagrow{display:flex;gap:6px}
+.wz-tagrow .wz-inp{flex:1}
+.wz-rows{display:flex;flex-direction:column;gap:10px}
+.wz-row{border:1px dashed var(--line);border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:10px}
+.wz-rowtop{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
+.wz-rows>.wz-btn,.wz-tags>.wz-btn{align-self:flex-start}
+.wz-btn{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 13px;font:inherit;font-size:13px;cursor:pointer}
+.wz-btn:hover{border-color:var(--accent);color:var(--accent)}
+.wz-btn.primary{background:var(--accent);border-color:var(--accent);color:#06121d;font-weight:600}
+.wz-btn.primary:hover{background:var(--accent-hot);color:#06121d}
+.wz-btn.ghost{background:none}
+.wz-btn:disabled{opacity:.5;cursor:default}
+.wz-foot{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line)}
+.wz-state{font-size:12px;color:var(--muted);flex:1}
+.wz-acts{display:flex;gap:8px;flex-wrap:wrap}
+.wz-note{color:var(--muted);font-size:13px;line-height:1.6;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--card-bg)}
+.wz-load{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--muted);padding:40px 0;font-size:13px}
+.wz-err{color:#ff9d9d;padding:20px}
+.wz-sumlist{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.55}
+.wz-sumlist li b{color:var(--text-strong)}
+.wz-sumlist li.warn{color:#ffd28a}
+.wz-sumlist li.bad{color:#ff9d9d}
+.wz-sumacts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+body.wz-open{overflow:hidden}
+@media (max-width:760px){
+  .wz-back{padding:0}
+  .wz-win{width:100%;height:100%;border-radius:0;border-left:0;border-right:0}
+  .wz-body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .wz-nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px}
+  .wz-cat{flex:0 0 auto;width:auto}
+  .wz-ccount{display:none}
+  .wz-foot{flex-wrap:wrap}
+  .wz-acts{width:100%;justify-content:flex-end}
+}
+.wz-pick{background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:12.5px;max-width:220px}
+/* WIZARD · the entry points (composer row + folded rail) and the option chips (one press, like a question UI) */
+.wm2-wizbar{background:none;border:1px solid var(--line);border-radius:99px;color:var(--muted);font:inherit;font-size:11.5px;padding:3px 10px;cursor:pointer;white-space:nowrap}
+.wm2-wizbar:hover{border-color:var(--accent);color:var(--accent)}
+.wm2-rail-wiz{display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin:6px auto 0;background:none;border:1px solid var(--line);border-radius:9px;color:var(--muted);cursor:pointer}
+.wm2-rail-wiz:hover{border-color:var(--accent);color:var(--accent)}
+.wm2-rail-wiz svg{width:17px;height:17px}
+.wz-opts{display:flex;flex-wrap:wrap;gap:6px}
+.wz-opt{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:99px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}
+.wz-opt:hover{border-color:var(--accent);color:var(--accent)}
+.wz-opt.on{background:var(--accent);border-color:var(--accent);color:#06121d;font-weight:600}
+.wz-opt:focus-visible{outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+
+/* ── WINGCLAUDE W3 (12-16) · context meter, session divider, warning banner ── */
+.wm2-ctx{display:inline-flex;align-items:center;gap:8px;margin-left:10px;vertical-align:middle;font-size:.78rem;color:var(--muted);font-weight:400}
+.wm2-ctx[hidden]{display:none}
+.wm2-ctx-meter{display:inline-block;width:72px;height:6px;border-radius:99px;background:var(--card-bg);border:1px solid var(--card-line);overflow:hidden}
+.wm2-ctx-meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.wm2-ctx.warn .wm2-ctx-meter i{background:#e0a63a}
+.wm2-ctx.suggest .wm2-ctx-meter i{background:#e05a5a}
+.wm2-ctx-btn{padding:3px 10px;border-radius:99px;border:1px solid var(--card-line);background:var(--card-bg);color:var(--text);font-size:.76rem;cursor:pointer}
+.wm2-ctx-btn:hover{border-color:var(--accent)}
+.wm2-ctx-btn:disabled{opacity:.5;cursor:default}
+.wm2-ctx-banner{margin:6px 0 0;padding:6px 12px;border-radius:10px;border:1px solid var(--card-line);background:var(--card-bg);font-size:.82rem;color:var(--text)}
+.wm2-ctx-banner[hidden]{display:none}
+.wm2-ctx-banner.warn{border-color:#e0a63a}
+.wm2-ctx-banner.suggest{border-color:#e05a5a}
+.wm2-sessdiv{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--muted);font-size:.78rem;letter-spacing:.04em}
+.wm2-sessdiv::before,.wm2-sessdiv::after{content:"";flex:1;height:1px;background:var(--line)}
+/* ── WINGCLAUDE W4 (12-16) · save health banner ── */
+.wm2-health-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 0;padding:8px 12px;border-radius:10px;border:1px solid #e05a5a;background:rgba(224,90,90,.10);font-size:.84rem;color:var(--text)}
+.wm2-health-banner[hidden]{display:none}
+.wm2-health-text{flex:1 1 260px;min-width:0}

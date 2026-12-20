@@ -1,0 +1,647 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · แม่แบบที่อยู่อาศัยกลุ่ม บน/ใต้น้ำและบนอากาศ (รายงานข้อ 20.4) · รูปเดียวทุกชนิด: floors → rooms → links + circulation + gravity · rooms[].n = จำนวน [min,max] · per_occupants = ห้องละกี่คน (จำนวนห้องมาจากผู้อยู่) · required=false = ใส่เมื่อขนาด/ฐานะ/ยุคเอื้อ",
+ "group": "water_air",
+ "templates": [
+  {
+   "id": "houseboat",
+   "th": "เรือนแพ/บ้านเรือ",
+   "group": "water_air",
+   "mobile": true,
+   "era_range": [
+    "neolithic",
+    "post_collapse"
+   ],
+   "occupants": [
+    2,
+    10
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ตัวแพ",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "main_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "kitchenette",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "sleeping_nook",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "veranda",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "single_space",
+   "entry": "veranda",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "mobile"
+   ],
+   "reasons": [
+    "dwell_mobile_frame"
+   ]
+  },
+  {
+   "id": "ship",
+   "th": "เรือ (ดาดฟ้า+ท้องเรือ)",
+   "group": "water_air",
+   "mobile": true,
+   "era_range": [
+    "ancient",
+    "post_collapse"
+   ],
+   "occupants": [
+    10,
+    500
+   ],
+   "floors": [
+    {
+     "id": "f_d",
+     "th": "ดาดฟ้า",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "deck_open",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "wheelhouse",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "galley",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "mess",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_b",
+     "th": "ท้องเรือ",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "hold",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cabin",
+       "required": true,
+       "n": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "crew_quarters",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "ladder",
+     "from": "f_d",
+     "to": "f_b"
+    },
+    {
+     "kind": "hatch",
+     "from": "f_d",
+     "to": "f_b"
+    }
+   ],
+   "circulation": "deck_stack",
+   "entry": "deck_open",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ship"
+   ],
+   "reasons": [
+    "dwell_mobile_frame"
+   ]
+  },
+  {
+   "id": "submarine",
+   "th": "เรือดำน้ำ",
+   "group": "water_air",
+   "mobile": true,
+   "era_range": [
+    "industrial",
+    "post_collapse"
+   ],
+   "occupants": [
+    8,
+    200
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ลำเรือ",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "bridge",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "nav_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "crew_quarters",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "galley",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "medbay",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "engine_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "reactor",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "armory_ship",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "airlock",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "linked_chain",
+   "entry": "airlock",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "ship",
+    "space"
+   ],
+   "reasons": [
+    "dwell_sealed_compartments",
+    "dwell_life_support_cap",
+    "dwell_mobile_frame"
+   ],
+   "compartments": true,
+   "life_support": true
+  },
+  {
+   "id": "sea_base",
+   "th": "ฐานใต้ทะเล",
+   "group": "water_air",
+   "mobile": false,
+   "era_range": [
+    "modern",
+    "post_collapse"
+   ],
+   "occupants": [
+    10,
+    800
+   ],
+   "floors": [
+    {
+     "id": "f_t",
+     "th": "ชั้นเทียบท่า",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "airlock",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "docking_port",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "hangar",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_m",
+     "th": "ชั้นพัก",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "habitat_block",
+       "required": true,
+       "n": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "mess",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "life_support",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "galley",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "medbay",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "lab",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "lift",
+     "from": "f_t",
+     "to": "f_m"
+    },
+    {
+     "kind": "ladder",
+     "from": "f_t",
+     "to": "f_m"
+    }
+   ],
+   "circulation": "deck_stack",
+   "entry": "airlock",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "space"
+   ],
+   "reasons": [
+    "dwell_sealed_compartments",
+    "dwell_life_support_cap"
+   ],
+   "compartments": true,
+   "life_support": true
+  },
+  {
+   "id": "airship",
+   "th": "เรือเหาะ",
+   "group": "water_air",
+   "mobile": true,
+   "era_range": [
+    "industrial",
+    "post_collapse"
+   ],
+   "occupants": [
+    5,
+    200
+   ],
+   "floors": [
+    {
+     "id": "f_g",
+     "th": "โกนโดลา",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "bridge",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cabin",
+       "required": true,
+       "n": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "galley",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cargo_hold",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "engine_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "linked_chain",
+   "entry": "cabin",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "ship"
+   ],
+   "reasons": [
+    "dwell_mobile_frame"
+   ]
+  },
+  {
+   "id": "sky_city",
+   "th": "เมืองลอยในเมฆ",
+   "group": "water_air",
+   "mobile": true,
+   "era_range": [
+    "space_local",
+    "post_collapse"
+   ],
+   "occupants": [
+    500,
+    100000
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นเมือง",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "plaza",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "habitat_block",
+       "required": true,
+       "n": [
+        6,
+        6
+       ]
+      },
+      {
+       "kind": "market_deck",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "park_deck",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "engine_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_b",
+     "th": "ท้องเมือง",
+     "level": -1,
+     "rooms": [
+      {
+       "kind": "reactor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "water_tank",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "lift",
+     "from": "f0",
+     "to": "f_b"
+    },
+    {
+     "kind": "stairs",
+     "from": "f0",
+     "to": "f_b"
+    }
+   ],
+   "circulation": "hub",
+   "entry": "plaza",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ship"
+   ],
+   "reasons": [
+    "dwell_mobile_frame"
+   ]
+  }
+ ]
+}

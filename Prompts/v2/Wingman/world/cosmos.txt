@@ -1,0 +1,1 @@
+Wingman Make kind "world/cosmos" (COSMOSVAR A2). Proposals are validated by web/v2/wingman/skills/world/cosmos.py + the adjust registry; the agent's Make tool builds the cards from the JSON data, never calls the model with this prompt.

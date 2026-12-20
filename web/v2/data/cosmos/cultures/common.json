@@ -1,0 +1,349 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · ทะเบียนกลางของชุดวัฒนธรรมเมือง (รายงานข้อ 19.5) · ชุดวัฒนธรรมทุกไฟล์ในโฟลเดอร์นี้อ้างรหัสจากไฟล์นี้ · แรงบันดาลใจจากโลกจริง ไม่ลอกตรง ไม่ใช้ชื่อประเทศจริง (Q16) · ผู้เขียนผสม/แก้ได้",
+ "era_groups": {
+  "early": {
+   "th": "ยุคเริ่มต้น",
+   "eras": [
+    "stone_nomad",
+    "neolithic"
+   ]
+  },
+  "classical": {
+   "th": "ยุคโบราณถึงดินปืน",
+   "eras": [
+    "ancient",
+    "medieval",
+    "gunpowder"
+   ]
+  },
+  "industrial": {
+   "th": "ยุคอุตสาหกรรมถึงสมัยใหม่",
+   "eras": [
+    "industrial",
+    "modern"
+   ]
+  },
+  "space": {
+   "th": "ยุคอวกาศและหลังล่มสลาย",
+   "eras": [
+    "space_local",
+    "interstellar",
+    "post_collapse"
+   ]
+  }
+ },
+ "street_patterns": [
+  {
+   "id": "organic_winding",
+   "th": "คดเคี้ยวตามธรรมชาติ"
+  },
+  {
+   "id": "orthogonal_grid",
+   "th": "ตารางตามทิศ"
+  },
+  {
+   "id": "radial_ring",
+   "th": "รัศมีออกจากแกนกลาง มีถนนวงแหวน"
+  },
+  {
+   "id": "canal_net",
+   "th": "ลำคลองแทนถนน"
+  },
+  {
+   "id": "terrace_zigzag",
+   "th": "ขั้นบันไดและทางซิกแซก"
+  },
+  {
+   "id": "strip_single_road",
+   "th": "ถนนสายเดียวที่เติบโตตามทางผ่าน"
+  },
+  {
+   "id": "vertical_stack",
+   "th": "แนวตั้งหลายชั้น"
+  },
+  {
+   "id": "symmetric_planned",
+   "th": "ผังสมมาตรวางแผนไว้ก่อน"
+  },
+  {
+   "id": "alley_maze",
+   "th": "ซอยแคบหนาแน่นมีร่มเงา"
+  }
+ ],
+ "materials": [
+  {
+   "id": "timber",
+   "th": "ไม้"
+  },
+  {
+   "id": "bamboo_thatch",
+   "th": "ไม้ไผ่และหญ้าคา"
+  },
+  {
+   "id": "brick",
+   "th": "อิฐ"
+  },
+  {
+   "id": "stone",
+   "th": "หิน"
+  },
+  {
+   "id": "adobe_mud",
+   "th": "ดินเหนียวตากแห้ง"
+  },
+  {
+   "id": "plaster_tile",
+   "th": "ปูนฉาบและกระเบื้อง"
+  },
+  {
+   "id": "concrete",
+   "th": "คอนกรีต"
+  },
+  {
+   "id": "steel_glass",
+   "th": "เหล็กและกระจก"
+  },
+  {
+   "id": "alloy_composite",
+   "th": "โลหะผสมและวัสดุคอมโพสิต"
+  },
+  {
+   "id": "salvage_scrap",
+   "th": "ซากเหล็กและของเก่านำมาใช้ใหม่"
+  },
+  {
+   "id": "canvas_hide",
+   "th": "ผ้าใบและหนังสัตว์"
+  }
+ ],
+ "centre_types": [
+  {
+   "id": "temple_complex",
+   "th": "กลุ่มวัดหรือวิหาร"
+  },
+  {
+   "id": "cathedral_square",
+   "th": "โบสถ์ใหญ่และจัตุรัส"
+  },
+  {
+   "id": "bazaar_hall",
+   "th": "ตลาดในร่มขนาดใหญ่"
+  },
+  {
+   "id": "palace_citadel",
+   "th": "วังหรือป้อมกลางเมือง"
+  },
+  {
+   "id": "castle_mound",
+   "th": "ปราสาทบนเนิน"
+  },
+  {
+   "id": "hilltop_shrine",
+   "th": "ศาลหรือป้อมบนยอดเขา"
+  },
+  {
+   "id": "plaza_spire",
+   "th": "ลานกว้างและหอคอย"
+  },
+  {
+   "id": "spaceport_core",
+   "th": "ท่ายานเป็นหัวใจ"
+  },
+  {
+   "id": "garden_core",
+   "th": "สวนกลางเมือง"
+  },
+  {
+   "id": "well_square",
+   "th": "ลานบ่อน้ำ"
+  },
+  {
+   "id": "fort_yard",
+   "th": "ลานป้อม"
+  },
+  {
+   "id": "tower_core",
+   "th": "แกนตึกยักษ์"
+  }
+ ],
+ "civic_types": [
+  {
+   "id": "guildhall",
+   "th": "สภาช่าง"
+  },
+  {
+   "id": "council_hall",
+   "th": "ศาลาสภา"
+  },
+  {
+   "id": "court_house",
+   "th": "ศาล"
+  },
+  {
+   "id": "customs_house",
+   "th": "ศุลกากร"
+  },
+  {
+   "id": "granary",
+   "th": "ยุ้งฉางหลวง"
+  },
+  {
+   "id": "watch_post",
+   "th": "หอยามและด่าน"
+  },
+  {
+   "id": "bath_house",
+   "th": "โรงอาบน้ำสาธารณะ"
+  },
+  {
+   "id": "school_hall",
+   "th": "โรงเรียน"
+  },
+  {
+   "id": "clinic",
+   "th": "สถานพยาบาล"
+  }
+ ],
+ "market_styles": [
+  {
+   "id": "floating_market",
+   "th": "ตลาดน้ำ"
+  },
+  {
+   "id": "square_market",
+   "th": "ตลาดจัตุรัส"
+  },
+  {
+   "id": "covered_bazaar",
+   "th": "ตลาดในร่ม"
+  },
+  {
+   "id": "street_market",
+   "th": "ตลาดริมถนน"
+  },
+  {
+   "id": "gate_market",
+   "th": "ตลาดหน้าประตู"
+  },
+  {
+   "id": "underpass_market",
+   "th": "ตลาดใต้ทางด่วน"
+  },
+  {
+   "id": "terrace_market",
+   "th": "ตลาดตามขั้นบันได"
+  },
+  {
+   "id": "mall_arcade",
+   "th": "ห้างและอาร์เคด"
+  }
+ ],
+ "district_splits": [
+  {
+   "id": "by_trade",
+   "th": "แบ่งตามอาชีพ"
+  },
+  {
+   "id": "by_class",
+   "th": "แบ่งตามชนชั้น"
+  },
+  {
+   "id": "by_tribe",
+   "th": "แบ่งตามเผ่าหรือเชื้อสาย"
+  },
+  {
+   "id": "by_religion",
+   "th": "แบ่งตามศาสนา"
+  },
+  {
+   "id": "by_altitude",
+   "th": "แบ่งตามความสูง"
+  },
+  {
+   "id": "by_water_position",
+   "th": "แบ่งตามตำแหน่งริมน้ำ"
+  },
+  {
+   "id": "by_floor_level",
+   "th": "แบ่งตามชั้นของตึก"
+  },
+  {
+   "id": "by_sector_number",
+   "th": "แบ่งเป็นเขตตามเลข"
+  }
+ ],
+ "wall_policies": [
+  {
+   "id": "none",
+   "th": "ไม่มีกำแพง"
+  },
+  {
+   "id": "moat_only",
+   "th": "คูน้ำล้อม"
+  },
+  {
+   "id": "single_wall",
+   "th": "กำแพงชั้นเดียว"
+  },
+  {
+   "id": "nested_walls",
+   "th": "กำแพงซ้อนชั้น"
+  },
+  {
+   "id": "palisade",
+   "th": "รั้วไม้"
+  },
+  {
+   "id": "sand_wall",
+   "th": "กำแพงกันทราย"
+  },
+  {
+   "id": "energy_shield_edge",
+   "th": "แนวกั้นพลังงานที่ขอบเมือง"
+  }
+ ],
+ "numbering_styles": [
+  {
+   "id": "odd_even_sides",
+   "th": "เลขคี่คู่คนละฝั่งถนน"
+  },
+  {
+   "id": "sequential_along",
+   "th": "เรียงเลขต่อกันตามถนน"
+  },
+  {
+   "id": "by_block_then_lot",
+   "th": "เลขบล็อก แล้วตามด้วยเลขแปลง"
+  },
+  {
+   "id": "by_gate_order",
+   "th": "เรียงตามลำดับจากประตู"
+  },
+  {
+   "id": "by_floor_and_unit",
+   "th": "เลขชั้นแล้วเลขห้อง"
+  },
+  {
+   "id": "by_sector_grid",
+   "th": "รหัสเขตและพิกัดตาราง"
+  }
+ ],
+ "soi_styles": [
+  {
+   "id": "numbered",
+   "th": "ซอยเรียกเป็นเลข"
+  },
+  {
+   "id": "named",
+   "th": "ซอยมีชื่อตามคนหรือหน้าที่"
+  },
+  {
+   "id": "mixed",
+   "th": "ซอยหลักมีชื่อ ซอยย่อยเป็นเลข"
+  }
+ ],
+ "reasons": [
+  "cult_inspired_not_copied"
+ ]
+}

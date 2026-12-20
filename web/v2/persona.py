@@ -76,9 +76,11 @@ def load(db, aid, race: str = "human", face: str = None) -> dict:
             ax[k] = UL.held(m, ax[k])
     known = traits(db)
     # MKUL MK3d · a mark / an unlock that is on may add or take away a trait or a line (read live — never written here)
-    tr = [t for t in UL.list_now(db, aid, "persona.traits", words) if t in known]
+    allw = UL.list_now(db, aid, "persona.traits", words, face=face or "normal")
+    tr = [t for t in allw if t in known]                         # numbers read the catalog words only
+    free = [t for t in allw if t not in known and t not in words]   # MARKCARD 12-07 · an author's own word: card/Narrator only
     lines = list(d.get("lines") or []) + [l for t in tr for l in (known.get(t) or {}).get("lines") or []]
-    return {"axes": ax, "traits": tr,
+    return {"axes": ax, "traits": tr, "free": free,
             "lines": list(dict.fromkeys(UL.list_now(db, aid, "persona.lines", lines))),
             "shifted": {k: num(v) for k, v in (d.get("shifted") or {}).items()}, "_known": known}
 

@@ -1,0 +1,638 @@
+{
+ "schema": "v1.0",
+ "_note": "SPACE3D S4 - the in-system mark catalogue (sysmarks.py). Same row schema as galaxy_marks.json (id th icon tiers rule hook natural temp group) + at = what it is tied to (body|moon|belt|rock|orbit|zone|edge|emergence|lane|behind|star) · parent = a sub-mark of another mark in the SAME system (only exists with its parent) · from = the galaxy mark types (galaxy_marks.json ids) that let the placer put it here (empty/absent = from the star / bodies themselves) · odd = oddity kinds that also do · needs_choke = the system must stand on a chokepoint · armband_only = frontier systems of an armband world only · p = a chance where the rule rolls. natural = shown with the system itself (card), not a tier mark. temp = alive while its news / orbit is. Quest hooks: hook (a QUEST Q0 galaxy-group id); quest=true marks the 🎯 sub-marks of a port.",
+ "types": [
+  {
+   "id": "s_flare",
+   "th": "เขตเปลวสุริยะ",
+   "icon": "☀",
+   "group": "nature",
+   "tiers": [],
+   "rule": "n_flare",
+   "at": "zone",
+   "hook": null,
+   "natural": true,
+   "temp": false,
+   "p": 0.75
+  },
+  {
+   "id": "s_radbelt",
+   "th": "แถบรังสียักษ์",
+   "icon": "☢",
+   "group": "nature",
+   "tiers": [],
+   "rule": "n_radbelt",
+   "at": "body",
+   "hook": null,
+   "natural": true,
+   "temp": false,
+   "p": 0.7
+  },
+  {
+   "id": "s_hab",
+   "th": "วงอยู่อาศัยได้ (habitable)",
+   "icon": "◔",
+   "group": "nature",
+   "tiers": [],
+   "rule": "n_hab",
+   "at": "zone",
+   "hook": null,
+   "natural": true,
+   "temp": false
+  },
+  {
+   "id": "s_frost",
+   "th": "เส้นน้ำแข็ง",
+   "icon": "❄",
+   "group": "nature",
+   "tiers": [],
+   "rule": "n_frost",
+   "at": "orbit",
+   "hook": null,
+   "natural": true,
+   "temp": false
+  },
+  {
+   "id": "s_skim",
+   "th": "จุดตักเชื้อเพลิง",
+   "icon": "⊕",
+   "group": "nature",
+   "tiers": [],
+   "rule": "n_skim",
+   "at": "body",
+   "hook": null,
+   "natural": true,
+   "temp": false
+  },
+  {
+   "id": "s_debris",
+   "th": "สนามเศษซาก",
+   "icon": "∴",
+   "group": "nature",
+   "tiers": [],
+   "rule": "n_debris",
+   "at": "belt",
+   "hook": "g_debris",
+   "natural": true,
+   "temp": false,
+   "from": [
+    "derelict_station",
+    "shipwreck",
+    "wreck",
+    "survey_wreck"
+   ],
+   "odd": [
+    "lost_fleet",
+    "derelict_station"
+   ]
+  },
+  {
+   "id": "s_port",
+   "th": "ท่าอวกาศ",
+   "icon": "⚓",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "rule": "c_port",
+   "at": "body",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "from": [
+    "port",
+    "freeport",
+    "capital",
+    "secadm"
+   ]
+  },
+  {
+   "id": "s_lane_in",
+   "th": "ช่องจราจรเข้า",
+   "icon": "⇥",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "rule": "c_lane_in",
+   "at": "lane",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "parent": "s_port"
+  },
+  {
+   "id": "s_lane_out",
+   "th": "ช่องจราจรออก",
+   "icon": "⇤",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "rule": "c_lane_out",
+   "at": "lane",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "parent": "s_port"
+  },
+  {
+   "id": "s_holding",
+   "th": "วงจอดรอ",
+   "icon": "◌",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "rule": "c_holding",
+   "at": "orbit",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "parent": "s_port"
+  },
+  {
+   "id": "s_customs",
+   "th": "ทุ่นศุลกากร",
+   "icon": "■",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "rule": "c_customs",
+   "at": "emergence",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "parent": "s_port",
+   "from": [
+    "customs",
+    "toll"
+   ]
+  },
+  {
+   "id": "s_relay",
+   "th": "สถานีถ่ายทอด",
+   "icon": "⌁",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "rule": "c_relay",
+   "at": "edge",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "from": [
+    "relay",
+    "beacon"
+   ]
+  },
+  {
+   "id": "s_lodging",
+   "th": "ที่พัก",
+   "icon": "⌂",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "rule": "c_lodging",
+   "at": "body",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "parent": "s_port",
+   "quest": true
+  },
+  {
+   "id": "s_market",
+   "th": "ตลาด",
+   "icon": "◫",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "rule": "c_market",
+   "at": "body",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "parent": "s_port",
+   "quest": true,
+   "p": 0.9
+  },
+  {
+   "id": "s_guild",
+   "th": "กิลด์รับงาน",
+   "icon": "✪",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "rule": "c_guild",
+   "at": "body",
+   "hook": "g_job_board",
+   "natural": false,
+   "temp": false,
+   "parent": "s_port",
+   "quest": true,
+   "p": 0.75
+  },
+  {
+   "id": "s_quarantine",
+   "th": "วงกักกัน",
+   "icon": "☣",
+   "group": "civil",
+   "tiers": [
+    "government"
+   ],
+   "rule": "c_quarantine",
+   "at": "orbit",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "from": [
+    "quarantine"
+   ]
+  },
+  {
+   "id": "s_concession",
+   "th": "สัมปทานรายก้อน",
+   "icon": "⛏",
+   "group": "corp",
+   "tiers": [
+    "corporate",
+    "government"
+   ],
+   "rule": "k_concession",
+   "at": "rock",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "from": [
+    "claim",
+    "ore"
+   ]
+  },
+  {
+   "id": "s_depot",
+   "th": "คลังวงโคจร",
+   "icon": "▣",
+   "group": "corp",
+   "tiers": [
+    "corporate"
+   ],
+   "rule": "k_depot",
+   "at": "orbit",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "from": [
+    "depot"
+   ]
+  },
+  {
+   "id": "s_freight",
+   "th": "เส้นขนส่งในระบบ",
+   "icon": "⇶",
+   "group": "corp",
+   "tiers": [
+    "corporate"
+   ],
+   "rule": "k_freight",
+   "at": "lane",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "from": [
+    "gas",
+    "depot",
+    "claim",
+    "ore",
+    "farm",
+    "energy_farm"
+   ]
+  },
+  {
+   "id": "s_sensor",
+   "th": "ทุ่นเซนเซอร์",
+   "icon": "◎",
+   "group": "gov",
+   "tiers": [
+    "government"
+   ],
+   "rule": "g_sensor",
+   "at": "edge",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "from": [
+    "police",
+    "census",
+    "navalbase",
+    "customs",
+    "space_weather",
+    "chokest",
+    "toll",
+    "radar"
+   ]
+  },
+  {
+   "id": "s_police",
+   "th": "ฐานตำรวจ",
+   "icon": "⚑",
+   "group": "gov",
+   "tiers": [
+    "government"
+   ],
+   "rule": "g_police",
+   "at": "body",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "from": [
+    "police"
+   ]
+  },
+  {
+   "id": "s_nofly",
+   "th": "เขตห้ามบิน",
+   "icon": "⛔",
+   "group": "gov",
+   "tiers": [
+    "government"
+   ],
+   "rule": "g_nofly",
+   "at": "zone",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "from": [
+    "restricted",
+    "stateproj",
+    "reserve",
+    "warhead"
+   ]
+  },
+  {
+   "id": "s_platform",
+   "th": "แท่นป้องกัน",
+   "icon": "▲",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "rule": "m_platform",
+   "at": "body",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "from": [
+    "navalbase",
+    "fort",
+    "arsenal",
+    "milyard",
+    "radar"
+   ]
+  },
+  {
+   "id": "s_hidden_base",
+   "th": "ฐานหลังดาว",
+   "icon": "◭",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "rule": "m_hidden",
+   "at": "behind",
+   "hook": "g_hidden_base",
+   "natural": false,
+   "temp": false,
+   "from": [
+    "secretbase",
+    "warhead"
+   ]
+  },
+  {
+   "id": "s_jump_mines",
+   "th": "ทุ่นระเบิดขอบกระโดด",
+   "icon": "✱",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "rule": "m_mines",
+   "at": "edge",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "from": [
+    "navalbase",
+    "fort",
+    "mines"
+   ],
+   "needs_choke": true
+  },
+  {
+   "id": "s_ambush",
+   "th": "จุดซุ่ม",
+   "icon": "✖",
+   "group": "mil",
+   "tiers": [
+    "military",
+    "underground"
+   ],
+   "rule": "m_ambush",
+   "at": "belt",
+   "hook": "g_ambush",
+   "natural": false,
+   "temp": false,
+   "from": [
+    "pirate",
+    "pirate_den",
+    "weak_point",
+    "bounty"
+   ]
+  },
+  {
+   "id": "s_hideout",
+   "th": "ที่ซ่อนยาน",
+   "icon": "◍",
+   "group": "underground",
+   "tiers": [
+    "underground"
+   ],
+   "rule": "u_hideout",
+   "at": "belt",
+   "hook": "g_ship_hideout",
+   "natural": false,
+   "temp": false,
+   "from": [
+    "stash",
+    "pirate_den",
+    "forger",
+    "black_market",
+    "smuggle"
+   ]
+  },
+  {
+   "id": "s_drop",
+   "th": "จุดถ่ายของ",
+   "icon": "⌵",
+   "group": "underground",
+   "tiers": [
+    "underground"
+   ],
+   "rule": "u_drop",
+   "at": "orbit",
+   "hook": "g_drop_point",
+   "natural": false,
+   "temp": false,
+   "from": [
+    "smuggle",
+    "stash",
+    "black_market",
+    "gate_hole"
+   ]
+  },
+  {
+   "id": "s_blind",
+   "th": "ช่องหลบเซนเซอร์",
+   "icon": "◌",
+   "group": "underground",
+   "tiers": [
+    "underground"
+   ],
+   "rule": "u_blind",
+   "at": "lane",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "from": [
+    "gate_hole",
+    "blackspot",
+    "smuggle"
+   ]
+  },
+  {
+   "id": "s_subsurface",
+   "th": "สัญญาณใต้ผิว",
+   "icon": "⌁",
+   "group": "frontier",
+   "tiers": [
+    "corporate",
+    "government",
+    "military"
+   ],
+   "rule": "f_subsurface",
+   "at": "body",
+   "hook": "g_subsurface",
+   "natural": false,
+   "temp": false,
+   "from": [
+    "unknown_signal",
+    "anomaly"
+   ],
+   "armband_only": true,
+   "odd": [
+    "signal_source",
+    "hidden_vault"
+   ]
+  },
+  {
+   "id": "s_naming",
+   "th": "สิทธิ์ตั้งชื่อดาว",
+   "icon": "✎",
+   "group": "frontier",
+   "tiers": [
+    "corporate",
+    "government",
+    "military"
+   ],
+   "rule": "f_naming",
+   "at": "star",
+   "hook": "g_naming_rights",
+   "natural": false,
+   "temp": false,
+   "armband_only": true,
+   "p": 0.35
+  },
+  {
+   "id": "s_ancient",
+   "th": "ซากเรือโบราณ",
+   "icon": "☒",
+   "group": "frontier",
+   "tiers": [
+    "corporate",
+    "government",
+    "military"
+   ],
+   "rule": "f_ancient",
+   "at": "belt",
+   "hook": "g_ancient_wreck",
+   "natural": false,
+   "temp": false,
+   "from": [
+    "survey_wreck",
+    "anomaly"
+   ],
+   "armband_only": true,
+   "odd": [
+    "lost_fleet",
+    "ancient_ruin_world",
+    "megastructure"
+   ]
+  },
+  {
+   "id": "s_rescue",
+   "th": "ยานรอช่วย",
+   "icon": "!",
+   "group": "news",
+   "tiers": [
+    "public"
+   ],
+   "rule": "w_rescue",
+   "at": "orbit",
+   "hook": "g_awaiting_rescue",
+   "natural": false,
+   "temp": true,
+   "from": [
+    "distress",
+    "missing_ship"
+   ]
+  },
+  {
+   "id": "s_closure",
+   "th": "ท่าถูกปิด",
+   "icon": "⛝",
+   "group": "news",
+   "tiers": [
+    "public"
+   ],
+   "rule": "w_closure",
+   "at": "body",
+   "hook": "g_port_closure",
+   "natural": false,
+   "temp": true,
+   "from": [
+    "siege",
+    "battle",
+    "epidemic"
+   ]
+  },
+  {
+   "id": "s_comet",
+   "th": "ดาวหางเฉียด",
+   "icon": "☄",
+   "group": "news",
+   "tiers": [
+    "public"
+   ],
+   "rule": "w_comet",
+   "at": "orbit",
+   "hook": "g_comet",
+   "natural": false,
+   "temp": true
+  }
+ ]
+}

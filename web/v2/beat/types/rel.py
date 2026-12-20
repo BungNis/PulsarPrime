@@ -7,7 +7,8 @@ from ... import rel as REL
 T = "rel"
 PROMPT_LINE = ("something between two people changes how `from` feels about `to` THIS turn — name what happened (ev), "
                "never how much; `from` is never pc (the player feels for the PC); not for a thing given (item) or a wound "
-               "with by — the machine counts those")
+               "with by — the machine counts those; a conversation that warms or cools how `from` feels about `to` this turn counts too "
+               "(warm_talk|confide|comfort|rude)")
 EXAMPLE = {"t": "rel", "from": "marta", "to": "pc", "ev": "kindness", "why": "เอเรนช่วยยกถังน้ำให้"}
 
 

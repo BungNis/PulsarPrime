@@ -1,0 +1,315 @@
+/* The Storybook shares content components with Play, so these rules stay inside its dialog. */
+#sb-back .sb-win {
+  width: min(1320px, 100%);
+  height: min(950px, 100%);
+  background: var(--surface);
+}
+
+#sb-back .sb-head {
+  gap: clamp(10px, 1.7vw, 24px);
+  padding: 13px clamp(16px, 3vw, 36px);
+  background: var(--surface);
+}
+
+#sb-back .sb-title {
+  min-width: 0;
+  flex: 1 1 auto;
+  font-size: 18px;
+}
+
+#sb-back .sb-title small {
+  display: block;
+  margin: 1px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+
+#sb-back .sb-searchbox {
+  display: flex;
+  flex: 0 1 360px;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  padding-inline: 11px;
+  border: 1px solid var(--frame);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--muted);
+}
+
+#sb-back .sb-searchbox svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+
+#sb-back .sb-search {
+  width: 100%;
+  min-height: 39px;
+  margin: 0;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+}
+
+#sb-back .sb-searchbox:focus-within,
+#sb-back :is(button, summary, a, .sb-scrollx):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+#sb-back .sb-search:focus {
+  outline: none;
+}
+
+#sb-back .sb-x {
+  width: 39px;
+  height: 39px;
+  border: 0;
+  background: transparent;
+  font-size: 19px;
+}
+
+#sb-back .sb-x:hover {
+  background: var(--accent-soft);
+}
+
+#sb-back .sb-body {
+  grid-template-columns: clamp(195px, 20vw, 250px) minmax(0, 1fr);
+}
+
+#sb-back .sb-contents {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-inline-end: 1px solid var(--line);
+  background: var(--bg-0);
+}
+
+#sb-back .sb-contents-title {
+  padding: 21px 20px 6px;
+  color: var(--text-strong);
+  font-size: 14px;
+  font-weight: 750;
+}
+
+#sb-back .sb-nav {
+  flex: 1 1 auto;
+  padding: 5px 10px 22px;
+  border: 0;
+  background: transparent;
+}
+
+#sb-back .sb-ngroup {
+  margin: 17px 10px 3px;
+  font-size: 12px;
+}
+
+#sb-back .sb-nitem {
+  min-height: 35px;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+#sb-back .sb-nitem.on {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+#sb-back .sb-nitem.sub {
+  padding-inline-start: 22px;
+}
+
+#sb-back .sb-doc {
+  min-inline-size: 0;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+  padding: clamp(25px, 4vw, 53px) clamp(20px, 4.5vw, 64px) 60px;
+}
+
+#sb-back .sb-doc h1 {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin: 0 0 15px;
+  font-size: clamp(29px, 3.3vw, 45px);
+  line-height: 1.23;
+  letter-spacing: -.02em;
+}
+
+#sb-back .sb-doc > h1::before {
+  display: block;
+  width: 34px;
+  height: 3px;
+  margin-bottom: 12px;
+  background: var(--accent);
+  content: "";
+}
+
+#sb-back .sb-doc h2 {
+  margin: 32px 0 13px;
+  padding: 0;
+  border: 0;
+  font-size: clamp(21px, 2vw, 27px);
+  line-height: 1.3;
+}
+
+#sb-back .sb-doc h3 {
+  margin-bottom: 6px;
+  font-size: 19px;
+  line-height: 1.38;
+}
+
+#sb-back .sb-lead,
+#sb-back .sb-reading,
+#sb-back .sb-prose,
+#sb-back .sb-kv.long .v {
+  max-inline-size: 68ch;
+  line-height: 1.8;
+  font-size: 17px;
+}
+
+#sb-back .sb-reading p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+#sb-back .sb-reading p + p {
+  margin-block-start: .9em;
+}
+
+#sb-back .sb-art {
+  max-inline-size: none;
+  padding-block: 17px 19px;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 16px;
+}
+
+#sb-back .sb-art .sb-meta {
+  margin-block: 2px 14px;
+}
+
+#sb-back .sb-art h3 {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+#sb-back .sb-doc h1:focus-visible,
+#sb-back .sb-art h3:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+#sb-back .sb-toc a {
+  padding: 4px 9px;
+  border-radius: 4px;
+}
+
+#sb-back .sb-tree .ab {
+  max-width: none;
+}
+
+#sb-back .sb-tree .sb-reading {
+  font-size: 15px;
+}
+
+#sb-back .sb-scrollx {
+  max-inline-size: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: var(--frame) transparent;
+}
+
+#sb-back .sb-tbl:has(thead th:nth-child(4)) {
+  min-inline-size: 34rem;
+}
+
+#sb-back .sb-tbl th,
+#sb-back .sb-tbl td {
+  padding: 10px 9px;
+}
+
+#sb-back .sb-tbl thead {
+  background: var(--card-bg);
+}
+
+#sb-back .sb-mrow {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  margin: 0;
+}
+
+#sb-back .sb-hitrow:hover {
+  background: var(--accent-soft);
+}
+
+#sb-back .sb-announcer {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  #sb-back .sb-win {
+    height: 100%;
+  }
+
+  #sb-back .sb-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    padding-block: 7px 10px;
+  }
+
+  #sb-back .sb-title small,
+  #sb-back .sb-contents-title {
+    display: none;
+  }
+
+  #sb-back .sb-x {
+    grid-area: 1 / 2;
+  }
+
+  #sb-back .sb-searchbox {
+    grid-column: 1 / -1;
+  }
+
+  #sb-back .sb-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #sb-back .sb-contents {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  #sb-back .sb-nav {
+    padding: 5px 10px;
+  }
+
+  #sb-back .sb-nitem.sub {
+    padding-inline-start: 10px;
+  }
+
+  #sb-back .sb-doc {
+    padding: 22px 15px 44px;
+  }
+
+  #sb-back .sb-reading,
+  #sb-back .sb-prose,
+  #sb-back .sb-kv.long .v {
+    font-size: 16px;
+  }
+
+  #sb-back .sb-beat {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+
+  #sb-back .sb-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  }
+}

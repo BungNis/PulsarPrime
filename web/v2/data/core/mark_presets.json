@@ -1,9 +1,9 @@
 {
  "src": "MARK M3 (10-15) · ready-made special marks the Wingman offers (/ป้ายพิเศษ) — the author picks one, then tunes the numbers and the words. ahegao/blanked/overstim = v1 NPC_PEAK_NOTE (web/app.py 12171-12200, PulsarPrime_v1) in Thai.",
  "ahegao": {"name": "ahegao", "adult": true, "last": "turn", "again": true,
-   "when": {"all": [{"v": "now.peak", "eq": true}, {"any": [{"v": "intim.shame", "gte": 80}, {"v": "intim.broken", "gte": 2}, {"v": "intim.pair.submit", "to": "pc", "gte": 45}]}]},
+   "when": {"v": "now.rung", "eq": "ahegao"},
    "text": "ตอนถึง สีหน้าหลุดทั้งหมด: ตาเหลือกขึ้นหรือลอยไม่โฟกัส ปากอ้าค้างไม่หุบ ลิ้นหลุดออกมา ไม่มีอะไรบนใบหน้าที่คุมได้อีก (แนวโดจินตรงตัว) · เขียนใบหน้าเป็นแกนของช่วงนั้น · เสียงไม่ใช่ของตัวเองแล้ว",
-   "th": "ถึงแล้วหน้าหลุดแบบโดจิน (ตาเหลือก ลิ้นหลุด) — เมื่ออัปยศ ≥ 80 หรือใจแตก ≥ 2 หรือยอม ≥ 45"},
+   "th": "ถึงแล้วหน้าหลุดแบบโดจิน (ตาเหลือก ลิ้นหลุด) — เมื่อถูกความแรงท่วมจนรับไม่ไหว (เสร็จติดกัน ยา ขนาดเกิน ถูกยื้อ) · นิสัยแค่ทำให้หลุดง่ายขึ้น"},
  "blanked": {"name": "เลื่อนลอยหลังถึง", "adult": true, "last": {"min": 20}, "again": true,
    "when": {"v": "now.rung", "eq": "ahegao"},
    "text": "ยังไม่กลับมา: อยู่ตรงนั้น หายใจอยู่ แต่ยังประกอบความคิดไม่ได้ ตอบช้าหรือไม่ตอบเลย ร่างกายค่อยๆ สงบไปเองโดยไม่มีเธออยู่ในนั้น — นี่คือนาทีหลังถึง ไม่ใช่การถึงครั้งที่สอง",

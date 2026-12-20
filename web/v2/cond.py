@@ -46,6 +46,90 @@ def _cmp(cur, op, want) -> bool:
     return False
 
 
+# ── FB9 F2 · the machine reads what was meant ───────────────────────────────────────────────────────────────────
+# A value the Wingman wrote that the machine cannot read used to be silently false forever (now.peak gte 2 · now.ar ·
+# scene.cervix_hit). `canon` rewrites only where the meaning is certain (data/core/cond_alias.json) — the SAME function is
+# used when a condition is read and when it is saved; anything else it cannot rewrite is an error in `errors`.
+NUM_OPS = ("gte", "lte", "gt", "lt")
+_ALIAS = {}
+
+
+def alias_table() -> dict:
+    if not _ALIAS:
+        import json
+        from pathlib import Path
+        try:
+            _ALIAS.update(json.loads((Path(__file__).resolve().parent / "data" / "core" / "cond_alias.json").read_text(encoding="utf-8")))
+        except Exception:
+            _ALIAS.update({"rename": {}, "bool_word": {}, "bool_count": {}})
+    return _ALIAS
+
+
+def canon_leaf(node):
+    """A value leaf, as the machine reads it: a known misname → the real value · a yes/no value asked with a number →
+    its true/false or the run count it stands for. The SAME object back when nothing needs rewriting."""
+    if not isinstance(node, dict) or "v" not in node:
+        return node
+    t = alias_table()
+    p = str(node["v"])
+    ops = [o for o in OPS if o in node]
+    rest = {k: x for k, x in node.items() if k not in OPS and k != "v"}
+    out = node
+    if p in (t.get("rename") or {}):
+        out = dict(node, v=t["rename"][p])
+        p = str(out["v"])
+    bw = (t.get("bool_word") or {}).get(p)
+    if bw:
+        truth = None
+        if not ops:
+            truth = True
+        elif len(ops) == 1 and ops[0] in ("eq", "ne") and isinstance(node[ops[0]], bool):
+            truth = node[ops[0]] if ops[0] == "eq" else not node[ops[0]]
+        if truth is not None:
+            leaf = dict(rest, **bw)
+            return leaf if truth else {"not": leaf}
+        return out
+    bc = (t.get("bool_count") or {}).get(p)
+    if bc and len(ops) == 1 and ops[0] in NUM_OPS + ("eq",) and not isinstance(node[ops[0]], bool):
+        o, n = ops[0], V.as_num(node[ops[0]])
+        if n is not None and n == int(n):
+            n = int(n)
+            if (o == "gte" and n == 1) or (o == "gt" and n == 0) or (o == "eq" and n == 1):
+                return dict(rest, v=p, eq=True)
+            if (o in ("gte", "eq") and n >= 2) or (o == "gt" and n >= 1):
+                return dict(rest, v=bc["count"], **{o: n})
+    return out
+
+
+def canon(node):
+    """The whole expression, every leaf through canon_leaf (the input is never changed)."""
+    if not isinstance(node, dict):
+        return node
+    if "v" in node:
+        c = canon_leaf(node)
+        return node if c is node else canon(c)
+    out = dict(node)
+    for k in ("all", "any", "seq"):
+        if isinstance(node.get(k), list):
+            out[k] = [canon(x) for x in node[k]]
+    for k in ("not", "hold", "within"):
+        if isinstance(node.get(k), dict):
+            out[k] = canon(node[k])
+    return out
+
+
+def _bool_numeric(node, prov) -> str:
+    """"" or what is wrong: a yes/no value compared with a number (false forever) that the rewrite does not cover."""
+    if prov["type"] != "bool":
+        return ""
+    bad = [o for o in NUM_OPS if o in node]
+    if not bad:
+        return ""
+    p = str(node["v"])
+    hint = "ใช้ now.chain gte 2 แทน (ครั้งที่ N ในชุด) หรือ eq true (เสร็จเทิร์นนี้)" if p == "now.peak" else "ใช้ eq true / eq false"
+    return f"{p}: เป็นค่าใช่/ไม่ใช่ เทียบด้วยตัวเลข ({'/'.join(bad)}) ไม่ได้ — เครื่องอ่านเป็นเท็จตลอด · {hint}"
+
+
 def _who(node, who, to):
     w = node.get("who") or who
     t = node.get("to", to)
@@ -123,6 +207,9 @@ def ev(cx, node, who, to=None, mem=None, key="r", trace=None):
         except Exception:
             return None
     if "v" in node:
+        c = canon_leaf(node)                              # FB9 F2 · read what was meant
+        if c is not node:
+            return ev(cx, c, who, to, mem, key, trace)
         return _leaf(cx, node, who, to, trace)
     if "c" in node:                                       # the plot's closed words (8E · B6)
         from . import plot as PL
@@ -222,7 +309,10 @@ def paths_in(node) -> list:
     if not isinstance(node, dict):
         return out
     if "v" in node:
-        out.append(str(node["v"]))
+        c = canon_leaf(node)
+        if c is not node and "v" not in c:
+            return paths_in(c)
+        out.append(str(c["v"]))
     for k in ("all", "any", "seq"):
         for x in node.get(k) or []:
             out += paths_in(x)
@@ -260,10 +350,18 @@ def errors(node, *, mature: bool = True, has_to: bool = False, cx=None, who=None
     errs = []
     rec = lambda x: errors(x, mature=mature, has_to=has_to, cx=cx, who=who, depth=depth + 1, n=n)
     if "v" in node:
+        c = canon_leaf(node)                              # FB9 F2 · a certain rewrite is fine (saved as the rewrite) ·
+        if c is not node:                                 # anything else the machine cannot read is refused below
+            return rec(c)
         p = str(node["v"])
         prov = V.info(p)
         if not prov:
             return [f"{p}: no such value (ยังไม่มีในเครื่อง)"]
+        bn = _bool_numeric(node, prov)
+        if bn:
+            return [bn]
+        if prov["type"] == "word" and any(o in node for o in NUM_OPS):     # a word is asked eq/ne/in — a number is never it
+            return [f"{p}: เป็นคำ เทียบด้วยตัวเลข ({'/'.join(o for o in NUM_OPS if o in node)}) ไม่ได้ — ใช้ eq / ne / in กับคำในรายการ"]
         if cx is not None and not V.known(p, cx, node.get("who") or who):
             errs.append(f"{p}: this person has no such value")
         if prov["adult"] and not mature:

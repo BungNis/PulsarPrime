@@ -15,6 +15,8 @@
   const $ = (s, r = document) => r.querySelector(s);
 
   let campaigns = [];
+  let visible = [];
+  let featuredId;
 
   function demoCampaigns() {
     const out = [{ id: 'Imagine', name: 'Imagine', turns: 1, sizeMB: 3, active: true }];
@@ -41,70 +43,102 @@
   const grid = $('#grid');
   const sentinel = $('#sentinel');
 
-  const lazyObs = new IntersectionObserver((entries) => {
-    entries.forEach(e => {
-      if (e.isIntersecting) {
-        const card = e.target;
-        lazyObs.unobserve(card);
-        setTimeout(() => card.classList.add('loaded'), 180 + Math.random() * 320);
-      }
-    });
-  }, { rootMargin: '120px' });
-
   function metaText(c) {
     // A brand-new campaign has nothing to count yet — "New" reads better than "0 turns · 0.0 MB".
     const base = !c.turns ? I18N.t('menu.stat_new')
       : I18N.t(c.turns === 1 ? 'menu.stat_turn' : 'menu.stat_turns', { n: c.turns, size: fmtSize(c.sizeMB) });
     return c.worldLock ? base + ' · ' + I18N.t('menu.stat_locked') : base;   // SHAREKIT Q14 · the world is locked
   }
+  const coverOrder = [3, 1, 2, 0];
+  function artwork(c) {
+    let hash = 2166136261;
+    for (const char of c.id) hash = Math.imul(hash ^ char.codePointAt(0), 16777619);
+    const cover = c.hasCover
+      ? `<img src="/api/campaigns/cover?name=${encodeURIComponent(c.id)}&v=${encodeURIComponent(c.coverVer)}" alt="">`
+      : '';
+    return `<span class="menu-art"><span class="menu-sprite" data-cover="${coverOrder[(hash >>> 22) % coverOrder.length]}"></span>${cover}</span>`;
+  }
+
+  function watchCover(container) {
+    const img = container.querySelector('.menu-art img');
+    if (!img) return;
+    img.addEventListener('error', () => img.remove(), {once: true});
+    if (img.complete && img.naturalWidth === 0) img.remove();
+  }
+
   function cardHTML(c) {
+    const name = escapeHTML(c.name);
     return `
-      <div class="card-img">
-        <div class="thumb"></div><div class="shimmer"></div>
-        <div class="card-motif" aria-hidden="true">
-          <svg viewBox="0 0 120 120">
-            <circle class="cm-ring" cx="60" cy="60" r="46" stroke-width="1.1" stroke-dasharray="66 24 30 200"/>
-            <circle class="cm-ring" cx="60" cy="60" r="31" stroke-width="0.9" stroke-dasharray="2 8"/>
-            <circle class="cm-core" cx="60" cy="60" r="6"/>
-          </svg>
-        </div>
-        ${c.hasCover ? `<img class="card-cover" src="/api/campaigns/cover?name=${encodeURIComponent(c.id)}&v=${c.coverVer || 0}" alt="" onerror="this.remove()">` : ''}
-        ${c.active ? '<span class="card-date">active</span>' : ''}
-        <button class="dots" title="${I18N.t('common.more')}" aria-label="${I18N.t('common.more')}">⋮</button>
-      </div>
-      <div class="card-body">
-        <h3 class="card-title">${escapeHTML(c.name)}</h3>
-        <div class="card-foot">
+      <button class="menu-pick" type="button" aria-label="${name}" aria-pressed="${c.id === featuredId}">
+        ${artwork(c)}
+        ${c.active ? `<span class="menu-active">${I18N.t('menu.active')}</span>` : ''}
+      </button>
+      <div class="menu-card-copy">
+        <h3><button type="button" class="menu-open">${name}</button></h3>
+        <button class="dots" type="button" aria-expanded="false" title="${I18N.t('common.more')}" aria-label="${I18N.t('common.more')} · ${name}">⋯</button>
+        <div class="menu-card-foot">
           <span class="card-meta">${metaText(c)}</span>
-          <button class="play" title="${I18N.t('common.play')}" aria-label="${I18N.t('common.play')}">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>${I18N.t('common.play')}</span>
+          <button class="play" type="button" aria-label="${I18N.t('common.play')} · ${name}">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>${I18N.t('common.play')}</span>
           </button>
         </div>
       </div>`;
   }
+
+  function renderFeatured() {
+    const hero = $('#menu-hero');
+    const selected = campaigns.find(c => c.id === featuredId);
+    const c = selected || campaigns.find(c => c.active) || campaigns[0];
+    hero.hidden = !c;
+    if (!c) {
+      featuredId = undefined;
+      hero.replaceChildren();
+      return;
+    }
+    featuredId = c.id;
+    hero.innerHTML = `${artwork(c)}
+      <div class="menu-hero-copy">
+        <div class="menu-kicker">${I18N.t(selected || c.active ? 'menu.selected' : 'menu.suggested')}</div>
+        <h2>${escapeHTML(c.name)}</h2>
+        <p>${metaText(c)}</p>
+        <div class="menu-hero-actions">
+          <button type="button" class="menu-primary"><span aria-hidden="true">▶</span> ${I18N.t(c.turns ? 'menu.resume' : 'common.play')}</button>
+          ${c.engine === 'v2' ? `<a class="menu-wingman" href="wingman.html?id=${encodeURIComponent(c.id)}">${I18N.t('menu.wingman')}</a>` : ''}
+          <button type="button" class="menu-details">${I18N.t('menu.details')} <span aria-hidden="true">›</span></button>
+        </div>
+      </div>
+      ${isDemo ? '' : `<a class="menu-share" href="share.html?id=${encodeURIComponent(c.id)}">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 15V3m-4 4 4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+        <span>${I18N.t('common.share')}</span>
+      </a>`}`;
+    watchCover(hero);
+    $('.menu-primary', hero).addEventListener('click', () => openPlay(c));
+    $('.menu-details', hero).addEventListener('click', () => openCampaign(c));
+  }
+
   function escapeHTML(s) {
     return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   }
 
   function renderNext() {
     const old = grid.querySelector('.empty'); if (old) old.remove();
-    if (campaigns.length === 0) {
+    if (visible.length === 0) {
       const e = document.createElement('div');
       e.className = 'empty';
       e.style.gridColumn = '1 / -1';
-      e.textContent = I18N.t('menu.empty');
+      e.textContent = I18N.t(campaigns.length ? 'menu.no_matches' : 'menu.empty');
       grid.insertBefore(e, sentinel);
       return;
     }
-    const slice = campaigns.slice(shown, shown + PAGE);
+    const slice = visible.slice(shown, shown + PAGE);
     slice.forEach(c => {
       const el = document.createElement('div');
       el.className = 'card';
       el.dataset.id = c.id;
       el.innerHTML = cardHTML(c);
       grid.insertBefore(el, sentinel);
-      requestAnimationFrame(() => el.classList.add('in'));
-      lazyObs.observe(el);
+      watchCover(el);
       wireCard(el, c);
     });
     shown += slice.length;
@@ -120,11 +154,11 @@
   function loadMore() {
     if (filling) return;
     filling = true;
-    while (shown < campaigns.length && sentinelNear()) renderNext();
+    while (shown < visible.length && sentinelNear()) renderNext();
     filling = false;
   }
   function fill() {
-    if (campaigns.length === 0) { renderNext(); }
+    if (visible.length === 0) { renderNext(); }
     else loadMore();
   }
 
@@ -133,12 +167,34 @@
   }, { root: scroller, rootMargin: '240px' });
   addEventListener('resize', loadMore);
 
-  function resetGrid() {
+  const search = $('#menu-search');
+  function filterGrid() {
+    closeCtx();
+    const query = search.value.trim().toLocaleLowerCase(I18N.lang).normalize();
+    visible = campaigns.filter(c => c.name.toLocaleLowerCase(I18N.lang).normalize().includes(query));
+
     grid.querySelectorAll('.card, .empty').forEach(n => n.remove());
     shown = 0;
     fill();
+  }
+
+  function resetGrid() {
+    featuredId = undefined;
+    renderFeatured();
+    filterGrid();
     updateStats();
   }
+
+  search.addEventListener('input', filterGrid);
+  function setView(list) {
+    closeCtx();
+    grid.classList.toggle('menu-list', list);
+    $('#menu-grid').setAttribute('aria-pressed', !list);
+    $('#menu-list').setAttribute('aria-pressed', list);
+    if (visible.length) fill();
+  }
+  $('#menu-grid').addEventListener('click', () => setView(false));
+  $('#menu-list').addEventListener('click', () => setView(true));
 
   // Pull the live campaign list from the backend (or synthetic list in demo).
   async function reload() {
@@ -156,14 +212,24 @@
 
   // ---- per-card interactions ----
   function wireCard(el, c) {
-    el.querySelector('.play').addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      openPlay(c);
+    $('.play', el).addEventListener('click', () => openPlay(c));
+    $('.menu-open', el).addEventListener('click', () => openCampaign(c));
+    $('.menu-pick', el).addEventListener('click', () => {
+      featuredId = c.id;
+      renderFeatured();
+      grid.querySelectorAll('.menu-pick').forEach(button => {
+        button.setAttribute('aria-pressed', button.closest('.card').dataset.id === c.id);
+      });
+      if ($('#menu-hero').getBoundingClientRect().top < scroller.getBoundingClientRect().top) {
+        scroller.scrollTo({top: 0});
+        $('.menu-primary').focus({preventScroll: true});
+      }
     });
-    el.addEventListener('click', () => openCampaign(c));
-    el.querySelector('.dots').addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      openCtx(ev.currentTarget, c);
+    $('.dots', el).addEventListener('click', event => {
+      event.stopPropagation();
+      const anchor = event.currentTarget;
+      if (ctxAnchor === anchor) closeCtx(true);
+      else openCtx(anchor, c);
     });
   }
   async function enter(url, c) {
@@ -180,7 +246,14 @@
 
   // ---- context menu ----
   let ctxEl = null;
-  function closeCtx() { if (ctxEl) { ctxEl.remove(); ctxEl = null; } }
+  let ctxAnchor = null;
+  function closeCtx(restoreFocus = false) {
+    if (!ctxEl) return;
+    ctxEl.remove();
+    ctxAnchor.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) ctxAnchor.focus();
+    ctxEl = ctxAnchor = null;
+  }
   function openCtx(anchor, c) {
     closeCtx();
     ctxEl = document.createElement('div');
@@ -197,14 +270,23 @@
        <button data-a="reset-plot">${I18N.t('menu.reset_plot')}</button>
        ${c.engine === 'v2' ? `<button data-a="reset-world"${c.worldLock ? '' : ` aria-disabled="true" class="muted" title="${I18N.t('menu.reset_world_none')}"`}>${I18N.t('menu.reset_world')}</button>` : ''}
        <button data-a="delete" class="danger">${I18N.t('common.delete')}</button>`;
+    ctxAnchor = anchor;
+    anchor.setAttribute('aria-expanded', 'true');
     document.body.appendChild(ctxEl);
     const r = anchor.getBoundingClientRect();
     const w = ctxEl.offsetWidth, h = ctxEl.offsetHeight;
     ctxEl.style.left = Math.min(r.left, innerWidth - w - 10) + 'px';
-    ctxEl.style.top = Math.min(r.bottom + 4, innerHeight - h - 10) + 'px';
+    ctxEl.style.top = Math.max(10, Math.min(r.bottom + 4, innerHeight - h - 10)) + 'px';
+    ctxEl.querySelector('button').focus();
+    ctxEl.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeCtx(true);
+      }
+    });
     ctxEl.addEventListener('click', async (ev) => {
       const a = ev.target.dataset.a; if (!a) return;
-      closeCtx();
+      closeCtx(true);
       if (a === 'edit') {
         openEdit(c);
       } else if (a === 'share') {
@@ -400,8 +482,11 @@
 
   function setMode(m) {
     mode = (m === 'fanfic' || m === 'wingman' || m === 'import') ? m : 'oc';
-    modePick.querySelectorAll('.mode-card').forEach(c =>
-      c.classList.toggle('active', c.dataset.mode === mode));
+    modePick.querySelectorAll('.mode-card').forEach(card => {
+      const selected = card.dataset.mode === mode;
+      card.classList.toggle('active', selected);
+      card.setAttribute('aria-pressed', selected);
+    });
     fanficFields.hidden = (mode !== 'fanfic');
     impFields.hidden = (mode !== 'import');
     impNameHint.hidden = (mode !== 'import');
@@ -417,7 +502,11 @@
     const okName = !!input.value.trim() && !refreshNameErr();
     createBtn.disabled = mode === 'fanfic' ? !(okName && sourceInput.value.trim()) : !okName;
   }
+  let createTrigger;
   function openCreate() {
+    createTrigger = document.activeElement;
+    overlay.inert = false;
+    $('.app').inert = true;
     overlay.classList.add('open');
     input.value = ''; sourceInput.value = '';
     probedSource = ''; probedCount = null;
@@ -425,9 +514,32 @@
     if (nameErrEl) { nameErrEl.hidden = true; nameErrEl.textContent = ''; }
     impReset();
     setMode('oc'); refreshWarn();
-    setTimeout(() => input.focus(), 60);
+    modePick.querySelector('.active').focus();
   }
-  function closeCreate() { overlay.classList.remove('open'); }
+  function closeCreate() {
+    if (!overlay.classList.contains('open')) return;
+    overlay.classList.remove('open');
+    overlay.inert = true;
+    $('.app').inert = false;
+    (createTrigger === document.body ? $('#create-btn') : createTrigger).focus();
+  }
+
+  overlay.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeCreate();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const controls = [...overlay.querySelectorAll('button, input, select, a[href]')]
+      .filter(control => !control.disabled && control.getClientRects().length);
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  });
 
   async function confirmCreate() {
     const name = input.value.trim();
@@ -567,11 +679,9 @@
   sourceInput.addEventListener('input', refreshCreateEnabled);
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !createBtn.disabled) confirmCreate();
-    if (e.key === 'Escape') closeCreate();
   });
   sourceInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !createBtn.disabled) confirmCreate();
-    if (e.key === 'Escape') closeCreate();
   });
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeCreate(); });
 

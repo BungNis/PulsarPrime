@@ -1,0 +1,13 @@
+{
+  "about": "FB9 F2 (12-11) · what the machine reads when the Wingman wrote a value name or comparison the machine cannot read, where the meaning is CERTAIN. cond.canon applies it both when a condition is read and when it is saved. Data only: add a row here, not a code branch.",
+  "rename": {
+    "now.ar": "intim.ar"
+  },
+  "bool_word": {
+    "scene.cervix_hit": {"v": "now.depth_zone", "in": ["cervix", "cervix_press", "through", "uterus"]},
+    "scene.cervix_through": {"v": "now.depth_zone", "in": ["through", "uterus"]}
+  },
+  "bool_count": {
+    "now.peak": {"count": "now.chain"}
+  }
+}

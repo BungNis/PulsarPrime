@@ -2,6 +2,21 @@
  "_doc": "LOOPWING LW3 (10-18) · the Wingman's guide — the hand-written half (recipes the author asks for often · where each thing lives). The other half is built from the registries at load (wingman/guide.py: skills and how to remove · counts in words · the act catalog), so it never lags the code. A new recipe = a new row here. · BOOK 10-22: homes for cross-room things (items · factions · jobs) + /จัดหมวด + the 📖 story book",
  "homes": [
   {
+   "what": "the generated universe of a campaign (MAPGEN G5): turning it on, its rules / zones / factions / ratio mesh, pinning a hand-made place, overrides, the places the story made up (ตัวสร้างจักรวาล · กฎ · เขต · ฝ่าย · ปักหมุด · ที่ที่เกิดตอนเล่น)",
+   "home": "one folder per campaign: World/cosmos/ — rules.json (its PRESENCE is the switch; pack · n_systems · tech · seed · sliders · override · params) · pins.json (a hand-made place sat on a real generated system; never moved) · overrides.json (touched = locked · heard = rumours · maps = maps the character holds · npc_ships) · born.json (places the story made up: who · turn · plot · ruler codes · the AUTHOR reviews this list) · ship.json (range_ly · tank · fuel, null = unlimited · crew). No cosmos folder = an ordinary campaign, nothing changes",
+   "why": "MAPGEN G5b: TALK FIRST, act only when told, ONE thing at a time — explain what a rule/zone/faction/ratio does and what would change, then wait for the go-ahead. Never turn the cosmos on or change rules.json for an author who only asked a question. Changing rules after the story began is allowed but the machine counts what would move first (overrides.rule_change_report: places it will change · places already touched/heard/pinned stay) — say those numbers and let the author confirm; what the character touched or heard is locked. Pinning = the author's own place keeps its name, rooms and routes (their minutes win) and sits on the nearest free real system. born.json is read-only to you: it is a report of what the Auditor invented (and where the machine plotted it) — list it, never edit it. The Wingman has NO tool that writes World/cosmos yet (G5b ships the guide + the read side): explain, show the exact JSON the author would put in, and say it is applied by hand or by the migration tool tools/probes/mapgen_g5_migrate.py (copy first). Never open the real save to try it; a copy only. What the story may do with it is fixed: the Auditor says WHERE (a place name) and `use`; the machine prices jump/flight/orbit in minutes and fuel — never write minutes or coordinates on a card"
+  },
+  {
+   "what": "which star lanes / frontier / marks a character knows in an armband cosmos: map tiers and held maps (ระดับแผนที่ · ใบแผนที่ที่ถือ · เส้นทางลับ · ชายแดนที่ยังไม่สำรวจ)",
+   "home": "World/cosmos/map_tiers.json (made with a NEW armband cosmos: tiers public · corporate · government · military · underground, each with per_faction · marks · lanes · frontier_clusters · stacks_on, bound to that world's factions; edit it with Set) · the maps a character HOLDS are World/cosmos/overrides.json maps[] rows {\"tier\", \"faction\" (id or null), \"holder\" (pc | ship | an NPC id), \"why\", \"t_min\"} · lanes already flown are overrides.json flown[] (lane indices) · the old rows ({systems} / {center, radius_ly}) still work",
+   "why": "SPACE3D S2: one shared public map (every surveyed system and its public lanes) that the PC always holds; higher tiers are per faction and stack on public (government never shows military-only lanes) and merge when several are held. A lane the character does not know is not drawn and never routed over (a destination reachable only that way is refused as hidden). An NPC holder counts only while in the same place as the PC (or aboard the same ship); holder ship = the PC's nav computer. A lane flown becomes known. A higher map comes from the STORY: the Auditor's label place op map (name tier or tier:faction, by holder, about how) is written only when a character actually obtains it - never ask the author for a keyword. Disc cosmos (no layout armband) has none of this and behaves as before. To give a map by hand add a maps[] row; do not invent tier ids that are not in map_tiers.json."
+  },
+  {
+   "what": "writing a mark / unlock / outfit condition, or a card word out of a fixed list (ป้ายพิเศษ · ปลดล็อก · ชุด · คำในการ์ด เช่น ความยาวการหลั่ง)",
+   "home": "the values the machine really has (VALUES) with the words each allows · the card words are the lists in /ใกล้ชิด (cum_vol · cum_force · cum_len · size · pent · pace …)",
+   "why": "FB9 F2 12-11: a value or word the machine cannot read used to be false for ever, silently. Now every save is checked at the door and REFUSED with what to write instead (🔴 ไม่บันทึก …). now.peak is a yes/no (eq true) — 'the Nth climax in a run' is now.chain gte N (now.peak gte 2 is read as that); arousal is intim.ar (there is no now.ar); where the size went is now.depth_zone (cervix · cervix_press · through · uterus — there is no scene.cervix_hit); a word outside a value's list never comes true. A card word that starts with a list word is saved AS that word; any other word is refused with the allowed ones — pick a word from the list, never a sentence."
+  },
+  {
    "what": "how well someone holds back from acting on desire (ยับยั้งชั่งใจ · ใจง่าย · ห้ามใจไม่อยู่ · เป็นฝ่ายเข้าหาเอง) · what they do when the one they want says no (ถอย ตื๊อ ใช้อำนาจ ฉวยโอกาส ใช้กำลัง)",
    "home": "intim (/ใกล้ชิด) restraint word · refusal word (NPC only) · values intim.restraint (number: set/push/floor/cap) · intim.restraint_state (ยั้งได้/สั่นคลอน/หลุด) · intim.style (to = the one refusing)",
    "why": "RESTRAIN 10-25: restraint − pressure (the want ar · desire for them · being seduced this turn: cause seduced · alone together · drunk · pent up) = the margin → ยั้งได้ ≥ 20 · สั่นคลอน 0-19 · หลุด < 0 = they make the move (one rung above the ladder) and it holds until they come or ar < 55 · the ladder still decides consent · ใช้กำลัง only ever from the author's own word · the PC has none"
@@ -22,6 +37,16 @@
    "why": "CUMFX 12-05: the three words drive the machine — the amount (× ml), the reach (where it can land outside: face, hair, chest, sheets, the wall — the first spurt farthest; strong never only on the hand), an overflow when the place is full, and a release that keeps coming 1-3 turns · empty = by his size · old cards that say it in words: read the words and propose the three as cards · PEAKSTYLE still sends the card's own words to the Narrator at every climax"
   },
   {
+   "what": "a person's habit of the face breaking (หน้าหลุดติดเป็นนิสัย · หน้าหลุดง่าย · เคยโดนจนติด)",
+   "home": "intim (/ใกล้ชิด) ahegao_hab word (ไม่ติด · ติดนิด ๆ · ติดง่าย · ติดแล้ว) = the starting floor · values intim.ahegao_hab (number 0-3, read only: gte 2 = ติดง่ายขึ้นไป)",
+   "why": "FACEHAB H1 12-11: ระดับติดหน้าหลุดตั้งต้น (พื้น) · ระบบโตเองจากการเล่น ไม่ลด — the level is the higher of the floor and what the body's own ahegao count has reached (3 · 6 · 10 times) · a higher level lowers what it takes to break, and at ติดแล้ว a plain climax already lands at least หลุด · the author's floor survives a reset · NPC only through the room; the PC counts from play"
+  },
+  {
+   "what": "the size a body is used to / how a big size goes in (เคยชินขนาด · เคยแต่ขนาดเล็ก · ใหญ่เกินที่เคย · ค่อย ๆ ดันเข้า)",
+   "home": "intim (/ใกล้ชิด) known_size {vagina|anus|mouth: เล็ก…ผิดปกติ} — the largest size that body has met · empty = by experience (ปกติ, then ใหญ่ from exp 20)",
+   "why": "DEPTH2 12-07: a size at or below it goes in as before; a bigger one goes in zone by zone each turn (rough = two), even with want deep, with the struggle in words and the badge naming each gate passed · infer from the card's history (a wife who knew only her small husband → เล็ก) and leave it out when nothing says so"
+  },
+  {
    "what": "how quickly the body finishes once touched / lasts long (เสร็จไว · อึด · ทนนาน)",
    "home": "intim (/ใกล้ชิด) pace cl (ช้ามาก…เร็วมาก) — NPC and PC",
    "why": "CLIMAX 10-24: the climax is the near-finish meter intim.cl (climbs only while an act touches the body, by game minutes × the want ar); pace.cl is its speed · arousal (ar) never finishes anyone"
@@ -32,14 +57,24 @@
    "why": "the machine's moan cue already reads it each turn · a man (card sex male) always moans from the male bank — no setting needed; a man with no register is treated as resonant (low), set bright/reedy only for a higher man's voice (it cracks/hisses, never shrieks) · never a mark for 'moans like a man'"
   },
   {
+   "what": "how a person's moans are WRITTEN — the moan style axis (ปกติ · เกินจริง · โดจิน · เสียงคราง · ไทยแท้ vs เสียงยืมญี่ปุ่น)",
+   "home": "nowhere by skill — a play-screen command: /สไตล์เสียง <แกน> (whole story) or /สไตล์เสียง <ชื่อ> <แกน> (one person · their card speech.json moan_style, which overrides the story · moan_style may also be {\"style\": <word>, \"bank\": \"f\"|\"m\"} to force the female or male moan bank; without bank the card's sex decides) · the library is data/npc/vox.json",
+   "why": "FB9 F4 + VOXTHAI 12-13: three axes · ปกติ = native Thai (อึ/อื อะ/อา ฮ/แฮ/ซี้ด, short, no '!', no broken speech) · เกินจริง = native Thai ONLY, the cue gives the sounds and each carries its `when`: a drawn-out sound may stretch 2-4 and take 1-2 '~', no four-tone climb, '!' allowed, broken speech from stage ใกล้; no borrowed Japanese sounds · โดจิน = เกินจริง + a Japanese word tied to the stage (อิไต → ดาเมะ/ยาดะ → คิโมจิ/โมตโตะ → อิกุ; เดรุ for a man) + ~ · the MACHINE picks 1-2 sounds per body per intimate turn by the body's near-finish stage and never one the last 3 turns' prose carries — never write sounds, a style or a list on a card · old saves that say ikigoe read as เกินจริง · English has no library yet (empty)"
+  },
+  {
+   "what": "how a person's face looks when it breaks (สไตล์หน้า · หน้าสวย · โทโระ · อาเฮเกา · โอโฮะ)",
+   "home": "intim (/ใกล้ชิด) face_style → their card speech.json face_style · สไตล์หน้า (face_style): pretty สวย/โทโระ · full อาเฮเกาเต็ม (ค่าเริ่ม) · oho โอโฮะ — ระบบเลือกคำจากคลัง data/npc/face.json ไม่ซ้ำ 3 เทิร์น · no play-screen command (owner rule: no new switches) · Meta face_style is read but nothing sets it",
+   "why": "FACEHAB H3 12-12: the level (ปกติ/เคลิ้ม/หลุด/ahegao) is still held by the machine; the style only changes the words the Narrator gets for the face · oho also makes the machine offer that person's low throaty moan family first (when their moan style has one) · NPC only through the room; the PC never gets a face line"
+  },
+  {
    "what": "outfits by place and time",
    "home": "wardrobe (/ชุด)",
    "why": "the machine picks and changes the look"
   },
   {
-   "what": "a named state tied to a moment or a level (ahegao at the 2nd climax · panic stutter · berserk)",
+   "what": "a named state tied to a moment or a level (panic stutter · berserk · custom ahegao words)",
    "home": "mark (/ป้ายพิเศษ)",
-   "why": "words for the Narrator while it is on — NOT for what the card or the machine already says"
+   "why": "words for the Narrator while it is on — NOT for what the card or the machine already says · after it goes off a mark rests 1 story hour before it can come on again (author `cooldown` overrides, 0 = none; climax rungs ahegao/peak-undone/peak-held are exempt) · `finish: true` = the turn it comes on, its OWNER is ordered to finish (only them, adult) — set it when the author's words say they finish at that moment · `frame` is also read by the Auditor every turn in [MARKS] as the human description it infers from — write the tendency in plain words (not just the mark name), so the Auditor can tell when the scene has reached it"
   },
   {
    "what": "a change that grows over the story (after N times · after day N · a value set/raised/floored)",
@@ -49,7 +84,7 @@
   {
    "what": "the 2nd/3rd climax in a row being faster/stronger",
    "home": "nothing — the machine already tells the Narrator \"ครั้งที่ n ติดกัน\" every repeat",
-   "why": "a mark only for something specific the author names (ahegao, convulsing)"
+   "why": "a mark only for something specific the author names (convulsing, custom words) · ahegao is automatic: the machine lights it when a climax is overwhelming (chain, aphrodisiac, size above known, forced gate, long edge hold); personality (broken/submit/shame) only makes it easier — an author mark `ahegao` is needed only for custom words"
   },
   {
    "what": "a person's name inside a mark / unlock / outfit's words",
@@ -92,9 +127,19 @@
    "why": "the MACHINE filters the 255 positions per pair (experience tier · lift · flexibility · height · traits · sex mix), LOCKS the player's named position, keeps the held one going, counts it (count.pose.<id> · count.pose.first · count.pose_cat.<cat>) and gives the Narrator the arrangement; all are open (เปิดหมด) — a world switches one off itself; conditions: now.pose = <id> · now.pose_cat · now.finish_at · count.sex.finish_at.<x>; a narrate text alone never makes a position happen"
   },
   {
+   "what": "a whole race of the world — its body, how long it stays a child, its looks (height · skin/hair/eyes · special parts · names), how far the PC's people have met it (unknown · rumor · known) and where its home is",
+   "home": "races (/เผ่า) in the WORLD room: one card per race · like = the closest library race (elf · dwarf · orc · beastfolk · android · alien_humanoid · alien_cephalo · alien_insectoid · human) · gen = the race's own sheet · filled = what the Wingman took from `like` because you did not say it (shown on the card) · contact + home_places (a race nobody has met never shows outside its home)",
+   "why": "the Wingman talks first and writes only when you press the card button · what you leave unsaid is filled from the closest library race and marked · the age wall only ever gets stricter from a world sheet (never below 18) · only you (the card) or a first_contact plot beat change contact"
+  },
+  {
    "what": "a person's daily life changing once something comes true — their routine (other hours · another place · a NEW duty they did not have) · moving in somewhere · another job or side · coming to know something · a new goal · getting / losing a thing · putting on an outfit",
    "home": "unlock (/ปลดล็อก) effects routine {slots, places} · home {place} · job {id} · faction {id} · know {what} · goal {goal} · give/take {item} · wear {look} (UNLK2 10-20)",
    "why": "the MACHINE plays them: a routine/home/job/faction holds while the unlock is on (read on top of routine.json and the job — undo or a rewound turn leaves the schedule as it was · the later unlock wins an hour two change) · a slot may carry its own `if` (only on rest days · only when the PC is home) · a new duty = act duty + duty {name, text}: the NPC is offered it on the brain's menu like work and the Auditor sees its name in [MIND] · know/goal/give/take/wear happen once when it fires · /ปลดล็อก warns when two unlocks change the same hours · a narrate text alone is 🟠 words and never moves anyone"
+  },
+  {
+   "what": "a person gaining or losing a trait once something comes true (MARKCARD 12-07) · changing routine slots",
+   "home": "unlock (/ปลดล็อก) effects add / remove {v: persona.traits, item, face?} · routine {slots, places}",
+   "why": "item is a catalog trait id OR the author's own word (1-30 chars; an own word shows on the card and to the Narrator but never moves the hidden numbers) · face (optional) is normal|close|lover|intimate|pressure — none = every face · the card marks it (จากปลดล็อก X) · routine slots may be added, replaced or dropped · adding what is already there, or removing what is not, is harmless (no duplicate, no error)"
   },
   {
    "what": "conditions about the day and the room — a weekday · a working day / a day off · a time to the minute (19:30) · morning/evening/night · a calendar date or month · being alone · how many are around · a stranger present · what the room affords · asleep",
@@ -215,6 +260,31 @@
    "what": "lock the world / reset back to the locked world / share a world or a whole campaign",
    "home": "not yours to do: the ล็อกโลก button in the world room · menu ⋮ รีเซ็ตเหลือแค่โลก · the แชร์ page",
    "why": "SHAREKIT 12-05: tell the author where the button is when asked"
+  },
+  {
+   "what": "weather of a place / no rain in space / a planet or station or ship that is not Earth-like (อากาศ · สุญญากาศ · พายุฝุ่น · ในโดม)",
+   "home": "map (/แผนที่) · place.env.sky on the TOP place (planet · station · ship · space) — everything inside inherits it · a dome inside may set its own",
+   "why": "WEATHERPLACE 12-07: sky = {kind: vacuum | controlled | fixed(weather codes: red_dust dust_storm thin_air toxic acid_rain …) | climate | world, note?} · no sky up the tree = the world's one climate · with neither, the narrator is told there is no weather data"
+  },
+  {
+   "what": "a whole random person drawn by the system (สุ่มตัวละคร · \"สุ่มหมอสาวในโรงพยาบาลให้หน่อย\") — role · race · sex · age · place the author locks, the rest left to chance",
+   "home": "gen (/สุ่มตัวละคร) in the NPC room: you give only what the author LOCKED (tmpl = a role template id · race · sex · age or age_band · place · name) · the card maker (npcgen) draws every card group from a seed and the draft is shown as the ordinary pending cards, each editable · identity.src = gen (the card shows \"สร้างโดยระบบ\")",
+   "why": "NPCGEN N4 12-12: you never write the person's looks, personality, speech or goals yourself — the machine draws them (same seed, same person) and the narrative slots (about · face · narr) stay empty for the Narrator to fill the first time the person is seen · nothing is saved until the author presses confirm · a role/race/place that does not exist refuses the draft and says which · the adult (intim) group is drawn only for an adult and shown only while mature mode is on · a minor's draft never has it · a new press draws a new person"
+  },
+  {
+   "what": "how the faces of random people in this world look (anime-pretty · drama · gritty) and how often a person's inside differs from their outside (หักมุม)",
+   "home": "cast (/โทนนักแสดง) in the WORLD room: World/rules/npcgen.json default_tone (anime | drama | gritty — a tone the rule book lists) · twist_rate (a fraction from 0 to 1/2: 0 = never, 1/5 = one in five)",
+   "why": "NPCGEN N4: only NEW random people follow it (people already on cards are untouched) · you give a tone id and a number 0-0.5, the code refuses anything outside · it is a card until the author presses confirm"
+  },
+  {
+   "what": "who stands in a place (the town's regulars nobody has met) · which layer name is a settlement (/คนในโลก — read only)",
+   "home": "Read(file=\"shadow:\") = the PC's place · Read(file=\"shadow:<place id or name>\") — lists [LAYERS] (layer name → kind) and, for the place, each regular: sid · label · sex · age band · post · touched yes/no. Writes nothing; to change a layer's kind edit World/rules/shadow.json layers",
+   "why": "LIVINGWORLD W1: the regulars are drawn from the world's seed, not stored — a person is written only when the story touches them (the Auditor's promote with crowd:<sid>) or the author does. Which layer names are settlements was decided once by a model; a name already set is never overwritten"
+  },
+  {
+   "what": "how the world lives on its own while the story runs · how the player hears about it (hearsay in the scene · the world's headlines · places that changed · the away card)",
+   "home": "World/rules/media.json `era` (one of the eras listed in web/v2/data/world/media.json) sets which headlines the world's medium carries · World/rules/director.json overrides web/v2/data/world/director.json (how busy or quiet the world gets) · the 🌍 pane has a News tab (read only)",
+   "why": "LIVINGWORLD W2-W4: by game time the people near the PC get small life events from the machine and the big ones pass once a day through the gate · the player is never told directly — news reaches them as hearsay a person in the scene offers, as headlines after their delay, as a line about a place that changed since the last visit, and as the away card after time away"
   }
  ],
  "recipes": [
@@ -392,6 +462,14 @@
     "n": 3
    },
    "say": "now.chain = the run: each climax within 60 game min of the last, ACROSS turns (not 'this turn only')"
+  },
+  {
+   "ask": "ตอนหน้าเคลิ้มจนเบี้ยว (หน้าค้างข้ามเทิร์น ไม่ใช่เฉพาะเทิร์นที่เสร็จ)",
+   "when": {
+    "v": "now.face",
+    "gte": 2
+   },
+   "say": "now.face = the face level held NOW: 0 ปกติ · 1 เคลิ้ม · 2 หลุด · 3 ahegao — it is worked out every intimate turn, climbs while the act goes on, a finish pushes it up, then it comes down one step per 10 game minutes after the act stops (slower when the body is spent; asleep or a time skip = 0). Use gte 2 for 'หน้าเคลิ้มจนเบี้ยว'; now.rung only says how the climax of THIS turn landed · now.tremor is its twin for the body: 0 นิ่ง · 1 สั่น · 2 กระตุกเป็นระลอก · 3 ชักเกร็ง (held across turns, a finish pushes it by the rung, decays one step per 10 game minutes, asleep/skip = 0) — gte 2 means the legs are gone and an NPC cannot walk off on their own (a spasm from feeling, not an illness); use gte 2 for 'ขาอ่อน/ตัวสั่นจนลุกไม่ไหว'"
   },
   {
    "ask": "ตอนเสร็จ รวมทั้งถูกใช้มือ ถูกใช้ปาก และสอดใส่",

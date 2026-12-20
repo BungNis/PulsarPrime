@@ -72,7 +72,7 @@
         '<a href="settings.html">' + I18N.t('ai.settings') + '</a>' +
         '<button class="x" type="button" title="' + I18N.t('common.close') + '" aria-label="' + I18N.t('common.close') + '">×</button>';
       alert.querySelector('.x').addEventListener('click', () => { aiDismissed = true; alert.hidden = true; });
-      document.body.appendChild(alert);
+      (document.getElementById('menu-notices') || document.body).appendChild(alert);
     }
     return { pill, alert };
   }

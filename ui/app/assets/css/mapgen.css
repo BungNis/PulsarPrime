@@ -1,0 +1,234 @@
+/* ===== MAPGEN G6 · on-screen maps (assets/js/mapgen/*) + the old place tree, tidy (worldmap.js) =====
+   Blue accents only (the theme variables); the one yellow is the dashed "born during play" frame, drawn on the canvas. No letter-spacing on Thai. */
+.pw-win #wm-pane[data-wtab-on="map"][data-mapgen="1"]{max-width:1180px}
+.mg-root{display:flex;flex-direction:column;gap:8px}
+.mg-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px}
+.mg-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;font-size:12.5px}
+.mg-crumb{border:0;background:none;padding:4px 6px;border-radius:6px;color:var(--muted);font:inherit;cursor:pointer}
+.mg-crumb:hover,.mg-crumb:focus-visible{color:var(--text);background:var(--accent-soft)}
+.mg-crumb[aria-current="true"]{color:var(--text-strong);font-weight:700}
+.mg-sep{color:var(--muted)}
+.mg-tools{display:inline-flex;gap:5px;flex-wrap:wrap}
+.mg-btn{border:1px solid var(--card-line);background:var(--card-bg);color:var(--text);font:inherit;font-size:12px;line-height:1;padding:7px 10px;border-radius:8px;cursor:pointer;min-height:30px}
+.mg-btn:hover,.mg-btn:focus-visible{border-color:var(--accent);color:var(--text-strong)}
+.mg-old{color:var(--muted)}
+.mg-backmap{margin:0 0 8px;display:inline-flex;align-self:flex-start}
+.mg-stage{position:relative;height:clamp(340px,62vh,620px);border:1px solid var(--card-line);border-radius:12px;overflow:hidden;background:var(--bg-0)}
+.mg-canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+.mg-loading .mg-stage::after{content:"…";position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:22px}
+.mg-info{min-height:40px}
+.mg-note{font-size:12.5px;line-height:1.6;color:var(--muted)}
+.mg-card{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:9px 12px;border:1px solid var(--card-line);border-radius:10px;background:var(--card-bg)}
+.mg-card b{font-size:13.5px;color:var(--text-strong)}
+.mg-card small{font-size:11.5px;color:var(--muted);line-height:1.5}
+.mg-go{margin-left:auto;border:1px solid var(--accent);background:var(--accent-soft);color:var(--text-strong);font:inherit;font-size:12px;padding:6px 12px;border-radius:999px;cursor:pointer;min-height:30px}
+.mg-go:hover,.mg-go:focus-visible{background:var(--accent-strong)}
+.mg-go.mg-alt{border-color:var(--card-line);background:none;color:var(--muted);margin-left:0}
+.mg-go.mg-inline{margin:0 0 0 6px;padding:3px 10px;min-height:0;font-size:11.5px}
+.mg-fine{font-size:11px;color:var(--muted)}
+.mg-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--muted);line-height:1.5}
+.mg-key{display:inline-flex;align-items:center;gap:5px}
+.mg-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.mg-dot.mg-ring{background:none;border:2px solid var(--accent)}
+.mg-dot.mg-dash{background:none;border:2px dashed var(--muted)}
+.mg-dot.mg-unk{background:var(--muted);opacity:.45;width:6px;height:6px}
+.mg-dot.mg-hab{background:#5bbf80}
+.mg-dot.mg-you{background:var(--accent)}
+.mg-dot.mg-fields{border-radius:2px;background:rgba(76,100,58,.55)}
+[data-theme="light"] .mg-dot.mg-fields{background:rgba(120,150,90,.45)}
+[data-theme="cream"] .mg-dot.mg-fields{background:rgba(130,140,80,.4)}
+.mg-dot.mg-born{background:none;border-radius:2px;border:2px dashed #d9a400}
+/* the old place tree, laid out to be read */
+.wm2-stage{position:relative;margin:0 0 12px;padding:14px;border:1px solid var(--card-line);border-radius:12px;background:var(--card-bg)}
+.wm2-lines{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.wm2-grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:40px 52px;z-index:1}
+.wm2-node{position:static;transform:none;width:auto;min-width:0;min-height:54px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:9px 11px;text-align:left;
+  border:1px solid var(--card-line);border-radius:10px;background:var(--surface);color:var(--text);cursor:pointer;font:inherit}
+.wm2-node b{font-size:12.5px;font-weight:600;line-height:1.35;color:var(--text-strong);overflow-wrap:anywhere}
+.wm2-node small{font-size:10.5px;color:var(--muted);line-height:1.3}
+.wm2-node.heard{border-style:dashed}
+.wm2-node.unknown{opacity:.55;border-style:dotted}
+.wm2-node.here{border-color:var(--frame);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
+.wm2-node.picked,.wm2-node:hover,.wm2-node:focus-visible{border-color:var(--accent)}
+.wm2-node.closed b,.wm2-node.destroyed b{text-decoration:line-through}
+.wm2-stage .wm-line{stroke:var(--muted);stroke-width:1.6;opacity:.8;stroke-linejoin:round}
+.wm2-stage .wm-line.shut{stroke-dasharray:2 4}
+.wm2-stage .wm-line.hidden-way{stroke:var(--accent-hot);stroke-dasharray:6 4}
+.wm2-chip{position:absolute;transform:translate(-50%,-50%);z-index:2;max-width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 6px;border-radius:8px;background:var(--surface);
+  border:1px solid var(--card-line);font-size:10.5px;color:var(--muted)}
+@media (max-width:600px){ .wm2-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 40px} .mg-stage{height:clamp(300px,56vh,520px)} }
+
+/* ===== SPACE3D S5a · the 3D galaxy layer (assets/js/mapgen/space3d.js) =====
+   The space itself is ONE dark palette whatever the theme; the panels, buttons and text around it follow the theme variables. No yellow; blue accents. */
+.mg-root[data-three="1"] .mg-stage{height:clamp(460px,76vh,800px);background:#03050b}
+.s3-stage{position:relative}
+.s3-canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none;outline:none}
+.s3-canvas.drag{cursor:grabbing}
+.s3-canvas:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.s3-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-size:13px;line-height:1.5;color:var(--text)}
+.s3-overlay button,.s3-overlay input,.s3-overlay summary,.s3-overlay .s3-qres,.s3-overlay .s3-panel:not([hidden]),.s3-overlay .s3-top{pointer-events:auto}
+.s3-panel{background:color-mix(in srgb,var(--panel) 95%,transparent);border:1px solid var(--card-line);border-radius:10px;color:var(--text);backdrop-filter:blur(3px)}
+.s3-top{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.s3-btn,.s3-go{border:1px solid var(--card-line);background:color-mix(in srgb,var(--panel) 92%,transparent);color:var(--text);font:inherit;font-size:12.5px;line-height:1;padding:8px 11px;border-radius:8px;cursor:pointer;min-height:32px}
+.s3-btn:hover,.s3-btn:focus-visible,.s3-go:hover,.s3-go:focus-visible{border-color:var(--accent);color:var(--text-strong);outline:none}
+.s3-btn:focus-visible,.s3-go:focus-visible,.s3-q:focus-visible,.s3-maps summary:focus-visible,.s3-chk input:focus-visible,.s3-qres [data-i]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.s3-btn.s3-sq{width:34px;padding:8px 0;text-align:center;font-size:15px}
+.s3-go{border-color:var(--accent);background:var(--accent-soft);color:var(--text-strong);border-radius:999px;padding:7px 14px}
+.s3-go:hover,.s3-go:focus-visible{background:var(--accent-strong)}
+.s3-q{width:190px;max-width:44vw;min-height:32px;box-sizing:border-box;padding:7px 10px;border:1px solid var(--card-line);border-radius:8px;background:color-mix(in srgb,var(--input-bg) 92%,transparent);color:var(--text);font:inherit;font-size:13px}
+.s3-q::placeholder{color:var(--muted);opacity:1}
+.s3-qres{position:absolute;top:52px;left:10px;min-width:240px;max-width:80%;z-index:7;background:var(--panel);font-size:13px;overflow:hidden}
+.s3-qres [data-i]{padding:6px 10px;cursor:pointer}
+.s3-qres [data-i]:hover{background:var(--accent-soft)}
+.s3-qres small{color:var(--muted)}
+.s3-maps{position:absolute;top:52px;left:10px;width:272px;max-height:calc(100% - 66px);overflow:auto;padding:9px 11px;box-sizing:border-box}
+.s3-maps[hidden],.s3-qres[hidden],.s3-card[hidden],.s3-route[hidden]{display:none}
+.s3-ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.s3-ph b{font-size:13.5px;color:var(--text-strong)}
+.s3-chk{display:flex;align-items:center;gap:6px;padding:3px 7px;margin-top:5px;border:1px solid var(--card-line);border-radius:6px;cursor:pointer;font-size:12.5px}
+.s3-chk.on{border-color:var(--accent)}
+.s3-chk.t-corp.on{color:#5ee2c0;border-color:#5ee2c0}.s3-chk.t-gov.on{color:#c59bff;border-color:#a47ae0}.s3-chk.t-mil.on{color:#ff8478;border-color:#e0584c}
+[data-theme="light"] .s3-chk.t-corp.on,[data-theme="cream"] .s3-chk.t-corp.on{color:#0f7a63;border-color:#0f7a63}
+[data-theme="light"] .s3-chk.t-gov.on,[data-theme="cream"] .s3-chk.t-gov.on{color:#6a3fb5;border-color:#6a3fb5}
+[data-theme="light"] .s3-chk.t-mil.on,[data-theme="cream"] .s3-chk.t-mil.on{color:#b5342a;border-color:#b5342a}
+.s3-fine{display:block;margin-top:8px;font-size:12px;line-height:1.5;color:var(--muted)}
+.s3-sees{margin-top:8px;font-size:12px}
+.s3-sees summary{cursor:pointer;color:var(--accent)}
+.s3-tl{margin:6px 0 1px;font-weight:700}
+.s3-ti{color:var(--text);line-height:1.55;opacity:.9}
+.c-corp{color:#1f9d82}.c-gov{color:#8a5fd0}.c-mil{color:#d0463a}.c-pub{color:var(--text-strong)}
+.s3-card{position:absolute;top:52px;right:10px;width:min(300px,42%);padding:10px 12px;box-sizing:border-box;max-height:calc(100% - 140px);overflow:auto}
+.s3-card b{font-size:14.5px;color:var(--text-strong)}
+.s3-card .s3-you{color:var(--accent)}
+.s3-card .s3-ck{color:#d9742a}
+[data-theme="dark"] .s3-card .s3-ck{color:#ffa860}
+.s3-card .s3-hint{margin-top:6px;padding:5px 8px;border-left:3px solid var(--accent);background:var(--accent-soft);font-size:12px}
+.s3-card .m-pub{color:var(--text)}.s3-card .m-corporate,.s3-card .m-corp{color:#1f9d82}.s3-card .m-government,.s3-card .m-gov{color:#8a5fd0}.s3-card .m-military,.s3-card .m-mil{color:#d0463a}
+.s3-acts{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.s3-route{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;padding:8px 14px;text-align:center;font-size:13px;max-width:90%}
+.s3-route .s3-btn{margin-top:6px}
+.s3-arrow{position:absolute;z-index:6;transform:translate(-50%,-50%);cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 11px 4px 7px;border-radius:16px;font:inherit;font-size:12.5px;white-space:nowrap;color:var(--text)}
+.s3-arrow[hidden],.s3-ship[hidden],.s3-dest[hidden]{display:none}
+.s3-arrow b{display:inline-flex;line-height:0}
+.s3-ship,.s3-dest{position:absolute;width:0;height:0;pointer-events:none}
+.s3-ship svg{position:absolute;left:-14px;top:-14px;width:28px;height:28px;filter:drop-shadow(0 0 4px #39b4ff)}
+.s3-ship .s3-ring{position:absolute;left:-16px;top:-16px;width:32px;height:32px;border-radius:50%;border:2px solid #39b4ff;animation:s3pulse 2.2s ease-out infinite}
+.s3-dest svg{position:absolute;left:-3px;top:-34px;width:30px;height:36px;filter:drop-shadow(0 0 5px #ff8fc0)}
+.s3-dest .s3-ring{position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;border:2px solid #ff8fc0;animation:s3pulse 1.8s ease-out infinite}
+.s3-dest span{position:absolute;left:28px;top:-30px;white-space:nowrap;font-size:13px;font-weight:700;color:#ffd0e6;text-shadow:0 0 3px #000,0 0 6px #000}
+@keyframes s3pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.s3-ship .s3-ring,.s3-dest .s3-ring{animation:none;opacity:.7}}
+/* labels sit on the dark space: always light text, whatever the theme */
+.s3-labels{position:absolute;inset:0;pointer-events:none}
+.s3-lb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:12px;color:#cfe0ff;text-shadow:0 0 3px #000,0 0 6px #000}
+.s3-lb.s3-sys{transform:translate(8px,-50%)}
+.s3-lb.s3-sys.here{color:#7fd3ff;font-weight:600}.s3-lb.s3-sys.route{color:#9ff5ff}
+.s3-lb.s3-fac{font-size:17px;font-weight:700;opacity:.9}
+.s3-lb.s3-sec{font-size:13px;font-weight:600;color:#e8eeff;background:rgba(8,14,30,.9);border:1px solid rgba(140,170,230,.5);border-radius:6px;padding:1px 7px;text-shadow:0 0 3px #000}
+.s3-lb.s3-gate{transform:translate(8px,6px);color:#c9a8ff;font-size:12px;font-weight:600;padding:0 4px;border-radius:4px;background:rgba(14,8,30,.75)}
+.s3-lb.s3-big{font-size:16px;font-weight:600;color:#9ec4ff}
+.s3-lb.s3-core{font-size:13px;color:#cfe0ff;opacity:.8}
+.s3-lb.s3-choke{color:#ffa040;font-weight:700;text-shadow:0 0 4px #000,0 0 8px #ff8a1a}
+.s3-lb.s3-choke.c2{font-size:21px}.s3-lb.s3-choke.c1{font-size:15px}.s3-lb.s3-choke.c0{font-size:12px;color:#ffbe7a}
+.s3-lb.s3-chokeT{color:#ffb060;font-size:12px;font-weight:600}
+.s3-lb.s3-mk{transform:translate(8px,6px);font-size:12px;font-weight:600;padding:0 5px;border-radius:4px;background:rgba(6,10,22,.7)}
+.s3-lb.s3-mk.ic{background:none!important;border:none!important;padding:0;font-size:13px}
+.s3-lb.s3-mk.k-pub{color:#d9e8ff;border:1px solid #3a5585}.s3-lb.s3-mk.k-corp{color:#5ee2c0;border:1px solid #1f7a66}.s3-lb.s3-mk.k-gov{color:#d3a6ff;border:1px solid #5d3e86}.s3-lb.s3-mk.k-mil{color:#ff7b6b;border:1px solid #8a3029}
+.s3-lb.s3-hov{transform:translate(10px,-130%);color:#fff;font-weight:600;background:rgba(8,14,30,.85);border-radius:5px;padding:1px 6px}
+@media (max-width:760px){.s3-maps{width:min(250px,70%)}.s3-card{width:min(260px,60%);top:auto;bottom:56px}}
+
+/* ===== SPACE3D S5b · the 3D star-system layer (assets/js/mapgen/system3d.js) =====
+   Same rule as the space layer: the sky is one dark palette, the panels / buttons / tooltip follow the theme variables. No yellow; blue accents. Text >= 12px. */
+.s4-stage{position:relative}
+.s4-canvas{outline:none}
+.s4-labels{overflow:hidden}
+.s4-lb{position:absolute;margin:0;padding:0;border:0;background:none;font:inherit;font-size:12.5px;line-height:1.3;white-space:nowrap;color:#d5e2ff;text-shadow:0 0 3px #000,0 0 7px #000;display:none}
+button.s4-lb{pointer-events:auto;cursor:pointer}
+.s4-lb.s4-star{font-size:14px;font-weight:700;color:#eaf2ff}
+.s4-lb.s4-planet{font-size:13px;font-weight:600}
+.s4-lb.s4-planet.here,.s4-lb.s4-ship{color:#8fd8ff;font-weight:700}
+.s4-lb.s4-moon{color:#b9c8e8}
+.s4-lb.s4-obj{color:#9fb4dd;font-style:italic}
+.s4-lb.s4-zone{color:#8fdca8}
+.s4-lb.s4-edge{color:#7fd3ff;opacity:.9}
+.s4-lb.s4-mk{font-weight:600;padding:0 5px;border-radius:4px;background:rgba(6,10,22,.74);border:1px solid #3a5585}
+.s4-lb.s4-mk.ic{background:none;border:none;padding:0;font-size:14px}
+.s4-lb.k-pub{color:#d9e8ff;border-color:#3a5585}.s4-lb.k-corp{color:#5ee2c0;border-color:#1f7a66}.s4-lb.k-gov{color:#d3a6ff;border-color:#5d3e86}.s4-lb.k-mil{color:#ff7b6b;border-color:#8a3029}
+.s4-lb.k-under{color:#ff9ad5;border-color:#8a3a68}.s4-lb.k-front{color:#ffa860;border-color:#8a5a2a}.s4-lb.k-nat{color:#b9c8e8;border-color:#4a5a80}.s4-lb.k-news{color:#ff9a7a;border-color:#8a4a38}
+.s4-lb.s4-exit{color:#9ff5ff;font-weight:600;background:rgba(8,24,40,.82);border:1px solid #2f7fa8;border-radius:12px;padding:2px 9px}
+.s4-lb.s4-exit.dim{color:#a9bad4;border-style:dashed}
+button.s4-lb.s4-exit:hover,button.s4-lb.s4-exit:focus-visible{background:#0f3a5c;border-color:#7fd3ff;color:#fff;outline:2px solid #7fd3ff;outline-offset:1px}
+.s4-ret{position:absolute;pointer-events:none;transform:translate(-50%,-50%)}
+.s4-ret[hidden],.s4-tip[hidden]{display:none}
+.s4-ret i{position:absolute;width:12px;height:12px;border:2px solid #7fd3ff;filter:drop-shadow(0 0 4px #39b4ff)}
+.s4-ret i:nth-of-type(1){left:0;top:0;border-right:0;border-bottom:0}.s4-ret i:nth-of-type(2){right:0;top:0;border-left:0;border-bottom:0}
+.s4-ret i:nth-of-type(3){left:0;bottom:0;border-right:0;border-top:0}.s4-ret i:nth-of-type(4){right:0;bottom:0;border-left:0;border-top:0}
+.s4-ret .s4-spin{position:absolute;inset:-7px;border-radius:50%;border:1px dashed rgba(127,211,255,.6);animation:s4spin 6s linear infinite}
+.s4-ret.sel i{border-color:#9ec4ff}.s4-ret.sel .s4-spin{border-color:rgba(158,196,255,.7)}
+@keyframes s4spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.s4-ret .s4-spin{animation:none}}
+.s4-tip{position:absolute;pointer-events:none;max-width:300px;padding:7px 11px;font-size:13px;line-height:1.55;border-left:3px solid var(--accent);z-index:5}
+.s4-tip b{font-size:14.5px;color:var(--text-strong)}.s4-tip .go{margin-top:3px;font-weight:600;color:var(--accent)}
+.s4-tip .k-corp,.s4-card .k-corp{color:#1f9d82}.s4-tip .k-gov,.s4-card .k-gov{color:#8a5fd0}.s4-tip .k-mil,.s4-card .k-mil{color:#d0463a}.s4-tip .k-under,.s4-card .k-under{color:#c2467f}.s4-tip .k-front,.s4-card .k-front{color:#c26a1f}.s4-tip .k-news,.s4-card .k-news{color:#c2523a}
+[data-theme="dark"] .s4-tip .k-corp,[data-theme="dark"] .s4-card .k-corp{color:#5ee2c0}[data-theme="dark"] .s4-tip .k-gov,[data-theme="dark"] .s4-card .k-gov{color:#c59bff}[data-theme="dark"] .s4-tip .k-mil,[data-theme="dark"] .s4-card .k-mil{color:#ff8478}
+[data-theme="dark"] .s4-tip .k-under,[data-theme="dark"] .s4-card .k-under{color:#ff9ad5}[data-theme="dark"] .s4-tip .k-front,[data-theme="dark"] .s4-card .k-front{color:#ffa860}[data-theme="dark"] .s4-tip .k-news,[data-theme="dark"] .s4-card .k-news{color:#ff9a7a}
+.s4-flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,#cfe9ff 0%,#2a5a9a 35%,#02040a 75%);z-index:6}
+.s4-list{position:absolute;top:52px;left:10px;width:250px;max-height:calc(100% - 66px);overflow:auto;padding:8px 10px;box-sizing:border-box}
+.s4-bl{list-style:none;margin:2px 0 0;padding:0}
+.s4-bl button{display:block;width:100%;text-align:left;border:0;border-radius:6px;background:none;color:var(--text);font:inherit;font-size:13px;padding:5px 7px;cursor:pointer}
+.s4-bl button:hover,.s4-bl button:focus-visible{background:var(--accent-soft);color:var(--text-strong);outline:none}
+.s4-bl button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.s4-bl small{display:block;color:var(--muted);font-size:12px}
+.s4-card{width:min(310px,44%)}
+.s4-card .s4-x{float:right;border:0;background:none;color:var(--muted);font-size:14px;cursor:pointer;padding:2px 5px;border-radius:4px}
+.s4-card .s4-x:hover,.s4-card .s4-x:focus-visible{color:var(--text-strong);outline:2px solid var(--accent)}
+.s4-k{color:var(--muted)}
+.s4-ng{color:var(--text-strong)}
+.s4-ul{margin:4px 0 0;padding-left:18px}.s4-ul li{margin:1px 0}
+.s4-canvas.hot{cursor:pointer}
+@media (max-width:760px){.s4-list{width:min(220px,60%)}.s4-card{width:min(260px,64%)}}
+
+/* ===== PLANET P5 · the globe (planet3d.js) and the regional / local 2D maps (ground.js). Panels follow the theme (blue accents); site / faction colours are map data. No letter-spacing on Thai. ===== */
+.s5-host{position:relative}
+.s5-canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none;outline:none}
+.s5-canvas.drag{cursor:grabbing}.s5-canvas.hot{cursor:pointer}
+.s5-canvas:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.s5-ov{z-index:2}
+.s3-top .s3-chk{pointer-events:auto;background:color-mix(in srgb,var(--panel) 92%,transparent);color:var(--text)}
+.s3-top .s3-go{background:color-mix(in srgb,var(--panel) 88%,var(--accent) 12%)}
+.s5-rg{position:absolute;margin:0;padding:0;font-size:12.5px;font-style:italic;white-space:nowrap;color:#eadfc4;text-shadow:0 0 3px #000,0 0 7px #000;display:none}
+.s5-rg.sea{color:#b9d8ff}
+.s5-card{width:min(300px,42%);font-size:13px;line-height:1.6}
+.s5-card h5{margin:9px 0 3px;font-size:13px;color:var(--accent)}
+.s5-card details{margin-top:7px}.s5-card summary{cursor:pointer;color:var(--accent);font-weight:600}
+.s5-card ul{margin:3px 0 0;padding-left:18px}.s5-card li{margin:1px 0}
+.s5-card b{color:var(--text-strong)}
+.s5-card .k-pub{color:var(--text)}
+.s5-k{color:var(--muted);font-size:12px;margin:2px 0}
+.s5-warn{margin-top:6px;padding:5px 8px;border-left:3px solid #d0463a;background:rgba(208,70,58,.12);font-size:12px}
+.s5-sit{margin:6px 0;padding:5px 8px;border-left:3px solid var(--accent);background:var(--accent-soft);font-size:12px}
+.s5-sit.good{border-left-color:#3fa66a}.s5-sit.warn{border-left-color:#d9a21f}.s5-sit.bad{border-left-color:#d0463a}
+.s5-bar{color:var(--accent)}.s5-bar i{color:var(--card-line);font-style:normal}
+.s5-tb{width:100%;border-collapse:collapse;font-size:12px}.s5-tb td{vertical-align:top;padding:1px 4px}.s5-tb td:first-child{color:var(--muted);white-space:nowrap;width:84px}
+.s5-res{color:var(--accent)}
+.s5-backlink{float:right;border:0;background:none;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;padding:0 0 4px 8px}
+.s5-backlink:hover,.s5-backlink:focus-visible{color:var(--text-strong);outline:none;text-decoration:underline}
+.s5-card .s3-sq{float:right;margin-left:6px;padding:3px 0;width:26px;font-size:14px}
+.s5-travel{width:236px}
+.s5-lab{display:block;font-size:12px;color:var(--muted);margin-top:6px}
+.s5-sel{display:block;width:100%;margin-top:3px;box-sizing:border-box;padding:6px 8px;border:1px solid var(--card-line);border-radius:8px;background:var(--input-bg,var(--panel));color:var(--text);font:inherit;font-size:12.5px;opacity:.7}
+.s5-travel .s3-btn[disabled]{opacity:.5;cursor:not-allowed}
+.s5-travel .s3-acts{margin-top:8px}
+.s5-p6{border-left:3px solid var(--accent);padding-left:8px}
+.s4-bl button[aria-current="true"]{background:var(--accent-soft);color:var(--text-strong)}
+.mg-dot.s5-hz{border:1px solid #ff5a4a;background:repeating-linear-gradient(45deg,#ff5a4a 0 2px,transparent 2px 4px);border-radius:2px}
+.mg-dot.s5-rv{width:14px;height:4px;border-radius:2px;background:#2f7fc4}
+.mg-dot.s5-rd{width:14px;height:4px;border-radius:2px;background:#e6d6a8;border:1px solid #6a5a3a}
+.mg-dot.s5-roof{border-radius:2px;background:#a86a52}
+/* PLANET P6 · travel planner on the regional map */
+.s5-sel:not([disabled]){opacity:1}
+.s5-travel .s3-btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--text-strong)}
+.s5-ft{font-size:12.5px;margin-top:6px;line-height:1.4}.s5-ft span{color:var(--muted);display:inline-block;min-width:30px}
+.s5-hint{display:block;margin-top:6px;color:var(--accent)}
+.s5-rt{margin-top:8px}
+.s5-travel{max-height:calc(100% - 90px);overflow:auto}

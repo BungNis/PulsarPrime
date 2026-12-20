@@ -1,0 +1,14 @@
+{
+ "schema": "v2.0",
+ "about": "MAPGEN G5 · ตัวเลขของเครื่องคิดการเดินทาง (journey.py) · ค่าเร็ว/ระยะ/เชื้อเพลิงยกจากชุดกฎ (pack tables.travel + fuel) · ที่นี่มีแต่ค่าที่ชุดกฎไม่มี",
+ "warmup_min": 30,
+ "refuel_min": 60,
+ "long_trip_min": 720,
+ "unknown_body_au": 1.0,
+ "au_km": 149597870.7,
+ "surface_orbit_min": 30,
+ "stand_off_extra_fly_in": true,
+ "npc_ship_default_range_ly": 7,
+ "pin_scale": {"edge_share_of_range": 0.6},
+ "reasons": ["journey_jump_hops", "journey_warmup", "journey_fly_in", "journey_refuel_stop", "journey_out_of_fuel", "journey_long_trip", "journey_npc_no_ship"]
+}

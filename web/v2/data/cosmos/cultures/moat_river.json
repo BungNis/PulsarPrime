@@ -1,0 +1,90 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · ชุดวัฒนธรรมเมือง: เมืองคูน้ำลุ่มแม่น้ำ · แรงบันดาลใจ: เมืองคูน้ำล้อมรอบในลุ่มน้ำเขตร้อน · ไม่ลอกตรงและไม่ใช้ชื่อประเทศจริง (Q16) · ผู้เขียนผสม/แก้ได้",
+ "id": "moat_river",
+ "th": "เมืองคูน้ำลุ่มแม่น้ำ",
+ "inspired_th": "เมืองคูน้ำล้อมรอบในลุ่มน้ำเขตร้อน",
+ "name_set": "moat_river",
+ "street_pattern_weights": {
+  "canal_net": 0.35,
+  "organic_winding": 0.25,
+  "radial_ring": 0.2,
+  "symmetric_planned": 0.1,
+  "orthogonal_grid": 0.1
+ },
+ "materials_weights": {
+  "early": {
+   "bamboo_thatch": 0.6,
+   "timber": 0.35,
+   "adobe_mud": 0.05
+  },
+  "classical": {
+   "timber": 0.45,
+   "bamboo_thatch": 0.2,
+   "brick": 0.25,
+   "plaster_tile": 0.1
+  },
+  "industrial": {
+   "timber": 0.2,
+   "brick": 0.3,
+   "concrete": 0.4,
+   "plaster_tile": 0.1
+  },
+  "space": {
+   "concrete": 0.3,
+   "steel_glass": 0.3,
+   "alloy_composite": 0.3,
+   "timber": 0.1
+  }
+ },
+ "centre_weights": {
+  "temple_complex": 0.6,
+  "palace_citadel": 0.2,
+  "well_square": 0.1,
+  "bazaar_hall": 0.1
+ },
+ "civic_types": [
+  "council_hall",
+  "granary",
+  "watch_post",
+  "bath_house"
+ ],
+ "market_style": "floating_market",
+ "district_splits": [
+  "by_trade",
+  "by_water_position",
+  "by_religion"
+ ],
+ "wall_weights": {
+  "moat_only": 0.5,
+  "single_wall": 0.2,
+  "none": 0.3
+ },
+ "curfew_default": false,
+ "address_style": {
+  "numbering": "sequential_along",
+  "soi": "mixed",
+  "house_number_format": "{n}",
+  "sub_number_format": "{n}/{m}",
+  "street_label_th": "ถนน",
+  "soi_label_th": "ซอย"
+ },
+ "lot_frontage_m": [
+  8,
+  20
+ ],
+ "people_per_ha_core": [
+  80,
+  250
+ ],
+ "house_weights": {
+  "stilt_house": 0.4,
+  "row_house": 0.2,
+  "shop_house": 0.2,
+  "courtyard_house": 0.1,
+  "hut": 0.1
+ },
+ "reasons": [
+  "cult_water_centre"
+ ]
+}

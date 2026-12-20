@@ -179,5 +179,7 @@
  "base_per_cat_xp": 50,
  "untrained": 0,
  "trains_event": "skill.trained",
+ "stamina_cost_about": "STATFREEZE 12-21 · ออกแรงทำสิ่งที่มีทักษะ (plan.act.skill + diff) หัก vital.stamina ครั้งเดียวต่อเทิร์น · คุยเฉย ๆ ไม่หัก",
+ "stamina_cost": {"easy": 3, "normal": 6, "hard": 10, "extreme": 15},
  "week_min": 10080
 }

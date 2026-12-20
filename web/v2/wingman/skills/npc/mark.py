@@ -26,6 +26,7 @@ _M = {"type": "object", "required": ["id", "name", "when", "text"],
                      "last": {"type": ["string", "object"]}, "adult": {"type": "boolean"}, "again": {"type": "boolean"},
                      "cooldown": {"type": "object"},          # PLANSHORT P4 · {min: N} wait after it goes off
                      "start_off": {"type": "boolean"},
+                     "finish": {"type": "boolean"},           # FB9 12-11 · coming on orders its owner (only) to finish
                      "then": {"type": "array", "maxItems": 8, "items": {"type": "object"}},   # MKUL MK3c · while on
                      "group": {"type": "string", "maxLength": 30}, "rank": {"type": "number"},   # MKUL MK4a
                      "show": {"type": "string", "enum": ["hidden", "toast"]}, "note": {"type": "string", "maxLength": 300}}}
@@ -103,6 +104,8 @@ def writes(proposal: dict, ctx: dict, who: str) -> list:
             d["rank"] = m["rank"]
         if isinstance(m.get("then"), list) and m["then"]:   # MKUL MK3c · speed/floor/cap/add/remove while it is on
             d["then"] = _fill([e for e in m["then"] if isinstance(e, dict)], names)
+        if m.get("finish") is True:                      # FB9 12-11 · the turn it comes on, its owner must finish (adult only)
+            d["finish"] = True
         if m.get("start_off") is True:                   # MARKSW 1.6 · off until an unlock's mark_on switches it on
             d["start_off"] = True
         if m.get("note"):
@@ -119,6 +122,7 @@ def writes(proposal: dict, ctx: dict, who: str) -> list:
         if errs:
             notes.append(f"🔴 ไม่บันทึก \"{d['name']}\": " + " · ".join(dict.fromkeys(errs))[:400])
             continue
+        d = __import__("web.v2.readcheck", fromlist=["x"]).canon_def(d)      # FB9 F2 · a certain rewrite is saved as the rewrite
         if MK.is_adult(d):
             d["adult"] = True                              # the wall is kept on the card, not only inferred
         if db is not None:                                 # LOOPWING LW8 · words that name nobody ({self} · {to} · {<id>})

@@ -335,18 +335,46 @@ def mature(save) -> bool:
     return (save.meta or {}).get("mature") is True
 
 
-def adult_card(card: dict, now_min=None) -> bool:
+CHILD_HEIGHT_CM = 100          # owner 12-20: under 100 cm is a child whatever the age says (other races stay above it)
+
+
+def adult_card(card: dict, now_min=None, db=None, height_cm=None) -> bool:
     """The one adult rule (AGEDEF 11-11): a number on the card — or one the clock derives from born_min — must reach
     the wall; **no age at all = an adult** (the author left it unspecified: a mystery person, age never guessed).
-    Nothing else marks age — a life stage is never a substitute."""
+    Nothing else marks age — a life stage is never a substitute. NR: the wall is max(table adult age, the race's own
+    child_until) — a race sheet can raise it (elves), never lower it below 18.
+    The height is the other signal (owner 12-20): under 100 cm is a child even when the age says adult or is missing.
+    A card without `height_cm` may give its id + db, and the looks.json height is read."""
     from .lifecycle import age_of
-    age = age_of(card or {}, now_min)
-    return True if age is None else age >= int(table()["adult"]["age"])
+    card = card or {}
+    h = height_cm if height_cm is not None else card.get("height_cm")
+    if h is None and db is not None and card.get("id"):
+        from . import looks as LK
+        h = (LK.load(db, str(card["id"])) or {}).get("height_cm")
+    if h is not None:
+        try:
+            if int(h) < CHILD_HEIGHT_CM:
+                return False
+        except (TypeError, ValueError):
+            pass
+    age = age_of(card, now_min)
+    if age is None:
+        return True
+    from .races import child_until     # NR: a long-lived race stays a child longer — only ever stricter than the wall
+    return age >= max(int(table()["adult"]["age"]), child_until(card.get("race"), db))
 
 
 def adult(save, aid: str, now_min: int) -> bool:
     """Both sides of anything in this layer are adults — see adult_card (one rule, one place)."""
-    return adult_card(save.actors.get(aid) or {}, now_min)
+    card = save.actors.get(aid) or {}
+    cache = getattr(save, "_adult_height_cm", None)
+    if cache is None:
+        cache = {}
+        save._adult_height_cm = cache
+    if aid not in cache:
+        from . import looks as LK
+        cache[aid] = (LK.load(save.db, aid) or {}).get("height_cm")
+    return adult_card(card, now_min, save.db, height_cm=cache[aid])      # NR-b: the world sheet counts
 
 
 def sex_worker(save, aid: str) -> bool:
@@ -416,7 +444,10 @@ class Body(dict):
 
 
 def body(db, aid) -> dict:
-    d = Body(_ubound(db, aid, None, dict(BODY0, **(read(_bfp(db, aid), {}) or {})), ("shame", "corrupt", "ar", "exp", "broken"), "intim."))
+    from . import words as _W                          # FB9 F2 · a card word that starts with its key reads AS the key (one helper)
+    raw = _W.fix_obj("intim.json", read(_bfp(db, aid), {}) or {})[0]
+    raw, _probs = _W.salvage("intim.json", raw)        # F2b 12-13 · a table field of the wrong shape (likes written as a list) reads as its readable part — never kills the turn; readcheck.scan reports it
+    d = Body(_ubound(db, aid, None, dict(BODY0, **raw), ("shame", "corrupt", "ar", "exp", "broken"), "intim."))
     d.who, d.db = aid, str(db)
     return d
 
@@ -550,11 +581,13 @@ def _clamp(x, lo=0, hi=100):
 
 
 # ── time: decay on the game clock, the day boundaries of the axes ──────────────────────────────
-def cool_drop(b: dict, last: int, now_min: int) -> int:
+def cool_drop(b: dict, last: int, now_min: int, cool_x=1) -> int:
     """10-13 (เจ้านาย 'ลดตามเวลาเร็วไป ต้องระดับชั่วโมง' · live ไซไฟแฟนตาซี 3: −2..3 every 8-minute turn mid-scene, 19→10
     over four turns of the act going on): the meter holds while it is being fed, and cools in whole-hour lumps counted
     from the last time it rose (`stim_at`) — one lump at each full hour since, none in between. No `stim_at` (a body kept
-    before this) counts from the last tick."""
+    before this) counts from the last tick.
+    ARCOOL 12-14 · `cool_x` scales this turn's lumps: together_hold passes the table's `together_cool` (half) while the
+    person shares the PC's scene — slower, never frozen (a night together used to hold the meter whole, then dump it)."""
     t = table()["arousal"]
     stim = int(b["stim_at"]) if b.get("stim_at") is not None else int(last)
     hold = max(1, int(t.get("hold_min", 60)))
@@ -562,12 +595,17 @@ def cool_drop(b: dict, last: int, now_min: int) -> int:
     def lumps(m):                                         # GAZE 10-19 · hold `hold_min`, THEN one lump each full hour
         return 0 if m < hold else (m - hold) // 60 + 1    # (hold 60 = the old m // 60 exactly)
     hours = lumps(int(now_min) - stim) - lumps(max(0, int(last) - stim))
-    return int(round(t["decay_per_hour"] * pace_x(b, "ar_cool") * hours)) if hours > 0 else 0
+    if hours <= 0:
+        return 0
+    drop = t["decay_per_hour"] * pace_x(b, "ar_cool") * hours
+    x = Fraction(str(cool_x)) if not isinstance(cool_x, Fraction) else cool_x
+    return int(round(drop * x))
 
 
-def tick(b: dict, now_min: int) -> dict:
+def tick(b: dict, now_min: int, cool_x=1) -> dict:
     """In place: arousal decays by the minutes that passed (prorated, never by turns — GameClock), and at each day
-    boundary shame fades 2, a day that ENDS at shame ≥ 80 breaks one rung, and 30 safe days mend one."""
+    boundary shame fades 2, a day that ENDS at shame ≥ 80 breaks one rung, and 30 safe days mend one.
+    `cool_x` (ARCOOL 12-14) scales only this tick's cooling — together_hold passes the table's `together_cool`."""
     t = table()
     now_min = int(now_min)
     so = b.get("solo")                                    # CLIMAX C4 · their own hand, off the page, until it is done
@@ -608,7 +646,7 @@ def tick(b: dict, now_min: int) -> dict:
     if b.get("stim_at") is None and b["ar"] > 0:
         b["stim_at"] = int(last)                           # 10-13 · a body kept before cool_drop: hold from its last tick
     if adv > 0 and b["ar"] > 0:
-        drop = cool_drop(b, int(last), now_min)
+        drop = cool_drop(b, int(last), now_min, cool_x)
         m = _umods(getattr(b, "db", None), getattr(b, "who", None), "ar")   # UNLK3 · cools slower / faster · never below its floor
         if m and drop:
             from . import unlock as UL
@@ -726,8 +764,9 @@ def _gain(label: str, sx, mult) -> int:
 
 def step_full(b: dict, label: str, now_min: int, ln: int, sx=Fraction(1), peak: bool = False, mult=Fraction(1),
               player: bool = False, auto: bool = False, edge_first: bool = False) -> tuple:
-    """(level, peaked, held) · A peak inside the refractory window is demoted to the strongest ordinary label, then
-    divided like any other. PACE: `mult` = pace × trigger × chain (one step never over pace.step_cap) · a REPEAT climax
+    """(level, peaked, held) · A peak inside the refractory window is demoted to the strongest ordinary label.
+    ARCOOL 12-14 · the window no longer halves the ordinary step (the want follows the scene; only booking is gated).
+    PACE: `mult` = pace × trigger × chain (one step never over pace.step_cap) · a REPEAT climax
     inside a chain needs the meter already at dial.high, or this turn's step to carry it to max — else it is held (= the
     ordinary label). An ordinary body after a climax (after_peak 20 since 10-23, was 60) needs two turns of building first; a quick one
     (experience · pace · a like · deep in the run) can go every turn; a scene winding down (small steps) cannot replay
@@ -752,8 +791,10 @@ def step_full(b: dict, label: str, now_min: int, ln: int, sx=Fraction(1), peak: 
     lab = t["refractory_peak_as"] if peak else label
     s = _gain(lab, sx, mult)
     if s:
-        if refr:
-            s = int(s / int(t["refractory_div"]))
+        # ARCOOL 12-14 (เจ้านาย 12-14: 'ค่าอารมณ์ทางเพศไม่สัมพันธ์กับฉาก') · the rest window no longer divides the WANT:
+        # `ar` is what the scene feeds and never books a climax (CLIMAX 10-24), so halving it after a finish only made the
+        # card lie for ~6 turns (live ต้นแบบ 4 T86–T90: the Auditor read her 'rising', the meter crawled +1/turn). The
+        # rest window still demotes a peak (above) — that is booking, and the prose decides it (FB9 F1).
         ar = min(int(t["max"]), ar + s)
         # 10-13 PEAKSTYLE ข · live T15/T17: a mislabelled turn (the Auditor's who/with reversed) carried a body from 60
         # (just after a climax) to max in one step — a climax the prose never had. The full meter takes them there only
@@ -833,48 +874,43 @@ def stage_idx(word):
     return None
 
 
-def stage_turns(bd: dict, is_pc: bool = False) -> int:
-    """The fewest turns a body stays in a stage before the next: its finishing pace (pace.cl × an unlock's speed) —
-    faster = ไว 1 · ordinary 2 · slower = อึด 3."""
-    x = pace_x(bd, "cl", is_pc)
-    um = _umods(getattr(bd, "db", None), getattr(bd, "who", None), "cl")
-    if um:
-        x *= um["up"]
-    m = ctable()["stages"]["min_turns"]
-    return int(m["fast"] if x > 1 else m["slow"] if x < 1 else m["normal"])
-
-
-def stage_step(bd: dict, before: int, want, turn, *, nmin: int = 2, cap: int = 3, meter: int = None) -> int:
-    """PEAKINFER · the new cl for this body. `want` = the Auditor's stage (None: the minutes meter `meter` proposes, as
-    before PEAKINFER). Fences: one stage up a turn · nmin turns in a stage before the next (cold → rising needs none) ·
-    never above `cap` (the first turn of an act · a giver nobody touches) · down at most one stage. Inside a stage the
-    number inches up. bd["cl_st"] = {s, n, t}: the stage, the turns counted in it, the last turn counted."""
+def stage_step(bd: dict, before: int, want, turn=None, *, meter: int = None, k=None, touch: bool = False,
+               hot: bool = False, quick: bool = False) -> int:
+    """PEAKINFER · FB9 F1 · the new cl for this body. `want` = the Auditor's stage for it: it SETS the stage this turn — no
+    fence (one-stage-a-turn · min turns · first-turn cap · giver cap all gone: the Narrator decides who finishes, so the
+    meter only has to follow the scene's reading). None = no word: inch by the minutes meter `meter` inside the stage; a
+    body held at the stage's ceiling for a turn climbs one stage on its own (12-14) — never to a climax.
+    GENDERFEEL G3 (only when `k` is given; no `k` = the old constant inch): a word equal to the current stage steps
+    max(round(inch × k), the minutes meter's gain) (≥1) — `k` = the body's own multiplier (ar · sensitivity · pace.cl · likes ·
+    size, capped, × unlock), so a quick-to-finish body climbs fast and a slow one lingers; at the ceiling with `touch` (a
+    touching act this turn) it climbs to the next stage's lo; a lower word does NOT drop a body that is `hot` (ar ≥ 90 and
+    still touched this turn) — it holds as the same stage. A lower word with no touch / ar < 90 still drops."""
     st = ctable()["stages"]
     lo, hi = st["lo"], st["hi"]
     cur = stage_of(before)
-    rec = dict(bd.get("cl_st") or {})
-    if rec.get("s") != cur:
-        rec = {"s": cur, "n": 0, "t": None}
-    if turn is not None and rec.get("t") != int(turn):
-        rec["n"], rec["t"] = int(rec.get("n") or 0) + 1, int(turn)
     by_meter = want is None and meter is not None
-    if want is None:
-        want = stage_of(meter) if meter is not None else cur
-    tgt = max(cur - 1, min(int(want), cur + 1))
-    if tgt > cur and cur > 0 and int(rec["n"]) < int(nmin):
-        tgt = cur
-    tgt = min(tgt, max(int(cap), cur)) if tgt > cur else tgt
+    tgt = cur if want is None else max(0, min(3, int(want)))
     if tgt > cur:
-        new = max(before, lo[tgt], min(hi[tgt], int(meter))) if by_meter else max(before, lo[tgt])
-    elif tgt == cur:
-        step = max(0, int(meter) - before) if by_meter else int(st["inch"])   # no label: the minutes, inside the stage
-        new = before if before >= hi[cur] else min(hi[cur], before + step)
-    else:
-        new = hi[tgt]
-    if stage_of(new) != rec["s"]:
-        rec = {"s": stage_of(new), "n": 0, "t": None if turn is None else int(turn)}
-    bd["cl_st"] = rec
-    return int(new)
+        return int(max(before, lo[tgt]))
+    if tgt < cur and k is not None and hot:
+        tgt = cur                                   # G3 · still being touched at ar ≥ 90: no wrong drop — hold as the same stage
+    if tgt < cur:
+        return int(hi[tgt])
+    if want is not None and k is not None:          # G3 · the word equals the stage: the body's own pace sets the step
+        if cur < 3 and touch and before >= hi[cur]:
+            return int(lo[cur + 1])                 # held at the ceiling while touched → the next stage (one per turn)
+        gain = max(0, int(meter) - before) if meter is not None else 0
+        step = max(1, int(round(int(st["inch"]) * Fraction(k))), gain)
+        if quick and cur < 3 and touch and before + step > hi[cur]:
+            return int(lo[cur + 1])                 # G3 live 12-18 · a quick-to-finish card (pace.cl > ปกติ): a step past the ceiling lands in the next stage (no dead turn at the cap)
+        return int(before if before >= hi[cur] else min(hi[cur], before + step))
+    step = max(0, int(meter) - before) if by_meter else int(st["inch"])   # no label: the minutes, inside the stage
+    if by_meter and cur < 3 and before >= hi[cur]:
+        # 12-14 · a body held at a stage's ceiling for a turn climbs into the next stage by itself (วัฒน์: "ใกล้เสร็จ
+        # จะทำงานก็ต่อเมื่ออารมณ์เต็มรึเปล่า" — it stalled at 19 forever without an Auditor stage word). One rung per
+        # turn spent at the cap; never past max-1 (step_cl still never books a climax — the Narrator decides).
+        return int(lo[cur + 1])
+    return int(before if before >= hi[cur] else min(hi[cur], before + step))
 
 
 def cl_band(cl) -> str:
@@ -886,121 +922,32 @@ def cl_band(cl) -> str:
 
 
 def step_cl(bd: dict, act, side: str, mins, now_min: int, ln: int, sx=Fraction(1), mult=Fraction(1), *,
-            claimed: bool = False, player: bool = False, hold: bool = False, again: bool = False, solo_x=Fraction(1),
-            edge_first: bool = True, ar_before=None, pc: bool = False, pc_asleep: bool = False,
-            pc_wait: bool = False, want=None, turn=None, cap: int = 3, nmin: int = None) -> tuple:
-    """(cl, peaked, held) — one act's minutes folded into this body's near-finish meter (bd already ticked, bd["cl"] the
-    value at the start of the act). The climax is the body's: cl reaching max — but never from below the edge in one go
-    (that turn waits at max − 1, the prose shows it coming), never inside the refractory window, never against a hold.
-    claimed = the Auditor's peak label: it counts only from the edge. player = the player's own words take them there
-    (an NPC still needs a body in it: this act touching them, or cl ≥ ready). held = asked for, or full, but not now.
-    PCPEAK2 (11-14 · เจ้านาย: "ระบบเสร็จของผู้เล่น … ต้องการมันกลับมา"): the player-character walks the same meter as
-    everyone else — the edge turn, the hold, the Auditor's label from the edge. Their forced finish after the 2-turn
-    grace (intim/turn.pc_grace) is an order of the engine, not this step. `pc`/`pc_asleep` are kept for old callers."""
+            again: bool = False, solo_x=Fraction(1), ar_before=None, want=None, turn=None, **_old) -> int:
+    """FB9 F1 · the new near-finish number for one act's minutes (bd already ticked, bd["cl"] the value at the start of
+    the act). It NEVER books a climax any more — the Narrator decides who finishes, the read of the prose confirms it
+    (peakcatch). The Auditor's stage word (`want`) sets the stage; no word = inch by the minutes inside the stage.
+    ARCOOL 12-14 · the refractory window no longer lowers or bends the Auditor's word: the card follows the scene, and the
+    window only keeps the number off a second booked climax (`again` · `refr` cap one below max). Old kwargs ignored.
+    G3 · a word equal to the stage steps by the body's own multiplier (pace.cl · ar · likes…), a body held at the ceiling
+    while touched climbs on, and a lower word does not drop a body that is hot (ar ≥ 90) and still touched."""
     c = ctable()
-    mx, edge = int(c["max"]), int(c["edge"])
+    mx = int(c["max"])
     before = int(bd.get("cl") or 0)
     rate = cl_rate(act, side)
     m = int(c["turn_default_min"]) if mins is None else max(int(c["turn_floor_min"]), int(mins))
-    x = min(Fraction(str(c["mult_cap"])), ar_x(bd.get("ar") if ar_before is None else ar_before) * Fraction(sx) * Fraction(mult))
+    pcl = pace_x(bd, "cl", True) or Fraction(1)        # GENDERFEEL G3 · the card's finishing pace sits OUTSIDE mult_cap (live 12-18:
+    #   likes/taste/chain filled the cap for both bodies, so เร็วมาก and ช้า climbed the same +6) — the author's word on this body
+    x = min(Fraction(str(c["mult_cap"])), ar_x(bd.get("ar") if ar_before is None else ar_before) * Fraction(sx) * Fraction(mult) / pcl) * pcl
     g = rate * m / 10 * x * Fraction(solo_x)            # C7 · however the multipliers stack, never past mult_cap × the act's rate
     um = _umods(getattr(bd, "db", None), getattr(bd, "who", None), "cl")
     if um:                                               # WANT W7 · an unlock/mark that speeds or slows how fast they finish
         g *= um["up"]                                    # (outside mult_cap: the author's word on this body, not a stack)
     refr = in_refractory(bd, now_min, ln)
-    if refr:
-        g /= int(c["refractory_div"])
-    # PEAKINFER 12-05 · the stage (the Auditor's, or the minutes as a proposal) sets the number — never max by itself
-    w = want
-    if claimed and w is None:
-        w = 3                                              # a climax asked for: the body is brought toward the edge
-    if refr:
-        w = min(stage_of(before), 3 if w is None else w)   # inside the refractory window: no climb
-    new = stage_step(bd, before, w, turn, nmin=stage_turns(bd, pc) if nmin is None else nmin, cap=cap,
-                     meter=min(mx - 1, before + int(round(g))) if rate > 0 else before)
-    if again or refr or hold:
-        return min(mx - 1, new), False, bool(hold and (claimed or new >= mx - 1))
-    if player and pc:
-        return 0, True, False                              # PCPEAK2 · the player's own order takes the PC there at any cl
-    if pc and pc_wait:
-        return min(mx - 1, new), False, bool(new >= mx - 1)  # PCPEAK2 · the 2 safe turns after 99: the clock decides
-    if player and (claimed or before >= int(c["ready"])) and (rate > 0 or before >= int(c["ready"])):
-        return 0, True, False                              # DEPTHFIX · the player's own order takes a near NPC there too
-    if claimed and before >= edge:
-        return 0, True, False
-    if pc and new >= mx:
-        # PCPEAK2 · the PC never crosses over on an act: the near-finish stops at 99 and the turn's own clock
-        # (pc_grace) decides the finish two safe turns later. The player's word and a label from the edge are earlier
-        # returns, so those still land.
-        return mx - 1, False, True
-    if new >= mx:
-        if before >= edge or not edge_first:
-            return 0, True, False
-        return mx - 1, False, True
-    return new, False, bool(claimed)
-
-
-# ── PCPEAK2 (11-14 · เจ้านาย: "ระบบเสร็จของผู้เล่น … ต้องการมันกลับมา" · "สั่งกลั้นให้เว้น 2 เทิร์น … เทิร์นถัดไป
-# เตือน เทิร์นสั่งเสร็จ") ─────────────────────────────────────────────────────────────────────────────────────────────
-def pc_grace(save, now_min: int, turn: int, holds=(), reset: bool = False) -> dict:
-    """The player-character's hold clock at cl 99 — one step per played turn. A hold this turn is not counted; the next
-    turn starts counting; the next turn warns; the turn after that expires and the engine may finish them.
-    → {"state": clear|arrived|held|counting|warn|expired, "cl": int, "left": int|None}. Writes hold_left on the PC's
-    body (hold_left None = no clock · 2 = two safe turns after this one · 0 = next turn expires). The climax itself is
-    asked by the turn (intim.arouse) — this only keeps the clock, so the body can be read and drawn without side effects.
-    Once the clock is live the near-finish is PINNED at 99 (เจ้านาย: "ให้ค้างไว้ที่ 99") — a pause between touches does
-    not quietly drop the body out of the clock. reset (a sleep / a time skip / unconsciousness) clears it."""
-    bd = tick(body(save.db, PC), now_min)
-    mx = int(ctable()["max"])
-    cl = int(bd.get("cl") or 0)
-    prev = bd.get("hold_left")
-    if reset:
-        if prev is not None:
-            bd["hold_left"] = None
-            save_body(save.db, PC, bd)
-        return {"state": "clear", "cl": cl, "left": None}
-    if int(bd.get("peak_at") if bd.get("peak_at") is not None else -1) == int(now_min):
-        if prev is not None:                                                  # he came this turn: the clock is spent
-            bd["hold_left"] = None
-            save_body(save.db, PC, bd)
-        return {"state": "clear", "cl": 0, "left": None}
-    if cl < mx - 1 and prev is None:
-        return {"state": "clear", "cl": cl, "left": None}
-    if cl < mx - 1:                                                          # the clock is live: keep the body at the edge
-        set_cl(bd, mx - 1, now_min)
-        cl = mx - 1
-    if PC in (holds or ()):
-        bd["hold_left"], bd["hold_turn"] = 2, int(turn)                       # the hold turn does not count
-        save_body(save.db, PC, bd)
-        return {"state": "held", "cl": cl, "left": 2}
-    if prev is None:
-        bd["hold_left"] = 2                                                   # arrival: the next two turns are safe
-        save_body(save.db, PC, bd)
-        return {"state": "arrived", "cl": cl, "left": 2}
-    left = max(0, int(prev))
-    if left > 0:
-        left -= 1
-        bd["hold_left"] = left
-        save_body(save.db, PC, bd)
-        return {"state": "warn" if left == 0 else "counting", "cl": cl, "left": left}
-    return {"state": "expired", "cl": cl, "left": 0}
-
-
-def pc_warn_band(save, now_min: int) -> int:
-    """The 🔥 badge — once each time the PC's near-finish crosses into the ใกล้ stage (PEAKINFER: climax.near; was the
-    80 edge band). 0 = no news. The 99 warning is part of pc_grace (the turn before an expiry), never this one."""
-    bd = tick(body(save.db, PC), now_min)
-    cl, edge = int(bd.get("cl") or 0), int(ctable().get("near") or ctable()["edge"])
-    prev = int(bd.get("warn_band") or 0)
-    want = edge if cl >= edge else 0
-    if want > prev:
-        bd["warn_band"] = want
-        save_body(save.db, PC, bd)
-        return want
-    if want < prev:
-        bd["warn_band"] = want
-        save_body(save.db, PC, bd)
-    return 0
+    k = x * (um["up"] if um else 1)                      # G3 · the same multiplier the meter used, for a same-stage word's step
+    hot = rate > 0 and int((bd.get("ar") if ar_before is None else ar_before) or 0) >= 90
+    new = stage_step(bd, before, want, turn, meter=min(mx - 1, before + int(round(g))) if rate > 0 else before,
+                     k=k, touch=rate > 0, hot=hot, quick=pcl > 1)
+    return min(mx - 1, new) if (again or refr) else int(new)
 
 
 # ── PACE (เจ้านาย 10-12): how fast THIS person moves, and why ─────────────────────────────────────
@@ -1068,8 +1015,11 @@ def trigger_ids() -> list:
 def trigger_words(b: dict) -> str:
     """A person's likes/offs as the card says them: ขึ้นเมื่อ: ถูกจ้องมอง(มาก) · ถูกสั่ง | ดับเมื่อ: เจ็บ… ('' = none)."""
     L = table()["triggers"]["list"]
-    likes = [(i, w) for i, w in ((b or {}).get("likes") or {}).items() if i in L]
-    offs = [i for i in ((b or {}).get("offs") or []) if i in L]
+    _lk = (b or {}).get("likes") or {}
+    likes = [(i, w) for i, w in (_lk if isinstance(_lk, dict) else {}).items()
+             if i in L and w in table()["triggers"]["like_x"]]   # F2b · a wrong shape / a 'ไม่' never shows as a like, never dies
+    _of = (b or {}).get("offs") or ()
+    offs = [i for i in (_of if isinstance(_of, (list, dict)) else ()) if i in L]
     out = []
     if likes:
         out.append("ขึ้นเมื่อ: " + " · ".join(f"{L[i]['th']} [{i}]" + ("(มาก)" if w == "ชอบมาก" else "") for i, w in likes))
@@ -1182,20 +1132,6 @@ def pent_word(b: dict, now_min: int, sex=None) -> str:
     return out
 
 
-def player_says_hold(text: str) -> bool:
-    """DEPRECATED (PCPEAK2 11-14) · kept for old tests only. The production path reads the line through PEAKSAY.read,
-    which attributes every word to a person; this whole-line substring test could not tell "ให้เธอเสร็จ" from the PC's
-    own finish and matched "cum" inside "document". Do not wire this back into a turn."""
-    low = str(text or "").lower()
-    return any(w in low for w in table()["chain"].get("player_hold_words") or [])
-
-
-def player_says_peak(text: str) -> bool:
-    """DEPRECATED (PCPEAK2 11-14) · old whole-line test — see player_says_hold. Use peaksay.read/apply instead."""
-    low = str(text or "").lower()
-    return not player_says_hold(low) and any(w in low for w in table()["chain"].get("player_words") or [])
-
-
 def chain_live(b: dict, now_min: int) -> bool:
     """Inside a chain: the last climax was within chain.within_min game minutes."""
     pa = (b or {}).get("peak_at")
@@ -1274,16 +1210,372 @@ def peak_rung(b: dict, p: dict) -> str:
     return "peak-held"
 
 
-def faked(b: dict, p: dict, cl_before: int, now_min: int, ln: int, cell: str) -> bool:
-    """A climax performed rather than had: the body was not there (CLIMAX 10-24: near-finish under climax.fake_below — was
-    the arousal meter under warm), no peak in the grace window, and a reason to perform it (submission at its floor, or a
-    consent that has a price)."""
-    t = table()
-    if int(cl_before) >= int(ctable()["fake_below"]):
+def hab_level(b) -> int:
+    """FACEHAB H1 12-11 · the ahegao habit 0-3 (ไม่ติด · ติดนิด ๆ · ติดง่าย · ติดแล้ว): the highest step whose `at` the body's own
+    ahegao_n has reached, or the floor the author set (ahegao_hab_floor, survives a reset) — whichever is higher. It never goes
+    down by itself (ahegao_n only grows). Pure. Numbers: intimacy.json habit."""
+    h = table()["habit"]
+    n = int((b or {}).get("ahegao_n") or 0)
+    lv = max([i for i, at in enumerate(h["at"]) if n >= int(at)] or [0])
+    try:
+        fl = int((b or {}).get("ahegao_hab_floor") or 0)
+    except (TypeError, ValueError):
+        fl = 0
+    return max(0, min(len(h["at"]) - 1, max(lv, fl)))
+
+
+def habit_word(lv: int) -> str:
+    w = table()["habit"]["words"]
+    return w[max(0, min(len(w) - 1, int(lv)))]
+
+
+def habit_card(b) -> str:
+    """The one card line ('ติดหน้าหลุด: ติดง่าย') · '' at level 0 · words only, never a number."""
+    lv = hab_level(b)
+    return table()["habit"]["card"].format(word=habit_word(lv)) if lv >= 1 else ""
+
+
+def habit_lift(rung: str, lv: int) -> str:
+    """The habit's min_rung: a plain climax at level 3 still lands at least this far (peak-held < peak-undone < ahegao)."""
+    order = ["peak-held", "peak-undone", "ahegao"]
+    m = (table()["habit"]["min_rung"] + [""] * 4)[max(0, int(lv))]
+    return m if m in order and order.index(m) > order.index(rung) else rung
+
+
+def overwhelm(save, who: str, b: dict, p: dict, n: int, now_min: int, fit=None, other=None, done_to: bool = False,
+              kind=None, turn=0) -> dict:
+    """AHEGAO2 12-07 · how far past what this body can take this climax went → {score, parts, rung}. Strength points (chain,
+    overstim, aphrodisiac, size above known, a forced gate in this scene, a long edge hold) light it; the personality
+    (broken/submit/shame, an earlier ahegao) only lowers the thresholds, never below their floors. Numbers: intimacy.json overwhelm."""
+    o = table()["overwhelm"]
+    pt, parts = o["points"], {}
+    if int(n) > 1:
+        parts["chain"] = (int(n) - 1) * int(pt["chain_extra"])
+    if done_to and int(n) >= int(o["overstim_min_chain"]):
+        parts["overstim"] = int(pt["overstim"])             # acted on right after a climax (marks overstim's done_to)
+    try:
+        from . import subs as SB
+        eff = [e for e, d in SB.active(save.db, who, now_min) if (d or {}).get("kind") == "aphrodisiac"]
+    except Exception:
+        eff = []
+    if eff:
+        parts["aphrodisiac"] = int(pt["aphrodisiac_overdose"] if any(e.get("overdose") for e in eff) else pt["aphrodisiac"])
+    sv = (fit or {}).get("strain")
+    if sv is not None and int(sv) >= 1:
+        parts["strain"] = int(pt["strain"])
+    if kind and other:                                       # gates the scene has forced open (the depth state of the turn before)
+        try:
+            from . import depth as DP
+            sc = DP._scene_state(save, who, other, kind, turn, now_min) or {}
+            if any(int(t_ or 0) > 0 for t_ in (sc.get("opened") or {}).values()):
+                parts["gate"] = int(pt["gate"])
+        except Exception:
+            pass
+    et = int((b or {}).get("edge_turns") or 0)
+    if et >= int(o["edge"]["long"]):
+        parts["edge"] = int(pt["edge_4"])
+    elif et >= int(o["edge"]["short"]):
+        parts["edge"] = int(pt["edge_2"])
+    score = sum(parts.values())
+    ac, down = o["accel"], 0
+    br = int((b or {}).get("broken", 0))
+    down += int(ac["broken_2"]) if br >= 2 else int(ac["broken_1"]) if br >= 1 else 0
+    if int((p or {}).get("submit", 0)) >= int(ac["submit"]["at"]):
+        down += int(ac["submit"]["by"])
+    if int((b or {}).get("shame", 0)) >= int(ac["shame"]["at"]):
+        down += int(ac["shame"]["by"])
+    # FACEHAB H1 12-11 · the habit (grown from play, or the author's floor) lowers the thresholds by its level and holds their
+    # own floors — replaces the old "an ahegao within 14 days, once" (ahegao_before/gap_days) and overwhelm.floor
+    hb, lv = table()["habit"], hab_level(b)
+    down += int(hb["down"][lv])
+    th = {k: max(int(hb["floor"][k][lv]), int(v) - down) for k, v in o["thresholds"].items()}
+    rung = "ahegao" if score >= th["ahegao"] else "peak-undone" if score >= th["peak-undone"] else "peak-held"
+    return {"score": score, "parts": parts, "down": down, "th": th, "rung": rung, "hab": lv}
+
+
+def rung_of(save, who: str, b: dict, p: dict, n: int, now_min: int, out=None, **kw) -> str:
+    """AHEGAO2 · the rung of a climax: an NPC by overwhelm (+ the chain shortcut), the PC by the old peak_rung. Records the
+    score in out['overwhelm'] and counts an ahegao on the body (ahegao_n/ahegao_at/ahegao_by).
+    FACEHAB H1 12-11 · both the PC and an NPC: the habit level lifts a plain climax to its min_rung, and an ahegao is counted
+    for the PC too (the PC's rung itself still comes from peak_rung — the PC is not moved onto the overwhelm points)."""
+    if who == PC:
+        rung = chain_rung(peak_rung(b, p), n)
+    else:
+        w = overwhelm(save, who, b, p, n, now_min, **kw)
+        rung = chain_rung(w["rung"], n)
+    rung = habit_lift(rung, hab_level(b))
+    if who != PC:
+        w["rung"] = rung
+        if isinstance(out, dict):
+            out.setdefault("overwhelm", {})[who] = w
+    if rung == "ahegao":
+        b["ahegao_n"], b["ahegao_at"] = int(b.get("ahegao_n") or 0) + 1, int(now_min)
+        if kw.get("other"):
+            b["ahegao_by"] = kw["other"]                  # FACEHAB H1 · who it was done by this time (the outside flash reads it)
+    if who != PC:
+        b["edge_turns"] = 0
+    return rung
+
+
+# ── FB9 F3 ข้อ 12 · the face level: a held state per body (ปกติ → เคลิ้ม → หลุด → ahegao) ─────────────────────────
+# The rung used to exist only on a finish turn, so the Narrator put the face back to normal on every turn between (ต้นแบบ 2:
+# held · undone · [empty ×3] · ahegao). Now the level is computed EVERY intimate turn from the same overwhelm points, climbs
+# with the act, a finish pushes it up, and it only comes down by time once the act has stopped. Data: intimacy.json "face".
+def face_table() -> dict:
+    return table()["face"]
+
+
+def _asleep(save, who: str) -> bool:
+    try:
+        from . import store
+        from .brain import is_asleep
+        st = store.load(save.db, "actor", who)
+        return bool(st) and is_asleep(st.get("values"))
+    except Exception:
         return False
-    if b.get("peak_at") is not None and 0 <= int(now_min) - int(b["peak_at"]) < ln * int(t["faked"]["grace_x"]):
+
+
+def face_level(save, who: str, bd: dict = None, now_min: int = 0) -> int:
+    """0-3 · the held level now: what it was when the act last touched them, minus one step per decay_min game minutes since
+    (slower while the body is spent) · asleep = 0. Pure."""
+    bd = bd if bd is not None else body(save.db, who)
+    f = bd.get("face") or {}
+    lv = int(f.get("lv") or 0)
+    if lv <= 0 or _asleep(save, who):
+        return 0
+    ft = face_table()
+    step = int(ft["decay_min"])
+    try:
+        from . import stamina as STM
+        if STM.empty(STM.get(save, who)):
+            step *= int(ft["tired_x"])
+    except Exception:
+        pass
+    return max(0, lv - max(0, int(now_min) - int(f.get("at") or 0)) // max(1, step))
+
+
+def face_word(lv: int, style: str = None) -> str:
+    """FACEHAB H4 12-12 · a style with its own level words (face.json styles.<s>.words) says its own — 'ahegao' at 3 pulled a pretty face into full."""
+    w = ((face_lib().get("styles") or {}).get(style or "") or {}).get("words") if style else None
+    return (w or face_table()["words"])[max(0, min(3, int(lv)))]
+
+
+def rung_note(save, who: str, rung: str) -> str:
+    """FACEHAB H4 12-12 · the finish note of a rung — an ahegao finish in a style with its own finish_note says that one instead."""
+    if rung == "ahegao" and who and who != PC:
+        fn = ((face_lib().get("styles") or {}).get(face_style_of(save, who)) or {}).get("finish_note")
+        if fn:
+            return fn
+    return table()["peak_rungs"]["notes"].get(rung or "") or ""
+
+
+def face_rung(lv: int) -> str:
+    """The peak rung a face level reads as ('' for normal)."""
+    return face_table()["level_rung"][max(0, min(3, int(lv)))]
+
+
+# ── FACEHAB H3 12-12 · the face style (pretty · full · oho) + the face word library data/npc/face.json ─────────────────────
+# The Narrator's "หน้า:" bit draws 2-3 short pieces from the library instead of one fixed sentence. STATELESS: the pick is a hash of
+# (who, part, piece) and the turn, so the same save + turn + body gives the same pieces (the prompt never writes state) and a piece
+# never comes back inside 3 consecutive turns (every pool has >= 4 pieces; the index advances by one a turn).
+_FACE_LIB = {}
+
+
+def face_lib() -> dict:
+    """data/npc/face.json (cached) · {} when the file is missing, so the old face.text still works."""
+    if not _FACE_LIB:
+        try:
+            _FACE_LIB.update(json.loads((Path(__file__).parent / "data" / "npc" / "face.json").read_text(encoding="utf-8")))
+        except Exception:
+            _FACE_LIB["_none"] = True
+    return {} if _FACE_LIB.get("_none") else _FACE_LIB
+
+
+def face_style_canon(word) -> str:
+    """A style id from an id or an alias word ('' = not a style)."""
+    fl = face_lib()
+    w = str(word or "").strip().lower()
+    if not w or not fl:
+        return ""
+    if w in (fl.get("styles") or {}):
+        return w
+    for k, v in (fl.get("alias") or {}).items():
+        if w == str(k).lower():
+            return v
+    return ""
+
+
+def face_style_of(save, who: str = None) -> str:
+    """The character's own speech.json face_style first, else (a male body) male, else Meta face_style, else the library default (full). Unknown = default."""
+    fl = face_lib()
+    dflt = str(fl.get("default") or "full")
+    if who:
+        try:
+            c = face_style_canon((read(Path(save.db) / "Actors" / who / "speech.json", {}) or {}).get("face_style"))
+        except Exception:
+            c = ""
+        if c:
+            return c
+        if ((getattr(save, "actors", None) or {}).get(who) or {}).get("sex") == "male" and "male" in (fl.get("styles") or {}):
+            return "male"                                   # GENDERFEEL G1 · a man without his own face_style gets the male face
+    return face_style_canon((getattr(save, "meta", None) or {}).get("face_style")) or dflt
+
+
+def _fh(*parts) -> int:
+    return int(hashlib.sha256("|".join(str(p) for p in parts).encode("utf-8")).hexdigest()[:12], 16)
+
+
+def face_pieces(save, who: str, lv: int, turn: int, falling: bool = False) -> list:
+    """The 2-3 pieces of the face at level `lv` this turn ([] = no library / level 0 / nothing for the style). Stateless."""
+    fl = face_lib()
+    lv = max(0, min(3, int(lv or 0)))
+    if not fl or lv < 1:
+        return []
+    pools = ((fl.get("pieces") or {}).get(face_style_of(save, who)) or {}).get(str(lv)) or {}
+    parts = [p for p in fl.get("parts") or [] if p != "after" and pools.get(p)]
+    k = int((fl.get("n") or [0, 2, 2, 3])[lv])
+    order = sorted(parts, key=lambda p: _fh(who, p, int(turn)))
+    use = order[:k]
+    if falling and pools.get("after"):                                      # a fading face: one piece is always the way it is coming down
+        use = ["after"] + order[:max(0, k - 1)]
+    out = []
+    for p in [x for x in fl["parts"] if x in use]:
+        pool = sorted(pools[p], key=lambda e: _fh(who, p, e))
+        out.append(pool[(int(turn) + _fh(who, p, "off")) % len(pool)])
+    return out
+
+
+def face_after_finish(save, who: str, rung: str, bd: dict = None, now_min: int = 0) -> int:
+    """The level a finish pushes them to: one step up from where they are, never under the rung's own level. Pure."""
+    ft = face_table()
+    held = face_level(save, who, bd, now_min)
+    return min(3, max(held + int(ft["finish_push"]), int(ft["rung_level"].get(rung or "peak-held", 1))))
+
+
+def face_set(bd: dict, lv: int, now_min: int) -> None:
+    bd["face"] = {"lv": max(0, min(3, int(lv))), "at": int(now_min)}
+
+
+def face_turn(save, ev: dict, out: dict, now_min: int, turn: int, mins: int = 0) -> dict:
+    """After a sex label's act: each body in it gets its level recomputed from the overwhelm points RIGHT NOW (chain · gate ·
+    strain · aphrodisiac · a long edge) and the want/nearness (ar · cl at their dial) — a level only climbs while the act goes
+    on, and the clock of its decay restarts. `mins` = the game minutes this turn's act took: the level held is read at the START of
+    the act (an act that runs on from the last turn never lets it down in between). → {who: level}. A refused act changes nothing."""
+    if (ev or {}).get("consent") == "resisted":
+        return {}
+    ft = face_table()
+    pr = [x for x in dict.fromkeys(out.get("pair") or [])]
+    got = {}
+    for me in pr:
+        other = next((x for x in pr if x != me), None)
+        bd = body(save.db, me)
+        held = face_level(save, me, bd, int(now_min) - max(0, int(mins or 0)))
+        n = max(1, int(bd.get("chain") or 1)) if chain_live(bd, now_min) else 1
+        p = pair(save.db, me, other) if other else {}
+        kd = None
+        try:
+            from . import depth as DP
+            kd = DP.kind_of(out.get("act"))
+            if kd == "vagina" and (save.actors.get(me) or {}).get("sex") != "female":
+                kd = "anus"
+        except Exception:
+            kd = None
+        w = overwhelm(save, me, bd, p, n, now_min, fit=(out.get("fit") or {}).get(me), other=other,
+                      done_to=bool(other and len(pr) == 2 and me == pr[1]), kind=kd, turn=turn)
+        rung = chain_rung(w["rung"], n)
+        lv = int(ft["rung_level"].get(rung, 1)) if rung != "peak-held" else 0
+        if lv == 0:
+            dz = ft["dreamy"]
+            if int(w["score"]) >= int(table()["habit"]["dreamy_points"][hab_level(bd)]) or int(bd.get("ar") or 0) >= int(table()["arousal"]["dial"][dz["ar_dial"]]) \
+                    or int(bd.get("cl") or 0) >= int(ctable()[dz["cl_ctable"]]):
+                lv = 1
+        face_set(bd, max(held, lv), now_min)
+        tt = tremor_table()                           # FACEHAB H2 12-12 · near the edge (or an overwhelm rung past peak-held) = a tremor, never lowered here
+        if rung != "peak-held" or int(bd.get("cl") or 0) >= int(ctable()[tt["during"]["cl_ctable"]]):
+            tremor_set(bd, max(tremor_level(save, me, bd, int(now_min) - max(0, int(mins or 0))), int(tt["during"]["max"])), now_min)
+        save_body(save.db, me, bd)
+        got[me] = int(bd["face"]["lv"])
+    out.setdefault("face", {}).update(got)
+    return got
+
+
+def face_reset(save, ids) -> None:
+    """Sleep / a time skip = back to normal (raw body files only)."""
+    for a in dict.fromkeys(ids):
+        bd = body(save.db, a)
+        dirty = False
+        if (bd.get("face") or {}).get("lv"):
+            bd["face"] = {"lv": 0, "at": int(bd["face"].get("at") or 0)}
+            dirty = True
+        if (bd.get("tremor") or {}).get("lv"):        # FACEHAB H2 12-12 · the tremor goes the same way
+            bd["tremor"] = {"lv": 0, "at": int(bd["tremor"].get("at") or 0)}
+            dirty = True
+        if dirty:
+            save_body(save.db, a, bd)
+
+
+# ── FACEHAB H2 12-12 · the held body tremor (ตัวสั่นค้าง) 0-3 — the face level's twin, kept beside it ───────────────────────
+# 0 นิ่ง · 1 สั่น · 2 กระตุกเป็นระลอก · 3 ชักเกร็ง (a spasm from feeling — NOT the CRISIS system). Same shape as the face: stored on the
+# body file as {"lv","at"}, decays one step per decay_min game minutes (slower while spent), asleep / a time skip = 0. At weak_lv
+# the legs are gone: an NPC cannot walk off on their own (legs_weak · weak_stay below guard every mover). Data: intimacy.json "tremor".
+def tremor_table() -> dict:
+    return table()["tremor"]
+
+
+def tremor_level(save, who: str, bd: dict = None, now_min: int = 0) -> int:
+    """0-3 · the held tremor now (twin of face_level). Pure."""
+    bd = bd if bd is not None else body(save.db, who)
+    f = bd.get("tremor") or {}
+    lv = int(f.get("lv") or 0)
+    if lv <= 0 or _asleep(save, who):
+        return 0
+    tt = tremor_table()
+    step = int(tt["decay_min"])
+    try:
+        from . import stamina as STM
+        if STM.empty(STM.get(save, who)):
+            step *= int(tt["tired_x"])
+    except Exception:
+        pass
+    return max(0, lv - max(0, int(now_min) - int(f.get("at") or 0)) // max(1, step))
+
+
+def tremor_word(lv: int) -> str:
+    return tremor_table()["words"][max(0, min(3, int(lv)))]
+
+
+def tremor_set(bd: dict, lv: int, now_min: int) -> None:
+    bd["tremor"] = {"lv": max(0, min(3, int(lv))), "at": int(now_min)}
+
+
+def tremor_after_finish(save, who: str, rung: str, bd: dict = None, n: int = 1, now_min: int = 0) -> int:
+    """The level a finish leaves: the higher of what is held and the rung's own, one more when the run is long (n >= chain_push.at). Pure."""
+    tt = tremor_table()
+    held = tremor_level(save, who, bd, now_min)
+    push = int(tt["chain_push"]["by"]) if int(n or 1) >= int(tt["chain_push"]["at"]) else 0
+    return min(3, max(held, int(tt["rung_level"].get(rung or "peak-held", 1))) + push)
+
+
+def legs_weak(save, who: str, now_min: int = 0) -> bool:
+    """An NPC whose tremor is at weak_lv or more: the legs will not carry them off by themselves. The PC is never held (the player
+    decides · the body line only)."""
+    if who == PC:
         return False
-    return int((p or {}).get("submit", 0)) >= t["faked"]["submit_at"] or cell in t["consent"]["costly"]
+    try:
+        return tremor_level(save, who, None, now_min) >= int(tremor_table()["weak_lv"])
+    except Exception:
+        return False
+
+
+def weak_stay(save, who: str, dest: str, now_min: int, carried_by=()) -> bool:
+    """True = do NOT move `who` to `dest` on their own. One guard for every walker (turn where-op · life · lewd · shortplan · sneak).
+    Not held: the PC · a move into the PC's own place (they come to the scene) · no move at all · carried — a body that was in the
+    same place and goes to the same `dest` this turn (`carried_by` = ids already known to go there)."""
+    if who == PC or not dest or save.where(who) == dest or dest == save.where(PC):
+        return False
+    if not legs_weak(save, who, now_min):
+        return False
+    return not any(c != who for c in (carried_by or ()))
 
 
 # ── consent and the ladder ───────────────────────────────────────────────────────────────────────
@@ -1615,11 +1907,13 @@ def frame(save, a, b, pose_a=None, pose_b=None, **kw) -> dict:
 
 
 def frames_for(save, cast: list, player_input: str, outs: list, sights: list, pose_out: list = None,
-               plan: dict = None, place=None, turn: int = 0, last: dict = None) -> list:
+               plan: dict = None, place=None, turn: int = 0, last: dict = None, close: list = None) -> list:
     """SIZEFRAME · the pairs of this turn: every label between two bodies (all intimate acts, not only the bare ones),
     every pose held, and every first meeting. Postures: the pose's own frame{give,get} first (labels[].pose · 252 poses),
     then an NPC's `pos` in the plan's cast, the PC's from `plan.pc_pos`, then the player's line, then nothing (the honest
-    "ถ้ายืนทำ"). A partner change or a new pose marks the frame `changed` for the cadence."""
+    "ถ้ายืนทำ"). A partner change or a new pose marks the frame `changed`. FB9 F3 `close` = pairs that are together
+    without an act (the plan's cast acting toward each other here: a hug, a talk, a walk) — read from the Auditor's plan,
+    never from words; every pair is framed every turn (no cadence)."""
     from . import bodyscale as BS
     from . import poses as PO
     pos = {c.get("id"): pose_of(c.get("pos")) for c in cast or [] if c.get("id")}
@@ -1652,6 +1946,7 @@ def frames_for(save, cast: list, player_input: str, outs: list, sights: list, po
     pairs = [tuple(o.get("pair") or []) for o in outs or [] if len(o.get("pair") or []) == 2]
     pairs += [(p.get("give"), p.get("get")) for p in pose_out or [] if p.get("give") and p.get("get")]
     pairs += [(f["viewer"], f["owner"]) for f in sights or []]
+    pairs += [tuple(c) for c in close or [] if len(c) == 2 and c[0] != c[1]]   # FB9 F3 · ordinary closeness (the plan's own cast)
     out, done = [], set()
     for a, b in pairs:
         key = frozenset((a, b))
@@ -1862,16 +2157,50 @@ def act_exp(bd: dict, mins) -> int:
     return carry // per
 
 
-def apply_sex(save, ev: dict, now_min: int, seed: str, turn: int, witnesses=(), player_peak: bool = False,
-              player_hold: bool = False, share=None, once=None, mins=None, pc_asleep: bool = False, cl_mins=None,
-              player_peaks=None, player_holds=None) -> dict:
-    """④ · one `sex` label. → {"peaked": [ids], "faked": [ids], "rungs": {id: rung}, "row": str, "stage": int|None,
+def _book_peak(save, me: str, other, bd: dict, out: dict, act, turn: int, now_min: int, *, solo: bool, b, cause=None, side=None) -> int:
+    """The bookkeeping of ONE climax (chain · peak_at · rung/overwhelm · desire · exp) → the body's `ar` after it. Shared by
+    apply_sex (the machine decided) and catch_peak (PEAKCATCH 12-07: the prose wrote it) — one path, never a second."""
+    t = table()
+    p = pair(save.db, me, other) if other else {}
+    out["peaked"].append(me)
+    out.setdefault("_prev_peak", {})[me] = bd.get("peak_at")      # ANATOMY · the release before this one (ml)
+    out.setdefault("_pent_from", {})[me] = bd.get("pent_from")    # …or the first minute the game saw it pent
+    n = mark_peak(bd, now_min)
+    out["chain"][me] = n
+    _fit = (out.get("fit") or {}).get(me)
+    _kd = None
+    if _fit:                                       # AHEGAO2 · depth.attach runs after this: the scene state is last turn's
+        from . import depth as DP
+        _kd = DP.kind_of(act)
+        if _kd == "vagina" and (save.actors.get(me) or {}).get("sex") != "female":
+            _kd = "anus"
+    out["rungs"][me] = rung_of(save, me, bd, p, n, now_min, out, fit=_fit, other=other, kind=_kd, turn=turn,
+                               done_to=(not solo and me == b))
+    ar = int(t["arousal"]["after_peak"])
+    if me != PC and other:
+        xp = Fraction(str(t["desire"]["peak_xp"])) * pace_x(bd, "desire") * trig_x(bd, cause, "desire", mirror=True, side=side) \
+            * _uspeed(save.db, me, other, "desire", 1)                                     # UNLK
+        save_pair(save.db, me, other, desire_gain(p, xp))
+    bd["exp"] = int(bd["exp"]) + ugain(save.db, me, "exp", int(t["sensitivity"]["exp_per_peak"]))
+    face_set(bd, face_after_finish(save, me, out["rungs"][me], bd, now_min), now_min)    # FB9 F3 · a finish pushes the face up
+    tremor_set(bd, tremor_after_finish(save, me, out["rungs"][me], bd, n, now_min), now_min)   # FACEHAB H2 12-12 · …and the body tremor
+    try:
+        from . import stamina as STM
+        out.setdefault("stamina", {})[me] = STM.charge_finish(save, me, n, bd, now_min)   # FB9 F3 · …and costs strength
+    except Exception:
+        pass
+    return ar
+
+
+def apply_sex(save, ev: dict, now_min: int, seed: str, turn: int, witnesses=(), share=None, once=None, mins=None,
+              cl_mins=None, **_old) -> dict:
+    """④ · one `sex` label. FB9 F1: it NEVER books a climax (the Narrator chooses, peakcatch confirms after the prose) —
+    `peaked` stays [] here. → {"peaked": [], "rungs": {}, "row": str, "stage": int|None,
     "conceived": rec|None, "sti": [ids], "vox": {id: state}, "moved": {id: {axis: d}}}
     share/once (MULTI): this turn's split and once-only marks, from the turn — none = a lone label.
     mins (10-18 EXPMIN): the game minutes this turn's acts took — the experience is for that time (act_exp).
     cl_mins (CLIMAX C7): the minutes the near-finish meter counts (the turn caps them unless the player skipped) — else mins.
-    player_peaks/player_holds (PCPEAK2 11-14): the player's words attributed to a person by PEAKSAY.read — sets of ids.
-    None = the legacy whole-line flags (old tests); production passes the sets so "ให้เธอเสร็จ" never finishes the PC."""
+    Old keyword args (player_peaks · player_holds · pc_asleep …) are ignored."""
     share, once = share or {}, once if once is not None else new_once()
     t = table()
     a, b, consent = ev["who"], ev["with"], ev.get("consent") or "willing"
@@ -1879,11 +2208,10 @@ def apply_sex(save, ev: dict, now_min: int, seed: str, turn: int, witnesses=(), 
     spec = act_spec(act)
     solo = a == b                                          # ACTS · the act's `self` row: one body (sex.py lets only those through)
     day = int(now_min) // 1440
-    who_peak = ev.get("peak") or "none"
     cause = ev.get("cause")
     rl = roles(save, dict(ev, act=act))
-    out = {"peaked": [], "faked": [], "rungs": {}, "vox": {}, "moved": {}, "stage": None, "conceived": None, "sti": [], "row": "",
-           "held": [], "chain": {}, "cause": cause, "auto": [], "denied": [], "act": act, "pair": [a, b] if not solo else [a],
+    out = {"peaked": [], "rungs": {}, "vox": {}, "moved": {}, "stage": None, "conceived": None, "sti": [], "row": "",
+           "chain": {}, "cause": cause, "act": act, "pair": [a, b] if not solo else [a],
            "fit": {}, "roles": rl}
     if not (adult(save, a, now_min) and adult(save, b, now_min)):
         return out                                         # a second wall behind check_label: nothing moves, nothing is kept
@@ -1911,12 +2239,10 @@ def apply_sex(save, ev: dict, now_min: int, seed: str, turn: int, witnesses=(), 
         bd["cl"] = cl0
         ln = urefr(save.db, me, refractory_len(save.actors.get(me), me == PC, body(save.db, me)))
         again = me in once["peak"]                         # MULTI · already came this turn through another label
-        # CLIMAX · the Auditor's peak is a report of the story; whether the body got there is cl's (step_cl) — every row
-        claimed = not again and (who_peak == "both" or (who_peak == "who" and me == a) or (who_peak == "with" and me == b))
         before = int(bd["ar"])
         cl_rec = None
         if consent == "resisted":
-            ar, peaked = before, False
+            ar = before
         else:
             mult = pace_x(bd, "ar", me == PC) * trig_x(bd, cause, "ar", mirror=True, side=side) * chain_x(bd, now_min) \
                 * Fraction(1, max(1, int(share.get(me) or 1))) \
@@ -1943,70 +2269,25 @@ def apply_sex(save, ev: dict, now_min: int, seed: str, turn: int, witnesses=(), 
             # size/pose/share/chain as the want, the person's own finishing pace (pace.cl) in place of pace.ar
             cmult = mult / pace_x(bd, "ar", me == PC) * pace_x(bd, "cl", me == PC) / _uspeed(save.db, me, None, "ar", 1)
             solo_x = Fraction(str(ctable()["give_solo_x"])) if solo and me in (once.get("givers") or ()) else Fraction(1)
-            # PCPEAK2 · the player's word and hold belong to the person PEAKSAY named, not to the whole line
-            p_peak = (me in player_peaks) if player_peaks is not None else bool(player_peak)
-            p_hold = (me in player_holds) if player_holds is not None else bool(player_hold)
-            hold = bool(p_hold)
-            wait = me == PC and int(bd.get("hold_left") or 0) > 0       # PCPEAK2 · the 2 safe turns after 99
-            # PEAKINFER 12-05 · the Auditor's stage for this body · the fences the engine keeps
+            # PEAKINFER 12-05 · FB9 F1 · the Auditor's stage for this body sets its stage (no fences)
             want = stage_idx(ev.get("near_who") if me == a else ev.get("near_with"))
-            stg = ctable()["stages"]
-            prev_act = bd.get("cl_act") or {}
-            first = not (prev_act.get("act") == act and prev_act.get("t") is not None
-                         and int(turn) - int(prev_act["t"]) in (0, 1))
-            bd["cl_act"] = {"act": act, "t": int(turn)}
-            cap = 3
-            if first:
-                cap = min(cap, int(stg["first_turn_cap"]))
             rate_me = cl_rate(act, role.get("step") or side)
-            full = cl_rate(act, "receiver")
-            giver_only = rate_me == 0 or (full > 0 and rate_me < full * Fraction(str(stg.get("giver_touch_x", 0.5))))
-            if giver_only and not solo and me not in (once.get("getters") or ()) and me not in (once.get("solos") or ()) \
-                    and aff_get(save.db, me, "give", act) < int(stg["give_like"]):
-                cap = min(cap, int(stg["giver_cap"]))      # giving only: up to กำลังขึ้น unless touched / self / a love of it
-            clv, peaked, held = step_cl(bd, act, role.get("step") or side, cm, now_min, ln, sx, cmult,
-                                        claimed=claimed, player=p_peak, hold=hold, again=again, solo_x=solo_x,
-                                        ar_before=before, pc=(me == PC), pc_asleep=(pc_asleep and me == PC),
-                                        pc_wait=wait, want=want, turn=turn, cap=cap)
+            clv = step_cl(bd, act, role.get("step") or side, cm, now_min, ln, sx, cmult,
+                          again=again, solo_x=solo_x, ar_before=before, want=want, turn=turn)
             touched = rate_me > 0 or want is not None
             if touched:
-                once.setdefault("cl", set()).add(me)       # a body in a touching act this turn (PEAKSAY's 'done' reads it)
-            cl_rec = clv if (touched or hold or peaked) else None   # untouched: the base stays where its last touch left it
-            if held and not hold:
-                out["held"].append(me)
-            if peaked and not claimed:
-                out["auto"].append(me)                     # CLIMAX · the body got there (cl at max from the edge), no label said so
-            if hold and (claimed or clv >= int(ctable()["max"]) - 1):
-                out["denied"].append(me)                   # 10-13 · the player keeps them at the edge — said to the prose
-            if claimed and not peaked and me != PC and other and not again:
-                p0 = pair(save.db, me, other)
-                if faked(bd, p0, int(bd.get("cl") or 0), now_min, ln, compliance(save.db, me, other, day)):
-                    out["faked"].append(me)                # asked for, the body not there, a reason to perform it
-        if peaked:
-            p = pair(save.db, me, other) if other else {}
-            bd["_undo"] = {"turn": int(turn), "ar": int(ar), "peak_at": bd.get("peak_at"), "chain": bd.get("chain")}   # PROSE
-            out["peaked"].append(me)
-            once["peak"].add(me)
-            out.setdefault("_prev_peak", {})[me] = bd.get("peak_at")      # ANATOMY · the release before this one (ml)
-            out.setdefault("_pent_from", {})[me] = bd.get("pent_from")    # …or the first minute the game saw it pent
-            n = mark_peak(bd, now_min)
-            out["chain"][me] = n
-            out["rungs"][me] = chain_rung(peak_rung(bd, p), n)
-            ar = int(t["arousal"]["after_peak"])
-            if me != PC and other:
-                xp = Fraction(str(t["desire"]["peak_xp"])) * pace_x(bd, "desire") * trig_x(bd, cause, "desire", mirror=True, side=side) \
-                    * _uspeed(save.db, me, other, "desire", 1)                                     # UNLK
-                save_pair(save.db, me, other, desire_gain(p, xp))
-            bd["exp"] = int(bd["exp"]) + ugain(save.db, me, "exp", int(t["sensitivity"]["exp_per_peak"]))
-        if peaked or ar > before:
+                once.setdefault("cl", set()).add(me)       # a body in a touching act this turn
+            cl_rec = clv if touched else None              # untouched: the base stays where its last touch left it
+        if ar > before:
             bd["stim_at"] = int(now_min)                   # 10-13 · fed this turn: the cooling hour starts over
         bd["ar"] = _uhold(save.db, me, "ar", ar)          # UNLK3 · inside an unlock's floor/cap
-        if peaked:
-            set_cl(bd, 0, now_min)
-        elif cl_rec is not None:
+        if cl_rec is not None:
             set_cl(bd, cl_rec, now_min)
         else:
             bd["cl"] = cl_faded(cl_base(bd), bd.get("cl_at"), now_min)
+        if int(bd.get("edge_t", -1)) != int(turn):   # AHEGAO2 · turns held at/above the edge (one count a turn)
+            bd["edge_t"] = int(turn)
+            bd["edge_turns"] = int(bd.get("edge_turns") or 0) + 1 if int(bd.get("cl") or 0) >= int(ctable()["edge"]) else 0
         if consent != "resisted" and me not in once["act"]:
             once["act"].add(me)
             bd["exp"] = int(bd["exp"]) + ugain(save.db, me, "exp", act_exp(bd, mins))  # EXPMIN · for the time, once a turn
@@ -2029,18 +2310,18 @@ def apply_sex(save, ev: dict, now_min: int, seed: str, turn: int, witnesses=(), 
                 led = str(ev.get("lead") or "") == PC or (not ev.get("lead") and a == PC)
                 bd["lead_turn"] = int(turn) if led else None
                 bd["lead_with"] = PC if led else None
-        out["vox"][me] = vox_of(ar, bd.get("cl"), me in (once.get("cl") or ()), peaked)
+        out["vox"][me] = vox_of(ar, bd.get("cl"), me in (once.get("cl") or ()), False)
         out.setdefault("cl", {})[me] = int(bd.get("cl") or 0)
         save_body(save.db, me, bd)
     if solo:
         return out                                         # alone: no partner's axes, no ladder, no seed
     # the partner's side of it (b is the one acted upon; their consent is what the label says)
     seen = bool([w for w in witnesses if w not in (a, b)]) and consent != "willing"
-    row = _event_row(consent, b in out["peaked"], body(save.db, b)["ar"], seen)
+    row = _event_row(consent, False, body(save.db, b)["ar"], seen)
     out["row"] = row
     out["moved"][b] = _axes(save, b, a, row, now_min, cause=cause if consent != "resisted" else None, side="receiver")
     if consent == "willing" and a != PC:
-        out["moved"][a] = _axes(save, a, b, _event_row("willing", a in out["peaked"], body(save.db, a)["ar"], False), now_min,
+        out["moved"][a] = _axes(save, a, b, _event_row("willing", False, body(save.db, a)["ar"], False), now_min,
                                 cause=cause, side="doer")
     elif consent == "asleep" and a != PC:                  # 10-18 SNEAK · the one who took a sleeper: it changes them
         out["moved"][a] = _axes(save, a, b, "took_sleeping", now_min, cause=cause, side="doer")
@@ -2070,31 +2351,58 @@ def apply_sex(save, ev: dict, now_min: int, seed: str, turn: int, witnesses=(), 
     return out
 
 
+def catch_peak(save, out: dict, me: str, now_min: int, turn: int) -> dict:
+    """PEAKCATCH 12-07 · FB9 F1 · the Narrator wrote a finish for `me` and the read of the prose confirmed it (the PC too
+    now) → book it NOW through the same bookkeeping as apply_sex (cl reset · chain/peak_at · rung/overwhelm · desire ·
+    exp · after-peak want) on that turn's own `out`. {} when `me` is not in a two-body act of `out` or already peaked in any
+    out of the turn. Returns {"rung","chain","pair"}."""
+    if me in (out.get("peaked") or []):
+        return {}
+    pr = out.get("pair") or []
+    noact = bool(out.get("noact"))                  # PEAKCATCH 12-07 path 2: a synthesized out, no act (pair may be (me,))
+    if noact:
+        if me not in pr:
+            return {}
+        a, b = pr[0], pr[-1]
+        other = next((x for x in pr if x != me), None)
+    else:
+        if len(pr) != 2 or me not in pr or pr[0] == pr[1]:
+            return {}
+        a, b = pr
+        other = b if me == a else a
+    bd = body(save.db, me)
+    cause = out.get("cause")
+    side = (out.get("sides") or {}).get(me)
+    ar = _book_peak(save, me, other, bd, out, out.get("act"), turn, now_min, solo=other is None, b=b, cause=cause, side=side)
+    bd["ar"] = _uhold(save.db, me, "ar", ar)
+    set_cl(bd, 0, now_min)
+    bd["stim_at"] = int(now_min)
+    out.setdefault("vox", {})[me] = vox_of(ar, 0, True, True)
+    out.setdefault("cl", {})[me] = 0
+    save_body(save.db, me, bd)
+    return {"rung": out["rungs"].get(me), "chain": out["chain"].get(me), "pair": [a, b]}
+
+
 # W22 (10-11) · live (ไซไฟแฟนตาซี 4 T7-T9): an adult alone with her own body for three turns — `ar` never moved,
 # because the only thing that moved a meter was `sex`, and `sex` needs two people. v1 let the Auditor report anyone's
 # arousal (body={arousal}); this is that, for one person, through the same tick/step/peak as a sex label.
 AROUSE_LEVELS = ("spark", "rise", "surge", "peak")
 
 
-def arouse(save, who: str, level: str, now_min: int, cause=None, player_peak: bool = False, player_hold: bool = False,
-           share=None, once=None, can_peak: bool = True, own_hand: bool = False, by=None) -> dict:
+def arouse(save, who: str, level: str, now_min: int, cause=None, share=None, once=None, by=None, auto=False, **_old) -> dict:
     """④ · one `arouse` label: one adult's WANT moves with no partner act (alone · watching · overhearing · a thought).
     Same shape as apply_sex's result so [INTIMATE] / the voice cue / the directives read it unchanged.
-    CLIMAX 10-24: an arouse label never moves cl (nothing touches the body) — level `peak` is a report: it lands only on a
-    body already at the edge (cl ≥ edge), or on the player's word (an NPC with a body in it: a touching act this turn or
-    cl ≥ ready · the PC when PEAKSAY named them). PCPEAK2 11-14: `who == PC` no longer bypasses the edge for a label.
-    own_hand: kept for old callers — their own hand is lewd.solo_start now.
+    FB9 F1: an arouse label NEVER books a climax any more (the Narrator chooses who finishes; peakcatch confirms after the
+    prose) — level `peak` only feeds the want as `surge`. Old keyword args (player_peak · can_peak · own_hand …) are ignored.
     WANTBOOT 11-20: `by` (the one the label names as the cause — gazed/praised/scent_touch …) that sits on this person's
     `ขึ้นเมื่อ` grows their desire toward that person a little (desire.pull_xp), so attraction can build from the scene
     itself — the card's low restraint then has a target to act on."""
-    out = {"peaked": [], "faked": [], "rungs": {}, "vox": {}, "moved": {}, "stage": None, "conceived": None, "sti": [],
-           "row": "", "solo": who, "held": [], "chain": {}, "cause": cause, "auto": [], "denied": [], "cl": {}}
+    out = {"peaked": [], "rungs": {}, "vox": {}, "moved": {}, "stage": None, "conceived": None, "sti": [],
+           "row": "", "solo": who, "chain": {}, "cause": cause, "cl": {}}
     if level not in AROUSE_LEVELS or not adult(save, who, now_min):
         return out                                         # the age wall again, behind the label's own check
     t = table()
-    c = ctable()
     share, once = share or {}, once if once is not None else new_once()
-    again = who in once["peak"]                            # MULTI · came this turn already (a sex label, another arouse)
     bd = tick(body(save.db, who), now_min)
     before = int(bd["ar"])
     ln = urefr(save.db, who, refractory_len(save.actors.get(who), who == PC, body(save.db, who)))
@@ -2102,38 +2410,22 @@ def arouse(save, who: str, level: str, now_min: int, cause=None, player_peak: bo
         * Fraction(1, max(1, int(share.get(who) or 1))) \
         * _uspeed(save.db, who, None, "ar", 1)            # PACE · MULTI split · UNLK3 · an unlock's speed
     ar, _pk, _held = step_full(bd, "surge" if level == "peak" else level, now_min, ln, peak=False, mult=mult)
-    cl = int(bd.get("cl") or 0)
-    hold = bool(player_hold)                               # PCPEAK2 · the PC may hold like anyone
     peaked = False
-    if level == "peak" and can_peak and not again:
-        touched = who in (once.get("cl") or ())
-        ready = player_peak and (who == PC or touched or cl >= int(c["ready"]))
-        # PCPEAK2 (11-14) · the player's own word (attributed by PEAKSAY) takes anyone there at any cl; the Auditor's
-        # peak label is a report of the story and must respect the meter — cl ≥ edge, the player-character included. A
-        # PC inside the 2 safe turns after 99 is kept there: only the player's own order or the clock can take them over.
-        wait = who == PC and int(bd.get("hold_left") or 0) > 0
-        if hold or in_refractory(bd, now_min, ln) or not (ready or (cl >= int(c["edge"]) and not wait)):
-            out["held"].append(who)                        # asked for a climax the body did not reach — said to the prose
-            if hold:
-                out["denied"].append(who)                  # 10-13 · the player keeps them at the edge
-        else:
-            peaked = True
-    if peaked:
-        bd["_undo"] = {"turn": None, "ar": int(ar), "cl": cl, "peak_at": bd.get("peak_at"), "chain": bd.get("chain")}   # PROSE
-        out["peaked"].append(who)
-        once["peak"].add(who)
-        n = mark_peak(bd, now_min)
-        out["chain"][who] = n
-        out["rungs"][who] = chain_rung(peak_rung(bd, pair(save.db, who, PC) if who != PC else {}), n)
-        ar = int(t["arousal"]["after_peak"])
-        set_cl(bd, 0, now_min)
-        bd["exp"] = int(bd["exp"]) + ugain(save.db, who, "exp", int(t["sensitivity"]["exp_per_peak"]))
-    if peaked or ar > before:
+    if ar > before:
         bd["stim_at"] = int(now_min)                       # 10-13 · fed this turn: the cooling hour starts over
     bd["ar"] = _uhold(save.db, who, "ar", ar)
     bd["last_act_at"], bd["last_act_with"] = int(now_min), ""      # PLANSHORT P5 · a scene of their own is a scene
     out["vox"][who] = vox_of(ar, bd.get("cl"), who in (once.get("cl") or ()), peaked)
     out["cl"][who] = int(bd.get("cl") or 0)
+    # FACEHAB H1 12-11 · outside the act: a body whose habit is at the top level and whose label names the one who last undid
+    # them (ahegao_by) lets the face slip for a moment — once per game day. Only the Auditor's own label counts (a machine
+    # `auto` spark never does) · NPC only · the adult wall above already holds. The Narrator gets habit.outside.text (turn.py).
+    ho = table()["habit"]["outside"]
+    if who != PC and not auto and by and by == bd.get("ahegao_by") and hab_level(bd) == int(ho["level"]) \
+            and int(bd.get("face_flash_day") if bd.get("face_flash_day") is not None else -1) != int(now_min) // 1440 \
+            and mature(save):
+        bd["face_flash_day"] = int(now_min) // 1440
+        out["flash"] = by
     save_body(save.db, who, bd)
     # WANTBOOT 11-20 · ความสนใจของร่างกายกลายเป็นความอยากได้ 'คนนั้น': an arouse label whose `by` is a person here
     # and whose cause sits on this card's ขึ้นเมื่อ (a like, not an off) grows the desire toward them — once a turn each.

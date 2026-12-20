@@ -36,24 +36,57 @@ def table(db=None) -> dict:
     if db is not None:
         # 8B (10-04) · merged key by key like rulebook.get — it replaced whole top-level keys, so a world adding ONE way
         # of travel (methods.griffin, the Wingman's /เดินทาง) wiped walk/horse/cart/boat · `_src` is bookkeeping
-        from .rulebook import _merge
+        # FB8 12-08 · shape guard: a list-shaped "methods" (the proposal form) lands as the {id: row} table first
+        from .rulebook import _merge, shaped
         over = read(Path(db) / "World" / "rules" / "travel.json", {}) or {}
-        t = _merge(t, {k: v for k, v in over.items() if k not in ("schema", "_src")})
+        t = _merge(t, {k: shaped("travel", k, v) for k, v in over.items() if k not in ("schema", "_src")})
+    # MAPGEN G5 · the cosmos' ways of travel (jump/flight/orbit, flagged "cosmos") exist only in a campaign that has World/cosmos/rules.json;
+    # anywhere else (and with no db: the Auditor's enum) the table is exactly what it was before
+    if db is None or not (Path(db) / "World" / "cosmos" / "rules.json").is_file():
+        t["methods"] = {k: v for k, v in t["methods"].items() if not (isinstance(v, dict) and v.get("cosmos"))}
     return t
 
 
 # ── places ──────────────────────────────────────────────────────────────────────────────────────
+# MAPGEN G4 item 6 · MAPSCALE M3 — load_places is keyed by each card file's stat (mtime_ns, size, inode): an unchanged file is not
+# re-parsed, a changed/added/removed one is seen on the very next call. Callers get FRESH objects every call (pickled copy),
+# never a shared dict — Save.places is mutated in place by save_place and others.
+_PLACE_CACHE = {}          # str(db) -> {str(fp): ((mtime_ns, size, ino), pickle bytes | None)}
+
+
+def _card_stat(fp):
+    try:
+        st = fp.stat()
+        return (st.st_mtime_ns, st.st_size, st.st_ino)
+    except OSError:
+        return None
+
+
 def load_places(db) -> dict:
     """{id: card} from both forms — the folder form wins when one id has both (a save mid-move)."""
+    import pickle
     root = Path(db) / "World" / "places"
     out = {}
     if not root.is_dir():
         return out
+    cache = _PLACE_CACHE.setdefault(str(db), {})
+    live = set()
     for fp in list(sorted(root.glob("*.json"))) + list(sorted(root.glob("*/place.json"))):
-        p = read(fp)
+        key = str(fp)
+        live.add(key)
+        stamp = _card_stat(fp)
+        hit = cache.get(key)
+        if hit is not None and stamp is not None and hit[0] == stamp:
+            p = pickle.loads(hit[1]) if hit[1] is not None else None
+        else:
+            p = read(fp)                                  # may raise SaveError exactly as before — nothing cached then
+            if stamp is not None:
+                cache[key] = (stamp, pickle.dumps(p, 5) if isinstance(p, dict) else None)
         if not isinstance(p, dict) or not p.get("id"):
             continue                  # a card with no id is no place (K6: an undo once left {"schema", "env": {}}) — never a dead turn
         out[p["id"]] = p
+    for gone in [k for k in cache if k not in live]:
+        del cache[gone]
     return out
 
 
@@ -301,6 +334,10 @@ def can_use(save, who: str, method: str) -> str | None:
         return "unknown_method"
     if m.get("needs_tag") and m["needs_tag"] not in _tags_carried(save, who):
         return "needs:" + m["needs_tag"]
+    if m.get("needs_ship"):                              # MAPGEN G5.2 · the cosmos' ways need a ship: the PC's own, or an NPC's granted/crew one
+        from .cosmos import journey as _jr
+        if _jr._ship_for(save, who) is None:
+            return "needs:ยาน"
     return None
 
 
@@ -311,7 +348,21 @@ def find(save, frm: str, to: str, *, who: str = PC, t_min: int = 0, method: str 
     if frm == to:
         return {"ok": True, "min": 0, "legs": [], "why": ""}
     if frm not in save.places or to not in save.places:
-        return {"ok": False, "min": 0, "legs": [], "why": "unknown_place"}
+        # MAPSCALE M2 · a child of a declared `bulk` that is looked at for the first time is born from the seed now (written once);
+        # a place that is no bulk child falls through to the old answer unchanged
+        from . import bulk as _bulk
+        for q in (frm, to):
+            if q not in save.places:
+                _bulk.touch(save, q)
+        if frm not in save.places or to not in save.places:
+            # MAPGEN G5.7 · a name the generator has (the character knows it → a real place and a way; does not → "don't know the way")
+            from .cosmos import world as _cw
+            if _cw.enabled(save.db) and frm in save.places and isinstance(to, str):
+                from .cosmos import journey as _jr
+                r = _jr.resolve_missing(save, frm, to, who=who, t_min=t_min, method=method, _free=_free)
+                if r is not None:
+                    return r
+            return {"ok": False, "min": 0, "legs": [], "why": "unknown_place"}
     t = table(save.db)
     g = edges(save)
     tags = _tags_carried(save, who)
@@ -339,6 +390,13 @@ def find(save, frm: str, to: str, *, who: str = PC, t_min: int = 0, method: str 
                 prev[e["to"]] = (p, m, use, e["rid"])
                 heapq.heappush(heap, (nd, e["to"]))
     if to not in best:
+        # MAPGEN G5.1 · no way on the map: between two ranges (planet / station / system) of a cosmos world the journey is the engine's own
+        from .cosmos import world as _cw
+        if _cw.enabled(save.db):
+            from .cosmos import journey as _jr
+            jr = _jr.find(save, frm, to, who=who, t_min=t_min, method=method, _free=_free)
+            if jr is not None:
+                return jr
         if _free:
             return {"ok": False, "min": 0, "legs": [], "why": "hidden" if "hidden" in blocked else "no_way"}
         # why: the quickest way with every gate open, and the first leg of it that is shut when the traveller gets there
@@ -461,7 +519,16 @@ def apply_op(save, ev: dict, t_min: int, turn: int) -> dict:
         save_place(save, p)
         learn(save, place=pid, how="heard", t_min=t_min)
         I.log_born(save.db, [{"kind": "place", "id": pid, "name": ev["name"], "parent": p["parent"], "turn": int(turn)}])
+        from .cosmos import world as _cw
+        if _cw.enabled(save.db):                       # MAPGEN G5.3 (Q17) · a plot on the generator's town, locked at once, logged to born.json
+            from .cosmos import overrides as _co
+            _co.born_place(save, pid, ev, turn)
         return {"op": op, "id": pid}
+    if op == "map":                                    # SPACE3D S2 · a higher star map obtained in the story -> World/cosmos/overrides.json maps
+        from .cosmos import maptiers as _mt
+        t, _, f = str(ev.get("name") or "").partition(":")
+        e = _mt.grant(save, t.strip(), f.strip() or None, ev.get("by") or "pc", ev.get("about") or "", t_min)
+        return {"op": op, "id": ev.get("by") or "pc", "map": e}
     to = ev["to"]
     if op == "discover":
         got = [e for e in edges(save).get(ev["here"]) or [] if e["hidden"] and to in chain(save, e["to"])]
@@ -500,30 +567,73 @@ def seed_pick(seed: str, *parts) -> int:
 
 
 # ── the screen (6A.6 · the 🌍 pane's map tab) ───────────────────────────────────────────────────
-def screen(db, now_min: int, view: str = "player") -> dict:
+# MAPSCALE M3 · above this many nodes the default map view is a BRANCH (here + ancestors + the children of every one of them + counts) instead of
+# the whole world; at or below it the answer is the whole tree exactly as before. ~870 bytes/node measured (G0) ⇒ 800 nodes ≈ 0.7 MB < the 1 MB gate.
+MAP_FULL_MAX = 800
+
+
+def screen(db, now_min: int, view: str = "player", root: str | None = None, depth: int | None = None, full: bool = False) -> dict:
     """Read-only. The tree and the roads as the PC knows them (player) or as they are (author: every place, hidden ways
-    marked). The picture is drawn from this and never feeds a number back (6A.6)."""
+    marked). The picture is drawn from this and never feeds a number back (6A.6).
+    MAPSCALE M3: `root`/`depth` ask for one branch (root + its ancestors + descendants to `depth`, default 1); with neither, a world over
+    MAP_FULL_MAX visible places answers with the default branch (mode "branch") and one at or under it with everything (mode "full",
+    byte-for-byte the old nodes/routes). `full=True` forces everything. Nodes cut by a branch carry `kids_n` (how many children exist)."""
     from .scene import Save
+    from . import bulk as _bulk
     save = Save(db)
     here = save.here()
     k = known(save)
     author = view == "author"
     t_rules = table(db)
     show = set(save.places) if (author or k is None) else set(k["places"]) | set(chain(save, here))
+    total = len(show)
+    mode, inc = "full", show
+    if (root and root in save.places) or (not full and total > MAP_FULL_MAX):
+        mode = "branch"
+        kids_of = {}
+        for q in save.places:
+            par_ = (save.places[q] or {}).get("parent")
+            if q in show and par_ in show:
+                kids_of.setdefault(par_, []).append(q)
+        inc = set()
+        if root and root in save.places:
+            inc |= set(chain(save, root))
+            frontier, d = [root], 0
+            lim = 1 if depth is None else max(0, int(depth))
+            while frontier and d < lim:
+                frontier = [c for f in frontier for c in kids_of.get(f, [])]
+                inc |= set(frontier)
+                d += 1
+        else:
+            for q in chain(save, here):                      # the branch the PC stands on, and every ancestor's children = the siblings
+                inc.add(q)
+                inc |= set(kids_of.get(q, []))
+        inc &= show
     nodes = {}
     for pid in save.places:
-        if pid not in show:
+        if pid not in inc:
             continue
         p = save.places[pid] or {}
-        par = p.get("parent") if p.get("parent") in show else None
+        par = p.get("parent") if p.get("parent") in inc else None
         nodes[pid] = {"name": p.get("name") or pid, "parent": par, "layer": p.get("layer_name") or "",
                       "about": p.get("about") or "", "known": "been" if k is None else (k["places"].get(pid) or {}).get("how"),
                       "state": state_of(save, pid), "owner": owner_of(save, pid), "mobile": bool(p.get("mobile")),
                       "kids": [], "region": p.get("links") == "routes",
                       "kids_near": bool(t_rules.get("siblings_near")) and p.get("links") != "routes"}
+        b = _bulk.declared(p)
+        if b:                                                  # M1 · a declared count the map shows as a count (no child file needed)
+            nodes[pid]["bulk"] = {"kind": b["kind"], "n": b["n"], "made": _bulk.made(save, pid), "pattern": b["pattern"]}
     for pid, n in nodes.items():
         if n["parent"]:
             nodes[n["parent"]]["kids"].append(pid)
+    if mode == "branch":
+        cnt = {}
+        for q in show:
+            par_ = (save.places.get(q) or {}).get("parent")
+            if par_ in show:
+                cnt[par_] = cnt.get(par_, 0) + 1
+        for pid, n in nodes.items():
+            n["kids_n"] = cnt.get(pid, 0)
     t = table(db)
     out_routes, seen = [], set()
     for a, es in edges(save).items():
@@ -540,4 +650,4 @@ def screen(db, now_min: int, view: str = "player") -> dict:
             out_routes.append({"a": a, "b": e["to"], "min": m, "words": dist_word(m), "way": e["way"], "hidden": e["hidden"],
                                "shut": edge_ok(save, dict(e, hidden=False), PC, now_min) or ""})
     return {"ok": True, "view": view, "here": here, "chain": chain(save, here), "nodes": nodes, "routes": out_routes,
-            "fog": k is not None and not author}
+            "fog": k is not None and not author, "mode": mode, "total": total, **({"root": root} if mode == "branch" and root else {})}

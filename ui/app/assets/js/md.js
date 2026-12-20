@@ -12,6 +12,16 @@
     const inline = (s) => esc(s)
       .replace(/\*\*([^\n*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/(^|[^*])\*([^\n*]+)\*/g, '$1<em>$2</em>')
+      // SNDUNIT 12-21 · orphan dash tokens left by old saved turns (`กกก - -* ขขข`): a token made only of -/* between spaces or the
+      // paragraph edges goes (a lone `-` beside a digit stays: "10 - 12"). List bullets never reach inline().
+      .replace(/(^|\s)(?:[-*]{1,3})(?:\s+[-*]{1,3})*(?=\s|$)/g, (m, pre, off, str) => {
+        if (m.trim() === '-' && (/\d\s*$/.test(str.slice(0, off)) || /^\s*\d/.test(str.slice(off + m.length)))) return m;
+        return "";
+      })
+      // MDFIX 12-21 · any `*` still left after the pair replacements has no partner (the narrator cut
+      // off mid-markup, e.g. "เน้น **คำ หาย" or "-ป้าบ -*") — drop it instead of showing it raw.
+      // `code` spans are skipped; list bullets / `***` rules never reach inline().
+      .replace(/(`[^`\n]+`)|\*+/g, (m, code) => code !== undefined ? code : '')
       .replace(/`([^`\n]+)`/g, '<code>$1</code>')
       // 'unspoken thought' — the narrator's inner-voice convention (mature layer). The apostrophe
       // is the same character English uses inside words, so both ends are fenced rather than

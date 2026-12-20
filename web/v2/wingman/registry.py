@@ -259,7 +259,7 @@ def write_errors(w) -> list:
 def read_errors(r) -> list:
     if not isinstance(r, str) or not r:
         return [f"read {r!r}: not a string"]
-    if r in ("meta", "actors", "places", "opening", "factions", "powers", "bodies", "races", "catalog", "plot", "people", "book", "schedule",
+    if r in ("meta", "actors", "places", "opening", "factions", "powers", "bodies", "races", "race_library", "catalog", "plot", "people", "book", "schedule",
              "entities", "days", "vars", "unlocks", "unlock_presets", "special_marks", "all_marks", "mark_presets", "wardrobe", "lewd", "poses", "props", "life", "short_plan", "lore_index"):
         return []
     head, _, rest = r.partition(":")
@@ -278,7 +278,7 @@ def read_errors(r) -> list:
 
 
 READERS = ("meta", "draft:<world|pc|npc|plot>", "rules:<kind>", "actor:<id|@>:<file>", "actors", "places", "opening",
-           "factions", "powers", "bodies", "races", "catalog", "plot", "people", "book", "schedule", "entities", "days",
+           "factions", "powers", "bodies", "races", "race_library", "catalog", "plot", "people", "book", "schedule", "entities", "days",
            "vars", "unlocks", "unlock_presets", "special_marks", "all_marks", "mark_presets", "wardrobe", "lewd", "poses", "props", "life", "short_plan", "lore_index", "file:<rel>")
 
 
@@ -464,6 +464,9 @@ def gather(db, reads, who=None, run=None) -> dict:
             from ..bodies import rules
             out[r] = [{"id": k, "label": (v or {}).get("label"), "has": (v or {}).get("has")}
                       for k, v in rules().registry.races.items() if not k.startswith("_")]
+        elif r == "race_library":                   # NR-b · the library race sheets, one compact line each (like · filling unspoken parts)
+            from .. import races as RACES
+            out[r] = RACES.library()
         elif r == "races":                          # K3b · this world's races + the races its people's cards name
             from .. import races as RACES
             used = sorted({str(a.get("race")) for a in (out.get("actors") or []) if a.get("race")} |

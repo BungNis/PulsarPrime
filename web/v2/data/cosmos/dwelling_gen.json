@@ -1,0 +1,20 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G4a · ค่าตั้งของตัวสร้างที่อยู่อาศัย (dwelling.py) · ความมั่งคั่ง→ขนาดห้อง · จำนวนที่นอนต่อชนิดห้อง · ห้องทำอะไรได้ (can) · ประสิทธิภาพระบบช่วยชีวิตตามยุค · สัดส่วนรัศมีของชั้นวงแหวน (แรงโน้มถ่วงตามรัศมี) · reasons = ดัชนีรหัสเหตุผลที่ dwelling.py ใช้ · แม่แบบห้อง/ทางเชื่อม/กฎความติดกันอยู่ที่ dwellings/ ไม่ซ้ำที่นี่",
+ "wealth": {"poor": {"area_f": 0.12, "optional": 0.3}, "common": {"area_f": 0.4, "optional": 0.6}, "rich": {"area_f": 0.68, "optional": 0.9}, "noble": {"area_f": 0.9, "optional": 1.0}},
+ "beds": {"bedroom": 2, "master_bedroom": 2, "guest_room": 2, "servant_room": 1, "dormitory": 10, "barracks_room": 12, "cell": 1, "sleeping_nook": 1, "main_room": 3, "cabin": 2, "crew_quarters": 2, "habitat_block": 2, "tent_room": 3, "brig": 2, "ward": 8, "cavern": 4},
+ "life_support": {"efficiency": {"space_local": 0.7, "interstellar": 1.0, "post_collapse": 0.55, "modern": 0.5}, "ppu": [8, 20], "default_eff": 0.7, "integrated_units_from": ["engine_room", "habitat_block"]},
+ "geometry": {"spine_w": [1.4, 2.0, 2.6], "row_depth": [2.6, 9.0], "min_cell_m": 1.8, "min_room_w": 1.6, "door_min_wall_m": 0.9, "candidates": 40, "eps": 0.001},
+ "ring_r_frac": {"f_hub": 0.12, "f_in": 0.55, "f_out": 1.0},
+ "floor_layer": {"space": "ชั้น", "ground": "ชั้น"},
+ "can": {"private": ["sleep", "rest"], "living": ["talk", "eat", "rest"], "service": ["eat", "cook"], "storage": ["store"], "work": ["work", "repair"], "public": ["talk", "eat", "trade"], "care": ["heal"],
+         "tech": ["repair"], "ship_ops": ["pilot", "work"], "ship_tech": ["repair"], "circulation": ["walk"], "outdoor": ["walk", "talk"], "fantastic": ["walk"]},
+ "gravity_note_th": {"spin": "หมุนสร้างแรงโน้มถ่วงเทียม · ลง = ออกจากแกน · ยิ่งใกล้แกนยิ่งเบา", "zero_g": "ไร้น้ำหนัก · ไม่มีบนล่าง", "planet_surface": "แรงโน้มถ่วงของดาวที่ตั้งอยู่ · ลง = สู่พื้นดาว",
+                     "thrust": "แรงขับดันเร่ง · ลง = ท้ายยาน", "artificial_plate": "แผ่นแรงโน้มถ่วงเทียมคงที่ · ลง = สู่พื้นชั้น", "low_g_body": "ดาวแรงโน้มถ่วงต่ำ · ลง = สู่ตัวดาว"},
+ "reasons": [
+  "civ_dwell_room_list", "civ_dwell_wealth_area", "civ_dwell_band_layout", "civ_dwell_pin_kept", "civ_dwell_walk_pinned", "civ_dwell_beds_added", "civ_dwell_cap_clamped",
+  "civ_dwell_cap_integrated_life", "civ_dwell_dock_temp", "civ_dwell_seal_blocks", "civ_dwell_floor_gravity", "civ_dwell_routes_floor_links", "civ_dwell_era_clamped",
+  "dwell_shared_wall", "dwell_all_rooms_reachable", "dwell_pin_hand_made", "dwell_walk_from_plan", "dwell_public_to_private", "dwell_sealed_compartments",
+  "dwell_life_support_cap", "dwell_docking_temp_link", "dwell_beds_cover_occupants", "dwell_spin_down_away_axis", "dwell_zero_g_no_updown", "dwell_gravity_for_narrator"
+ ]
+}

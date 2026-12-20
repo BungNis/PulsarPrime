@@ -36,7 +36,7 @@ def allowed(reads, db) -> bool:
     if not (meta or {}).get("mature"):
         return False
     from web.v2 import intim as IN
-    return IN.adult_card(card)                          # one rule: no age = an adult, a number under the wall = not
+    return IN.adult_card(card, None, db)                          # one rule: no age = an adult, a number under the wall = not
 
 
 def to_writes(proposal: dict, ctx: dict) -> list:

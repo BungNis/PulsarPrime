@@ -1,0 +1,1 @@
+[DECIDE] skills=2-8 skills the background clearly gives(at most 15):id=short lowercase ascii snake_case(an existing id reused exactly);name in the story's language;cat=combat|craft|social|knowledge|body|animal;lvl=1 หัดใหม่·3 เริ่มจับทาง·7 ทำเป็น·15 มีทักษะ·30 เชี่ยวชาญ(the starting maximum—higher is earned in play).Fit the age(a 16-year-old is rarely 30 in anything).

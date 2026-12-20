@@ -1,0 +1,2 @@
+[DECIDE] presets:"politics_small"=factions with power(0-100),treasury(money),legitimacy(0-100),soldiers(count);towns with food(0-100),unrest(0-100),tax(0-3);the world's tension(0-100)—use it when the story has factions that compete,rule or fight;an apolitical slice of life→
+[CONFLICT] Only when the author contradicts THEMSELF add one item to conflicts:field("presets"|"init"),problem,2-3 options{label,value};the FIRST option is what you used.Otherwise conflicts=

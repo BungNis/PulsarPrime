@@ -1,0 +1,1614 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · ชั้นระบบดาว (รายงานข้อ 16) · ช่วงชีวิตระบบ 0-5 · แม่แบบโซนที่ยืดหดตามความสว่างดาว (ระยะจริง AU = ตัวคูณ from/to × รากที่สองของ lum_sun) · 7 รูปแบบระบบพร้อมความถี่ (weights_real/weights_game รวม = 1) · ตารางรายละเอียดดาวเคราะห์/ดวงจันทร์ · ของในระบบที่ไม่ใช่ดาวเคราะห์ · ผู้คนอยู่ตรงไหน (16.6) · ทุกค่าที่สร้างมาอ้างรหัสเหตุผลใน reasons.json · ชุดกฎเวทเพิ่มรูปแบบ/ชนิดทางช่อง add ของชุดกฎ ไม่แก้ไฟล์นี้",
+ "stage_rules": {
+  "phase_stage": {
+   "main_sequence": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "evolved_giant": [
+    4
+   ],
+   "remnant": [
+    5
+   ]
+  },
+  "class_stage_allowed": {
+   "O": [
+    0,
+    1
+   ],
+   "B": [
+    0,
+    1,
+    2
+   ],
+   "A": [
+    0,
+    1,
+    2
+   ],
+   "F": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "G": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "K": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "M": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  "weights_by_context": {
+   "arm_default": {
+    "s0": 0.01,
+    "s1": 0.03,
+    "s2": 0.06,
+    "s3": 0.9
+   },
+   "star_forming_nebula": {
+    "s0": 0.45,
+    "s1": 0.35,
+    "s2": 0.15,
+    "s3": 0.05
+   },
+   "open_cluster": {
+    "s0": 0.02,
+    "s1": 0.08,
+    "s2": 0.3,
+    "s3": 0.6
+   },
+   "globular_cluster": {
+    "s0": 0.0,
+    "s1": 0.0,
+    "s2": 0.0,
+    "s3": 1.0
+   },
+   "inter_arm": {
+    "s0": 0.0,
+    "s1": 0.01,
+    "s2": 0.04,
+    "s3": 0.95
+   },
+   "galactic_core": {
+    "s0": 0.02,
+    "s1": 0.05,
+    "s2": 0.1,
+    "s3": 0.83
+   }
+  },
+  "reasons": [
+   "stage_class_too_old",
+   "stage_context_young",
+   "stage_context_old"
+  ]
+ },
+ "life_stages": [
+  {
+   "n": 0,
+   "id": "collapsing_cloud",
+   "th": "ก้อนเมฆกำลังยุบ",
+   "age_myr": [
+    0,
+    1
+   ],
+   "habitable": "none",
+   "life_max": "none",
+   "features_th": [
+    "ดาวทารกซ่อนในฝุ่น",
+    "ยังไม่มีดาวเคราะห์",
+    "ก๊าซและน้ำแข็งเต็มไปหมด"
+   ],
+   "hooks_th": "มองแทบไม่เห็น ก๊าซ/น้ำแข็งเป็นทรัพยากร",
+   "objects": [
+    "dust_disc"
+   ],
+   "reasons": [
+    "stage_0_no_planets"
+   ],
+   "look": {
+    "mood": "หมอกฝุ่นทึบ"
+   }
+  },
+  {
+   "n": 1,
+   "id": "protoplanetary_disc",
+   "th": "จานก่อกำเนิดดาวเคราะห์",
+   "age_myr": [
+    1,
+    10
+   ],
+   "habitable": "research_only",
+   "life_max": "none",
+   "features_th": [
+    "จานฝุ่นมีร่อง",
+    "ก้อนหินชนกัน"
+   ],
+   "hooks_th": "นักวิทย์ เหมืองน้ำแข็ง อันตรายจากหินบิน",
+   "objects": [
+    "dust_disc",
+    "asteroid_belt"
+   ],
+   "reasons": [
+    "stage_1_disc_debris"
+   ],
+   "look": {
+    "mood": "วงหมอกมีร่อง"
+   }
+  },
+  {
+   "n": 2,
+   "id": "young_system",
+   "th": "ระบบวัยรุ่น",
+   "age_myr": [
+    10,
+    1000
+   ],
+   "habitable": "very_hard",
+   "life_max": "none",
+   "features_th": [
+    "ดาวเคราะห์หลอมเหลว",
+    "ถูกอุกกาบาตถล่มหนัก",
+    "จานเศษหนา"
+   ],
+   "hooks_th": "แร่ผิวดิน ภัยอุกกาบาต ยังไม่มีชีวิต",
+   "objects": [
+    "asteroid_belt",
+    "comets"
+   ],
+   "reasons": [
+    "stage_2_bombardment"
+   ],
+   "look": null
+  },
+  {
+   "n": 3,
+   "id": "mature",
+   "th": "วัยกลางคน (แบบระบบสุริยะเรา)",
+   "age_myr": [
+    1000,
+    10000
+   ],
+   "habitable": "yes",
+   "life_max": "sapient",
+   "features_th": [
+    "วงโคจรนิ่ง",
+    "ชีวิตมีโอกาสเกิด"
+   ],
+   "hooks_th": "โลกที่อยู่ได้ อารยธรรม",
+   "objects": [
+    "asteroid_belt",
+    "trojans",
+    "comets",
+    "lagrange_point"
+   ],
+   "reasons": [
+    "stage_3_stable"
+   ],
+   "look": null
+  },
+  {
+   "n": 4,
+   "id": "dying_star",
+   "th": "ดาวแก่ใกล้ตาย",
+   "age_myr": [
+    10000,
+    null
+   ],
+   "habitable": "migrating",
+   "life_max": "complex",
+   "features_th": [
+    "ยักษ์แดงกลืนดาววงใน",
+    "ดวงจันทร์น้ำแข็งวงนอกละลาย"
+   ],
+   "hooks_th": "อพยพ ซากเมืองวงใน โลกใหม่ชั่วคราว",
+   "objects": [
+    "asteroid_belt",
+    "comets",
+    "derelict_station"
+   ],
+   "reasons": [
+    "stage_4_giant_phase"
+   ],
+   "look": null
+  },
+  {
+   "n": 5,
+   "id": "remnant_system",
+   "th": "ซาก",
+   "age_myr": [
+    10000,
+    null
+   ],
+   "habitable": "very_hard",
+   "life_max": "microbe",
+   "features_th": [
+    "ดาวแคระขาวหรือพัลซาร์",
+    "ดาวเคราะห์ที่รอด",
+    "ดาวเคราะห์รุ่นสอง",
+    "เศษ"
+   ],
+   "hooks_th": "สุสาน ซากอารยธรรม ของมีค่าจากยุคก่อน",
+   "objects": [
+    "asteroid_belt",
+    "derelict_station"
+   ],
+   "reasons": [
+    "stage_5_remnant"
+   ],
+   "look": null
+  }
+ ],
+ "zone_template": {
+  "unit": "au_per_sqrt_lum",
+  "zones": [
+   {
+    "id": "hot",
+    "th": "โซนร้อน (แบบดาวพุธ)",
+    "from": 0.1,
+    "to": 0.95,
+    "real": true,
+    "planet_weights": {
+     "rocky": 0.45,
+     "lava": 0.2,
+     "super_earth": 0.2,
+     "desert": 0.1,
+     "hot_jupiter": 0.05
+    },
+    "reasons": [
+     "zone_hot"
+    ]
+   },
+   {
+    "id": "habitable",
+    "th": "เขตอยู่อาศัย (แบบโลก)",
+    "from": 0.95,
+    "to": 1.37,
+    "real": true,
+    "planet_weights": {
+     "rocky": 0.33,
+     "super_earth": 0.22,
+     "ocean_world": 0.12,
+     "desert": 0.2,
+     "ice": 0.13
+    },
+    "reasons": [
+     "zone_habitable"
+    ]
+   },
+   {
+    "id": "inner_cold_rock",
+    "th": "หินวงในเย็น (แบบดาวอังคาร)",
+    "from": 1.37,
+    "to": 2.2,
+    "real": true,
+    "planet_weights": {
+     "rocky": 0.35,
+     "super_earth": 0.2,
+     "desert": 0.25,
+     "ice": 0.2
+    },
+    "reasons": [
+     "zone_cold_rock"
+    ]
+   },
+   {
+    "id": "rock_belt",
+    "th": "แถบหิน (แบบแถบดาวเคราะห์น้อย)",
+    "from": 2.2,
+    "to": 3.2,
+    "real": true,
+    "planet_weights": {
+     "rocky": 0.4,
+     "ice": 0.5,
+     "super_earth": 0.1
+    },
+    "reasons": [
+     "zone_rock_belt"
+    ]
+   },
+   {
+    "id": "gas_giant",
+    "th": "โซนยักษ์ก๊าซ (แบบพฤหัส/เสาร์)",
+    "from": 3.5,
+    "to": 10.0,
+    "real": true,
+    "planet_weights": {
+     "gas_giant": 0.65,
+     "ice_giant": 0.2,
+     "super_earth": 0.1,
+     "ice": 0.05
+    },
+    "reasons": [
+     "zone_beyond_frost_line"
+    ]
+   },
+   {
+    "id": "ice_giant",
+    "th": "โซนยักษ์น้ำแข็ง (แบบยูเรนัส/เนปจูน)",
+    "from": 10.0,
+    "to": 32.0,
+    "real": true,
+    "planet_weights": {
+     "ice_giant": 0.6,
+     "gas_giant": 0.15,
+     "ice": 0.15,
+     "super_earth": 0.1
+    },
+    "reasons": [
+     "zone_far_cold"
+    ]
+   },
+   {
+    "id": "outer_ice_belt",
+    "th": "แถบน้ำแข็งชั้นนอก (แบบไคเปอร์)",
+    "from": 32.0,
+    "to": 55.0,
+    "real": true,
+    "planet_weights": {
+     "ice": 0.8,
+     "rocky": 0.2
+    },
+    "reasons": [
+     "zone_outer_belt"
+    ]
+   },
+   {
+    "id": "comet_cloud",
+    "th": "ม่านดาวหาง (แบบเมฆออร์ต)",
+    "from": 3000.0,
+    "to": 100000.0,
+    "real": true,
+    "planet_weights": {},
+    "reasons": [
+     "zone_comet_cloud"
+    ]
+   }
+  ],
+  "frost_line_sqrtL": 2.7,
+  "habitable_sqrtL": [
+   0.95,
+   1.37
+  ],
+  "binary_rules": {
+   "s_type_max_frac_of_separation": 0.33,
+   "p_type_min_mult_of_separation": 3.0,
+   "reasons": [
+    "binary_middle_unstable"
+   ]
+  },
+  "reasons": [
+   "zone_scaled_by_luminosity"
+  ]
+ },
+ "architectures": {
+  "kinds": [
+   {
+    "id": "solar_like",
+    "th": "แบบสุริยะ",
+    "real": true,
+    "desc_th": "หินวงใน ยักษ์วงนอก",
+    "planet_count": {
+     "min": 4,
+     "max": 9
+    },
+    "zone_fill": {
+     "hot": [
+      1,
+      2
+     ],
+     "habitable": [
+      0,
+      1
+     ],
+     "inner_cold_rock": [
+      1,
+      1
+     ],
+     "rock_belt": [
+      0,
+      0
+     ],
+     "gas_giant": [
+      1,
+      3
+     ],
+     "ice_giant": [
+      1,
+      2
+     ],
+     "outer_ice_belt": [
+      0,
+      0
+     ],
+     "comet_cloud": [
+      0,
+      0
+     ]
+    },
+    "belts": {
+     "rock_belt": true,
+     "outer_ice_belt": true,
+     "comet_cloud": true
+    },
+    "reasons": [
+     "arch_solar_like"
+    ]
+   },
+   {
+    "id": "super_earth_packed",
+    "th": "ซูเปอร์เอิร์ธ/มินิเนปจูนเต็มระบบ",
+    "real": true,
+    "desc_th": "ดาวเคราะห์ขนาดกลางหลายดวงอยู่วงใน",
+    "planet_count": {
+     "min": 2,
+     "max": 7
+    },
+    "zone_fill": {
+     "hot": [
+      1,
+      3
+     ],
+     "habitable": [
+      0,
+      2
+     ],
+     "inner_cold_rock": [
+      0,
+      2
+     ],
+     "rock_belt": [
+      0,
+      0
+     ],
+     "gas_giant": [
+      0,
+      0
+     ],
+     "ice_giant": [
+      0,
+      0
+     ],
+     "outer_ice_belt": [
+      0,
+      0
+     ],
+     "comet_cloud": [
+      0,
+      0
+     ]
+    },
+    "belts": {
+     "rock_belt": true,
+     "outer_ice_belt": false,
+     "comet_cloud": true
+    },
+    "reasons": [
+     "arch_super_earth_packed"
+    ]
+   },
+   {
+    "id": "tight_packed",
+    "th": "ระบบชิดอัดแน่น",
+    "real": true,
+    "desc_th": "หลายดวงอยู่ในระยะน้อยกว่าวงพุธ เห็นกันบนฟ้าเป็นดวงใหญ่",
+    "planet_count": {
+     "min": 4,
+     "max": 8
+    },
+    "zone_fill": {
+     "hot": [
+      3,
+      5
+     ],
+     "habitable": [
+      1,
+      2
+     ],
+     "inner_cold_rock": [
+      0,
+      1
+     ],
+     "rock_belt": [
+      0,
+      0
+     ],
+     "gas_giant": [
+      0,
+      0
+     ],
+     "ice_giant": [
+      0,
+      0
+     ],
+     "outer_ice_belt": [
+      0,
+      0
+     ],
+     "comet_cloud": [
+      0,
+      0
+     ]
+    },
+    "belts": {
+     "rock_belt": false,
+     "outer_ice_belt": false,
+     "comet_cloud": true
+    },
+    "reasons": [
+     "arch_tight_packed"
+    ]
+   },
+   {
+    "id": "hot_jupiter_system",
+    "th": "พฤหัสร้อน",
+    "real": true,
+    "desc_th": "ยักษ์ก๊าซชิดดาว ดาวหินวงในหายไปแล้ว",
+    "planet_count": {
+     "min": 1,
+     "max": 4
+    },
+    "zone_fill": {
+     "hot": [
+      1,
+      1
+     ],
+     "habitable": [
+      0,
+      0
+     ],
+     "inner_cold_rock": [
+      0,
+      0
+     ],
+     "rock_belt": [
+      0,
+      0
+     ],
+     "gas_giant": [
+      0,
+      1
+     ],
+     "ice_giant": [
+      0,
+      2
+     ],
+     "outer_ice_belt": [
+      0,
+      0
+     ],
+     "comet_cloud": [
+      0,
+      0
+     ]
+    },
+    "belts": {
+     "rock_belt": false,
+     "outer_ice_belt": true,
+     "comet_cloud": true
+    },
+    "reasons": [
+     "arch_hot_jupiter"
+    ]
+   },
+   {
+    "id": "eccentric_giant",
+    "th": "ยักษ์วงรี",
+    "real": true,
+    "desc_th": "ยักษ์หนึ่งดวงวงรีมาก เหวี่ยงดวงอื่นออก ระบบโล่ง",
+    "planet_count": {
+     "min": 1,
+     "max": 3
+    },
+    "zone_fill": {
+     "hot": [
+      0,
+      0
+     ],
+     "habitable": [
+      0,
+      0
+     ],
+     "inner_cold_rock": [
+      0,
+      0
+     ],
+     "rock_belt": [
+      0,
+      0
+     ],
+     "gas_giant": [
+      1,
+      1
+     ],
+     "ice_giant": [
+      0,
+      1
+     ],
+     "outer_ice_belt": [
+      0,
+      0
+     ],
+     "comet_cloud": [
+      0,
+      0
+     ]
+    },
+    "belts": {
+     "rock_belt": false,
+     "outer_ice_belt": true,
+     "comet_cloud": true
+    },
+    "reasons": [
+     "arch_eccentric_giant"
+    ]
+   },
+   {
+    "id": "debris_only",
+    "th": "เหลือแต่แถบเศษ",
+    "real": true,
+    "desc_th": "ไม่มีดาวเคราะห์ มีแต่วงหินหรือฝุ่น",
+    "planet_count": {
+     "min": 0,
+     "max": 0
+    },
+    "zone_fill": {
+     "hot": [
+      0,
+      0
+     ],
+     "habitable": [
+      0,
+      0
+     ],
+     "inner_cold_rock": [
+      0,
+      0
+     ],
+     "rock_belt": [
+      0,
+      0
+     ],
+     "gas_giant": [
+      0,
+      0
+     ],
+     "ice_giant": [
+      0,
+      0
+     ],
+     "outer_ice_belt": [
+      0,
+      0
+     ],
+     "comet_cloud": [
+      0,
+      0
+     ]
+    },
+    "belts": {
+     "rock_belt": true,
+     "outer_ice_belt": true,
+     "comet_cloud": true
+    },
+    "reasons": [
+     "arch_debris_only"
+    ]
+   },
+   {
+    "id": "empty",
+    "th": "ว่างเปล่า",
+    "real": false,
+    "desc_th": "ดาวเดี่ยว ไม่มีอะไร ใช้เป็นทางผ่านหรือจุดพัก",
+    "planet_count": {
+     "min": 0,
+     "max": 0
+    },
+    "zone_fill": {
+     "hot": [
+      0,
+      0
+     ],
+     "habitable": [
+      0,
+      0
+     ],
+     "inner_cold_rock": [
+      0,
+      0
+     ],
+     "rock_belt": [
+      0,
+      0
+     ],
+     "gas_giant": [
+      0,
+      0
+     ],
+     "ice_giant": [
+      0,
+      0
+     ],
+     "outer_ice_belt": [
+      0,
+      0
+     ],
+     "comet_cloud": [
+      0,
+      0
+     ]
+    },
+    "belts": {
+     "rock_belt": false,
+     "outer_ice_belt": false,
+     "comet_cloud": false
+    },
+    "reasons": [
+     "arch_empty"
+    ]
+   }
+  ],
+  "weights_real": {
+   "solar_like": 0.12,
+   "super_earth_packed": 0.38,
+   "tight_packed": 0.08,
+   "hot_jupiter_system": 0.05,
+   "eccentric_giant": 0.07,
+   "debris_only": 0.12,
+   "empty": 0.18
+  },
+  "weights_game": {
+   "solar_like": 0.3,
+   "super_earth_packed": 0.22,
+   "tight_packed": 0.08,
+   "hot_jupiter_system": 0.06,
+   "eccentric_giant": 0.06,
+   "debris_only": 0.08,
+   "empty": 0.2
+  },
+  "class_mult": {
+   "O": {
+    "debris_only": 2.5,
+    "empty": 2.0,
+    "solar_like": 0.2
+   },
+   "B": {
+    "debris_only": 2.0,
+    "empty": 2.0,
+    "solar_like": 0.3
+   },
+   "A": {
+    "debris_only": 1.8,
+    "empty": 1.3,
+    "solar_like": 0.6
+   },
+   "F": {
+    "solar_like": 1.2,
+    "hot_jupiter_system": 1.3
+   },
+   "G": {
+    "solar_like": 1.5,
+    "hot_jupiter_system": 1.1
+   },
+   "K": {
+    "solar_like": 1.3,
+    "super_earth_packed": 1.1
+   },
+   "M": {
+    "tight_packed": 3.0,
+    "super_earth_packed": 1.3,
+    "solar_like": 0.3,
+    "hot_jupiter_system": 0.3,
+    "eccentric_giant": 0.5
+   }
+  },
+  "metal_mult": {
+   "low": {
+    "debris_only": 2.5,
+    "hot_jupiter_system": 0.2,
+    "solar_like": 0.6,
+    "super_earth_packed": 0.8
+   },
+   "mid": {},
+   "high": {
+    "hot_jupiter_system": 2.5,
+    "solar_like": 1.3,
+    "debris_only": 0.5
+   }
+  },
+  "reasons": [
+   "arch_class_tilt"
+  ]
+ },
+ "planet_detail": {
+  "orbit_model": {
+   "angle0_from": "seed",
+   "period_formula": "au ** 1.5 / sqrt(star_mass_sun)",
+   "real_time": true,
+   "reasons": [
+    "orbit_real_time"
+   ]
+  },
+  "kinds": {
+   "rocky": {
+    "mass_earth": [
+     0.1,
+     2
+    ],
+    "gravity_g": [
+     0.4,
+     1.3
+    ]
+   },
+   "super_earth": {
+    "mass_earth": [
+     2,
+     10
+    ],
+    "gravity_g": [
+     1.2,
+     2.5
+    ]
+   },
+   "ocean_world": {
+    "mass_earth": [
+     0.5,
+     5
+    ],
+    "gravity_g": [
+     0.8,
+     1.6
+    ]
+   },
+   "desert": {
+    "mass_earth": [
+     0.1,
+     2
+    ],
+    "gravity_g": [
+     0.4,
+     1.2
+    ]
+   },
+   "ice": {
+    "mass_earth": [
+     0.05,
+     1.5
+    ],
+    "gravity_g": [
+     0.2,
+     1.0
+    ]
+   },
+   "lava": {
+    "mass_earth": [
+     0.1,
+     3
+    ],
+    "gravity_g": [
+     0.4,
+     1.5
+    ]
+   },
+   "gas_giant": {
+    "mass_earth": [
+     50,
+     1000
+    ],
+    "gravity_g": [
+     0.9,
+     2.6
+    ]
+   },
+   "hot_jupiter": {
+    "mass_earth": [
+     50,
+     1500
+    ],
+    "gravity_g": [
+     1.0,
+     2.6
+    ]
+   },
+   "ice_giant": {
+    "mass_earth": [
+     10,
+     50
+    ],
+    "gravity_g": [
+     0.8,
+     1.6
+    ]
+   }
+  },
+  "gravity_classes": {
+   "low": [
+    0.0,
+    0.7
+   ],
+   "earthlike": [
+    0.7,
+    1.3
+   ],
+   "high": [
+    1.3,
+    2.5
+   ]
+  },
+  "mass_classes": {
+   "small": [
+    0.0,
+    0.3
+   ],
+   "medium": [
+    0.3,
+    3.0
+   ],
+   "large": [
+    3.0,
+    1000.0
+   ]
+  },
+  "temp_classes_k": {
+   "frozen": [
+    0,
+    220
+   ],
+   "cold": [
+    220,
+    265
+   ],
+   "temperate": [
+    265,
+    320
+   ],
+   "hot": [
+    320,
+    420
+   ],
+   "scorching": [
+    420,
+    5000
+   ]
+  },
+  "atmosphere": {
+   "values": {
+    "none": {
+     "th": "ไม่มี",
+     "reason": "atm_none"
+    },
+    "thin": {
+     "th": "บาง",
+     "reason": "atm_thin"
+    },
+    "thick_hot": {
+     "th": "หนาร้อน",
+     "reason": "atm_thick_hot"
+    },
+    "methane": {
+     "th": "มีเทน",
+     "reason": "atm_methane"
+    },
+    "breathable": {
+     "th": "หายใจได้",
+     "reason": "atm_breathable_needs_life"
+    }
+   },
+   "weights_by_mass": {
+    "small": {
+     "none": 0.6,
+     "thin": 0.3,
+     "thick_hot": 0.0,
+     "methane": 0.1,
+     "breathable": 0.0
+    },
+    "medium": {
+     "none": 0.15,
+     "thin": 0.25,
+     "thick_hot": 0.25,
+     "methane": 0.15,
+     "breathable": 0.2
+    },
+    "large": {
+     "none": 0.05,
+     "thin": 0.1,
+     "thick_hot": 0.45,
+     "methane": 0.25,
+     "breathable": 0.15
+    }
+   },
+   "breathable_gate_life": "complex",
+   "reasons": [
+    "atm_from_mass_temp_field_age"
+   ]
+  },
+  "water": {
+   "values": {
+    "none": {
+     "th": "ไม่มี",
+     "reason": "water_none"
+    },
+    "polar_ice": {
+     "th": "น้ำแข็งขั้ว",
+     "reason": "water_polar_ice"
+    },
+    "ice_covered": {
+     "th": "น้ำแข็งปกคลุม",
+     "reason": "water_ice_covered"
+    },
+    "partial_sea": {
+     "th": "ทะเลบางส่วน",
+     "reason": "water_partial_sea"
+    },
+    "global_ocean": {
+     "th": "ท่วมทั้งดาว",
+     "reason": "water_global_ocean"
+    },
+    "subsurface_ocean": {
+     "th": "ทะเลใต้เปลือกน้ำแข็ง",
+     "reason": "water_subsurface"
+    }
+   },
+   "weights_by_temp": {
+    "frozen": {
+     "none": 0.1,
+     "polar_ice": 0.0,
+     "ice_covered": 0.5,
+     "partial_sea": 0.0,
+     "global_ocean": 0.0,
+     "subsurface_ocean": 0.4
+    },
+    "cold": {
+     "none": 0.1,
+     "polar_ice": 0.25,
+     "ice_covered": 0.25,
+     "partial_sea": 0.2,
+     "global_ocean": 0.05,
+     "subsurface_ocean": 0.15
+    },
+    "temperate": {
+     "none": 0.1,
+     "polar_ice": 0.2,
+     "ice_covered": 0.0,
+     "partial_sea": 0.45,
+     "global_ocean": 0.2,
+     "subsurface_ocean": 0.05
+    },
+    "hot": {
+     "none": 0.6,
+     "polar_ice": 0.0,
+     "ice_covered": 0.0,
+     "partial_sea": 0.1,
+     "global_ocean": 0.3,
+     "subsurface_ocean": 0.0
+    },
+    "scorching": {
+     "none": 1.0,
+     "polar_ice": 0.0,
+     "ice_covered": 0.0,
+     "partial_sea": 0.0,
+     "global_ocean": 0.0,
+     "subsurface_ocean": 0.0
+    }
+   },
+   "reasons": [
+    "water_from_temp_atm"
+   ]
+  },
+  "rotation": {
+   "tidal_lock_if_orbit_au_below": 0.3,
+   "lock_reasons": [
+    "rotation_tidal_locked"
+   ],
+   "day_length_weights": {
+    "short": 0.15,
+    "normal": 0.55,
+    "long": 0.2,
+    "very_long": 0.1
+   },
+   "day_length_hours": {
+    "short": [
+     4,
+     12
+    ],
+    "normal": [
+     12,
+     40
+    ],
+    "long": [
+     40,
+     700
+    ],
+    "very_long": [
+     700,
+     8000
+    ]
+   },
+   "axial_tilt_weights": {
+    "low": 0.2,
+    "normal": 0.5,
+    "high": 0.25,
+    "extreme": 0.05
+   },
+   "axial_tilt_deg": {
+    "low": [
+     0,
+     8
+    ],
+    "normal": [
+     8,
+     30
+    ],
+    "high": [
+     30,
+     60
+    ],
+    "extreme": [
+     60,
+     98
+    ]
+   },
+   "reasons": [
+    "rotation_season_from_tilt",
+    "rotation_day_from_spin"
+   ]
+  },
+  "magnetic_field": {
+   "weights": {
+    "none": 0.3,
+    "weak": 0.3,
+    "strong": 0.4
+   },
+   "cold_core_age_gyr_small_planet": 4,
+   "reasons": [
+    "magfield_none_radiation",
+    "magfield_dead_core"
+   ]
+  },
+  "moons": {
+   "count": {
+    "rocky": [
+     0,
+     2
+    ],
+    "super_earth": [
+     0,
+     3
+    ],
+    "ocean_world": [
+     0,
+     2
+    ],
+    "desert": [
+     0,
+     2
+    ],
+    "ice": [
+     0,
+     2
+    ],
+    "lava": [
+     0,
+     1
+    ],
+    "gas_giant": [
+     3,
+     20
+    ],
+    "hot_jupiter": [
+     0,
+     2
+    ],
+    "ice_giant": [
+     2,
+     12
+    ]
+   },
+   "habitable_moon_gate": [
+    "gas_giant",
+    "ice_giant"
+   ],
+   "large_moon_after_impact_chance": 0.05,
+   "reasons": [
+    "moon_count_by_mass",
+    "moon_after_giant_impact"
+   ]
+  },
+  "rings": {
+   "chance": {
+    "rocky": 0.0,
+    "super_earth": 0.0,
+    "ocean_world": 0.0,
+    "desert": 0.0,
+    "ice": 0.0,
+    "lava": 0.0,
+    "gas_giant": 0.6,
+    "hot_jupiter": 0.05,
+    "ice_giant": 0.3
+   },
+   "reasons": [
+    "rings_giant_luck"
+   ]
+  },
+  "life": {
+   "levels": [
+    {
+     "id": "none",
+     "th": "ไม่มีชีวิต"
+    },
+    {
+     "id": "microbe",
+     "th": "จุลชีพ"
+    },
+    {
+     "id": "simple",
+     "th": "พืชและสัตว์ง่าย ๆ"
+    },
+    {
+     "id": "complex",
+     "th": "ชีวิตซับซ้อน"
+    },
+    {
+     "id": "sapient",
+     "th": "มีปัญญา"
+    }
+   ],
+   "needs": [
+    "habitable",
+    "system_age"
+   ],
+   "reasons": [
+    "life_needs_age_and_habitable",
+    "life_stage_1_2_no_complex"
+   ]
+  },
+  "special_cases": [
+   {
+    "id": "captured_rogue",
+    "th": "ดาวเคราะห์พเนจรถูกจับเข้าระบบ",
+    "real": true,
+    "chance": 0.01,
+    "reasons": [
+     "case_captured_rogue"
+    ]
+   },
+   {
+    "id": "ejected_planet_gap",
+    "th": "ช่องว่างจากดาวเคราะห์ที่ถูกเหวี่ยงออกไป",
+    "real": true,
+    "chance": 0.03,
+    "reasons": [
+     "case_ejected_planet"
+    ]
+   },
+   {
+    "id": "brown_dwarf_centre",
+    "th": "ดาวแคระน้ำตาลเป็นศูนย์กลาง",
+    "real": true,
+    "chance": 0.0,
+    "reasons": [
+     "case_brown_dwarf_centre"
+    ]
+   },
+   {
+    "id": "double_planet",
+    "th": "ดาวเคราะห์คู่",
+    "real": false,
+    "chance": 0.01,
+    "reasons": [
+     "case_double_planet"
+    ]
+   }
+  ]
+ },
+ "non_planet_objects": [
+  {
+   "id": "asteroid_belt",
+   "th": "แถบหิน",
+   "real": true,
+   "built": false,
+   "reasons": [
+    "obj_belt_mine_hide"
+   ],
+   "look": {
+    "color": "#b8a88f",
+    "radius_px": 3,
+    "symbol": "grains"
+   }
+  },
+  {
+   "id": "trojans",
+   "th": "กลุ่มโทรจัน",
+   "real": true,
+   "built": false,
+   "reasons": [
+    "obj_trojans_giant_orbit"
+   ],
+   "look": {
+    "color": "#b8a88f",
+    "radius_px": 2,
+    "symbol": "grains"
+   }
+  },
+  {
+   "id": "comets",
+   "th": "ดาวหาง",
+   "real": true,
+   "built": false,
+   "reasons": [
+    "obj_comets_water"
+   ],
+   "look": {
+    "color": "#dfeaf5",
+    "radius_px": 2,
+    "symbol": "dot"
+   }
+  },
+  {
+   "id": "dust_disc",
+   "th": "ฝุ่น/จานเศษ",
+   "real": true,
+   "built": false,
+   "reasons": [
+    "obj_dust_young"
+   ],
+   "look": {
+    "color": "#d7b98a",
+    "radius_px": 8,
+    "symbol": "haze"
+   }
+  },
+  {
+   "id": "lagrange_point",
+   "th": "จุดลากรานจ์",
+   "real": true,
+   "built": false,
+   "reasons": [
+    "obj_lagrange_stable"
+   ],
+   "look": {
+    "color": "#9fd4ff",
+    "radius_px": 2,
+    "symbol": "cross"
+   }
+  },
+  {
+   "id": "orbital_station",
+   "th": "สถานีวงโคจร",
+   "real": false,
+   "built": true,
+   "reasons": [
+    "obj_station_has_people"
+   ],
+   "look": {
+    "color": "#4bc4ff",
+    "radius_px": 3,
+    "symbol": "ring"
+   }
+  },
+  {
+   "id": "shipyard",
+   "th": "อู่ต่อยาน",
+   "real": false,
+   "built": true,
+   "reasons": [
+    "obj_shipyard_city_metal"
+   ],
+   "look": {
+    "color": "#e08a5a",
+    "radius_px": 3,
+    "symbol": "cross"
+   }
+  },
+  {
+   "id": "gas_refinery",
+   "th": "โรงกลั่นก๊าซรอบยักษ์",
+   "real": false,
+   "built": true,
+   "reasons": [
+    "obj_refinery_giant"
+   ],
+   "look": {
+    "color": "#d9a46b",
+    "radius_px": 3,
+    "symbol": "cross"
+   }
+  },
+  {
+   "id": "belt_mining_town",
+   "th": "เมืองเหมืองในแถบ",
+   "real": false,
+   "built": true,
+   "reasons": [
+    "obj_mining_belt_pop"
+   ],
+   "look": {
+    "color": "#b8a88f",
+    "radius_px": 3,
+    "symbol": "cross"
+   }
+  },
+  {
+   "id": "lighthouse",
+   "th": "ประภาคาร",
+   "real": false,
+   "built": true,
+   "reasons": [
+    "obj_lighthouse_lane"
+   ],
+   "look": {
+    "color": "#ffe3a3",
+    "radius_px": 3,
+    "symbol": "beam"
+   }
+  },
+  {
+   "id": "derelict_station",
+   "th": "ซากสถานี",
+   "real": false,
+   "built": true,
+   "reasons": [
+    "obj_derelict_old"
+   ],
+   "look": {
+    "color": "#9aa4b4",
+    "radius_px": 3,
+    "symbol": "cross"
+   }
+  },
+  {
+   "id": "emergence_point",
+   "th": "จุดโผล่จากการกระโดด",
+   "real": false,
+   "built": true,
+   "reasons": [
+    "obj_emergence_edge",
+    "obj_emergence_checks"
+   ],
+   "look": {
+    "color": "#4bc4ff",
+    "radius_px": 3,
+    "symbol": "ring"
+   }
+  }
+ ],
+ "where_people_live": {
+  "places": [
+   {
+    "id": "surface_open",
+    "th": "บนผิวดาวกลางแจ้ง",
+    "when": [
+     "habitable_good",
+     "breathable"
+    ],
+    "reasons": [
+     "live_surface_open"
+    ],
+    "min_tech_era": "stone_nomad"
+   },
+   {
+    "id": "dome_or_underground",
+    "th": "เมืองโดม / ใต้ดิน",
+    "when": [
+     "rocky",
+     "bad_atmosphere"
+    ],
+    "reasons": [
+     "live_dome_rock"
+    ],
+    "min_tech_era": "space_local"
+   },
+   {
+    "id": "under_ice",
+    "th": "ใต้เปลือกน้ำแข็ง",
+    "when": [
+     "subsurface_ocean_moon"
+    ],
+    "reasons": [
+     "live_under_ice"
+    ],
+    "min_tech_era": "space_local"
+   },
+   {
+    "id": "cloud_city",
+    "th": "เมืองลอยฟ้า",
+    "when": [
+     "gas_giant",
+     "thick_atmosphere"
+    ],
+    "reasons": [
+     "live_cloud_city"
+    ],
+    "min_tech_era": "interstellar"
+   },
+   {
+    "id": "orbital_station",
+    "th": "สถานีวงโคจร",
+    "when": [
+     "has_people"
+    ],
+    "reasons": [
+     "live_orbital_station"
+    ],
+    "min_tech_era": "space_local"
+   },
+   {
+    "id": "mining_town",
+    "th": "เมืองเหมือง",
+    "when": [
+     "belt",
+     "dwarf_planet"
+    ],
+    "reasons": [
+     "live_mining_town"
+    ],
+    "min_tech_era": "space_local"
+   },
+   {
+    "id": "none_good",
+    "th": "ไม่มีที่ดีเลย",
+    "when": [
+     "stage_0_2",
+     "lethal_radiation"
+    ],
+    "reasons": [
+     "live_none_good"
+    ],
+    "min_tech_era": "stone_nomad"
+   }
+  ],
+  "split_weights": {
+   "habitability": 0.5,
+   "resources": 0.3,
+   "emerge_proximity": 0.2
+  },
+  "reasons": [
+   "live_split_by_comfort"
+  ]
+ },
+ "g2_reason_index": {
+  "reasons": [
+   "planet_migrated_inward",
+   "stage_4_engulfed",
+   "stage_5_lost_inner",
+   "hab_temperate_wet",
+   "hab_too_hot",
+   "hab_too_cold",
+   "hab_no_water",
+   "hab_bad_air",
+   "hab_stage_young",
+   "hab_stage_dead",
+   "pin_fixed",
+   "pin_clears_orbit",
+   "add_needs_confirm",
+   "add_confirmed",
+   "add_rejected_pin_conflict",
+   "orbit_eccentric_giant",
+   "binary_close_circumbinary",
+   "binary_triple_chaotic",
+   "emergence_edge_flyin",
+   "life_bio_by_age",
+   "life_none_stage",
+   "moon_by_parent",
+   "star_giant_props",
+   "star_remnant_props"
+  ]
+ }
+}

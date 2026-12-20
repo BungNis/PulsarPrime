@@ -1,0 +1,561 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · ชั้นผิวดาวเคราะห์ (รายงานข้อ 17.1-17.3) · 5 ชั้นการแบ่ง · ตารางหกเหลี่ยม ~100 กม. ทั้งดาว ซูมย่อย ~10 กม. เฉพาะภูมิภาคที่ดู (Q11) · ชนิดผิวดาว (rules_when บอกว่าได้ชนิดนี้เมื่อค่าดาวตรงเงื่อนไข) · ไบโอมตัดจากอุณหภูมิ×ความชื้น (ค่า temp/moist 0-1 ตามต้นแบบ gen_planet_v2) · palettes = สีแผนที่ตามยุคของ PC (Q12): ข้อมูลเดียวกัน ภาพต่างกัน · ชุดกฎเวทเพิ่มชนิดผิว/ไบโอม/จุดย่อยใหม่ทางช่อง add ของชุดกฎ",
+ "division_layers": [
+  {
+   "n": 1,
+   "id": "planet",
+   "th": "ทั้งดาว",
+   "size_th": "ทั้งลูก",
+   "derived_from_th": "ชนิดดาว สัดส่วนน้ำ แผ่นเปลือกโลก",
+   "reasons": [
+    "layer_planet"
+   ]
+  },
+  {
+   "n": 2,
+   "id": "continent",
+   "th": "ทวีป / มหาสมุทร",
+   "size_th": "หลายล้าน ตร.กม.",
+   "derived_from_th": "แผ่นเปลือกโลกที่ยกตัวขึ้น",
+   "reasons": [
+    "layer_continent"
+   ]
+  },
+  {
+   "n": 3,
+   "id": "region",
+   "th": "ภูมิภาค",
+   "size_th": "หลักแสน ตร.กม.",
+   "derived_from_th": "กลุ่มภูมิประเทศคล้ายกัน กั้นด้วยภูเขา แม่น้ำ ทะเล",
+   "reasons": [
+    "layer_region"
+   ]
+  },
+  {
+   "n": 4,
+   "id": "hex",
+   "th": "พื้นที่ (ช่องหกเหลี่ยม)",
+   "size_th": "~50-100 กม. ต่อช่อง",
+   "derived_from_th": "ภูมิประเทศ ภูมิอากาศ ระบบนิเวศ",
+   "reasons": [
+    "layer_hex"
+   ]
+  },
+  {
+   "n": 5,
+   "id": "point",
+   "th": "จุดย่อย",
+   "size_th": "จุดเดียว",
+   "derived_from_th": "เมือง หมู่บ้าน ซาก จุดเด่นธรรมชาติ ด่าน เป็นทางเข้าสู่ชั้นเมืองและอาคาร",
+   "reasons": [
+    "layer_point"
+   ]
+  }
+ ],
+ "hex": {
+  "cell_km": 100,
+  "grid": "hex_on_sphere",
+  "cells_earthlike_approx": 51000,
+  "zoom_cell_km": 10,
+  "zoom_split_per_cell": 100,
+  "zoom_scope": "region_viewed",
+  "compute": "only_viewed_cells",
+  "reasons": [
+   "hex_sphere_no_pole_distortion"
+  ]
+ },
+ "point_kinds": {
+  "city": "เมือง",
+  "village": "หมู่บ้าน",
+  "ruin": "ซาก",
+  "landmark": "จุดเด่นทางธรรมชาติ",
+  "outpost": "ด่าน"
+ },
+ "land_share_default": 0.34,
+ "surface_kinds": [
+  {
+   "id": "earthlike",
+   "th": "แบบโลก",
+   "real": true,
+   "map_style": "continents",
+   "look_th": "ทวีปและมหาสมุทร",
+   "people_live_th": "ตามยุค",
+   "rules_when": {
+    "planet_kinds": [
+     "rocky",
+     "super_earth",
+     "ocean_world"
+    ],
+    "atmosphere": [
+     "breathable",
+     "thin"
+    ],
+    "water": [
+     "partial_sea",
+     "global_ocean",
+     "polar_ice"
+    ]
+   },
+   "reasons": [
+    "surf_earthlike"
+   ]
+  },
+  {
+   "id": "tidal_locked",
+   "th": "ล็อกด้านเดียว",
+   "real": true,
+   "map_style": "terminator_ring",
+   "look_th": "ด้านกลางวันเป็นทะเลทรายร้อน ด้านกลางคืนเป็นน้ำแข็ง วงแหวนสนธยาตรงกลางอยู่ได้",
+   "people_live_th": "เมืองเรียงเป็นวงรอบดาว ไม่มีกลางวันกลางคืน มีแต่ทิศสว่างกับมืด",
+   "rules_when": {
+    "rotation": [
+     "tidal_locked"
+    ]
+   },
+   "reasons": [
+    "surf_tidal_locked"
+   ]
+  },
+  {
+   "id": "ocean",
+   "th": "ดาวมหาสมุทร",
+   "real": true,
+   "map_style": "archipelago",
+   "look_th": "หมู่เกาะหรือไม่มีแผ่นดิน",
+   "people_live_th": "เมืองลอยน้ำ ใต้ทะเล หรือเกาะ",
+   "rules_when": {
+    "planet_kinds": [
+     "ocean_world"
+    ],
+    "water": [
+     "global_ocean"
+    ]
+   },
+   "reasons": [
+    "surf_ocean"
+   ]
+  },
+  {
+   "id": "desert",
+   "th": "ดาวทะเลทราย",
+   "real": true,
+   "map_style": "dunes",
+   "look_th": "ทะเลทรายและแอ่งน้ำหายาก",
+   "people_live_th": "เมืองรอบแหล่งน้ำ น้ำคืออำนาจ",
+   "rules_when": {
+    "planet_kinds": [
+     "desert"
+    ]
+   },
+   "reasons": [
+    "surf_desert"
+   ]
+  },
+  {
+   "id": "ice",
+   "th": "ดาวน้ำแข็ง",
+   "real": true,
+   "map_style": "ice_sheet",
+   "look_th": "น้ำแข็งทั้งดาว รอยแตก บ่อน้ำร้อน",
+   "people_live_th": "ใต้น้ำแข็งหรือใกล้ความร้อนใต้พิภพ",
+   "rules_when": {
+    "planet_kinds": [
+     "ice"
+    ],
+    "water": [
+     "ice_covered",
+     "subsurface_ocean"
+    ]
+   },
+   "reasons": [
+    "surf_ice"
+   ]
+  },
+  {
+   "id": "lava",
+   "th": "ดาวลาวา/ภูเขาไฟจัด",
+   "real": true,
+   "map_style": "lava_field",
+   "look_th": "ลาวา เปลือกบาง",
+   "people_live_th": "สถานีเหมืองแบบโดม",
+   "rules_when": {
+    "planet_kinds": [
+     "lava"
+    ]
+   },
+   "reasons": [
+    "surf_lava"
+   ]
+  },
+  {
+   "id": "airless",
+   "th": "ดาวไม่มีอากาศ",
+   "real": true,
+   "map_style": "craters",
+   "look_th": "หลุมอุกกาบาต ที่ราบลาวาเก่า ขั้วมีน้ำแข็งในหลุมมืด",
+   "people_live_th": "โดมหรือใต้ดิน",
+   "rules_when": {
+    "atmosphere": [
+     "none"
+    ]
+   },
+   "reasons": [
+    "surf_airless"
+   ]
+  },
+  {
+   "id": "gas_giant_layer",
+   "th": "ยักษ์ก๊าซ (ไม่มีผิว)",
+   "real": true,
+   "map_style": "cloud_bands",
+   "look_th": "แผนที่เป็นชั้นเมฆ แถบสี พายุยักษ์",
+   "people_live_th": "เมืองลอยในชั้นความสูงที่พอดี ล่องลอยตามลม",
+   "rules_when": {
+    "planet_kinds": [
+     "gas_giant",
+     "ice_giant",
+     "hot_jupiter"
+    ]
+   },
+   "reasons": [
+    "surf_gas_giant"
+   ]
+  },
+  {
+   "id": "terraformed_patch",
+   "th": "ดาวที่ถูกปรับสภาพแล้ว",
+   "real": false,
+   "map_style": "mixed",
+   "look_th": "ผสมส่วนที่ปรับแล้วกับส่วนที่ยังเป็นสภาพเดิม",
+   "people_live_th": "ในขอบเขตเทคโนโลยี ถ้าเครื่องพังเขตหด",
+   "rules_when": {
+    "terraformed": [
+     true
+    ]
+   },
+   "reasons": [
+    "surf_terraformed"
+   ]
+  }
+ ],
+ "biomes": [
+  {
+   "id": "deep_sea",
+   "th": "ทะเลลึก",
+   "land": false,
+   "temp": null,
+   "moist": null,
+   "color": "#123354",
+   "symbol": null,
+   "reasons": [
+    "biome_deep_sea"
+   ]
+  },
+  {
+   "id": "shallow_sea",
+   "th": "ทะเลตื้น",
+   "land": false,
+   "temp": null,
+   "moist": null,
+   "color": "#1f5a85",
+   "symbol": null,
+   "reasons": [
+    "biome_shallow_sea"
+   ]
+  },
+  {
+   "id": "ice_cap",
+   "th": "น้ำแข็ง",
+   "land": true,
+   "temp": [
+    0.0,
+    0.15
+   ],
+   "moist": null,
+   "color": "#e8f1f8",
+   "symbol": "ice",
+   "reasons": [
+    "biome_ice_cap"
+   ]
+  },
+  {
+   "id": "alpine_peak",
+   "th": "ยอดเขาหิมะ",
+   "land": true,
+   "temp": null,
+   "moist": null,
+   "color": "#e6e2dc",
+   "symbol": "peak",
+   "reasons": [
+    "biome_alpine_peak"
+   ]
+  },
+  {
+   "id": "mountain",
+   "th": "ภูเขา",
+   "land": true,
+   "temp": null,
+   "moist": null,
+   "color": "#8a7d6b",
+   "symbol": "mount",
+   "reasons": [
+    "biome_mountain"
+   ]
+  },
+  {
+   "id": "tundra",
+   "th": "ทุนดรา",
+   "land": true,
+   "temp": [
+    0.15,
+    0.3
+   ],
+   "moist": null,
+   "color": "#9aa892",
+   "symbol": "tundra",
+   "reasons": [
+    "biome_tundra"
+   ]
+  },
+  {
+   "id": "desert",
+   "th": "ทะเลทราย",
+   "land": true,
+   "temp": [
+    0.55,
+    1.0
+   ],
+   "moist": [
+    0.0,
+    0.4
+   ],
+   "color": "#d8c28a",
+   "symbol": "dune",
+   "reasons": [
+    "biome_desert"
+   ]
+  },
+  {
+   "id": "grassland",
+   "th": "ทุ่งหญ้า/สะวันนา",
+   "land": true,
+   "temp": [
+    0.3,
+    1.0
+   ],
+   "moist": [
+    0.4,
+    0.48
+   ],
+   "color": "#86b46a",
+   "symbol": "grass",
+   "reasons": [
+    "biome_grassland"
+   ]
+  },
+  {
+   "id": "rainforest",
+   "th": "ป่าฝน/ป่าดิบชื้น",
+   "land": true,
+   "temp": [
+    0.65,
+    1.0
+   ],
+   "moist": [
+    0.6,
+    1.0
+   ],
+   "color": "#2f7a45",
+   "symbol": "jungle",
+   "reasons": [
+    "biome_rainforest"
+   ]
+  },
+  {
+   "id": "temperate_forest",
+   "th": "ป่าเขตอบอุ่น/ไทกา",
+   "land": true,
+   "temp": [
+    0.3,
+    0.65
+   ],
+   "moist": [
+    0.48,
+    1.0
+   ],
+   "color": "#4f8f55",
+   "symbol": "forest",
+   "reasons": [
+    "biome_forest"
+   ]
+  },
+  {
+   "id": "wetland",
+   "th": "หนองบึง",
+   "land": true,
+   "temp": null,
+   "moist": null,
+   "color": "#5f8f78",
+   "symbol": "marsh",
+   "reasons": [
+    "biome_wetland"
+   ]
+  }
+ ],
+ "palettes": [
+  {
+   "id": "parchment",
+   "th": "กระดาษหนังมือวาด",
+   "paper": "#e9dcbc",
+   "ink": "#5a4630",
+   "water": "#b9c6c0",
+   "land": "#e9dcbc",
+   "border": "#8a2f22",
+   "biome_colors": {
+    "deep_sea": "#b9c6c0",
+    "shallow_sea": "#c8d2c8",
+    "ice_cap": "#efe6d0",
+    "alpine_peak": "#d9cdb0",
+    "mountain": "#d6c9ac",
+    "tundra": "#e2d6b8",
+    "desert": "#e8d9a8",
+    "grassland": "#e0dab4",
+    "rainforest": "#d2d2a4",
+    "temperate_forest": "#dbd3b0",
+    "wetland": "#d0d2b6"
+   },
+   "symbols": true,
+   "reasons": [
+    "palette_parchment"
+   ]
+  },
+  {
+   "id": "survey",
+   "th": "แผนที่สำรวจ/เดินเรือ",
+   "paper": "#f1ecd9",
+   "ink": "#3a3a3a",
+   "water": "#9cb4c8",
+   "land": "#f1ecd9",
+   "border": "#6a2a2a",
+   "biome_colors": {
+    "deep_sea": "#9cb4c8",
+    "shallow_sea": "#bcd0de",
+    "ice_cap": "#f2f2ee",
+    "alpine_peak": "#cfcac0",
+    "mountain": "#c8c4b6",
+    "tundra": "#dcdccc",
+    "desert": "#ead9a0",
+    "grassland": "#d4dcb0",
+    "rainforest": "#b4c890",
+    "temperate_forest": "#c4d0a4",
+    "wetland": "#bccfb8"
+   },
+   "symbols": true,
+   "reasons": [
+    "palette_survey"
+   ]
+  },
+  {
+   "id": "satellite",
+   "th": "ภาพดาวเทียม",
+   "paper": "#0b1018",
+   "ink": "#ffffff",
+   "water": "#123354",
+   "land": "#86b46a",
+   "border": "#ffffff",
+   "biome_colors": {
+    "deep_sea": "#123354",
+    "shallow_sea": "#1f5a85",
+    "ice_cap": "#e8f1f8",
+    "alpine_peak": "#e6e2dc",
+    "mountain": "#8a7d6b",
+    "tundra": "#9aa892",
+    "desert": "#d8c28a",
+    "grassland": "#86b46a",
+    "rainforest": "#2f7a45",
+    "temperate_forest": "#4f8f55",
+    "wetland": "#5f8f78"
+   },
+   "symbols": false,
+   "reasons": [
+    "palette_satellite"
+   ]
+  },
+  {
+   "id": "hologram",
+   "th": "โฮโลแกรม",
+   "paper": "#06121f",
+   "ink": "#4bc4ff",
+   "water": "#0a2a4a",
+   "land": "#2a7a8a",
+   "border": "#4bc4ff",
+   "biome_colors": {
+    "deep_sea": "#0a2a4a",
+    "shallow_sea": "#0e3c64",
+    "ice_cap": "#bfe8ff",
+    "alpine_peak": "#2a6a9a",
+    "mountain": "#4a8ac0",
+    "tundra": "#2a7a8a",
+    "desert": "#4ab0c0",
+    "grassland": "#3ac0a0",
+    "rainforest": "#2a9a7a",
+    "temperate_forest": "#3ab090",
+    "wetland": "#2a8ab0"
+   },
+   "symbols": false,
+   "reasons": [
+    "palette_hologram"
+   ]
+  },
+  {
+   "id": "faded_old_map",
+   "th": "แผนที่เก่าที่ไม่ตรงความจริง",
+   "paper": "#cdbb94",
+   "ink": "#6d5a3e",
+   "water": "#b0b8ac",
+   "land": "#d8c9a4",
+   "border": "#7a3a2a",
+   "biome_colors": {
+    "deep_sea": "#b9c6c0",
+    "shallow_sea": "#c8d2c8",
+    "ice_cap": "#efe6d0",
+    "alpine_peak": "#d9cdb0",
+    "mountain": "#d6c9ac",
+    "tundra": "#e2d6b8",
+    "desert": "#e8d9a8",
+    "grassland": "#e0dab4",
+    "rainforest": "#d2d2a4",
+    "temperate_forest": "#dbd3b0",
+    "wetland": "#d0d2b6"
+   },
+   "symbols": true,
+   "reasons": [
+    "palette_faded"
+   ]
+  }
+ ],
+ "g2_reason_index": {
+  "reasons": [
+   "surf_sea_from_land_share",
+   "surf_river_downhill",
+   "surf_lake_depression",
+   "surf_plates_ridge",
+   "surf_temp_lat_elev",
+   "surf_moist_from_sea",
+   "surf_resource_by_biome",
+   "surf_life_by_bio_axis",
+   "surf_city_siting",
+   "surf_city_not_on_peak",
+   "surf_ruin_old_site",
+   "surf_no_settlers",
+   "known_fog_radius",
+   "known_position_error",
+   "known_feature_missing",
+   "known_city_misplaced",
+   "known_river_wrong_way",
+   "known_bridge_missing",
+   "render_era_style"
+  ]
+ }
+}

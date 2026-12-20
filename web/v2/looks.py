@@ -111,12 +111,23 @@ def eye_words(lk: dict) -> str:
     return f"ตา{l or r}" if (l or r) else ""
 
 
+def words(v) -> str:
+    """BEARDFIX 12-18 · a words field (skin · face · beard · note) as words, whatever shape was saved — live (ไซไฟอวกาศ 2):
+    the Wingman agent's Set wrote beard as {color, style} like hair and every narrator turn died ("Error in input stream")."""
+    if isinstance(v, dict):
+        return " ".join(words(v[k]) for k in ("color", "style") if v.get(k)) or " ".join(words(x) for x in v.values() if x)
+    if isinstance(v, (list, tuple)):
+        return " ".join(words(x) for x in v if x)
+    return "" if v is None else str(v).strip()
+
+
 def permanent_words(card: dict, lk: dict, now_min: int, race: str = "human") -> list:
     """The look that does not change scene to scene (it may still change over days: hair). Signature first."""
-    out = list(lk.get("signature") or [])[:3]
+    sig = lk.get("signature") or []
+    out = [w for w in (words(x) for x in ([sig] if isinstance(sig, str) else sig)[:3]) if w]
     for w in (height_word(card, lk, race), hair_words(lk, now_min, race), eye_words(lk),
-              f"ผิว{lk['skin']}" if lk.get("skin") else "", f"หน้า{lk['face']}" if lk.get("face") else "",
-              lk.get("beard") or "", lk.get("note") or ""):
+              f"ผิว{words(lk['skin'])}" if words(lk.get("skin")) else "", f"หน้า{words(lk['face'])}" if words(lk.get("face")) else "",
+              words(lk.get("beard")), words(lk.get("note"))):
         if not w or any(w in o for o in out):           # already said
             continue
         same = next((i for i, o in enumerate(out) if o in w), None)
@@ -154,9 +165,9 @@ def slot_value(lk: dict, slot: str, now_min: int = 0):
     if slot == "eyes":
         return eye_words(lk) or None
     if slot == "skin":
-        return lk.get("skin") or None
+        return words(lk.get("skin")) or None
     if slot == "beard":
-        return lk.get("beard") or None
+        return words(lk.get("beard")) or None
     if slot == "build" and lk:                 # plan 5A.2: build is the body's (fat · muscle), never a look field
         return "(จากร่างกาย)"
     return None

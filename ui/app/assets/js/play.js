@@ -51,7 +51,7 @@
     log.textContent = '';
     const arr = thread || [];
     const regenIdx = K.lastRegenAiIndex(arr);
-    const lastSkip = arr.map(m => m.role).lastIndexOf('skip');
+    const lastSkip = arr.map(m => m.role).lastIndexOf('skip');   // W3b · skip and away cards are both role 'skip'
     arr.forEach((m, i) => log.appendChild(m.role === 'skip' ? skipCard(m.card, i === lastSkip, m.tid)
       : K.bubbleRow(m, i, regenIdx, ACTS)));
   }
@@ -77,7 +77,10 @@
     d.open = !!open;
     seenWhenRead(d, tid);
     const sm = document.createElement('summary');
-    sm.textContent = I18N.t('play.skip_news', { words: spanWords(card.to != null && card.from != null ? card.to - card.from : null, card.words) });
+    const sw = spanWords(card.to != null && card.from != null ? card.to - card.from : null, card.words);
+    // LIVINGWORLD W3b · the "while you were away" card is this same card; only its first line differs
+    sm.textContent = card.size === 'away' ? I18N.t(card.kind === 'travel' ? 'play.away_news_travel' : 'play.away_news_return', { words: sw })
+      : I18N.t('play.skip_news', { words: sw });
     d.appendChild(sm);
     const n = card.news || {};
     let any = false;
@@ -210,6 +213,7 @@
       // machine ("(ฟื้นขึ้นมา)"), so it is not shown as something the player said.
       if (t.player && !t.auto) msgs.push({ role: 'user', text: t.player, tid: t.turn, field: 'player', cmd: cmdShow(t.player) });
       if (t.skip) msgs.push({ role: 'skip', card: t.skip, tid: t.turn });   // v2 6C.4 · above the prose it opened
+      if (t.away) msgs.push({ role: 'skip', card: t.away, tid: t.turn });   // LIVINGWORLD W3b · "while you were away", same card
       if (t.narrator) msgs.push({ role: 'ai',   text: t.narrator, tid: t.turn, field: 'narrator' });
     });
     return msgs;
@@ -336,12 +340,9 @@
     const text = (overrideText != null ? overrideText : field.value).trim();
     if (!text) return;
     if (!trusted && cmdBlocked(text)) return;      // CUTAWAY · "/มุมมอง <nobody>" stays in the box (a machine's chip is trusted)
-    if (!trusted) {                                 // VOXSTYLE · "/สไตล์เสียง" opens the picker; it is not a turn
-      const vc = cmdOf(text);
-      if (vc && vc.pick === 'style') {
-        if (!VSTYLE) { toast(I18N.t('play.voice_style_unavailable')); return; }
-        field.value = ''; K.autosize(field); closeCmd(); openVStyle(); return;
-      }
+    if (!trusted) {                                 // FB9 F4 · "/สไตล์เสียง [ชื่อ] <แกน>" sets the moan style; it is not a turn
+      const vs = vstyleArgs(text);
+      if (vs !== null) { field.value = ''; K.autosize(field); closeCmd(); voiceStyleCommand(vs); return; }
     }
 
     busy = true; setBusy(true);
@@ -351,7 +352,7 @@
     (thread = thread || []).push({ role: 'user', text, cmd: cmdShow(text) });
     appendLast(); scrollToEnd();
 
-    const live = K.liveBubble(log, $('#scroll'));
+    let live = K.liveBubble(log, $('#scroll'));      // W3b · `let`: an away card rebuilds the log, so the bubble is made again
     let full = '';
     let narrStarted = false, audiChanges = null, audiSummary = null;   // Auditor runs (+applies state) BEFORE
     let restarted = false;                         // the anti-repeat guard rejected an attempt (noted once)
@@ -406,6 +407,14 @@
         // v2 3.7 · near death: the server held this turn before the Narrator and wants an answer.
         else if (d.type === 'death_prompt') { deathAsk = d; }
         else if (d.type === 'skip_prompt') { skipAsk = d; }
+        // LIVINGWORLD W3b · the away card lands after the Auditor and before the prose: it goes above this turn's bubble
+        else if (d.type === 'away_news') {
+          live.remove();
+          thread.push({ role: 'skip', card: d });
+          render(); scrollToEnd();
+          live = K.liveBubble(log, $('#scroll'));
+          if (narrStarted) { live.set(''); live.flow(full); } else paintPhase();
+        }
         else if (d.type === 'sneak_prompt') { sneakAsk = d; }
         // v2 phase 4 · 13.3 / 13.4: a roll's result and a skill's new word float up and fade — the server sends
         // them after the first words of prose, so the outcome is never on screen before the story tells it.
@@ -1781,7 +1790,7 @@
   const CMDS_ALL = [{ id: 'carry', icon: '▶', pick: 'send', words: ['เล่นต่อ', 'ต่อ', 'ต่อไป', 'ดำเนินการต่อ', 'ดำเนินต่อ', 'continue', 'next'] },
               { id: 'cut', icon: '🎬', pick: 'npc', words: ['มุมมอง', 'สลับมุมมอง', 'ตัดไป', 'pov', 'cut'] },
               { id: 'back', icon: '↩', pick: 'send', words: ['กลับ', 'กลับมา', 'มุมผู้เล่น', 'back'] },
-              { id: 'voice_style', icon: '🎚', pick: 'style', words: ['สไตล์เสียง', 'สไตล์คำบรรยายเสียง', 'voice style'] }];   // VOXSTYLE · the style picker
+              { id: 'voice_style', icon: '🎚', pick: 'style', words: ['สไตล์เสียง', 'สไตล์คำบรรยายเสียง', 'voice style'] }];   // FB9 F4 · typed: /สไตล์เสียง [ชื่อ] <แกน> (no picker)
   let CMDS = CMDS_ALL.filter((c) => c.id !== 'back');   // the menu: what this mode offers (/api/v2/modes replaces it)
   let PEOPLE = [];                                       // /มุมมอง's list: [{id, name, place}]
   let PEOPLE_WHY = '';                                   // CUTPEND · why it is empty: nobody · with_you · not_ready
@@ -1846,10 +1855,11 @@
   function markCmd() { cmdItems.forEach((x, i) => { x.classList.toggle('on', i === cmdIdx); x.setAttribute('aria-selected', i === cmdIdx ? 'true' : 'false'); }); }
   function closeCmd() { cmdMenu.hidden = true; cmdItems = []; }
   function pickCmd(c) {
-    if (c.pick === 'style') {                            // VOXSTYLE · the style picker — no turn is played
+    if (c.pick === 'style') {                            // FB9 F4 · the command takes its axis (and a name) typed after it — no turn is played
       closeCmd();
       if (!VSTYLE) { toast(I18N.t('play.voice_style_unavailable')); return; }
-      openVStyle(); return;
+      field.value = '/' + cmdLabel(c) + ' '; K.autosize(field); field.focus();
+      toast(I18N.t('play.voice_style_help', { options: vstyleOptions() })); return;
     }
     if (c.pick === 'npc') {                              // whom first: the menu turns into the people list
       field.value = '/' + cmdLabel(c) + ' '; K.autosize(field); field.focus();
@@ -1877,55 +1887,38 @@
     return true;
   }
 
-  // ---- VOXSTYLE 11-09 · the campaign's moan style — /สไตล์เสียง or the chip. The picker is the engine's list
-  // (Thai + mature campaigns only); picking posts to /api/v2/voice_style and never plays a turn.
-  let VSTYLE = null;                                   // {id, options: [{id, th, en, desc, density}]}
-  const vstyleEl = $('#v2-vstyle'), vstylePop = $('#v2-vstyle-pop');
+  // ---- FB9 F4 · the moan style is a typed command, no picker: "/สไตล์เสียง <แกน>" = the whole story · "/สไตล์เสียง <ชื่อ> <แกน>" =
+  // one person (their card's moan_style, which overrides). Axes: ปกติ · เกินจริง · โดจิน. It posts to /api/v2/voice_style and never plays a turn.
+  let VSTYLE = null;                                   // {id, options: [{id, th, en, desc, density}]} · Thai + mature only; null = the command is off
   const vstyleName = (o) => (I18N.lang === 'en' ? (o.en || o.id) : (o.th || o.id));
-  function paintVStyle() {
-    if (!vstyleEl) return;
-    const cur = VSTYLE && (VSTYLE.options || []).find((o) => o.id === VSTYLE.id);
-    vstyleEl.hidden = !cur;
-    if (!cur) { closeVStyle(); return; }
-    vstyleEl.querySelector('.vs-name').textContent = I18N.t('play.voice_style_chip', { style: vstyleName(cur) });
-    vstyleEl.title = I18N.t('play.cmd_voice_style_desc');
+  const vstyleOptions = () => ((VSTYLE && VSTYLE.options) || []).map(vstyleName).join(' · ');
+  // the text after the command word, or null when `text` is not this command ("/สไตล์เสียง เกินจริง" → "เกินจริง")
+  function vstyleArgs(text) {
+    const raw = String(text || '').trim();
+    if (!raw.startsWith('/')) return null;
+    const t = raw.slice(1).trim();
+    const c = CMDS_ALL.find((x) => x.pick === 'style');
+    const w = c && [...c.words].sort((x, y) => y.length - x.length).find((x) => t.toLowerCase() === x.toLowerCase() || t.toLowerCase().startsWith(x.toLowerCase() + ' '));
+    return w ? t.slice(w.length).trim() : null;
   }
-  function closeVStyle() {
-    if (!vstylePop) return;
-    vstylePop.hidden = true;
-    if (vstyleEl) vstyleEl.setAttribute('aria-expanded', 'false');
-  }
-  function openVStyle() {
-    if (!VSTYLE || !vstylePop) return;
-    vstylePop.textContent = '';
-    (VSTYLE.options || []).forEach((o) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'vs-row' + (o.id === VSTYLE.id ? ' on' : '');
-      b.setAttribute('role', 'option'); b.setAttribute('aria-selected', o.id === VSTYLE.id ? 'true' : 'false');
-      const n = document.createElement('span'); n.textContent = vstyleName(o);
-      const d = document.createElement('span'); d.className = 'vs-desc'; d.textContent = o.desc || '';
-      b.append(n, d);
-      b.addEventListener('click', () => setVStyle(o.id));
-      vstylePop.appendChild(b);
-    });
-    vstylePop.hidden = false;
-    if (vstyleEl) vstyleEl.setAttribute('aria-expanded', 'true');
-  }
-  async function setVStyle(id) {
-    if (!VSTYLE || id === VSTYLE.id) { closeVStyle(); return; }
+  async function voiceStyleCommand(args) {
+    if (!VSTYLE) { toast(I18N.t('play.voice_style_unavailable')); return; }
+    if (!args) { toast(I18N.t('play.voice_style_help', { options: vstyleOptions() })); return; }
     try {
       const r = await fetch('/api/v2/voice_style', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                                                    body: JSON.stringify({ style: id }) });
+                                                    body: JSON.stringify({ text: args }) });
       const d = await r.json();
-      if (!r.ok || !d.ok) { toast(d.error || 'voice_style'); return; }
-      VSTYLE.id = d.style;
-      paintVStyle(); closeVStyle();
-      const cur = (VSTYLE.options || []).find((o) => o.id === VSTYLE.id);
-      toast(I18N.t('play.voice_style_saved', { style: cur ? vstyleName(cur) : d.style }));
+      if (!r.ok || !d.ok) {
+        toast(I18N.t(d.error === 'no_such_person' ? 'play.voice_style_no_person' : 'play.voice_style_bad', { options: vstyleOptions() }));
+        return;
+      }
+      const cur = (d.options || []).find((o) => o.id === d.style);
+      const name = cur ? vstyleName(cur) : d.style;
+      if (d.scope === 'story') VSTYLE.id = d.style;
+      toast(d.scope === 'person' ? I18N.t('play.voice_style_saved_person', { name: d.name || '', style: name })
+                                 : I18N.t('play.voice_style_saved', { style: name }));
     } catch (e) { toast('voice_style'); }
   }
-  if (vstyleEl) vstyleEl.addEventListener('click', (e) => { e.stopPropagation(); if (vstylePop && !vstylePop.hidden) closeVStyle(); else openVStyle(); });
-  document.addEventListener('click', (e) => { if (vstylePop && !vstylePop.hidden && !vstylePop.contains(e.target) && e.target !== vstyleEl) closeVStyle(); });
 
   // ---- 10-19 CUTAWAY CV8 · the modes on now, over the input (was SNEAKOUT's one held-sleep note) ----
   const MODE_TEXT = {
@@ -1942,8 +1935,7 @@
     try { d = await (await fetch('/api/v2/modes', { cache: 'no-store' })).json(); }
     catch (e) { el.hidden = true; return; }
     if (Array.isArray(d.commands) && d.commands.length) CMDS = d.commands;
-    VSTYLE = d.voice_style || null;                     // VOXSTYLE · Thai + mature only; absent = the command is hidden
-    paintVStyle();
+    VSTYLE = d.voice_style || null;                     // Thai + mature only; absent = the command is hidden
     PEOPLE = Array.isArray(d.people) ? d.people : [];
     PEOPLE_WHY = d.people_why || '';
     const modes = (d.modes || []).filter((m) => MODE_TEXT[m.id]);
@@ -2018,6 +2010,7 @@
     loadRef();                                 // …and the web-lookup switch's (likewise)
     loadCal();                                 // …and the story calendar's (likewise)
     loadHeld();                                // 10-19 SNEAKOUT · the held-sleep note
+
     loadSr();                                  // …and the Showrunner's (likewise)
     loadAudit();                               // …and the consistency check's
     PPUI.hideBoot();

@@ -1,0 +1,299 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · แม่แบบที่อยู่อาศัยกลุ่ม ชั่วคราว (รายงานข้อ 20.4) · รูปเดียวทุกชนิด: floors → rooms → links + circulation + gravity · rooms[].n = จำนวน [min,max] · per_occupants = ห้องละกี่คน (จำนวนห้องมาจากผู้อยู่) · required=false = ใส่เมื่อขนาด/ฐานะ/ยุคเอื้อ",
+ "group": "temporary",
+ "templates": [
+  {
+   "id": "tent",
+   "th": "เต็นท์",
+   "group": "temporary",
+   "mobile": false,
+   "era_range": [
+    "stone_nomad",
+    "post_collapse"
+   ],
+   "occupants": [
+    1,
+    8
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ผืนเดียว",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "tent_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "sleeping_nook",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "single_space",
+   "entry": "tent_room",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "yurt",
+   "th": "กระโจม",
+   "group": "temporary",
+   "mobile": false,
+   "era_range": [
+    "stone_nomad",
+    "post_collapse"
+   ],
+   "occupants": [
+    3,
+    12
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "วงกลม",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "main_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "sleeping_nook",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "single_space",
+   "entry": "main_room",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "camp",
+   "th": "ค่ายพัก",
+   "group": "temporary",
+   "mobile": false,
+   "era_range": [
+    "stone_nomad",
+    "post_collapse"
+   ],
+   "occupants": [
+    5,
+    200
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ลานค่าย",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "plaza",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "tent_room",
+       "required": true,
+       "n": [
+        6,
+        6
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "guard_room",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "hub",
+   "entry": "plaza",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "refugee_camp",
+   "th": "เมืองเต็นท์ผู้ลี้ภัย",
+   "group": "temporary",
+   "mobile": false,
+   "era_range": [
+    "neolithic",
+    "post_collapse"
+   ],
+   "occupants": [
+    200,
+    50000
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ผังค่าย",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "plaza",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "tent_room",
+       "required": true,
+       "n": [
+        20,
+        20
+       ]
+      },
+      {
+       "kind": "ward",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "guard_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "hub",
+   "entry": "plaza",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  }
+ ]
+}

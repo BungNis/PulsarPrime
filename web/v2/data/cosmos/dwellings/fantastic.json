@@ -1,0 +1,551 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · แม่แบบที่อยู่อาศัยกลุ่ม แปลก/เวท (ต้องเปิดผ่านชุดกฎ — ช่องเสียบของ Q6) (รายงานข้อ 20.4) · รูปเดียวทุกชนิด: floors → rooms → links + circulation + gravity · rooms[].n = จำนวน [min,max] · per_occupants = ห้องละกี่คน (จำนวนห้องมาจากผู้อยู่) · required=false = ใส่เมื่อขนาด/ฐานะ/ยุคเอื้อ",
+ "group": "fantastic",
+ "templates": [
+  {
+   "id": "tree_house",
+   "th": "บ้านบนต้นไม้ยักษ์",
+   "group": "fantastic",
+   "mobile": false,
+   "era_range": [
+    "stone_nomad",
+    "post_collapse"
+   ],
+   "occupants": [
+    2,
+    40
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นกิ่ง",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "main_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "bedroom",
+       "required": true,
+       "per_occupants": 3,
+       "n": [
+        1,
+        8
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "veranda",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_t",
+     "th": "ชั้นยอด",
+     "level": 2,
+     "rooms": [
+      {
+       "kind": "observation",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "rope_bridge",
+     "from": "f0",
+     "to": "f_t"
+    },
+    {
+     "kind": "ladder",
+     "from": "f0",
+     "to": "f_t"
+    }
+   ],
+   "circulation": "tree",
+   "entry": "veranda",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_fantastic_gate"
+   ],
+   "pack_gate": "magic"
+  },
+  {
+   "id": "creature_shell",
+   "th": "เมืองในเปลือกสัตว์ยักษ์",
+   "group": "fantastic",
+   "mobile": true,
+   "era_range": [
+    "stone_nomad",
+    "post_collapse"
+   ],
+   "occupants": [
+    10,
+    2000
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ในเปลือก",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "cavern",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "habitat_block",
+       "required": true,
+       "n": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "heart_chamber",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "tree",
+   "entry": "cavern",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_fantastic_gate",
+    "dwell_mobile_frame"
+   ],
+   "pack_gate": "magic"
+  },
+  {
+   "id": "living_ship",
+   "th": "ยานมีชีวิต",
+   "group": "fantastic",
+   "mobile": true,
+   "era_range": [
+    "space_local",
+    "post_collapse"
+   ],
+   "occupants": [
+    5,
+    200
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ในตัวยาน",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "cockpit",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cabin",
+       "required": true,
+       "n": [
+        3,
+        3
+       ]
+      },
+      {
+       "kind": "heart_chamber",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cargo_hold",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "airlock",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "tree",
+   "entry": "airlock",
+   "gravity": {
+    "mode": "artificial_plate",
+    "g": 1.0,
+    "down": "toward_deck"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ship",
+    "space"
+   ],
+   "reasons": [
+    "dwell_fantastic_gate",
+    "dwell_mobile_frame"
+   ],
+   "pack_gate": "magic"
+  },
+  {
+   "id": "dungeon",
+   "th": "ดันเจี้ยน",
+   "group": "fantastic",
+   "mobile": false,
+   "era_range": [
+    "stone_nomad",
+    "post_collapse"
+   ],
+   "occupants": [
+    1,
+    500
+   ],
+   "floors": [
+    {
+     "id": "f_b1",
+     "th": "ชั้นหนึ่ง",
+     "level": -1,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "corridor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cell",
+       "required": true,
+       "n": [
+        3,
+        3
+       ]
+      },
+      {
+       "kind": "treasury",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "armory",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_b2",
+     "th": "ชั้นสอง",
+     "level": -2,
+     "rooms": [
+      {
+       "kind": "corridor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "cell",
+       "required": true,
+       "n": [
+        3,
+        3
+       ]
+      },
+      {
+       "kind": "vault",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "stairs",
+     "from": "f_b1",
+     "to": "f_b2"
+    },
+    {
+     "kind": "trapdoor",
+     "from": "f_b1",
+     "to": "f_b2"
+    }
+   ],
+   "circulation": "tree",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_fantastic_gate",
+    "dwell_vault_inner"
+   ],
+   "pack_gate": "magic"
+  },
+  {
+   "id": "bigger_inside_tower",
+   "th": "หอคอยข้างในใหญ่กว่าข้างนอก",
+   "group": "fantastic",
+   "mobile": false,
+   "era_range": [
+    "stone_nomad",
+    "post_collapse"
+   ],
+   "occupants": [
+    1,
+    200
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ชั้นล่าง",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "grand_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f1",
+     "th": "ชั้นบน",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "library",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "study",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "bedroom",
+       "required": true,
+       "per_occupants": 2,
+       "n": [
+        1,
+        8
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "stairs",
+     "from": "f0",
+     "to": "f1"
+    }
+   ],
+   "circulation": "hub",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_fantastic_gate"
+   ],
+   "pack_gate": "magic"
+  },
+  {
+   "id": "shifting_room",
+   "th": "ห้องที่ย้ายที่ได้",
+   "group": "fantastic",
+   "mobile": true,
+   "era_range": [
+    "stone_nomad",
+    "post_collapse"
+   ],
+   "occupants": [
+    1,
+    10
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "ห้องเดียว",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "main_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "single_space",
+   "entry": "main_room",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_fantastic_gate",
+    "dwell_mobile_frame"
+   ],
+   "pack_gate": "magic"
+  }
+ ]
+}

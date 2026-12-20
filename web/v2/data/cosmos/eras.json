@@ -1,0 +1,589 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · ยุค 2 แกน (รายงานข้อ 17.4-17.6) · แกน 1 ชีววิทยาของดาว (มาจากอายุระบบ · ยุคไดโนเสาร์คือ megafauna) · แกน 2 เทคโนโลยีของผู้อยู่อาศัย · ค่าประชากรเป็นช่วงประมาณจากประวัติศาสตร์โลก (ธรรมเนียม ✎) · map_accuracy = แผนที่ที่คนในยุคนั้นรู้ ไม่ใช่ความจริง (17.5): known_radius_km รัศมีที่รู้จัก · coast_known_frac/interior_known_frac สัดส่วนชายฝั่ง/ภายในที่รู้ในรัศมีนั้น · position_error_frac ความเพี้ยนของตำแหน่ง (สัดส่วนของระยะ) · knows_whole_planet · map_look ชี้ palettes ใน surface_kinds.json (none/scratch = ไม่มีแผนที่/วาดคร่าว ใช้ภาพของ parchment แบบเบา) · rank_size ของเมืองในดาว: อันดับ n มีประชากร ≈ อันดับ 1 ÷ n · ชุดกฎเวทเพิ่มยุค/ผลทางช่อง add ของชุดกฎ",
+ "axis_bio": [
+  {
+   "id": "no_life",
+   "th": "ไม่มีชีวิต",
+   "min_system_age_gyr": 0.0,
+   "reasons": [
+    "bio_no_life"
+   ]
+  },
+  {
+   "id": "microbial",
+   "th": "จุลชีพ",
+   "min_system_age_gyr": 0.3,
+   "reasons": [
+    "bio_microbial"
+   ]
+  },
+  {
+   "id": "marine",
+   "th": "ทะเลมีชีวิต",
+   "min_system_age_gyr": 1.5,
+   "reasons": [
+    "bio_marine"
+   ]
+  },
+  {
+   "id": "land_plants",
+   "th": "พืชขึ้นบก",
+   "min_system_age_gyr": 3.0,
+   "reasons": [
+    "bio_land_plants"
+   ]
+  },
+  {
+   "id": "megafauna",
+   "th": "ยุคสัตว์ยักษ์ (แบบไดโนเสาร์)",
+   "min_system_age_gyr": 3.8,
+   "reasons": [
+    "bio_megafauna"
+   ]
+  },
+  {
+   "id": "mammal_diverse",
+   "th": "ยุคสัตว์เลี้ยงลูกด้วยนมหลากหลาย",
+   "min_system_age_gyr": 4.3,
+   "reasons": [
+    "bio_mammal_diverse"
+   ]
+  },
+  {
+   "id": "sapient_life",
+   "th": "มีสิ่งมีปัญญา",
+   "min_system_age_gyr": 4.5,
+   "reasons": [
+    "bio_sapient_life"
+   ]
+  }
+ ],
+ "axis_tech": [
+  {
+   "id": "stone_nomad",
+   "th": "ยุคหิน (เร่ร่อน)",
+   "settle_reasons": [
+    "settle_follow_herds_water"
+   ],
+   "largest_city_pop": [
+    100,
+    500
+   ],
+   "speed_km_per_day": [
+    20,
+    30
+   ],
+   "modes_th": [
+    "เดิน"
+   ],
+   "network_th": [
+    "ทางเดินสัตว์ ไม่มีถนน"
+   ],
+   "map_look": "none",
+   "map_accuracy": {
+    "known_radius_km": 100,
+    "coast_known_frac": 0.1,
+    "interior_known_frac": 0.1,
+    "position_error_frac": 0.5,
+    "knows_whole_planet": false
+   },
+   "rural_density_per_km2": [
+    0.005,
+    0.05
+   ],
+   "siting_weights": {
+    "water": 0.35,
+    "food": 0.35,
+    "defense": 0.15,
+    "trade": 0.0,
+    "resources": 0.05,
+    "connectivity": 0.1
+   },
+   "reasons": [
+    "era_stone_nomad"
+   ]
+  },
+  {
+   "id": "neolithic",
+   "th": "ยุคหินใหม่ (เกษตร)",
+   "settle_reasons": [
+    "settle_river_good_soil"
+   ],
+   "largest_city_pop": [
+    1000,
+    5000
+   ],
+   "speed_km_per_day": [
+    20,
+    30
+   ],
+   "modes_th": [
+    "เดิน",
+    "เรือขุด"
+   ],
+   "network_th": [
+    "ทางเดินระหว่างหมู่บ้าน"
+   ],
+   "map_look": "scratch",
+   "map_accuracy": {
+    "known_radius_km": 200,
+    "coast_known_frac": 0.2,
+    "interior_known_frac": 0.2,
+    "position_error_frac": 0.4,
+    "knows_whole_planet": false
+   },
+   "rural_density_per_km2": [
+    0.5,
+    5
+   ],
+   "siting_weights": {
+    "water": 0.35,
+    "food": 0.35,
+    "defense": 0.15,
+    "trade": 0.05,
+    "resources": 0.05,
+    "connectivity": 0.05
+   },
+   "reasons": [
+    "era_neolithic"
+   ]
+  },
+  {
+   "id": "ancient",
+   "th": "ยุคโบราณ (นครรัฐ/จักรวรรดิแรก)",
+   "settle_reasons": [
+    "settle_big_river_irrigation"
+   ],
+   "largest_city_pop": [
+    100000,
+    1000000
+   ],
+   "speed_km_per_day": [
+    30,
+    50
+   ],
+   "modes_th": [
+    "เดิน",
+    "ม้า/เกวียน",
+    "เรือใบชายฝั่ง"
+   ],
+   "network_th": [
+    "ถนนหลวงไม่กี่สาย",
+    "เส้นทางเรือ"
+   ],
+   "map_look": "parchment",
+   "map_accuracy": {
+    "known_radius_km": 1500,
+    "coast_known_frac": 0.5,
+    "interior_known_frac": 0.3,
+    "position_error_frac": 0.25,
+    "knows_whole_planet": false
+   },
+   "rural_density_per_km2": [
+    3,
+    20
+   ],
+   "siting_weights": {
+    "water": 0.3,
+    "food": 0.3,
+    "defense": 0.15,
+    "trade": 0.15,
+    "resources": 0.05,
+    "connectivity": 0.05
+   },
+   "reasons": [
+    "era_ancient"
+   ]
+  },
+  {
+   "id": "medieval",
+   "th": "ยุคกลาง",
+   "settle_reasons": [
+    "settle_defensible_water_trade"
+   ],
+   "largest_city_pop": [
+    10000,
+    100000
+   ],
+   "speed_km_per_day": [
+    40,
+    60
+   ],
+   "modes_th": [
+    "ม้า",
+    "เรือใบ"
+   ],
+   "network_th": [
+    "ถนนเชื่อมปราสาทและตลาด",
+    "ด่านเก็บภาษี"
+   ],
+   "map_look": "parchment",
+   "map_accuracy": {
+    "known_radius_km": 2500,
+    "coast_known_frac": 0.6,
+    "interior_known_frac": 0.35,
+    "position_error_frac": 0.15,
+    "knows_whole_planet": false
+   },
+   "rural_density_per_km2": [
+    10,
+    40
+   ],
+   "siting_weights": {
+    "water": 0.2,
+    "food": 0.2,
+    "defense": 0.3,
+    "trade": 0.2,
+    "resources": 0.05,
+    "connectivity": 0.05
+   },
+   "reasons": [
+    "era_medieval"
+   ]
+  },
+  {
+   "id": "gunpowder",
+   "th": "ยุคดินปืน/สำรวจ",
+   "settle_reasons": [
+    "settle_ports_colonies"
+   ],
+   "largest_city_pop": [
+    100000,
+    1000000
+   ],
+   "speed_km_per_day": [
+    60,
+    150
+   ],
+   "modes_th": [
+    "เรือใบเดินสมุทร"
+   ],
+   "network_th": [
+    "เส้นทางเดินเรือข้ามทวีป"
+   ],
+   "map_look": "survey",
+   "map_accuracy": {
+    "known_radius_km": 12000,
+    "coast_known_frac": 0.9,
+    "interior_known_frac": 0.3,
+    "position_error_frac": 0.08,
+    "knows_whole_planet": false
+   },
+   "rural_density_per_km2": [
+    20,
+    60
+   ],
+   "siting_weights": {
+    "water": 0.15,
+    "food": 0.15,
+    "defense": 0.15,
+    "trade": 0.35,
+    "resources": 0.1,
+    "connectivity": 0.1
+   },
+   "reasons": [
+    "era_gunpowder"
+   ]
+  },
+  {
+   "id": "industrial",
+   "th": "ยุคอุตสาหกรรม",
+   "settle_reasons": [
+    "settle_coal_iron_rail"
+   ],
+   "largest_city_pop": [
+    1000000,
+    8000000
+   ],
+   "speed_km_per_day": [
+    500,
+    700
+   ],
+   "modes_th": [
+    "รถไฟ"
+   ],
+   "network_th": [
+    "รางรถไฟ",
+    "คลอง"
+   ],
+   "map_look": "survey",
+   "map_accuracy": {
+    "known_radius_km": 40000,
+    "coast_known_frac": 1.0,
+    "interior_known_frac": 0.9,
+    "position_error_frac": 0.02,
+    "knows_whole_planet": true
+   },
+   "rural_density_per_km2": [
+    50,
+    200
+   ],
+   "siting_weights": {
+    "water": 0.1,
+    "food": 0.1,
+    "defense": 0.05,
+    "trade": 0.3,
+    "resources": 0.25,
+    "connectivity": 0.2
+   },
+   "reasons": [
+    "era_industrial"
+   ]
+  },
+  {
+   "id": "modern",
+   "th": "ยุคสมัยใหม่",
+   "settle_reasons": [
+    "settle_wherever_connected"
+   ],
+   "largest_city_pop": [
+    10000000,
+    40000000
+   ],
+   "speed_km_per_day": [
+    800,
+    8000
+   ],
+   "modes_th": [
+    "รถยนต์",
+    "เครื่องบินข้ามทวีปในวัน"
+   ],
+   "network_th": [
+    "ทางหลวง",
+    "สนามบิน",
+    "ท่าเรือคอนเทนเนอร์"
+   ],
+   "map_look": "satellite",
+   "map_accuracy": {
+    "known_radius_km": 40000,
+    "coast_known_frac": 1.0,
+    "interior_known_frac": 1.0,
+    "position_error_frac": 0.001,
+    "knows_whole_planet": true
+   },
+   "rural_density_per_km2": [
+    100,
+    400
+   ],
+   "siting_weights": {
+    "water": 0.05,
+    "food": 0.05,
+    "defense": 0.0,
+    "trade": 0.35,
+    "resources": 0.2,
+    "connectivity": 0.35
+   },
+   "reasons": [
+    "era_modern"
+   ]
+  },
+  {
+   "id": "space_local",
+   "th": "ยุคอวกาศในระบบ",
+   "settle_reasons": [
+    "settle_launch_equator"
+   ],
+   "largest_city_pop": [
+    10000000,
+    50000000
+   ],
+   "speed_km_per_day": [
+    800,
+    8000
+   ],
+   "modes_th": [
+    "ขึ้นวงโคจร"
+   ],
+   "network_th": [
+    "สถานีวงโคจร"
+   ],
+   "map_look": "hologram",
+   "map_accuracy": {
+    "known_radius_km": 40000,
+    "coast_known_frac": 1.0,
+    "interior_known_frac": 1.0,
+    "position_error_frac": 0.0005,
+    "knows_whole_planet": true
+   },
+   "rural_density_per_km2": [
+    100,
+    400
+   ],
+   "siting_weights": {
+    "water": 0.05,
+    "food": 0.05,
+    "defense": 0.0,
+    "trade": 0.3,
+    "resources": 0.2,
+    "connectivity": 0.4
+   },
+   "reasons": [
+    "era_space_local"
+   ]
+  },
+  {
+   "id": "interstellar",
+   "th": "ยุคระหว่างดวงดาว",
+   "settle_reasons": [
+    "settle_spaceport_arcology"
+   ],
+   "largest_city_pop": [
+    100000000,
+    1000000000
+   ],
+   "speed_km_per_day": [
+    800,
+    8000
+   ],
+   "modes_th": [
+    "ยานขึ้นลง",
+    "ลิฟต์อวกาศ"
+   ],
+   "network_th": [
+    "ท่ายาน",
+    "ลิฟต์อวกาศ",
+    "ระบบขนส่งความเร็วสูง"
+   ],
+   "map_look": "hologram",
+   "map_accuracy": {
+    "known_radius_km": 40000,
+    "coast_known_frac": 1.0,
+    "interior_known_frac": 1.0,
+    "position_error_frac": 0.0001,
+    "knows_whole_planet": true
+   },
+   "rural_density_per_km2": [
+    100,
+    600
+   ],
+   "siting_weights": {
+    "water": 0.0,
+    "food": 0.05,
+    "defense": 0.0,
+    "trade": 0.35,
+    "resources": 0.2,
+    "connectivity": 0.4
+   },
+   "reasons": [
+    "era_interstellar"
+   ]
+  },
+  {
+   "id": "post_collapse",
+   "th": "หลังล่มสลาย",
+   "settle_reasons": [
+    "settle_ruins_clean_water"
+   ],
+   "largest_city_pop": [
+    1000,
+    10000
+   ],
+   "speed_km_per_day": [
+    20,
+    40
+   ],
+   "modes_th": [
+    "เดินบนถนนพัง"
+   ],
+   "network_th": [
+    "ทางหลวงเก่าที่ขาดเป็นช่วง"
+   ],
+   "map_look": "faded_old_map",
+   "map_accuracy": {
+    "known_radius_km": 800,
+    "coast_known_frac": 0.4,
+    "interior_known_frac": 0.3,
+    "position_error_frac": 0.25,
+    "knows_whole_planet": false
+   },
+   "rural_density_per_km2": [
+    1,
+    15
+   ],
+   "siting_weights": {
+    "water": 0.3,
+    "food": 0.25,
+    "defense": 0.3,
+    "trade": 0.0,
+    "resources": 0.1,
+    "connectivity": 0.05
+   },
+   "reasons": [
+    "era_post_collapse"
+   ]
+  }
+ ],
+ "city_rules": {
+  "rank_size_exponent": 1.0,
+  "food_caps_population": true,
+  "reasons": [
+   "city_rank_size",
+   "city_food_cap"
+  ]
+ },
+ "cross_era": [
+  {
+   "id": "uneven_development",
+   "th": "พัฒนาไม่เท่ากัน (ยุคเป็นค่าต่อภูมิภาค)",
+   "real": true,
+   "reasons": [
+    "cross_uneven_barrier"
+   ]
+  },
+  {
+   "id": "offworld_colony_vs_native",
+   "th": "อาณานิคมนอกดาวกับชาวพื้นเมือง",
+   "real": false,
+   "reasons": [
+    "cross_colony_native_contact"
+   ]
+  },
+  {
+   "id": "regressed_colony",
+   "th": "อาณานิคมที่ถอยยุค",
+   "real": false,
+   "reasons": [
+    "cross_regressed_cutoff"
+   ]
+  },
+  {
+   "id": "layered_ruins",
+   "th": "ชั้นซากประวัติศาสตร์",
+   "real": true,
+   "reasons": [
+    "cross_ruins_layer"
+   ]
+  },
+  {
+   "id": "multi_species_terrain",
+   "th": "หลายเผ่าพันธุ์ชอบภูมิประเทศต่างกัน",
+   "real": false,
+   "reasons": [
+    "cross_species_terrain"
+   ]
+  },
+  {
+   "id": "megafauna_and_people",
+   "th": "สัตว์ยักษ์อยู่ร่วมกับคน",
+   "real": false,
+   "reasons": [
+    "cross_megafauna_walls"
+   ]
+  }
+ ],
+ "map_knowledge": {
+  "fog_rule": "pc_known_union_culture_known",
+  "may_be_wrong": true,
+  "wrong_kinds": [
+   "city_misplaced",
+   "river_wrong_way",
+   "bridge_missing"
+  ],
+  "reasons": [
+   "map_pc_culture_known",
+   "map_may_be_wrong",
+   "map_local_names_differ"
+  ]
+ }
+}

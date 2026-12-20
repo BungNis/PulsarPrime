@@ -151,6 +151,10 @@ def days_pass(save, d_from: int, d_to: int, seed: str, turn: int, record=None) -
             for f in {m[2] for m in moved}:
                 IN.jealousy(save, fs[f], [m[1] for m in moved if m[2] == f], d, turn, record)
         LC.day_pass(save, d, seed, turn, record)
+        from . import lifeevents as LE                          # LIVINGWORLD W2 · life events (same d, seed, turn, record)
+        LE.day_pass(save, d, seed, turn, record, now_min=int(d_to) * 1440)
+        from . import media as MD                               # LIVINGWORLD W3 · the day's headlines (same spot as the life events)
+        MD.day_pass(save, d, record, turn)
         n += 1
     write(fp, {"day": max(last, int(d_to))})
     from . import realm as RM, law as LAW                       # 6D · the realm walks with the days (its own clock: no twice)
@@ -331,6 +335,8 @@ def run(save, t0: int, t1: int, seed: str, turn: int, choice: dict, call_json=No
             save.set_where(PC, travel["place"])
             atlas.learn(save, place=travel["place"], how="been", t_min=t0 + w["min"])
             out["went"] = {"to": travel["place"], "min": w["min"]}
+            from .cosmos import journey as _jr           # MAPGEN G5.1 · the long way goes through the skip: fuel moves with it
+            _jr.after_travel(save, {"legs": w["legs"]})
     pieces = chunks(t0, t1, save.db) if size == "long" else [(a, b) for a, b in _days(t0, t1)]
     calls, stopped = 0, None
     for i, (a, b) in enumerate(pieces):

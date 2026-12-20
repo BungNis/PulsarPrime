@@ -130,6 +130,9 @@ def _check_field(spec, val, bc):
     if kind in ("actor", "opt_actor"):
         if not isinstance(val, str) or (val != "pc" and val not in bc.save.actors):
             return f"unknown actor {val!r}"
+    elif kind == "actor_or_name":                  # STATFREEZE 12-21 · S4 · an actor id, or (wound/die only) a nameless person in the scene as free text
+        if not isinstance(val, str) or not val.strip() or len(val) > spec[1]:
+            return f"actor id or a name of 1-{spec[1]} ch"
     elif kind in ("place", "opt_place"):
         if not isinstance(val, str) or val not in bc.save.places:
             return f"unknown place {val!r}"
@@ -155,9 +158,15 @@ def _check_field(spec, val, bc):
         if not isinstance(val, dict) or not set(spec[1]) <= set(val):
             return f"needs an object with {list(spec[1])}"
     elif kind == "opt_enum":
-        if val not in spec[1]:
+        if val not in spec[1] and not (len(spec) > 2 and spec[2] == "cosmos_methods" and _cosmos_method(bc, val)):
             return f"{val!r} not in {spec[1]}"
     return None
+
+
+def _cosmos_method(bc, val) -> bool:
+    """MAPGEN G5.2 · a way of travel only a cosmos campaign has (atlas.table(db) lists it there, never elsewhere)."""
+    from .. import atlas
+    return val in atlas.table(bc.save.db)["methods"]
 
 
 def check_label(ev, bc, types) -> str | None:
@@ -170,6 +179,9 @@ def check_label(ev, bc, types) -> str | None:
         return f"unknown type {ev.get('t')!r}"           # the layer is off: the type does not exist here
     if hasattr(mod, "fix"):
         mod.fix(ev)                                    # ACTS · a type may map what the model sent onto its own words first
+    why_c = _cosmos_names(ev, mod, bc)                 # MAPGEN G5.7 · a place NAME the generator has: a real place (if known) or a refusal
+    if why_c:
+        return why_c
     for field, spec in mod.schema().items():
         opt = spec[0].startswith("opt_")
         if field not in ev or ev[field] in (None, ""):
@@ -180,6 +192,33 @@ def check_label(ev, bc, types) -> str | None:
         if why:
             return f"{field}: {why}"
     return mod.validate(ev, bc)
+
+
+def _cosmos_names(ev, mod, bc):
+    """MAPGEN G5.7 · pure name matching, only in a cosmos campaign, only for a place field whose value is not a place yet. Known to the
+    character → made real once and the field is rewritten to its id · in the generator but unknown to them → a travel refusal (the same
+    style as a shut gate) · not in the generator → untouched (the old 'unknown place' answer)."""
+    from ..cosmos import world as _cw
+    if not _cw.enabled(bc.save.db):
+        return None
+    from ..cosmos import journey as _jr, materialize as _mt
+    for field, spec in mod.schema().items():
+        v = ev.get(field)
+        if spec[0] not in ("place", "opt_place") or not isinstance(v, str) or v in bc.save.places:
+            continue
+        ref = _jr.resolve_ref(bc.save, v)
+        if ref is None:
+            continue
+        how = _jr.knows(bc.save, ref)
+        if how is None:
+            if ev.get("t") == "move":
+                bc.refusals.append((bc.path, "travel", {"to": v, "why": "hidden"}))
+                return "refused:travel:hidden"
+            continue
+        card = _mt.touch(bc.save, ref, how="heard", by="name")
+        if card:
+            ev[field] = card["id"]
+    return None
 
 
 def prompt_section(types=None, mature: bool = True) -> str:
@@ -204,7 +243,7 @@ def _spec_hint(spec):
         return "|".join(str(x) for x in spec[1]) + "?"
     if k == "opt_obj":
         return "{" + ",".join(spec[1]) + "}?"
-    return {"actor": "<actor id>", "place": "<place id>", "text": "<text>", "opt_text": "<text?>",
+    return {"actor": "<actor id>", "actor_or_name": "<actor id|name of someone with no card>", "place": "<place id>", "text": "<text>", "opt_text": "<text?>",
             "opt_int": "<n?>", "opt_actor": "<actor id?>", "owner": "<actor id|place:id>", "opt_owner": "<actor id|place:id?>"}.get(k, k)
 
 
@@ -314,6 +353,84 @@ def pc_at_of(raw: dict, bc: BeatCtx, labels: dict, notes: list):
     return pa
 
 
+def _same_roof(save, a: str, b: str) -> bool:
+    """One building under the sky: an ancestor/descendant pair (a ship root and its kitchen · an inn and its room), or
+    siblings whose shared parent can be slept in (two rooms of one inn). A town's two buildings are not one roof."""
+    from .. import atlas
+    if not a or not b:
+        return False
+    ca, cb = atlas.chain(save, a), atlas.chain(save, b)
+    if not ca or not cb:
+        return False
+    if a in cb or b in ca:
+        return True
+    if len(ca) > 1 and len(cb) > 1 and ca[1] == cb[1]:
+        try:
+            from .. import lewd as LW
+            return bool(LW._can(save, ca[1]) & {"sleep", "bed"})
+        except Exception:
+            return False
+    return False
+
+
+def _join_same_building(bc, raw: dict, labels: dict, notes: list) -> list:
+    """CONTINUITY (12-14) · the plan/beats put a named person in this scene, but the save has them one room away in the
+    SAME building (a ship, a house) — e.g. the player moved to "my bedroom", the NPC was left in the kitchen and walks
+    back in mid-scene. Without this every `sex`/`arouse`/`dress` label is rejected "not in the scene" for turn after turn
+    while the prose keeps them together (measured: โลกไซไฟอวกาศต้นแบบ 4 T38–T54, arousal dead for 17 turns).
+    Moves only people the plan itself involves, only inside one building, never asleep/away/dead; ≤2 a turn.
+    → the ids joined (also noted as `joined:<id>`)."""
+    ref = []
+    for p in labels or {}:
+        for ev in labels[p] or []:
+            if not isinstance(ev, dict) or ev.get("t") not in ("sex", "arouse", "dress"):
+                continue
+            for k in ("who", "with", "by"):
+                x = ev.get(k)
+                if isinstance(x, str) and x and x != "pc" and x not in ref:
+                    ref.append(x)
+    # only an INTIMATE label moves a nearby person in: an ordinary cast line off-scene stays a repair (turn C5/C6),
+    # never a teleport — the bug this fixes was arousal/labels dying, not general presence.
+    here = getattr(bc, "here", "") or ""
+    if not here:
+        return []
+    mine = here
+    if not mine:
+        return []
+    joined = []
+    for x in ref[:6]:
+        if x in (getattr(bc, "present", None) or []) or x not in bc.save.actors:
+            continue
+        w = bc.save.where(x)
+        if w == here:                                  # already in the room, just not listed as present
+            if isinstance(getattr(bc, "present", None), list) and x not in bc.present:
+                bc.present.append(x)
+            continue
+        try:
+            if not w or not _same_roof(bc.save, w, mine):
+                continue
+            from .. import brain as B, away as AW, lifecycle as LC, store as ST
+            if LC.is_dead(bc.save.db, x):
+                continue
+            if B.is_asleep((ST.load(bc.save.db, "actor", x) or {}).get("values")):
+                continue
+            if AW.until(bc.save.db, x, getattr(bc, "now_min", 0) or 0):
+                continue
+        except Exception:
+            continue
+        try:
+            bc.save.set_where(x, here)
+        except Exception:
+            continue
+        if isinstance(getattr(bc, "present", None), list):
+            bc.present.append(x)
+        joined.append(x)
+        notes.append(f"joined:{x}")
+        if len(joined) >= 2:
+            break
+    return joined
+
+
 def check_plan(raw: dict, bc: BeatCtx, types=None) -> dict:
     """raw Auditor JSON → {"plan", "labels" {path: [ok labels]}, "rejected" [{t, why, path}], "notes" [..]}.
     A bad label is dropped ALONE and recorded — never the whole plan, never silently (plan 2.4.3)."""
@@ -341,6 +458,7 @@ def check_plan(raw: dict, bc: BeatCtx, types=None) -> dict:
     if two_way and not act["diff"]:
         notes.append("two_way_mid_without_diff")       # the plan contradicts itself → take `ok`, say so
     labels = _labels(raw)
+    _join_same_building(bc, raw, labels, notes)       # continuity · the plan has a nearby person here, state says a room away
     # ACTIONWINS 11-13 · วัฒน์ T127 (หาทำ (copy)): one answer carried `sex hand pc with yuji` AND `exit yuji`; exit was
     # checked before sex, the body walked out, and the next 19 turns had yuji "not in the scene" while the prose kept
     # him there — arousal/near-finish/depth froze. The contradiction is visible in the answer itself: pre-read it and let
@@ -456,6 +574,18 @@ def check_plan(raw: dict, bc: BeatCtx, types=None) -> dict:
                 plan["halt"]["why"] = why[:80]
         elif hl:
             notes.append(f"halt_unknown:{kind[:20]}")
+    fr = raw.get("force")                                 # PCFORCE P1 · the tendency plan field (only when the mode is on)
+    if isinstance(fr, dict) and fr.get("on") is True:
+        from .. import force as FORCE
+        who = str(fr.get("who") or "").strip()[:40]
+        aim = str(fr.get("aim") or "").strip().lower()
+        why = str(fr.get("why") or "").strip()
+        if who and who != "pc" and aim in FORCE.AIMS and why:
+            plan["force"] = {"who": who, "aim": aim, "why": why[:120]}
+        else:
+            notes.append("force_unknown")
+    elif isinstance(fr, dict) and fr:
+        notes.append("force_unknown")
     return {"plan": plan, "labels": kept, "rejected": rejected, "notes": notes, "two_way": two_way,
             "refusals": list(bc.refusals)}
 

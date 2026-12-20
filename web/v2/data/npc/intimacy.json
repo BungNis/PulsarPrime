@@ -2,7 +2,7 @@
  "schema": "v2.intimacy.1",
  "about": "เฟส 5 5F.1 · หมวดเพศ (แผนสเตตัสมาตรฐาน 6 · แผน NPC มาตรฐาน 4.11 · 14) — ทั้งหมดทำงานเฉพาะแคมเปญที่เปิดโหมดผู้ใหญ่ (Meta.mature) · ตัวเลขยกจากลู่ v1 ที่เล่นจริงมาแล้ว (ที่มาบอกในแต่ละบล็อก) · AI บอก 'เกิดอะไร' (ป้าย sex: การกระทำ + ความยินยอม + ใครถึง) เครื่องขยับทุกแกนเอง",
  "arousal": {
-  "src": "v1 AR_LABELS · AR_DECAY_PER_HOUR 25 (10-13 เจ้านาย 'ลดตามเวลาเร็วไป ต้องระดับชั่วโมง': ค้าง hold_min 60 นาทีนับจากครั้งล่าสุดที่ถูกกระตุ้น แล้วลดเป็นก้อน decay_per_hour 10 ทุกชั่วโมงเต็ม — ไม่หักรายนาที) · AR_AFTER_PEAK 5 · AR_REFRACTORY_DIV 3 · AR_REFRACTORY_PEAK พุ่ง · AR_WARM/HIGH/PEAK 55/85/100 · AR_STIR 10 · PACE 10-12 เจ้านาย 'ไม่รู้จบ': ถึงแล้วเหลือ 60 (เดิม 5) → 10-23 เจ้านาย 'ค่าอารมณ์ไม่ค่อยลดจากการเสร็จ' + 'โอเคไต่ใหม่ได้' = 20 (ไต่ 2 เทิร์นหลังครั้งแรก แล้วทุกเทิร์นเว้นเทิร์นในชุด) ไม่มีหน้าต่างพัก — ถึงซ้ำกันบทวนด้วยด่านชุดถึง (chain) · GAZE 10-19 (เจ้านาย 'ลดลงเร็วเกินไป' · เคาะ ค้าง 2 ชม. ลด 5/ชม.): hold_min 60→120 · decay_per_hour 10→5 · together_holds = อยู่ฉากเดียวกับ PC มิเตอร์ไม่เย็นลง (แยกแล้วค่อยนับ)",
+  "src": "v1 AR_LABELS · AR_DECAY_PER_HOUR 25 (10-13 เจ้านาย 'ลดตามเวลาเร็วไป ต้องระดับชั่วโมง': ค้าง hold_min 60 นาทีนับจากครั้งล่าสุดที่ถูกกระตุ้น แล้วลดเป็นก้อน decay_per_hour 10 ทุกชั่วโมงเต็ม — ไม่หักรายนาที) · AR_AFTER_PEAK 5 · AR_REFRACTORY_DIV 3 · AR_REFRACTORY_PEAK พุ่ง · AR_WARM/HIGH/PEAK 55/85/100 · AR_STIR 10 · PACE 10-12 เจ้านาย 'ไม่รู้จบ': ถึงแล้วเหลือ 60 (เดิม 5) → 10-23 เจ้านาย 'ค่าอารมณ์ไม่ค่อยลดจากการเสร็จ' + 'โอเคไต่ใหม่ได้' = 20 (ไต่ 2 เทิร์นหลังครั้งแรก แล้วทุกเทิร์นเว้นเทิร์นในชุด) ไม่มีหน้าต่างพัก — ถึงซ้ำกันบทวนด้วยด่านชุดถึง (chain) · GAZE 10-19 (เจ้านาย 'ลดลงเร็วเกินไป' · เคาะ ค้าง 2 ชม. ลด 5/ชม.): hold_min 60→120 · decay_per_hour 10→5 · together_holds = อยู่ฉากเดียวกับ PC เย็นครึ่งอัตรา (ARCOOL 12-14 · together_cool 0.5 · เดิมไม่เย็นเลยแล้วทบก้อน)",
   "steps": {
    "none": 0,
    "spark": 8,
@@ -45,7 +45,7 @@
   ],
   "edge_first": true,
   "_edge_first": "LOOPWING LW5 10-18 (เจ้านาย: NPC เสร็จโดยไม่มีฉากเตือนก่อน) · an NPC's labelled climax needs the meter at dial.high BEFORE the turn — below it the climax is held at the edge this turn (the Narrator gets [EDGE]) and comes the next · the player's own words (PEAKSAY) still take them over at once",
-  "together_holds": true,
+  "together_holds": true, "together_cool": 0.5,
   "_climax": "CLIMAX 10-24 · ar = 'อยาก' เท่านั้น ไม่ทำให้เสร็จแล้ว (ไม่ค้าง 99 อีก) — การเสร็จอยู่ที่ climax (cl) · คำที่ 100 เดิม 'ถึงขีดสุด' (ผู้เล่าอ่านเป็นขอบ) → 'ต้องการจนแทบทนไม่ไหว' · edge_first / auto เดิมย้ายไปดู cl"
  },
  "climax": {
@@ -127,7 +127,6 @@
   "edge": 99,
   "max": 100,
   "ready": 60,
-  "fake_below": 40,
   "fade_half_min": 10,
   "give_solo_x": 0.7,
   "refractory_div": 3,
@@ -175,7 +174,7 @@
   "_act_turn_cap_min": "C7 live (ข้างบ้าน T24-T32): the Auditor sized a going-on act 'task' (30 min) every other turn — nine beats of prose = 174 game minutes · an action turn counts at most act_turn_cap_min minutes into cl · a turn the PLAYER skipped (jump: 'ทำต่ออีกครึ่งชั่วโมง') counts all of its minutes",
   "near": 60,
   "stages": {
-   "_doc": "PEAKINFER 12-05 (เจ้านาย: 'ปล่อยให้มันคิดว่าควรใกล้เสร็จตอนไหน แล้วให้ผู้เล่นสั่งเสร็จ') · ผู้ตรวจอนุมานขั้นของแต่ละร่างทุกเทิร์น (sex.near_who / near_with) · ขั้นตั้งช่วงของ cl · ในขั้นเดียวกันขยับขึ้นทีละ inch · ไต่ได้ทีละขั้นต่อเทิร์น · ขั้นต่ำต่อขั้นตาม pace.cl (เร็ว/เร็วมาก=ไว 1 · ปกติ 2 · ช้า/ช้ามาก=อึด 3 เทิร์น) · ยังไม่ขึ้น→กำลังขึ้นไม่ต้องรอ · เทิร์นแรกของท่าไม่เกินกำลังขึ้น · ฝ่ายให้อย่างเดียวไม่เกินกำลังขึ้น เว้นแต่ถูกแตะในอีกป้าย แตะตัวเอง หรือป้ายชอบการให้ท่านั้น ≥ give_like · ไม่มีป้ายขั้น = มิเตอร์นาทีเดิม แต่ผ่านรั้วเดียวกัน · เซฟเก่า: cl เดิมอ่านตามช่วงเลย",
+   "_doc": "PEAKINFER 12-05 · FB9 F1 (เจ้านาย: 'ผู้เล่าเลือกเองว่าใครเสร็จ เครื่องแค่ตามให้ทัน') · ผู้ตรวจอนุมานขั้นของแต่ละร่างทุกเทิร์น (sex.near_who / near_with) · ขั้นที่ผู้ตรวจบอก = ขั้นของร่างนั้นเทิร์นนี้เลย ไม่มีรั้ว (ไม่จำกัดทีละขั้น · ไม่มีขั้นต่ำต่อขั้น · ไม่มีเพดานเทิร์นแรก/ฝ่ายให้) · ขั้นตั้งช่วงของ cl · ในขั้นเดียวกันขยับขึ้นทีละ inch · ไม่มีป้ายขั้น = ขยับตามมิเตอร์นาทีในขั้น · ค้างที่เพดานขั้น 1 เทิร์นแล้วไต่ขึ้นขั้นถัดไปเอง (12-14) · ช่วงพัก (refractory) ไม่กันคำขั้นของผู้ตรวจ (ARCOOL 12-14: กันแค่การบุ๊กเสร็จซ้ำ) · cold = ร่างนั้นเสร็จเทิร์นนี้ไม่ได้ · ใครเสร็จ = ผู้เล่าเลือก [FINISH] แล้ว peak_check ยืนยันหลังเขียน · เซฟเก่า: cl เดิมอ่านตามช่วงเลย · G3 (GENDERFEEL): คำขั้นเท่าขั้นเดิม = ก้าว max(inch×ตัวคูณของร่างนั้น · มิเตอร์นาที) ไวต่อการเสร็จเร็วก็ไต่เร็ว · ค้างเพดานแต่ยังถูกแตะ = ไต่ขั้นถัดไป · คำขั้นต่ำกว่าแต่ ar ≥ 90 และยังถูกแตะ = ไม่ถอย (ร้อนอยู่)",
    "ids": [
     "cold",
     "rising",
@@ -200,18 +199,7 @@
     89,
     99
    ],
-   "min_turns": {
-    "fast": 1,
-    "normal": 2,
-    "slow": 3
-   },
-   "inch": 3,
-   "first_turn_cap": 1,
-   "giver_cap": 1,
-   "give_like": 40,
-   "first_gap_min": 60,
-   "giver_touch_x": 0.5,
-   "_giver": "ฝ่ายให้อย่างเดียว = ท่าที่ฝั่งนี้ได้แรงน้อยกว่าครึ่งของฝ่ายรับ (give_x < giver_touch_x: มือ ปาก นม …) หรือท่าที่ไม่แตะเลย · ผู้สอดใส่/ถูกัน (give_x 1) ไม่นับ"
+   "inch": 3
   }
  },
  "refractory": {
@@ -1132,7 +1120,7 @@
   "_sneak": "10-18 SNEAK · asleep = แถวของคนที่หลับ: ไม่รู้ตัว ไม่มีแกนไหนขยับ (ผู้เล่น: ใจเป็นของผู้เล่นอยู่แล้ว) · took_sleeping = ฝั่งคนทำ: เสื่อม +6"
  },
  "peak_rungs": {
-  "src": "v1 NPC_PEAK_RUNGS (ANY-OF): ahegao = ใจแตก ≥2 ขั้น (v1 mindbreak 30) · อัปยศ 80 · ยอม 45 · peak-undone = ใจแตก ≥1 · อัปยศ 35 · ยอม 25 · ไม่ถึง = peak-held",
+  "src": "v1 NPC_PEAK_RUNGS (ANY-OF): ahegao = ใจแตก ≥2 ขั้น (v1 mindbreak 30) · อัปยศ 80 · ยอม 45 · peak-undone = ใจแตก ≥1 · อัปยศ 35 · ยอม 25 · ไม่ถึง = peak-held · AHEGAO2 12-07: ใช้กับ PC เท่านั้น — NPC ตัดสินด้วย overwhelm (แต้มความท่วม)",
   "ahegao": {
    "broken": 2,
    "shame": 80,
@@ -1146,13 +1134,8 @@
   "notes": {
    "peak-held": "เก็บสีหน้าและเสียงไว้ได้ตลอด — ที่ฟ้องคือร่างกาย ไม่ใช่สีหน้า",
    "peak-undone": "สีหน้า ลมหายใจ เสียง หลุดพร้อมกันหมด เก็บกลับไม่ได้ตลอดช่วงนั้น",
-   "ahegao": "ahegao — สีหน้าหลุดทั้งหมด: ตาเหลือกขึ้นหรือลอยไม่โฟกัส ปากอ้าค้างไม่หุบ ลิ้นหลุดออกมา ไม่มีอะไรบนใบหน้าที่เธอคุมได้อีก (แนวโดจิน/เฮ็นไทตรงตัว) · เขียน 'ใบหน้า' เป็นแกนของช่วงนั้น ซึ่งระดับอื่นไม่เคยทำ · เสียงไม่ใช่ของตัวเองแล้ว และนาทีหลังจากนั้นยังเลื่อนลอย ตอบช้าหรือไม่ตอบ"
+   "ahegao": "ahegao — สีหน้าหลุดทั้งหมด: ตาเหลือกขึ้นหรือลอยไม่โฟกัส ปากอ้าค้างไม่หุบ ลิ้นหลุดออกมา ไม่มีอะไรบนใบหน้าที่เธอคุมได้อีก (แนวโดจิน/เฮ็นไทตรงตัว) · เขียน 'ใบหน้า' เป็นแกนของช่วงนั้น ซึ่งระดับอื่นไม่เคยทำ · เสียงไม่ใช่ของตัวเองแล้ว และนาทีหลังจากนั้นยังเลื่อนลอย ตอบช้าหรือไม่ตอบ · หน้าหลุดเพราะถูกความแรงท่วมจนรับไม่ไหว ไม่ใช่เพราะนิสัย — เล่าเหตุที่ให้มาเป็นต้นทางของมัน"
   }
- },
- "faked": {
-  "src": "v1 FAKE_SUBMIT_AT 25 · FAKE_PEAK_GRACE_X 3",
-  "submit_at": 25,
-  "grace_x": 3
  },
  "desire": {
   "src": "v1 DESIRE_PEAK_XP 3 · ผ่านกระปุก ไม่บวกตรง · ความเร้าไม่มีวันเปิดขั้นใหม่ (กำแพง = desire_floor ของขั้นถัดไป − 1)",
@@ -1298,50 +1281,14 @@
   "jealous_x": 0.5
  },
  "chain": {
-  "about": "PACE 10-12 · ถึงต่อเนื่องหลายครั้ง (ไม่รู้จบ) — ชุด = ถึงซ้ำภายใน within_min นาทีเวลาเกมจากครั้งล่าสุด · ถึงซ้ำในชุดต้องให้มิเตอร์ ≥ dial.high อยู่แล้ว หรือก้าวเทิร์นนี้พาไปถึง max (คนปกติหลังถึงต้องมีเทิร์นไต่ 1 เทิร์น · คนไว/เร็ว/ชอบ/ลึกในชุด ถึงได้ทุกเทิร์น) (กันบทวน: v1 peakloop 08-08 ผู้ตรวจส่งถึง 7/14 เทิร์นตอนฉากกำลังจบ — ฉากจบ = ก้าวเล็ก/ไม่มีก้าว ⇒ ไม่ถึง) · ก้าวไวขึ้น step_x ต่อครั้งในชุด สูงสุด max_x · จำนวนครั้งดันขั้นหลุด (ANY-OF กับ peak_rungs) · ผู้เล่นกำหนดเอง (เจ้านาย 10-12 · เล่นจริง pace_live a T3: ผู้เล่นพิมพ์ 'จนเธอถึงอีกครั้ง' แต่ด่านกั๊กไว้): บรรทัดผู้เล่นมีคำใน player_words + ผู้ตรวจส่ง peak → ข้ามด่านชุดถึง (หน้าต่างพักที่ผู้เขียนตั้งเองบนการ์ดยังชนะ)",
-  "player_hold_words": [
-   "ห้ามเสร็จ",
-   "อย่าเพิ่งเสร็จ",
-   "ยังไม่ให้เสร็จ",
-   "ยังไม่ต้องเสร็จ",
-   "ห้ามถึง",
-   "อย่าเพิ่งถึง",
-   "ยังไม่ให้ถึง",
-   "ยังไม่ต้องถึง",
-   "ห้ามแตก",
-   "อย่าเพิ่งแตก",
-   "don't cum",
-   "dont cum",
-   "not yet"
-  ],
+  "about": "PACE 10-12 · ถึงต่อเนื่องหลายครั้ง (ไม่รู้จบ) — ชุด = ถึงซ้ำภายใน within_min นาทีเวลาเกมจากครั้งล่าสุด · ถึงซ้ำในชุดต้องให้มิเตอร์ ≥ dial.high อยู่แล้ว หรือก้าวเทิร์นนี้พาไปถึง max (คนปกติหลังถึงต้องมีเทิร์นไต่ 1 เทิร์น · คนไว/เร็ว/ชอบ/ลึกในชุด ถึงได้ทุกเทิร์น) (กันบทวน: v1 peakloop 08-08 ผู้ตรวจส่งถึง 7/14 เทิร์นตอนฉากกำลังจบ — ฉากจบ = ก้าวเล็ก/ไม่มีก้าว ⇒ ไม่ถึง) · ก้าวไวขึ้น step_x ต่อครั้งในชุด สูงสุด max_x · จำนวนครั้งดันขั้นหลุด (ANY-OF กับ peak_rungs) · FB9 F1: คำผู้เล่นไม่ถูกจับด้วยโค้ดอีก (ผู้ตรวจอ่านความหมาย order_who/order_with)",
   "within_min": 60,
   "step_x": 0.25,
   "max_x": 2,
   "rungs": {
    "peak-undone": 3,
    "ahegao": 5
-  },
-  "player_words": [
-   "จุดสุดยอด",
-   "ถึงอีก",
-   "ถึงจุด",
-   "จนเธอถึง",
-   "จนเขาถึง",
-   "จนเธอเสร็จ",
-   "จนเขาเสร็จ",
-   "จนฉันถึง",
-   "จนผมถึง",
-   "ให้ถึง",
-   "ให้เสร็จ",
-   "เสร็จอีก",
-   "จนเสร็จ",
-   "จนแตก",
-   "แตกอีก",
-   "climax",
-   "orgasm",
-   "cum",
-   "come again"
-  ]
+  }
  },
  "pace": {
   "about": "PACE 10-12 · ความเร็วรายตัว รายค่า — วิงแมน /ใกล้ชิด เลือกคำ เครื่องคูณ · ไม่ใส่ = ปกติ · PC ใช้ได้แค่ ar/ar_cool (ใจของ PC เป็นของผู้เล่น)",
@@ -2110,9 +2057,307 @@
   "pc_cap": 3,
   "style_cap": {
    "normal": 2,
-   "doujin": 4,
-   "ikigoe": 4
+   "overdone": 4,
+   "doujin": 4
   },
   "tolerance": 1
+ },
+ "overwhelm": {
+  "src": "AHEGAO2 12-07 · หน้าหลุดมาจากความแรงที่ท่วม (แต้ม) ไม่ใช่นิสัย · นิสัยเป็นตัวเร่ง ลดเกณฑ์ ไม่ต่ำกว่าพื้น · FACEHAB H1 12-11: ความเคยหน้าหลุดย้ายไปส่วน habit (ระดับติด ลดเกณฑ์ + พื้นเกณฑ์ตามระดับ แทน ahegao_before/ahegao_gap_days/floor) · NPC เท่านั้น (PC คงเดิม)",
+  "points": {
+   "chain_extra": 1,
+   "overstim": 1,
+   "aphrodisiac": 1,
+   "aphrodisiac_overdose": 2,
+   "strain": 1,
+   "gate": 1,
+   "edge_2": 1,
+   "edge_4": 2
+  },
+  "edge": {
+   "short": 2,
+   "long": 4
+  },
+  "overstim_min_chain": 2,
+  "thresholds": {
+   "ahegao": 4,
+   "peak-undone": 2
+  },
+  "accel": {
+   "broken_1": 1,
+   "broken_2": 2,
+   "submit": {
+    "at": 45,
+    "by": 1
+   },
+   "shame": {
+    "at": 80,
+    "by": 1
+   }
+  },
+  "cause_th": {
+   "chain": "หลังเสร็จติดกันจนรับไม่ไหว",
+   "overstim": "ถูกทำต่อทั้งที่ร่างกายยังไม่ลงจากครั้งก่อน",
+   "aphrodisiac": "ฤทธิ์ยา",
+   "strain": "ขนาดเกินที่เคยรับ",
+   "gate": "ถูกดันผ่านด่านที่ไม่เคยผ่าน",
+   "edge": "ถูกยื้อไว้นานก่อนปล่อย"
+  }
+ },
+ "peakcatch": {
+  "about": "PEAKCATCH 12-07 · FB9 F1 · the Narrator chooses who finishes; one cheap model read of the prose names who really came (every adult in the turn's acts · the PC included · minus bodies banned this turn: cold with no finish order, or a hold order); the machine books each through the climax path (intim.catch_peak · depth.deposit/spray · conception · tally) and the next turn continues from it. Words here, not in code.",
+  "near_margin": 15,
+  "near_ar": 70,
+  "after_marker": "(จากเทิร์นก่อน — เล่าต่อ ไม่เล่าซ้ำว่าเสร็จ)",
+  "after": {
+   "where": {
+    "vagina": "น้ำหลั่งอยู่ในช่องคลอด",
+    "uterus": "น้ำหลั่งอยู่ในมดลูก",
+    "rectum": "น้ำหลั่งอยู่ในทวาร",
+    "colon": "น้ำหลั่งลึกในลำไส้",
+    "mouth": "น้ำหลั่งอยู่ในปาก",
+    "throat": "น้ำหลั่งอยู่ที่คอ",
+    "stomach": "น้ำหลั่งลงท้องไปแล้ว",
+    "outside": "น้ำหลั่งอยู่บนผิวและผ้า",
+    "condom": "น้ำหลั่งอยู่ในถุงยาง"
+   },
+   "over": "ล้นไหลออกมาตามที่ถูกเก็บไม่อยู่",
+   "run": "ยังหลั่งต่ออีกระลอก",
+   "breath": "ลมหายใจยังหอบและเสียงยังสั่น ค่อยๆ ลง ไม่ใช่เสียงครางเต็มเสียงเหมือนตอนก่อนเสร็จ"
+  }
+ },
+ "finish": {
+  "_doc": "FB9 F1 (เจ้านาย: 'ผู้เล่าเลือกเองว่าใครเสร็จ') · คำของบรรทัด [FINISH] ที่ผู้เล่าเห็นทุกเทิร์นของฉากใกล้ชิด (build.finish_block) · หนึ่งบรรทัดต่อร่างผู้ใหญ่ในท่า/ป้าย arouse ของเทิร์น (PC ด้วย): ชื่อ: ขั้น (จังหวะจากการ์ด) · กฎ · if they finish: ใบเสร็จ · กฎ: cold + ไม่มีคำสั่งเสร็จ = ห้าม · hold = ห้าม · finish = ต้อง · ที่เหลือ = เลือกเอง (+ แผนผู้ตรวจเมื่อป้าย peak ระบุ) · ใบเสร็จ = ช่องเรียงตาม receipt.order (ช่องว่างถูกข้าม · stamina/voice/marks ให้ F2–F4 เติม) · บรรทัดถุงยางพิมพ์ทุกเทิร์นที่มีชายในฉากใกล้ชิด (ไม่ขึ้นจอ)",
+  "head": "[FINISH] (you choose who finishes — obey each rule; when someone finishes, write the receipt's details this turn)",
+  "pace": {
+   "fast": "ไว",
+   "slow": "อึด",
+   "normal": "—"
+  },
+  "rules": {
+   "cold": "ห้ามเสร็จเทิร์นนี้",
+   "hold": "ห้ามเสร็จ — ผู้เล่นสั่งกลั้น",
+   "finish": "ต้องเสร็จเทิร์นนี้ — ผู้เล่นสั่ง",
+   "free": "เลือกเองตามฉาก",
+   "plan": "แผนผู้ตรวจ: ให้เสร็จ", "edge_fast": "ต้องเสร็จเทิร์นนี้ — ร่างไวต่อการเสร็จถึงขอบแล้วและยังถูกกระตุ้นอยู่ (เขียนการเสร็จของร่างนี้ตาม receipt)"
+  },
+  "line": "{who}: {stage} ({pace}) · {rule} · if they finish: {receipt}",
+  "receipt": {
+   "order": [
+    "load",
+    "condom",
+    "face",
+    "stamina",
+    "tremor",
+    "voice",
+    "marks"
+   ],
+   "join": " · ",
+   "none": "—",
+   "load": "น้ำ{band}: {visual}",
+   "force": " · {w}",
+   "len": " · หลั่ง{w}",
+   "condom_on": "ลงถุง",
+   "mark": "ป้าย {name}: {text}",
+   "mark_chars": 120,
+   "mark_join": " / ",
+   "stamina": "หลังเสร็จแรง{word}",
+   "stamina_empty": "หลังเสร็จแรง{word} (ขอพัก/หลับผล็อยตามนิสัย)",
+   "tremor": "หลังเสร็จตัว{word}"
+  },
+  "condom": {
+   "on": "ถุงยาง: {who} ใส่อยู่",
+   "off": "ถุงยาง: {who} ไม่ได้ใส่"
+  },
+  "wire": {
+   "_doc": "CLIMAXWIRE 12-13 · FB9 F1 ให้ผู้เล่าเลือกว่าใครเสร็จ → ก่อนเขียนเครื่องไม่รู้ peak ระบบ [CLIMAX_DETAIL]/เสียงหลั่ง/เสียงครางเพิ่มของฝ่ายรับที่ผูกกับ peaked จึงตายเงียบ · ตอนนี้ร่างที่ขั้น ใกล้/ขอบ หรือกฎ 'ต้องเสร็จ' หรือแผนผู้ตรวจให้เสร็จ (สูงสุด max ร่างต่อเทิร์น) ได้ 'ย่อหน้าเงื่อนไข' ต่อท้ายใบเสร็จของตัวเองในบรรทัด [FINISH] (ผู้เล่าเขียนก็ต่อเมื่อเลือกให้ร่างนั้นเสร็จ) · ขั้นต่ำกว่าคงบรรทัดเดิม · ชาย = ข้อเท็จจริงจาก climaxdetail._row บน out สมมุติ · หญิง = โครงใหม่ · VOXTHAI 12-13: the near-turn voice lift (voice_near/ceiling/ceiling_grant) was removed — the passage stays, the prose decides the voice under the normal ceiling.",
+   "max": 2,
+   "from": "near",
+   "len": [
+    400,
+    600
+   ],
+   "lead": "FINISH PASSAGE (only if {who} finishes this turn, otherwise write none of it): ",
+   "male": "write it as a passage of its own, {lo}-{hi} characters (4-6 sentences), five beats in order: ① the edge: posture, breath, the muscles that lock · ② the pulses: {pulses} short pulses, each on its own line, with the release sound {sound} at each one (in asterisks, no throat made it) · ③ the load: amount, force and road as a picture, never an adjective · ④ the X-RAY: one or two sentences seen THROUGH the body, where the seed travels and settles (a condom: the condom itself, still where it is) · ⑤ the taker: the body receiving it, its voice and the after · both bodies stay on the page and stay together: no withdrawal, no tidying this turn · row (binding): {facts}",
+   "female": "write it as a passage of its own, {lo}-{hi} characters (4-6 sentences), five beats in order: ① before: the build, held breath, what the hands and thighs do · ② the moment: the body clamps and spasms (inner walls, hips, belly, legs), in the order they go · ③ the fluids: wet running or squirting, with the release sound {sound} (in asterisks, no throat made it) · ④ face and voice at the peak: the face and the throat sound this receipt gives, written as given{facevoice} · ⑤ after: the trembling and the strength this receipt gives, then how the body stays · the bodies stay together: no tidying this turn",
+   "sound": "*{w}*",
+   "sound_when": "*{w}* ({when})",
+   "sound_none": "the scene gives it",
+   "face_none": " (the face and the voice break — the scene gives them)"
+  }
+ },
+ "stamina": {
+  "_doc": "FB9 F3 ข้อ 8 (เจ้านาย 12-10: 'แรงไม่สมเหตุสมผลหลังเล่นหลายเทิร์น') · เสร็จหักแรง: ชาย 15 · หญิง 8 · ครั้งที่ 2 ในชุด ×1.5 · ครั้งที่ 3+ ×2 · ความอึดของการ์ด (pace.cl ช้า) ลดได้ · อัตราหักตอนทำ = poses.json tired_*_per_hour (≈3 เท่าของเดิม: สอดฝ่ายทำ ~45/ชม. ฝ่ายรับ ~25) · ไม่ฟื้นระหว่างออกแรงและอีก lock_min นาทีเกมหลังหยุด · 4 คำบอกระดับ (ตารางจากสูงไปต่ำ: ถึงค่านี้ขึ้นไป = คำนี้) · < empty_below = หมดแรง มีผลจริง (กฎอยู่ใน Narrator mature.txt)",
+  "finish_cost": {
+   "male": 15,
+   "female": 8
+  },
+  "chain_x": [
+   1,
+   1.5,
+   2
+  ],
+  "endurance_x": [
+   [
+    0.5,
+    0.6
+   ],
+   [
+    0.99,
+    0.8
+   ]
+  ],
+  "words": [
+   [
+    75,
+    "สดชื่น"
+   ],
+   [
+    45,
+    "เริ่มล้า"
+   ],
+   [
+    15,
+    "หอบ"
+   ],
+   [
+    0,
+    "หมดแรง"
+   ]
+  ],
+  "empty_below": 15,
+  "lock_min": 10,
+  "bit": "แรง: {word}"
+ },
+ "face": {
+  "_doc": "FB9 F3 ข้อ 12 · AHEGAO2 (เจ้านาย 12-10: 'หน้าขึ้นเฉพาะช่วงเสร็จ ไม่ขึ้นระหว่างทำ → งง') · ระดับหน้าเป็นสถานะค้างรายร่าง ปกติ→เคลิ้ม→หลุด→ahegao · คิดทุกเทิร์นใกล้ชิดจากแต้มความท่วม (intim.overwhelm: ahegao/หลุดตามเกณฑ์เดิม · เคลิ้ม = แต้ม ≥ habit.dreamy_points[ระดับติด] (FACEHAB H1 12-11) หรือมิเตอร์อารมณ์ถึงด่าน ar_dial หรือใกล้เสร็จถึง cl_ctable) · ขึ้นอย่างเดียวขณะยังทำ (ไม่เด้งกลับ) · เสร็จดันขึ้น finish_push ขั้น (อย่างน้อยเท่าขั้นของ rung) · หยุดทำแล้วลงขั้นละ decay_min นาทีเกม (หมดแรงช้าลง tired_x เท่า) · หลับ/ข้ามเวลา = ปกติ · PC คำนวณและให้ป้ายอ่านได้ แต่ไม่ส่งให้ผู้เล่า (กำแพง PC)",
+  "levels": [
+   "normal",
+   "dreamy",
+   "undone",
+   "ahegao"
+  ],
+  "words": [
+   "ปกติ",
+   "เคลิ้ม",
+   "หลุด",
+   "ahegao"
+  ],
+  "text": [
+   "",
+   "ตาปรือ แก้มแดง สีหน้าเริ่มคุมไม่อยู่ แต่ยังพอเก็บไว้ได้",
+   "สีหน้า ลมหายใจ เสียง หลุดพร้อมกัน เก็บกลับไม่ได้ในช่วงนี้",
+   "ahegao — ตาเหลือกหรือลอยไม่โฟกัส ปากอ้าค้าง ลิ้นหลุด ไม่เหลืออะไรบนใบหน้าที่คุมได้"
+  ],
+  "dreamy": {
+   "ar_dial": "high",
+   "cl_ctable": "edge"
+  },
+  "rung_level": {
+   "peak-held": 1,
+   "peak-undone": 2,
+   "ahegao": 3
+  },
+  "level_rung": [
+   "",
+   "peak-held",
+   "peak-undone",
+   "ahegao"
+  ],
+  "finish_push": 1,
+  "decay_min": 10,
+  "tired_x": 2,
+  "bit": "หน้า: {word}{text}",
+  "text_fmt": " ({text}) — คงไว้ทุกเทิร์นจนลดลงเอง"
+ },
+ "habit": {
+  "_doc": "FACEHAB H1 12-11 · นิสัยหน้าหลุดติด (ahegao_hab) · ระดับ 0-3 ของร่าง = max(ตาม ahegao_n ที่ถึง at[i], พื้นที่ผู้เขียนตั้ง ahegao_hab_floor) · ไม่ลดเอง · แต่ละระดับ: down = ลดเกณฑ์ overwhelm เพิ่ม · floor = พื้นเกณฑ์ ahegao/peak-undone (แทน overwhelm.floor เดิม) · min_rung = เสร็จธรรมดาก็ขึ้นอย่างน้อยขั้นนี้ ('' = ไม่ยก) · dreamy_points = แต้มความท่วมที่เริ่มเคลิ้มระหว่างทำ (แทน face.dreamy.points) · card = คำบนการ์ด · outside = ระดับ outside.level เท่านั้น: เมื่อ arouse จากผู้ตรวจ (ไม่ใช่เครื่องทำเอง) ที่ by = คนที่ทำให้หลุดครั้งล่าสุด ผู้เล่าได้บรรทัด text ≤ per_day ครั้ง/วันเกม",
+  "words": [
+   "ไม่ติด",
+   "ติดนิด ๆ",
+   "ติดง่าย",
+   "ติดแล้ว"
+  ],
+  "at": [
+   0,
+   3,
+   6,
+   10
+  ],
+  "down": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "floor": {
+   "ahegao": [
+    2,
+    2,
+    2,
+    1
+   ],
+   "peak-undone": [
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "min_rung": [
+   "",
+   "",
+   "",
+   "peak-undone"
+  ],
+  "dreamy_points": [
+   1,
+   1,
+   0,
+   0
+  ],
+  "card": "ติดหน้าหลุด: {word}",
+  "outside": {
+   "level": 3,
+   "per_day": 1,
+   "text": "{name}: เผลอหน้าเคลิ้มชั่วครู่ (ตาปรือ ปากเผยอ) เมื่อ{by}ทำให้ใจไหว แล้วรีบเก็บสีหน้ากลับ — คนรอบข้างอาจสังเกตเห็น"
+  }
+ },
+ "tremor": {
+  "_doc": "FACEHAB H2 12-12 · ตัวสั่นค้างรายร่าง 0 นิ่ง · 1 สั่น · 2 กระตุกเป็นระลอก · 3 ชักเกร็ง (จากความรู้สึก ไม่ใช่อาการป่วย/CRISIS) · ระหว่างทำขึ้นได้ถึง 1 (ยื้อ/ใกล้เสร็จ) · ตอนเสร็จขึ้นตาม rung + ต่อเนื่อง · ลดขั้นละ decay_min นาทีเกม (หมดแรงช้าลง tired_x) · หลับ/ข้ามเวลา = 0 · ระดับ ≥ weak_lv = ขาอ่อน NPC ลุกเดินออกเองไม่ได้ (มีคนพยุง/พาไปได้) · PC บอกร่างกายเท่านั้น ผู้เล่นสั่งเดินได้ · 12-12 H4 (โพรบสด: เครื่องกันเดินแล้ว แต่ผู้เล่ายังเขียนว่าเดินออก 2/2) → weak_note ต่อท้ายบรรทัดตัวของ NPC ที่ขาอ่อน · auditor = บรรทัด [WEAK_LEGS] ให้ผู้ตรวจไม่วางทางออก · 12-12 H4 รอบ 2 (โพรบสด: ผู้เล่ายังพาเดินออกตามคำขอผู้เล่น) → NPC ขาอ่อนได้บรรทัด blocked ทุกเทิร์นที่อยู่ในฉาก แม้เทิร์นใกล้ชิด",
+  "words": [
+   "นิ่ง",
+   "สั่น",
+   "กระตุกเป็นระลอก",
+   "ชักเกร็ง"
+  ],
+  "text": [
+   "",
+   "ตัวสั่นเบา ๆ มือไม้ยังไม่นิ่ง",
+   "กระตุกเป็นระลอกเป็นพัก ๆ ขาอ่อน ยืนเองไม่ไหว",
+   "ทั้งตัวเกร็งกระตุกเป็นช่วง ๆ คุมไม่ได้ ขาไม่มีแรงเลย"
+  ],
+  "rung_level": {
+   "peak-held": 1,
+   "peak-undone": 2,
+   "ahegao": 3
+  },
+  "chain_push": {
+   "at": 3,
+   "by": 1
+  },
+  "during": {
+   "cl_ctable": "edge",
+   "max": 1
+  },
+  "decay_min": 10,
+  "tired_x": 2,
+  "weak_lv": 2,
+  "bit": "ตัว: {word}{text}",
+  "text_fmt": " — {text}",
+  "blocked": "{name}ขาอ่อน ลุกเดินออกไปเองไม่ไหวตอนนี้ — ถ้าถูกขอให้ไปไหน พยายามแล้วก็ไปไม่ไหว ยังอยู่ที่นี่จนจบเทิร์น เว้นแต่มีคนพยุงหรืออุ้มไปด้วย",
+  "pc_walk": "{name}ขาอ่อน — ถ้าเดินจะโซเซ ต้องเกาะหรือมีคนพยุง (ผู้เล่นยังเป็นคนสั่ง)",
+  "weak_note": " — ลุกเดินออกไปเองไม่ไหวตอนนี้ ถ้าจะไปต้องมีคนพยุงหรืออุ้มไปด้วย",
+  "auditor": "[WEAK_LEGS] {names}: legs too weak to walk off on their own right now — give them no exit/move label alone; they leave only if someone supports or carries them and goes too (both get the label). Asked to fetch or go somewhere, they try and cannot."
  }
 }

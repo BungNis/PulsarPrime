@@ -14,14 +14,14 @@
   "deep": 1
  },
  "tired_per_hour": {
-  "low": 8,
-  "mid": 16,
-  "high": 30
+  "low": 12,
+  "mid": 25,
+  "high": 45
  },
  "tired_act_per_hour": {
-  "low": 8,
-  "mid": 16,
-  "high": 30
+  "low": 12,
+  "mid": 25,
+  "high": 45
  },
  "tired_act_group": {
   "skin": "low",

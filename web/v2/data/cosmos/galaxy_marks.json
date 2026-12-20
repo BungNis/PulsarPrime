@@ -1,0 +1,1633 @@
+{
+ "schema": "v1.0",
+ "_note": "SPACE3D S3 - the galaxy mark catalogue (single source of truth). id/th/icon; tiers = the map tiers that SEE the mark (map_tiers.json marks lists are derived from this); zoom_ly = the icon shows below this zoom; count = target per 10,000 surveyed systems (count_from: factions|sectors|data|news = derived, no fixed target); rule = placer rule id (cosmos/marks.py); hook = quest hook id of the QUEST Q0 catalogue (null = none); natural = shown on the system card, not a tier mark; temp = from LIVINGWORLD news / realm values, expires after ttl_days game days. group = the adjust.json multiplier group (extra.marks_gen.mult.<group>). armband_only = needs the unexplored frontier.",
+ "groups": [
+  "civil",
+  "corp",
+  "gov",
+  "mil",
+  "underground",
+  "frontier",
+  "nature"
+ ],
+ "news": {
+  "battle": {
+   "facts": [
+    {
+     "kinds": [
+      "gate:fight",
+      "crime:assault",
+      "crime:murder"
+     ],
+     "min_count": 2,
+     "window_days": 3
+    }
+   ],
+   "values": [
+    {
+     "id": "place.unrest",
+     "op": ">=",
+     "v": 81
+    }
+   ]
+  },
+  "epidemic": {
+   "facts": [
+    {
+     "kinds": [
+      "life:severe_ill"
+     ],
+     "min_count": 2,
+     "window_days": 7
+    }
+   ]
+  },
+  "festival": {
+   "facts": [
+    {
+     "kinds": [
+      "life:marriage"
+     ],
+     "min_count": 2,
+     "window_days": 3
+    }
+   ]
+  },
+  "shortage": {
+   "values": [
+    {
+     "id": "place.food",
+     "op": "<=",
+     "v": 40
+    }
+   ]
+  },
+  "siege": {},
+  "missing_ship": {},
+  "distress": {}
+ },
+ "types": [
+  {
+   "id": "capital",
+   "th": "เมืองหลวง",
+   "icon": "★",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 1500,
+   "count": null,
+   "rule": "capital",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "count_from": "factions"
+  },
+  {
+   "id": "secadm",
+   "th": "ศูนย์บริหารเซกเตอร์",
+   "icon": "◉",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 1000,
+   "count": null,
+   "rule": "sector_admin",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "count_from": "sectors"
+  },
+  {
+   "id": "port",
+   "th": "ท่าอวกาศการค้า",
+   "icon": "⚓",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 650,
+   "count": 120,
+   "rule": "hub_top",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "colony",
+   "th": "อาณานิคม",
+   "icon": "●",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 420,
+   "count": 150,
+   "rule": "civ_colony",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "outpost",
+   "th": "ชุมชนเล็ก/ด่านหน้า",
+   "icon": "○",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 230,
+   "count": 200,
+   "rule": "civ_outpost",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "fuel",
+   "th": "สถานีเติมเชื้อเพลิง",
+   "icon": "⊕",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 230,
+   "count": 250,
+   "rule": "civ_checkpoint",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "repair",
+   "th": "อู่ซ่อมเรือ",
+   "icon": "⚒",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 280,
+   "count": 100,
+   "rule": "svc_repair",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "medical",
+   "th": "สถานีการแพทย์",
+   "icon": "✚",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 230,
+   "count": 60,
+   "rule": "civ_medical",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "customs",
+   "th": "ด่านศุลกากร",
+   "icon": "■",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 420,
+   "count": 60,
+   "rule": "svc_customs",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "chokest",
+   "th": "สถานีควบคุมจราจรคอขวด",
+   "icon": "◈",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 650,
+   "count": null,
+   "rule": "choke_all",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "count_from": "data"
+  },
+  {
+   "id": "beacon",
+   "th": "ประภาคารนำทาง",
+   "icon": "✦",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 300,
+   "count": 50,
+   "rule": "route_node",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "pirate",
+   "th": "เขตเตือนภัยโจรสลัด",
+   "icon": "☠",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 650,
+   "count": 45,
+   "rule": "pirate_zone",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "hazard",
+   "th": "เขตรังสี/พายุไอออน",
+   "icon": "☢",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 420,
+   "count": 55,
+   "rule": "hazard_zone",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "restricted",
+   "th": "เขตหวงห้าม (ไม่แจ้งเหตุผล)",
+   "icon": "⛔",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 420,
+   "count": 40,
+   "rule": "restricted_zone",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "tourism",
+   "th": "แหล่งท่องเที่ยว",
+   "icon": "✧",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 230,
+   "count": 30,
+   "rule": "scenic",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "academy",
+   "th": "สถาบันวิจัยสาธารณะ",
+   "icon": "✎",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 230,
+   "count": 20,
+   "rule": "civ_academy",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "relay",
+   "th": "สถานีถ่ายทอดสื่อสาร",
+   "icon": "⌁",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 230,
+   "count": 40,
+   "rule": "relay_node",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "lodging",
+   "th": "ที่พักนักเดินทาง",
+   "icon": "⌂",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 230,
+   "count": 250,
+   "rule": "inhabited_route",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "junction",
+   "th": "ชุมทางเส้นทาง",
+   "icon": "✣",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 420,
+   "count": 80,
+   "rule": "junction",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "job_board",
+   "th": "กิลด์รับงาน",
+   "icon": "▤",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 300,
+   "count": 120,
+   "rule": "job_board",
+   "hook": "g_job_board",
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "explorers",
+   "th": "สมาคมนักสำรวจ",
+   "icon": "◐",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 420,
+   "count": 20,
+   "rule": "explorers",
+   "hook": "g_explorers",
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "shipmarket",
+   "th": "ตลาดยาน",
+   "icon": "⛟",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 300,
+   "count": 60,
+   "rule": "ship_market",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "shrine",
+   "th": "ศาสนสถาน",
+   "icon": "✠",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 230,
+   "count": 60,
+   "rule": "civ_shrine",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "refugee",
+   "th": "ค่ายผู้ลี้ภัย",
+   "icon": "⛺",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 300,
+   "count": 30,
+   "rule": "refugee_zone",
+   "hook": "g_refugees",
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "derelict_station",
+   "th": "สถานีร้าง",
+   "icon": "⌬",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 230,
+   "count": 200,
+   "rule": "derelict",
+   "hook": "g_derelict",
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "shipwreck",
+   "th": "ซากยาน",
+   "icon": "☒",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 230,
+   "count": 400,
+   "rule": "shipwreck",
+   "hook": "g_derelict",
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "freeport",
+   "th": "ท่าเสรี",
+   "icon": "⚐",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 420,
+   "count": 25,
+   "rule": "freeport",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "toll",
+   "th": "ด่านเก็บค่าผ่าน",
+   "icon": "▥",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 420,
+   "count": 60,
+   "rule": "toll_gate",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "blackspot",
+   "th": "จุดอับสัญญาณ",
+   "icon": "◌",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 230,
+   "count": 150,
+   "rule": "signal_dead",
+   "hook": "g_blind_spot",
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "independent",
+   "th": "ระบบอิสระ",
+   "icon": "◇",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 300,
+   "count": 200,
+   "rule": "independent",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "disputed",
+   "th": "เขตพิพาท",
+   "icon": "⚡",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 420,
+   "count": 15,
+   "rule": "disputed",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "dmz",
+   "th": "เขตปลอดทหาร",
+   "icon": "▭",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 420,
+   "count": 5,
+   "rule": "dmz",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "nocontact",
+   "th": "เขตห้ามติดต่อ",
+   "icon": "⊘",
+   "group": "civil",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 420,
+   "count": 10,
+   "rule": "no_contact",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "claim",
+   "th": "สัมปทานเหมืองที่จดทะเบียน",
+   "icon": "⛏",
+   "group": "corp",
+   "tiers": [
+    "corporate",
+    "government"
+   ],
+   "zoom_ly": 420,
+   "count": 150,
+   "rule": "mine_claim",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "ore",
+   "th": "แหล่งแร่ที่ยังไม่แจ้งจด",
+   "icon": "◆",
+   "group": "corp",
+   "tiers": [
+    "corporate"
+   ],
+   "zoom_ly": 420,
+   "count": 80,
+   "rule": "ore_free",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "gas",
+   "th": "โรงกลั่นก๊าซ",
+   "icon": "⬣",
+   "group": "corp",
+   "tiers": [
+    "corporate"
+   ],
+   "zoom_ly": 300,
+   "count": 60,
+   "rule": "res_gas",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "farm",
+   "th": "ฟาร์มอวกาศ",
+   "icon": "❀",
+   "group": "corp",
+   "tiers": [
+    "corporate"
+   ],
+   "zoom_ly": 230,
+   "count": 60,
+   "rule": "res_food",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "depot",
+   "th": "คลังสินค้า",
+   "icon": "▣",
+   "group": "corp",
+   "tiers": [
+    "corporate"
+   ],
+   "zoom_ly": 300,
+   "count": 40,
+   "rule": "depot",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "lab",
+   "th": "ศูนย์วิจัยเอกชน",
+   "icon": "⚗",
+   "group": "corp",
+   "tiers": [
+    "corporate"
+   ],
+   "zoom_ly": 300,
+   "count": 30,
+   "rule": "corp_lab",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "yard",
+   "th": "อู่ต่อเรือพาณิชย์",
+   "icon": "⬢",
+   "group": "corp",
+   "tiers": [
+    "corporate",
+    "government"
+   ],
+   "zoom_ly": 650,
+   "count": 25,
+   "rule": "shipyard",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "price",
+   "th": "ตลาดราคาดี (ข้อมูลการค้า)",
+   "icon": "¤",
+   "group": "corp",
+   "tiers": [
+    "corporate"
+   ],
+   "zoom_ly": 300,
+   "count": 30,
+   "rule": "price_market",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "corp_city",
+   "th": "เมืองบริษัท",
+   "icon": "▦",
+   "group": "corp",
+   "tiers": [
+    "corporate"
+   ],
+   "zoom_ly": 420,
+   "count": 100,
+   "rule": "corp_city",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "energy_farm",
+   "th": "ฟาร์มพลังงาน",
+   "icon": "ϟ",
+   "group": "corp",
+   "tiers": [
+    "corporate"
+   ],
+   "zoom_ly": 300,
+   "count": 80,
+   "rule": "res_energy",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "finance",
+   "th": "ศูนย์การเงิน",
+   "icon": "₿",
+   "group": "corp",
+   "tiers": [
+    "corporate"
+   ],
+   "zoom_ly": 420,
+   "count": 30,
+   "rule": "finance",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "bonded",
+   "th": "แรงงานผูกมัด",
+   "icon": "⛓",
+   "group": "corp",
+   "tiers": [
+    "corporate"
+   ],
+   "zoom_ly": 300,
+   "count": 40,
+   "rule": "bonded",
+   "hook": "g_bonded",
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "survey_data",
+   "th": "ผลสำรวจที่ยังไม่ขาย",
+   "icon": "▧",
+   "group": "corp",
+   "tiers": [
+    "corporate"
+   ],
+   "zoom_ly": 300,
+   "count": 100,
+   "rule": "unsold_survey",
+   "hook": "g_survey_data",
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "police",
+   "th": "ฐานลาดตระเวนตำรวจ",
+   "icon": "⚑",
+   "group": "gov",
+   "tiers": [
+    "government"
+   ],
+   "zoom_ly": 420,
+   "count": 100,
+   "rule": "police",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "prison",
+   "th": "เรือนจำ",
+   "icon": "▩",
+   "group": "gov",
+   "tiers": [
+    "government"
+   ],
+   "zoom_ly": 420,
+   "count": 10,
+   "rule": "prison",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "quarantine",
+   "th": "ด่านกักกันโรค",
+   "icon": "☣",
+   "group": "gov",
+   "tiers": [
+    "government"
+   ],
+   "zoom_ly": 420,
+   "count": 15,
+   "rule": "quarantine",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "reserve",
+   "th": "เขตสงวน",
+   "icon": "❖",
+   "group": "gov",
+   "tiers": [
+    "government"
+   ],
+   "zoom_ly": 420,
+   "count": 24,
+   "rule": "nature_reserve",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "stateproj",
+   "th": "โครงการลับของรัฐ",
+   "icon": "⚛",
+   "group": "gov",
+   "tiers": [
+    "government"
+   ],
+   "zoom_ly": 650,
+   "count": 12,
+   "rule": "secret_site",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "ruins",
+   "th": "ซากอารยธรรมโบราณ (ลับ)",
+   "icon": "⌘",
+   "group": "gov",
+   "tiers": [
+    "government"
+   ],
+   "zoom_ly": 650,
+   "count": 12,
+   "rule": "odd_ruins",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "census",
+   "th": "ศูนย์ทะเบียนประชากร",
+   "icon": "☷",
+   "group": "gov",
+   "tiers": [
+    "government"
+   ],
+   "zoom_ly": 230,
+   "count": null,
+   "rule": "census",
+   "hook": null,
+   "natural": false,
+   "temp": false,
+   "count_from": "sectors"
+  },
+  {
+   "id": "embassy",
+   "th": "สถานทูต/สำนักงานการทูต",
+   "icon": "⚖",
+   "group": "gov",
+   "tiers": [
+    "government"
+   ],
+   "zoom_ly": 420,
+   "count": 9,
+   "rule": "embassy",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "navalbase",
+   "th": "ฐานทัพเรือ (ทางการ)",
+   "icon": "▲",
+   "group": "gov",
+   "tiers": [
+    "government",
+    "military"
+   ],
+   "zoom_ly": 1000,
+   "count": 20,
+   "rule": "naval_base",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "court",
+   "th": "ศาล",
+   "icon": "⚖",
+   "group": "gov",
+   "tiers": [
+    "government"
+   ],
+   "zoom_ly": 300,
+   "count": 40,
+   "rule": "court",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "safehouse",
+   "th": "บ้านลับพยาน",
+   "icon": "⌗",
+   "group": "gov",
+   "tiers": [
+    "government"
+   ],
+   "zoom_ly": 300,
+   "count": 30,
+   "rule": "safehouse",
+   "hook": "g_safehouse",
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "political_camp",
+   "th": "ค่ายกักกันการเมือง",
+   "icon": "⛒",
+   "group": "gov",
+   "tiers": [
+    "government"
+   ],
+   "zoom_ly": 420,
+   "count": 10,
+   "rule": "political_camp",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "strategic_reserve",
+   "th": "คลังยุทธศาสตร์",
+   "icon": "▨",
+   "group": "gov",
+   "tiers": [
+    "government"
+   ],
+   "zoom_ly": 420,
+   "count": 20,
+   "rule": "strategic_reserve",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "space_weather",
+   "th": "พยากรณ์อากาศอวกาศ",
+   "icon": "☄",
+   "group": "gov",
+   "tiers": [
+    "government"
+   ],
+   "zoom_ly": 300,
+   "count": 25,
+   "rule": "weather_station",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "secretbase",
+   "th": "ฐานทัพลับ",
+   "icon": "▲",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "zoom_ly": 1000,
+   "count": 12,
+   "rule": "secret_site",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "radar",
+   "th": "สถานีเรดาร์ระยะไกล",
+   "icon": "◎",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "zoom_ly": 650,
+   "count": 30,
+   "rule": "border_post",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "mines",
+   "th": "ทุ่นระเบิด",
+   "icon": "✱",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "zoom_ly": 650,
+   "count": 15,
+   "rule": "near_choke",
+   "hook": "g_minefield",
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "fort",
+   "th": "ป้อมคุมคอขวด",
+   "icon": "⬟",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "zoom_ly": 1000,
+   "count": 15,
+   "rule": "fort",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "arsenal",
+   "th": "คลังอาวุธ",
+   "icon": "⚔",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "zoom_ly": 420,
+   "count": 12,
+   "rule": "arsenal",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "rally",
+   "th": "จุดรวมพลกองเรือ",
+   "icon": "⚐",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "zoom_ly": 420,
+   "count": 18,
+   "rule": "junction",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "listening",
+   "th": "สถานีดักฟัง",
+   "icon": "☍",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "zoom_ly": 420,
+   "count": 18,
+   "rule": "contact_post",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "wreck",
+   "th": "สนามรบเก่า/ซากเรือรบ",
+   "icon": "✕",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "zoom_ly": 300,
+   "count": 18,
+   "rule": "battlefield",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "fuelcache",
+   "th": "คลังเชื้อเพลิงสำรอง",
+   "icon": "⊗",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "zoom_ly": 300,
+   "count": 18,
+   "rule": "fuel_cache",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "intel",
+   "th": "ข่าวกรอง: ฐานทัพฝ่ายอื่น",
+   "icon": "◬",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "zoom_ly": 650,
+   "count": 12,
+   "rule": "enemy_intel",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "milyard",
+   "th": "อู่ทหาร",
+   "icon": "⬡",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "zoom_ly": 420,
+   "count": 24,
+   "rule": "mil_yard",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "supply",
+   "th": "ส่งกำลังบำรุง",
+   "icon": "⇶",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "zoom_ly": 300,
+   "count": 50,
+   "rule": "supply_node",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "training",
+   "th": "สนามซ้อม",
+   "icon": "⌖",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "zoom_ly": 300,
+   "count": 30,
+   "rule": "training",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "milcomm",
+   "th": "สื่อสารทหาร",
+   "icon": "⌇",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "zoom_ly": 300,
+   "count": 60,
+   "rule": "relay_node",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "warhead",
+   "th": "หัวรบพิเศษ",
+   "icon": "☢",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "zoom_ly": 650,
+   "count": 5,
+   "rule": "secret_site",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "weak_point",
+   "th": "จุดอ่อนข้าศึก",
+   "icon": "◭",
+   "group": "mil",
+   "tiers": [
+    "military"
+   ],
+   "zoom_ly": 420,
+   "count": 20,
+   "rule": "enemy_weak",
+   "hook": "g_weak_point",
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "pirate_den",
+   "th": "รังโจร",
+   "icon": "☠",
+   "group": "underground",
+   "tiers": [
+    "underground"
+   ],
+   "zoom_ly": 420,
+   "count": 40,
+   "rule": "u_den",
+   "hook": "g_under_den",
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "black_market",
+   "th": "ตลาดมืด",
+   "icon": "▪",
+   "group": "underground",
+   "tiers": [
+    "underground"
+   ],
+   "zoom_ly": 300,
+   "count": 80,
+   "rule": "u_market",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "forger",
+   "th": "ปลอมทะเบียน",
+   "icon": "✎",
+   "group": "underground",
+   "tiers": [
+    "underground"
+   ],
+   "zoom_ly": 300,
+   "count": 30,
+   "rule": "u_forger",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "stash",
+   "th": "จุดซ่อนของ",
+   "icon": "◍",
+   "group": "underground",
+   "tiers": [
+    "underground"
+   ],
+   "zoom_ly": 230,
+   "count": 100,
+   "rule": "u_stash",
+   "hook": "g_under_stash",
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "bounty",
+   "th": "ค่าหัว",
+   "icon": "✖",
+   "group": "underground",
+   "tiers": [
+    "underground"
+   ],
+   "zoom_ly": 300,
+   "count": 50,
+   "rule": "u_bounty",
+   "hook": "g_under_bounty",
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "gate_hole",
+   "th": "ช่องโหว่ด่าน",
+   "icon": "⌵",
+   "group": "underground",
+   "tiers": [
+    "underground"
+   ],
+   "zoom_ly": 300,
+   "count": 40,
+   "rule": "u_gate_hole",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "smuggle",
+   "th": "จุดลักลอบขนของ",
+   "icon": "⚠",
+   "group": "underground",
+   "tiers": [
+    "underground"
+   ],
+   "zoom_ly": 300,
+   "count": 40,
+   "rule": "u_smuggle",
+   "hook": null,
+   "natural": false,
+   "temp": false
+  },
+  {
+   "id": "unknown_signal",
+   "th": "สัญญาณไม่ทราบที่มา",
+   "icon": "⌁",
+   "group": "frontier",
+   "tiers": [
+    "corporate",
+    "government",
+    "military"
+   ],
+   "zoom_ly": 420,
+   "count": 30,
+   "rule": "f_signal",
+   "hook": "g_unknown_signal",
+   "natural": false,
+   "temp": false,
+   "armband_only": true
+  },
+  {
+   "id": "anomaly",
+   "th": "ความผิดปกติ",
+   "icon": "❂",
+   "group": "frontier",
+   "tiers": [
+    "corporate",
+    "government",
+    "military"
+   ],
+   "zoom_ly": 420,
+   "count": 25,
+   "rule": "f_anomaly",
+   "hook": "g_anomaly",
+   "natural": false,
+   "temp": false,
+   "armband_only": true
+  },
+  {
+   "id": "rumour_route",
+   "th": "เส้นทางข่าวลือ",
+   "icon": "⤳",
+   "group": "frontier",
+   "tiers": [
+    "corporate",
+    "government",
+    "military"
+   ],
+   "zoom_ly": 420,
+   "count": 15,
+   "rule": "f_rumour",
+   "hook": "g_rumour_route",
+   "natural": false,
+   "temp": false,
+   "armband_only": true
+  },
+  {
+   "id": "survey_wreck",
+   "th": "ซากยานสำรวจ",
+   "icon": "☒",
+   "group": "frontier",
+   "tiers": [
+    "corporate",
+    "government",
+    "military"
+   ],
+   "zoom_ly": 300,
+   "count": 20,
+   "rule": "f_wreck",
+   "hook": "g_survey_wreck",
+   "natural": false,
+   "temp": false,
+   "armband_only": true
+  },
+  {
+   "id": "hab_empty",
+   "th": "ดาวอยู่ได้ที่ยังไม่มีคน",
+   "icon": "◔",
+   "group": "nature",
+   "tiers": [],
+   "zoom_ly": 230,
+   "count": 300,
+   "rule": "habitable_empty",
+   "hook": null,
+   "natural": true,
+   "temp": false
+  },
+  {
+   "id": "nebula",
+   "th": "เนบิวลา",
+   "icon": "☁",
+   "group": "nature",
+   "tiers": [],
+   "zoom_ly": 420,
+   "count": null,
+   "rule": "nat_nebula",
+   "hook": null,
+   "natural": true,
+   "temp": false,
+   "count_from": "data",
+   "ref_count": 40
+  },
+  {
+   "id": "neutron_star",
+   "th": "ดาวนิวตรอน",
+   "icon": "✺",
+   "group": "nature",
+   "tiers": [],
+   "zoom_ly": 300,
+   "count": null,
+   "rule": "nat_neutron",
+   "hook": null,
+   "natural": true,
+   "temp": false,
+   "count_from": "data"
+  },
+  {
+   "id": "pulsar",
+   "th": "พัลซาร์",
+   "icon": "✷",
+   "group": "nature",
+   "tiers": [],
+   "zoom_ly": 300,
+   "count": null,
+   "rule": "nat_pulsar",
+   "hook": null,
+   "natural": true,
+   "temp": false,
+   "count_from": "data"
+  },
+  {
+   "id": "magnetar",
+   "th": "แมกนีทาร์",
+   "icon": "✹",
+   "group": "nature",
+   "tiers": [],
+   "zoom_ly": 300,
+   "count": null,
+   "rule": "nat_magnetar",
+   "hook": null,
+   "natural": true,
+   "temp": false,
+   "count_from": "data"
+  },
+  {
+   "id": "black_hole",
+   "th": "หลุมดำ",
+   "icon": "●",
+   "group": "nature",
+   "tiers": [],
+   "zoom_ly": 420,
+   "count": null,
+   "rule": "nat_blackhole",
+   "hook": null,
+   "natural": true,
+   "temp": false,
+   "count_from": "data"
+  },
+  {
+   "id": "rogue_planet",
+   "th": "ดาวเร่ร่อน/น้ำแข็ง",
+   "icon": "◯",
+   "group": "nature",
+   "tiers": [],
+   "zoom_ly": 230,
+   "count": null,
+   "rule": "nat_rogue",
+   "hook": null,
+   "natural": true,
+   "temp": false,
+   "count_from": "data",
+   "ref_count": 150
+  },
+  {
+   "id": "ion_storm",
+   "th": "พายุไอออนตามฤดู",
+   "icon": "ϟ",
+   "group": "nature",
+   "tiers": [],
+   "zoom_ly": 300,
+   "count": 80,
+   "rule": "ion_storm",
+   "hook": null,
+   "natural": true,
+   "temp": false
+  },
+  {
+   "id": "battle",
+   "th": "การรบ",
+   "icon": "⚔",
+   "group": "news",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 300,
+   "count": null,
+   "rule": "news",
+   "hook": "g_war",
+   "natural": false,
+   "temp": true,
+   "ttl_days": 14,
+   "count_from": "news",
+   "ttl_min": 20160
+  },
+  {
+   "id": "siege",
+   "th": "การปิดล้อม",
+   "icon": "⛝",
+   "group": "news",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 300,
+   "count": null,
+   "rule": "news",
+   "hook": "g_siege",
+   "natural": false,
+   "temp": true,
+   "ttl_days": 21,
+   "count_from": "news",
+   "ttl_min": 30240
+  },
+  {
+   "id": "epidemic",
+   "th": "โรคระบาด",
+   "icon": "☣",
+   "group": "news",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 300,
+   "count": null,
+   "rule": "news",
+   "hook": "g_plague",
+   "natural": false,
+   "temp": true,
+   "ttl_days": 30,
+   "count_from": "news",
+   "ttl_min": 43200
+  },
+  {
+   "id": "shortage",
+   "th": "ขาดแคลน/ราคาพุ่ง",
+   "icon": "▽",
+   "group": "news",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 300,
+   "count": null,
+   "rule": "news",
+   "hook": "g_shortage",
+   "natural": false,
+   "temp": true,
+   "ttl_days": 21,
+   "count_from": "news",
+   "ttl_min": 30240
+  },
+  {
+   "id": "festival",
+   "th": "เทศกาล",
+   "icon": "✿",
+   "group": "news",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 230,
+   "count": null,
+   "rule": "news",
+   "hook": null,
+   "natural": false,
+   "temp": true,
+   "ttl_days": 7,
+   "count_from": "news",
+   "ttl_min": 10080
+  },
+  {
+   "id": "missing_ship",
+   "th": "ยานหาย",
+   "icon": "?",
+   "group": "news",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 230,
+   "count": null,
+   "rule": "news",
+   "hook": "g_missing_ship",
+   "natural": false,
+   "temp": true,
+   "ttl_days": 30,
+   "count_from": "news",
+   "ttl_min": 43200
+  },
+  {
+   "id": "distress",
+   "th": "สัญญาณขอความช่วยเหลือ",
+   "icon": "!",
+   "group": "news",
+   "tiers": [
+    "public"
+   ],
+   "zoom_ly": 230,
+   "count": null,
+   "rule": "news",
+   "hook": "g_distress",
+   "natural": false,
+   "temp": true,
+   "ttl_days": 10,
+   "count_from": "news",
+   "ttl_min": 14400
+  }
+ ]
+}

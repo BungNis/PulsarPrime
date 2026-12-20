@@ -250,6 +250,38 @@ def due_of(save, aid, t_min: int):
     return due(save, aid, t_min, None, B.state(save.db, aid).get("rt"))
 
 
+_REACH = {}
+
+
+def nearest(save, aid, frm, need_can=(), *, tag=None):
+    """The closest place `aid` can WALK to from `frm` (itself counts, 0 min) whose can ⊇ need_can — or that carries `tag`.
+    WHY: the fallbacks below used to scan the whole world alphabetically (fine in a one-town world; in a 350-place galaxy a
+    spaceship crew walked to the first bar by name, on another planet). Beyond table()['errand_max_min'] it is not an errand
+    → None (the person stays put). Ties broken by place id so a replay picks the same place."""
+    from . import atlas
+    from .brain import table
+    if frm not in save.places:
+        return None
+    key = (str(save.db), frm, aid, atlas._routes_stamp(save.db), len(save.places))
+    d = _REACH.get(key)
+    if d is None:
+        if len(_REACH) > 512:
+            _REACH.clear()
+        d = _REACH[key] = dict(atlas.reach(save, frm, who=aid, method="walk", gates=False), **{frm: 0})
+    cap = table().get("errand_max_min")
+    need = set(need_can or ())
+    best = None
+    for p in sorted(d):
+        m = d[p]
+        if p not in save.places or (cap is not None and m > cap):
+            continue
+        pl = save.places[p]
+        if (tag and tag in (pl.get("tags") or [])) or (not tag and need <= set(pl.get("can") or [])):
+            if best is None or m < best[0]:
+                best = (m, p)
+    return best[1] if best else None
+
+
 def place_for(save, aid, fn: str, r: dict = None):
     """A place function → a real place id (or None when the world has no such place):
     the person's own map first · work → a place tagged with the job's workplace · sleep/home → their home ·
@@ -265,10 +297,13 @@ def place_for(save, aid, fn: str, r: dict = None):
         return own[fn]
     card = save.actors.get(aid) or {}
     job = (r or {}).get("job") or {}
+    here = save.where(aid)                              # where they stand now: every fallback is measured from here
+    if here not in save.places:
+        here = card.get("home") if card.get("home") in save.places else None
     if fn == "work":
         tag = J.part(job, "workplace")
-        hit = [p for p, d in save.places.items() if tag and tag in (d.get("tags") or [])]
-        return hit[0] if hit else (card.get("home") if job else None)
+        hit = nearest(save, aid, here, tag=tag) if tag and here else None
+        return hit or (card.get("home") if job else None)
     if fn in ("sleep", "home"):
         alt = own.get("home" if fn == "sleep" else "sleep")
         return alt if alt in save.places else (card.get("home") if card.get("home") in save.places else None)
@@ -279,14 +314,11 @@ def place_for(save, aid, fn: str, r: dict = None):
                 return p
         # somewhere public that serves food (eats + talks: an inn, a canteen) before someone else's kitchen — the first
         # dry run sent the apple boy to eat at the smith's house because 'forge' sorts before 'inn'
-        pub = [p for p in sorted(save.places) if {"eat", "talk"} <= set(save.places[p].get("can") or [])]
-        anyp = [p for p in sorted(save.places) if "eat" in (save.places[p].get("can") or [])]
-        return (pub or anyp or [None])[0]
+        return (nearest(save, aid, here, {"eat", "talk"}) or nearest(save, aid, here, {"eat"})) if here else None
     if fn == "leisure":
-        for p in [card.get("home")] + sorted(save.places):
-            if p in save.places and "talk" in (save.places[p].get("can") or []):
-                return p
-        return None
+        if "talk" in (save.places.get(card.get("home")) or {}).get("can", []):
+            return card.get("home")
+        return nearest(save, aid, here, {"talk"}) if here else None
     return None
 
 

@@ -291,6 +291,15 @@ def errors(e, *, mature=True, has_to=False, ids=(), cx=None, who=None) -> list:
             if (k in LIST_KINDS) != (p["type"] == "list") or k not in p["effects"]:
                 return errs + [f"{e['v']}: cannot take {k} (takes: {'/'.join(p['effects']) or 'nothing — read only'})"]
             ws = V.words_of(str(e["v"]), cx)
+            if e.get("face") not in (None, ""):          # MARKCARD 12-07 · `face` only on persona.traits, one of the card's faces
+                from . import card as _CD
+                if str(e["v"]) != "persona.traits" or e["face"] not in _CD.FACES:
+                    errs.append(f"{e['v']}: face is one of {' / '.join(_CD.FACES)} (persona.traits only)")
+            if str(e["v"]) == "persona.traits":          # MARKCARD 12-07 · a catalog id or the author's own word (≤30 chars)
+                it = e.get("item")
+                if not isinstance(it, str) or not it.strip() or len(it) > 30:
+                    errs.append("persona.traits: item is a word of 1-30 characters (a catalog id or your own)")
+                ws = None
             if ws and str(e.get("item")) not in ws:
                 errs.append(f"{e['v']}: {e.get('item')!r} is not one of its words ({' '.join(map(str, ws[:30]))})")
             if p["adult"] and not mature:

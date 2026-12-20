@@ -86,11 +86,24 @@ def make(db, template: str, n: int, shares: dict = None) -> dict:
     return pop
 
 
-def shares_of(db, pop, key: str) -> dict:
-    """job · wealth · race shares: the town's own over its template's (race default: everyone human)."""
+def shares_of(db, pop, key: str, chain=None) -> dict:
+    """job · wealth · race shares: the town's own over its template's (race default: everyone human).
+    NR · R3: with `chain` (the place and the places it sits in) a race the world has not met (contact unknown/rumor)
+    is taken out of the race shares unless this is its home; the rest renormalise (nothing left = human)."""
     t = table(db)["templates"].get(pop["template"]) or {}
     base = {x: num(v) for x, v in (t.get(key) or ({"human": 1} if key == "race" else {})).items()}
-    return pop["shares"].get(key) or base
+    sh = pop["shares"].get(key) or base
+    if key == "race" and chain is not None:
+        from . import races as RACES
+        gone = RACES.hidden(db, chain)
+        if gone & set(sh):
+            sh = {k: v for k, v in sh.items() if k not in gone}
+            if sum(sh.values()) <= 0:
+                sh = {"human": Fraction(1)}
+            else:
+                tot = sum(sh.values())
+                sh = {k: v / tot for k, v in sh.items()}
+    return sh
 
 
 def count(db, pop, key: str, val: str) -> int:
@@ -224,13 +237,18 @@ def crowd(save_, pid, t_min: int, cond: dict = None) -> list:
     seed = save_.seed()
     ages = {g: Fraction(pop["age"][g]) for g in AGES if pop["age"][g]}
     food_band = (cond or {}).get("food_band") or ""
+    from .atlas import chain as _chain
+    where = _chain(save_, pid)                         # NR · R3 · an unmet race shows only inside its own home
     out = []
+    taken = {(c.get("gen") or {}).get("seed_key") for c in save_.actors.values() if isinstance(c.get("gen"), dict)}
     for i in range(1, n + 1):
         slot = f"s{i}"
+        if f"{pid}:{slot}" in taken:                       # NPCGEN N2 · this slot became a person (their own card) — not a stranger any more
+            continue
         age = _pick(_u(seed, pid, slot, "age"), ages)
         job = _pick(_u(seed, pid, slot, "job"), shares_of(save_.db, pop, "job")) if age == "adult" else None
         wealth = _pick(_u(seed, pid, slot, "wealth"), shares_of(save_.db, pop, "wealth"))
-        race = _pick(_u(seed, pid, slot, "race"), shares_of(save_.db, pop, "race"))
+        race = _pick(_u(seed, pid, slot, "race"), shares_of(save_.db, pop, "race", chain=where))
         sex = "female" if _u(seed, pid, slot, "sex") < Fraction(1, 2) else "male"
         who = t["jobs_th"].get(job, job) if job else t["age_th"][age]
         sx = "หญิง" if sex == "female" else "ชาย"

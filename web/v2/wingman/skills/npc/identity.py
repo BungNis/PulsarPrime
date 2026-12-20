@@ -70,4 +70,11 @@ def to_writes(proposal: dict, ctx: dict) -> list:
         n = name or aid
         out.append({"file": fp, "key": k, "value": v, "big": False,
                     "address": {"th": f"NPC › {n} › {th}", "en": f"NPC › {n} › {en}"}})
+    pows = proposal.get("powers")                      # WIZARD W1 12-14 · identity.json powers = the power ids the author chose
+    if isinstance(pows, list):
+        vals = [re.sub(r"[^a-z0-9_]+", "_", str(x).strip().lower()).strip("_")[:40] for x in pows]
+        vals = [x for x in vals if x][:20]
+        if vals or "powers" in proposal:
+            out.append({"file": fp, "key": "powers", "value": vals or None, "big": False,
+                        "address": {"th": f"NPC › {name or aid} › พร/ความสามารถ", "en": f"NPC › {name or aid} › Powers"}})
     return out if any(w["key"] == "name" for w in out) or not new else []

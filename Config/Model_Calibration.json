@@ -1,11 +1,11 @@
 {
   "deepseek-v4-flash": {
-    "calls": 52558,
-    "chars": 2269470168,
-    "tokens": 743796241,
+    "calls": 58088,
+    "chars": 2537177497,
+    "tokens": 830905042,
     "max_prompt_tokens_ok": 83335,
-    "chars_per_token": 3.051,
-    "updated": "2026-12-05 16:06:10"
+    "chars_per_token": 3.054,
+    "updated": "2026-12-21 01:37:24"
   },
   "mistralai/mistral-small-2603": {
     "calls": 60,

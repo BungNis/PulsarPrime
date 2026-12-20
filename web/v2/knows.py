@@ -49,16 +49,49 @@ def facts_fp(db):
     return Path(db) / "World" / "facts.jsonl"
 
 
+_BATCH = {}        # LIVINGWORLD W2 · str(db) → {"n": rows on disk, "rows": pending} while a day pass batches its facts
+
+
 def facts(db) -> dict:
-    return {f["id"]: f for f in _jsonl(facts_fp(db))}
+    out = {f["id"]: f for f in _jsonl(facts_fp(db))}
+    for f in (_BATCH.get(str(db)) or {}).get("rows") or []:
+        out[f["id"]] = f
+    return out
 
 
 def add_fact(db, kind: str, about: list, what: str, weight: str, t_min: int, turn: int) -> dict:
-    n = len(_jsonl(facts_fp(db)))
+    b = _BATCH.get(str(db))
+    n = (b["n"] + len(b["rows"])) if b is not None else len(_jsonl(facts_fp(db)))
     f = {"id": f"f{int(turn)}_{n + 1}", "t_min": int(t_min), "kind": kind, "about": list(about), "what": str(what)[:160],
          "weight": weight if weight in ("big", "small") else "small", "turn": int(turn)}
-    _append(facts_fp(db), [f])
+    if b is not None:
+        b["rows"].append(f)
+    else:
+        _append(facts_fp(db), [f])
     return f
+
+
+class batch:
+    """LIVINGWORLD W2 · a day pass makes up to ~25 facts: one append instead of a whole-file rewrite (and re-count) each —
+    the file only grows, so per-fact rewrites made a long game quadratic. Same ids, same bytes as one-by-one."""
+    def __init__(self, db):
+        self.k = str(db)
+        self.db = db
+
+    def __enter__(self):
+        if self.k in _BATCH:                              # nested: the outer one flushes
+            self.k = None
+            return self
+        _BATCH[self.k] = {"n": len(_jsonl(facts_fp(self.db))), "rows": []}
+        return self
+
+    def __exit__(self, *exc):
+        if self.k is None:
+            return False
+        b = _BATCH.pop(self.k)
+        if b["rows"]:
+            _append(facts_fp(self.db), b["rows"])
+        return False
 
 
 def _fp(db, aid):

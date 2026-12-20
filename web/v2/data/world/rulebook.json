@@ -115,6 +115,24 @@
    "default": "npc/grow.json",
    "read_by": "grow.table",
    "use": "used"
+  },
+  "npcgen": {
+   "th": "ตัวสร้าง NPC (แม่แบบอาชีพ · ลายเซ็น · โทน)",
+   "default": "npc/npcgen.json",
+   "read_by": "npcgen (N1)",
+   "use": "used"
+  },
+  "shadow": {
+   "th": "คนเงา (ช่องคนประจำเมือง/ฝ่าย/ที่ทำงาน/บ้าน · ชั้นที่เป็นเมือง)",
+   "default": "npc/shadow.json",
+   "read_by": "shadow (LW W1)",
+   "use": "used"
+  },
+  "media": {
+   "th": "สื่อในโลก (ยุคข่าว: ใบประกาศ → เครือข่ายดาว · ความช้าของข่าวตามระยะ)",
+   "default": "world/media.json",
+   "read_by": "media (LW W3)",
+   "use": "used"
   }
  }
 }

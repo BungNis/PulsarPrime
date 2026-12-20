@@ -217,7 +217,8 @@ def to_writes(proposal: dict, ctx: dict) -> list:
 
     # ③ the adult wall: mature mode AND an adult copy (intim.adult_card — no age = an adult) ─────────────────
     age = (cp.get("identity") or {}).get("age", (tgt_card or {}).get("age"))
-    adult = mature and IN.adult_card({"age": age} if isinstance(age, int) else {})
+    height = (cp.get("looks") or {}).get("height_cm")
+    adult = mature and IN.adult_card({**({"age": age} if isinstance(age, int) else {}), **({"height_cm": height} if height is not None else {})})
     if not adult:
         if "intim" in cp:
             cp.pop("intim")

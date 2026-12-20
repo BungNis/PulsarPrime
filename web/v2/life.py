@@ -64,7 +64,8 @@ def _carry_out(save, aid, st, o, ctx, now, away=0, engaged=0):
     busy = IN.solo_on(save.db, aid, now)              # errand on it (an hour's roll), the 19:00 slot walked her to the market
     with_pc = int(engaged or 0) > int(now) and save.where(aid) == save.where(PC)   # ACTIONWINS · the scene they are in wins
     if o.get("go") and o["go"] in save.places and save.where(aid) != o["go"] \
-            and not int(away or 0) > int(now) and not busy and not with_pc:
+            and not int(away or 0) > int(now) and not busy and not with_pc \
+            and not IN.weak_stay(save, aid, o["go"], now):          # FACEHAB H2 12-12 · weak legs: the routine does not walk them off
         save.set_where(aid, o["go"])
     act = o.get("need")
     asleep = B.is_asleep(st["values"])
@@ -226,7 +227,7 @@ def _place_extra(save, aid, now_min, stats):
     if save.where(aid) == save.where(PC) \
             and int(B.state(save.db, aid).get("engaged_until") or 0) > int(now_min):
         return
-    if p and p in save.places and save.where(aid) != p:
+    if p and p in save.places and save.where(aid) != p and not IN.weak_stay(save, aid, p, now_min):   # FACEHAB H2 12-12 · weak legs stay
         before = save.where(aid)
         save.set_where(aid, p)
         stats["placed"] += 1

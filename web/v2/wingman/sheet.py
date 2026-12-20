@@ -151,7 +151,7 @@ BIG5_EN = {"open": "Openness", "consc": "Conscientiousness", "extra": "Extravers
 
 
 def persona_section(db, who, card):
-    from web.v2 import persona as PS
+    from web.v2 import persona as PS, unlock as UL
     from web.v2.bodies import race_of
     if not PS.has(db, who):
         return None
@@ -168,9 +168,12 @@ def persona_section(db, who, card):
     mature = _IN.mature_db(db)
     for f in CD.FACES:
         fw = CD._face_of(raw, f)
-        if not fw or (f == "intimate" and not mature):   # เจ้านาย 12-03: mature off → no intimate side on the page (the game still knows it)
+        # MARKCARD 12-07 · traits an unlock/mark added or took away show on every face, with where they came from
+        _w, _src = UL.list_src(db, who, "persona.traits", (fw or {}).get("traits") or [], face=f)
+        if (not fw and not _w) or (f == "intimate" and not mature):   # เจ้านาย 12-03: mature off → no intimate side on the page (the game still knows it)
             continue
-        words = " · ".join((p["_known"].get(x) or {}).get("th") or x for x in (p["traits"] if f == "normal" else fw["traits"]))
+        fw = fw or {"traits": [], "text": ""}
+        words = " · ".join(((p["_known"].get(x) or {}).get("th") or x) + (f" (จากปลดล็อก {_src[x]})" if x in _src else "") for x in _w)
         rows.append(_row(th[f][0], th[f][1], " — ".join(x for x in (words, fw.get("text") or "") if x)))
     rows.append(_row("เส้นที่ไม่ข้าม", "Lines never crossed", " · ".join(dict.fromkeys(lines.get(x, x) for x in p["lines"]))))
     return _sec("persona", "บุคลิก/นิสัย", "Personality", rows)
@@ -451,6 +454,12 @@ def _im_rows(d: dict):
                     bits.append(f"{sw} {IN.act_th(act) or act} — {IN.aff_word(v)} ({int(v)})")
         if bits:
             out.append(_row("ความชอบ", "Likes", " · ".join(bits)))
+    ks = d.get("known_size")                              # DEPTH2 12-07 · the size this body is used to, as a word
+    if isinstance(ks, dict):
+        rw = {int(r): w for w, r in IN.table()["size"]["rank"].items()}
+        ws = " · ".join(f"{ {'vagina': 'ช่องคลอด', 'anus': 'ก้น', 'mouth': 'ปาก'}.get(q, q)} {rw[int(r)]}" for q, r in ks.items() if isinstance(r, int) and int(r) in rw)
+        if ws:
+            out.append(_row("เคยชินขนาด", "Used to size", ws))
     for k, v in d.items():
         if k in ("schema", "t_min", "peak_at", "safe_since", "pent_from", "stim_at", "act_turn", "exp_carry", "cl_at", "cl_base",
                  "hold_left", "hold_turn", "warn_band", "cl_st", "cl_act",   # PCPEAK2 · PEAKINFER · the clock is internal, the cl row is the news
@@ -461,6 +470,10 @@ def _im_rows(d: dict):
         if k == "cl" and not v:
             continue                                      # CLIMAX · the near-finish shows only while it is up
         lab = IM.get(k, L(k, k))
+        if k == "cl":                                     # FB9 F1 (Q3) · the near-finish is a STAGE word, never a number
+            sw = IN.ctable()["stages"]["th"][IN.stage_of(v)]
+            out.append(_row(lab["th"], lab["en"], sw, word=sw))
+            continue
         if isinstance(v, bool):
             out.append(_row(lab["th"], lab["en"], "ใช่" if v else "ไม่"))
         elif isinstance(v, str):                          # W19b · words (form · drive) — _n() read them as 0
@@ -488,8 +501,7 @@ def lewd_rows(save, who, now_min) -> list:
     if sv:
         rows.append(_row(IM["lewd_solo"]["th"], IM["lewd_solo"]["en"],
                          f"ที่{save.place_name(save.where(who))} · " + ("เพิ่งไปถึง — เริ่มนับเทิร์นหน้า" if sv["armed"] else
-                                                                       f"ใกล้เสร็จ {sv['cl']} · อีกราว {sv['left']} นาที"),
-                         bar=None if sv["armed"] else {"v": float(sv["cl"]), "max": 100.0, "worse": "none"}))
+                                                                       f"ใกล้เสร็จ {IN.ctable()['stages']['th'][IN.stage_of(sv['cl'])]} · อีกราว {sv['left']} นาที")))
     c = LW.chance(save, who, now_min)
     rows.append(_row(IM["lewd_pct"]["th"], IM["lewd_pct"]["en"], f"{c['pct']}% · " + " · ".join(c["why"]),
                      bar={"v": float(c["pct"]), "max": 100.0, "worse": "none"}))
@@ -579,7 +591,11 @@ def adult_sections(save, who, now_min):
     # PCPEAK2 11-14 · the PC's near-finish is a status value again — the bar and its band word return to the card
     band = IN.band(int(b.get("ar") or 0))
     rows = [dict(r, word=band or "สงบ") if r and r["k"]["en"] == "Arousal" else
-            dict(r, word=IN.cl_band(int(b.get("cl") or 0))) if r and r["k"]["en"] == "Near finish" else r for r in rows]
+            r for r in rows]
+    if IN.hab_level(b):                               # FACEHAB H1 12-11 · the ahegao habit as one word (PC too) — never a number
+        rows.append(_row("ติดหน้าหลุด", "Ahegao habit", IN.habit_word(IN.hab_level(b))))
+    if who != "pc" and IN.face_style_of(save, who) != IN.face_lib().get("default", "full"):    # FACEHAB H3 12-12 · the face style, only when set
+        rows.append(_row("สไตล์หน้า", "Face style", IN.face_lib()["styles"][IN.face_style_of(save, who)]["th"]))
     if who != "pc":                                   # 10-18 SNEAK · what the machine rolls when the PC sleeps, and why
         from web.v2 import sneak as SN
         c = SN.chance(save, who, now_min)
@@ -643,6 +659,9 @@ def mark_section(save, who, now_min):
         state = ("ติดอยู่" if p["on"] else "ยังไม่ติด") + (f" · ติดมาแล้ว {p['n']} ครั้ง (ล่าสุดเทิร์น {p['turn']})" if p["n"] else "")
         if p.get("sw_th"):                               # MARKSW 1.11 · switched by an unlock / off until one switches it on
             state = p["sw_th"] + " · " + state
+        w0 = json.dumps((defs.get(p["id"]) or {}).get("when"), ensure_ascii=False)
+        if p["id"] == "ahegao" and "now.rung" not in w0 and any(k in w0 for k in ("intim.shame", "intim.broken", "pair.submit")):
+            state += " · แบบเก่า — ติดตามนิสัย แนะนำเปลี่ยน/ลบ"         # AHEGAO2 12-07 · the rung now comes from overwhelm
         rows.append(_row(("🚫 " if p.get("off") else "🏷 " if p["on"] else "▫️ ") + p["name"] + (" 🔞" if p["adult"] else ""), p["id"], state,
                          word=(f"เมื่อ {p['when_th']} · อยู่ {p['last_th']} → {p['text']}")[:400]
                          + _sim_words(save, who, p["id"], defs.get(p["id"]), defs, now_min)))
@@ -650,16 +669,22 @@ def mark_section(save, who, now_min):
 
 
 def wardrobe_section(save, who, now_min):
-    """10-18 WARDROBE · what is on now and why · every look with when the machine puts it on · what of it is off."""
+    """10-18 WARDROBE · what is on now and why · every look with when the machine puts it on · what of it is off.
+    DRESS2 12-14 · also the live dress state (worn/open/off per slot) even for a person with no wardrobe — the player
+    must be able to see "กางเกงเปิด/ถอดอยู่" (วัฒน์: the system forgets and there was no way to check)."""
     from web.v2 import wardrobe as WD, dress as DR, cond as C
     looks = WD.defs(save.db, who)
     d = DR.load(save.db, who)
-    if not looks and not d.get("wear"):
+    changed = any(v in ("open", "off") for v in d.get("slots", {}).values())
+    if not looks and not d.get("wear") and not changed:
         return None
     c = WD.current(save, who, now_min)
-    rows = [_row("ใส่อยู่ตอนนี้" if c["set"] else "จะใส่ตอนเริ่ม", "Wearing now" if c["set"] else "Will wear first",
-                 c["name"] or ("นอกตู้" if c["wear"] else "-"),
-                 word=" · ".join(x for x in (c["text"][:300], c["why"], DR.words(d)) if x) or None)]
+    rows = [_row("เสื้อผ้าตอนนี้", "Dress now", DR.words(d),
+                 word=" · ".join(DR.SLOT_TH[s] + " " + DR.STATE_TH[v]
+                                 for s, v in d.get("slots", {}).items() if v in ("open", "off")) or None)]
+    rows.append(_row("ใส่อยู่ตอนนี้" if c["set"] else "จะใส่ตอนเริ่ม", "Wearing now" if c["set"] else "Will wear first",
+                     c["name"] or ("นอกตู้" if c["wear"] else "-"),
+                     word=" · ".join(x for x in (c["text"][:300], c["why"], DR.words(d)) if x) or None))
     for k in WD.order(looks):
         x = looks[k]
         w = x.get("when") or {}
@@ -869,7 +894,8 @@ def build(db, who: str, now_min: int, raw: bool = False, layout: str = "") -> di
     head = {"alias": card.get("alias") or "", "home_name": save.place_name(card.get("home")) if card.get("home") else "",
             "stranger": (not is_pc) and nm is None,
             "pc_believes": nm if nm and nm != (card.get("name") or who) else "",
-            "portrait": _safe(_portrait_v, db, who) or 0}
+            "portrait": _safe(_portrait_v, db, who) or 0,
+            "src": str(card.get("src") or "")}          # NPCGEN N4 · "gen" = the card maker drew this person (the card shows a small badge)
     return {"ok": True, "who": who, "name": card.get("name") or who, "kind": "pc" if is_pc else "npc",
             "head": head, "body": body, "sections": secs}
 

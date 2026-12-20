@@ -1,0 +1,2406 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · คลังชนิดวัตถุในอวกาศ (รายงานข้อ 3) · real=true คือวิทยาศาสตร์จริง (✔) · real=false คือธรรมเนียมนิยาย/ปรับเพื่อเกม (✎) · freq_real = ความถี่ตามจริงใช้กับชุดสมจริง · freq_game = ค่าชุดสเปซโอเปร่า · แต่ละกลุ่มใน groups ที่ draw=true ต้องรวมกัน = 1 ทั้ง freq_real และ freq_game (เทสตรวจ) · กลุ่ม draw=false ไม่สุ่มความถี่ (ได้จากรูปทรงกาแล็กซี่หรือมีจุดเดียว) · ชุดกฎเวท/สยองขวัญที่จะมาทีหลังเพิ่มชนิดใหม่ผ่านช่อง add ของชุดกฎโดยใช้โครงช่องเดียวกันนี้ ไม่ต้องแก้ไฟล์นี้ · ทุก reasons ต้องมีคำแปลใน reasons.json",
+ "hazard_dims": {
+  "radiation": {
+   "th": "รังสี"
+  },
+  "flare": {
+   "th": "เปลวสุริยะ"
+  },
+  "gravity": {
+   "th": "แรงโน้มถ่วง"
+  },
+  "wind": {
+   "th": "ลมดาว"
+  },
+  "time_dilation": {
+   "th": "เวลาเพี้ยน"
+  },
+  "debris": {
+   "th": "เศษหิน"
+  },
+  "nav_disrupt": {
+   "th": "รบกวนการนำทาง"
+  },
+  "tidal": {
+   "th": "แรงไทดัล"
+  }
+ },
+ "hazard_scale": {
+  "0": "ไม่มี",
+  "1": "เล็กน้อย",
+  "2": "ปานกลาง",
+  "3": "สูง ต้องมีเกราะ",
+  "4": "ถึงตาย"
+ },
+ "habit_classes": {
+  "none": "อยู่ไม่ได้",
+  "hard": "ยาก ต้องโดมหรือที่กำบัง",
+  "ok": "ได้",
+  "good": "ดี",
+  "best": "ดีที่สุด",
+  "n/a": "ไม่เกี่ยวกับการอยู่อาศัย"
+ },
+ "jump_modes": {
+  "normal": "กระโดดเข้าได้ตามปกติ",
+  "reduced": "ระยะกระโดดลดตามตัวคูณ",
+  "stand_off": "ต้องโผล่ไกลแล้วบินเข้า",
+  "forbidden": "ห้ามกระโดดเข้า",
+  "link": "เป็นทางลัดคงที่"
+ },
+ "look_symbols": {
+  "dot": "จุด",
+  "ring": "วง",
+  "beam": "เส้นลำแสงหมุน",
+  "double": "จุดซ้อนสอง",
+  "triple": "จุดซ้อนสาม",
+  "haze": "หมอกสี",
+  "dark_patch": "ปื้นดำบังดาวหลัง",
+  "grains": "เม็ดฝุ่น",
+  "ring_disc": "วงแหวนจาน",
+  "bloom": "แสงเรืองใหญ่",
+  "cross": "กากบาท",
+  "void": "ว่าง"
+ },
+ "groups": {
+  "star_main": {
+   "th": "ชนิดดาวลำดับหลัก",
+   "draw": true,
+   "members": [
+    "star_o",
+    "star_b",
+    "star_a",
+    "star_f",
+    "star_g",
+    "star_k",
+    "star_m"
+   ]
+  },
+  "stellar_phase": {
+   "th": "ช่วงชีวิตของดาว (ลำดับหลัก/ยักษ์/ซาก)",
+   "draw": true,
+   "members": [
+    "main_sequence",
+    "evolved_giant",
+    "remnant"
+   ]
+  },
+  "evolved_giant_kinds": {
+   "th": "ชนิดดาวยักษ์ช่วงปลายชีวิต",
+   "draw": true,
+   "members": [
+    "red_giant",
+    "supergiant",
+    "wolf_rayet"
+   ]
+  },
+  "remnant_kinds": {
+   "th": "ชนิดซากดาว",
+   "draw": true,
+   "members": [
+    "white_dwarf",
+    "neutron_star",
+    "pulsar",
+    "magnetar",
+    "black_hole_stellar"
+   ]
+  },
+  "multiplicity": {
+   "th": "จำนวนดาวในระบบ",
+   "draw": true,
+   "members": [
+    "single_star",
+    "wide_binary",
+    "close_binary",
+    "hierarchical_triple",
+    "chaotic_triple"
+   ]
+  },
+  "deepspace_feature": {
+   "th": "วัตถุ/พื้นที่ที่ไม่ใช่ดาว",
+   "draw": true,
+   "members": [
+    "brown_dwarf",
+    "rogue_planet",
+    "star_forming_nebula",
+    "dark_nebula",
+    "planetary_nebula",
+    "supernova_remnant",
+    "open_cluster",
+    "globular_cluster",
+    "wormhole_gate"
+   ]
+  },
+  "planet_kind": {
+   "th": "ชนิดดาวเคราะห์",
+   "draw": true,
+   "members": [
+    "rocky",
+    "super_earth",
+    "ocean_world",
+    "desert",
+    "ice",
+    "lava",
+    "gas_giant",
+    "hot_jupiter",
+    "ice_giant"
+   ]
+  },
+  "moon_kind": {
+   "th": "ชนิดดวงจันทร์",
+   "draw": true,
+   "members": [
+    "rock_moon",
+    "ice_moon",
+    "subsurface_ocean_moon",
+    "volcanic_moon",
+    "methane_moon",
+    "habitable_moon"
+   ]
+  },
+  "oddity": {
+   "th": "ของแปลก / ความลับ",
+   "draw": true,
+   "members": [
+    "derelict_station",
+    "lost_fleet",
+    "signal_source",
+    "ancient_ruin_world",
+    "megastructure",
+    "terraformed_relic",
+    "time_anomaly",
+    "hidden_vault"
+   ]
+  },
+  "geometry_unique": {
+   "th": "ได้จากรูปทรงหรือมีจุดเดียว ไม่สุ่มความถี่",
+   "draw": false,
+   "members": [
+    "galactic_core",
+    "supermassive_black_hole",
+    "inter_arm_gap",
+    "asteroid_debris_field"
+   ]
+  }
+ },
+ "resource_kinds": {
+  "ore": {
+   "th": "แร่โลหะ",
+   "real": true,
+   "from_th": "แถบดาวเคราะห์น้อย ดาวหิน",
+   "reasons": [
+    "resource_ore"
+   ]
+  },
+  "gas": {
+   "th": "ก๊าซ",
+   "real": true,
+   "from_th": "ยักษ์ก๊าซ เนบิวลา",
+   "reasons": [
+    "resource_gas"
+   ]
+  },
+  "water_ice": {
+   "th": "น้ำและน้ำแข็ง",
+   "real": true,
+   "from_th": "ดาวน้ำแข็ง ดวงจันทร์ ดาวหาง",
+   "reasons": [
+    "resource_water_ice"
+   ]
+  },
+  "food": {
+   "th": "อาหาร",
+   "real": true,
+   "from_th": "โลกอยู่อาศัยดี",
+   "reasons": [
+    "resource_food"
+   ]
+  },
+  "rare_earth": {
+   "th": "ธาตุหายาก",
+   "real": true,
+   "from_th": "เศษซูเปอร์โนวา รอบดาวนิวตรอน",
+   "reasons": [
+    "resource_rare_earth"
+   ]
+  },
+  "heavy_metal": {
+   "th": "โลหะหนัก",
+   "real": true,
+   "from_th": "ดาวนิวตรอน ซูเปอร์โนวา",
+   "reasons": [
+    "resource_heavy_metal"
+   ]
+  },
+  "energy": {
+   "th": "พลังงาน",
+   "real": true,
+   "from_th": "จานหลุมดำ ความร้อนไทดัล ดาวร้อน",
+   "reasons": [
+    "resource_energy"
+   ]
+  },
+  "salvage": {
+   "th": "ของเก็บกู้จากซาก",
+   "real": false,
+   "from_th": "ซากสถานี ซากกองเรือ ซากโบราณ",
+   "reasons": [
+    "resource_salvage"
+   ]
+  }
+ },
+ "kinds": {
+  "star_o": {
+   "th": "ดาวชนิด O (ฟ้าเข้ม)",
+   "group": "star_main",
+   "real": true,
+   "real_basis_th": "ดาวมวลสูงมาก หายากและอายุสั้น",
+   "odd": false,
+   "scope": "point",
+   "freq_real": 3e-07,
+   "freq_game": 0.001,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "radiation": 4,
+    "wind": 3
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "gas"
+   ],
+   "look": {
+    "color": "#9bb0ff",
+    "radius_px": 6,
+    "glow": 0.9,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "star_uv_lethal",
+    "star_too_short_lived",
+    "star_supernova_soon"
+   ],
+   "star": {
+    "mass_sun": [
+     16,
+     90
+    ],
+    "lum_sun": [
+     30000,
+     1000000
+    ],
+    "temp_k": [
+     30000,
+     50000
+    ],
+    "age_gyr": [
+     0.001,
+     0.01
+    ]
+   }
+  },
+  "star_b": {
+   "th": "ดาวชนิด B (ฟ้าขาว)",
+   "group": "star_main",
+   "real": true,
+   "real_basis_th": "ดาวมวลสูง อายุสิบถึงร้อยล้านปี",
+   "odd": false,
+   "scope": "point",
+   "freq_real": 0.0013088,
+   "freq_game": 0.004,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "radiation": 3,
+    "wind": 2
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "gas"
+   ],
+   "look": {
+    "color": "#aabfff",
+    "radius_px": 5,
+    "glow": 0.7,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "star_uv_lethal",
+    "star_too_short_lived",
+    "star_in_nursery"
+   ],
+   "star": {
+    "mass_sun": [
+     2.1,
+     16
+    ],
+    "lum_sun": [
+     25,
+     30000
+    ],
+    "temp_k": [
+     10000,
+     30000
+    ],
+    "age_gyr": [
+     0.01,
+     0.3
+    ]
+   }
+  },
+  "star_a": {
+   "th": "ดาวชนิด A (ขาว)",
+   "group": "star_main",
+   "real": true,
+   "real_basis_th": "ดาวขาว อายุราว 1 พันล้านปี",
+   "odd": false,
+   "scope": "point",
+   "freq_real": 0.0060405,
+   "freq_game": 0.02,
+   "habit": {
+    "class": "hard",
+    "score_mult": 0.35
+   },
+   "hazards": {
+    "radiation": 2
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "gas"
+   ],
+   "look": {
+    "color": "#cad7ff",
+    "radius_px": 4,
+    "glow": 0.5,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "star_too_short_lived",
+    "star_dome_only"
+   ],
+   "star": {
+    "mass_sun": [
+     1.4,
+     2.1
+    ],
+    "lum_sun": [
+     5,
+     25
+    ],
+    "temp_k": [
+     7500,
+     10000
+    ],
+    "age_gyr": [
+     0.3,
+     1.0
+    ]
+   }
+  },
+  "star_f": {
+   "th": "ดาวชนิด F (ขาวเหลือง)",
+   "group": "star_main",
+   "real": true,
+   "real_basis_th": "ดาวเหลืองขาว UV สูงกว่าดวงอาทิตย์",
+   "odd": false,
+   "scope": "point",
+   "freq_real": 0.0302023,
+   "freq_game": 0.1,
+   "habit": {
+    "class": "ok",
+    "score_mult": 0.9
+   },
+   "hazards": {
+    "radiation": 1
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "gas",
+    "water_ice"
+   ],
+   "look": {
+    "color": "#f8f7ff",
+    "radius_px": 3.6,
+    "glow": 0.4,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "star_uv_high"
+   ],
+   "star": {
+    "mass_sun": [
+     1.04,
+     1.4
+    ],
+    "lum_sun": [
+     1.5,
+     5
+    ],
+    "temp_k": [
+     6000,
+     7500
+    ],
+    "age_gyr": [
+     3,
+     5
+    ]
+   }
+  },
+  "star_g": {
+   "th": "ดาวชนิด G (เหลือง)",
+   "group": "star_main",
+   "real": true,
+   "real_basis_th": "ดาวแบบดวงอาทิตย์",
+   "odd": false,
+   "scope": "point",
+   "freq_real": 0.0765126,
+   "freq_game": 0.2,
+   "habit": {
+    "class": "good",
+    "score_mult": 1.0
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "gas",
+    "water_ice",
+    "food"
+   ],
+   "look": {
+    "color": "#ffe9a8",
+    "radius_px": 3.4,
+    "glow": 0.35,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "star_sunlike"
+   ],
+   "star": {
+    "mass_sun": [
+     0.8,
+     1.04
+    ],
+    "lum_sun": [
+     0.6,
+     1.5
+    ],
+    "temp_k": [
+     5200,
+     6000
+    ],
+    "age_gyr": [
+     8,
+     12
+    ]
+   },
+   "game_tweaks_th": "ชุดสเปซโอเปร่าเพิ่มความถี่ F/G/K ไม่ให้แผนที่เป็นดาวแดงเปล่า 3 ใน 4"
+  },
+  "star_k": {
+   "th": "ดาวชนิด K (ส้ม)",
+   "group": "star_main",
+   "real": true,
+   "real_basis_th": "ดาวส้ม อายุยาว เงียบ",
+   "odd": false,
+   "scope": "point",
+   "freq_real": 0.1208094,
+   "freq_game": 0.26,
+   "habit": {
+    "class": "best",
+    "score_mult": 1.1
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "gas",
+    "water_ice",
+    "food"
+   ],
+   "look": {
+    "color": "#ffd2a1",
+    "radius_px": 3,
+    "glow": 0.3,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "star_quiet_long_lived"
+   ],
+   "star": {
+    "mass_sun": [
+     0.45,
+     0.8
+    ],
+    "lum_sun": [
+     0.08,
+     0.6
+    ],
+    "temp_k": [
+     3900,
+     5200
+    ],
+    "age_gyr": [
+     15,
+     30
+    ]
+   }
+  },
+  "star_m": {
+   "th": "ดาวชนิด M (แคระแดง)",
+   "group": "star_main",
+   "real": true,
+   "real_basis_th": "ดาวแคระแดง พบมากที่สุดในกาแล็กซี่",
+   "odd": false,
+   "scope": "point",
+   "freq_real": 0.7651261,
+   "freq_game": 0.415,
+   "habit": {
+    "class": "hard",
+    "score_mult": 0.45
+   },
+   "hazards": {
+    "flare": 3
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "gas",
+    "water_ice"
+   ],
+   "look": {
+    "color": "#ff8a6a",
+    "radius_px": 2.6,
+    "glow": 0.2,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "star_flares_young",
+    "star_tidal_lock",
+    "star_twilight_band"
+   ],
+   "star": {
+    "mass_sun": [
+     0.08,
+     0.45
+    ],
+    "lum_sun": [
+     0.0005,
+     0.08
+    ],
+    "temp_k": [
+     2300,
+     3900
+    ],
+    "age_gyr": [
+     100,
+     1000
+    ]
+   },
+   "game_tweaks_th": "ชุดสเปซโอเปร่าให้อยู่ได้ที่แถบสนธยา (ฉบับจริงยังถกเถียง)"
+  },
+  "main_sequence": {
+   "th": "ดาวลำดับหลัก",
+   "group": "stellar_phase",
+   "real": true,
+   "real_basis_th": "ดาวส่วนใหญ่ยังอยู่ในลำดับหลัก",
+   "odd": false,
+   "scope": "family",
+   "freq_real": 0.93,
+   "freq_game": 0.85,
+   "habit": {
+    "class": "n/a",
+    "score_mult": 1.0
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [],
+   "look": {
+    "color": "#cccccc",
+    "radius_px": 3,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": []
+  },
+  "evolved_giant": {
+   "th": "ดาวช่วงปลายชีวิต (ยักษ์)",
+   "group": "stellar_phase",
+   "real": true,
+   "real_basis_th": "ดาวแก่ที่พองตัวเป็นยักษ์",
+   "odd": false,
+   "scope": "family",
+   "freq_real": 0.01,
+   "freq_game": 0.05,
+   "habit": {
+    "class": "n/a",
+    "score_mult": 1.0
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [],
+   "look": {
+    "color": "#cccccc",
+    "radius_px": 3,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": []
+  },
+  "remnant": {
+   "th": "ซากดาว",
+   "group": "stellar_phase",
+   "real": true,
+   "real_basis_th": "ดาวที่ตายแล้ว",
+   "odd": false,
+   "scope": "family",
+   "freq_real": 0.06,
+   "freq_game": 0.1,
+   "habit": {
+    "class": "n/a",
+    "score_mult": 1.0
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [],
+   "look": {
+    "color": "#cccccc",
+    "radius_px": 3,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": []
+  },
+  "red_giant": {
+   "th": "ยักษ์แดง",
+   "group": "evolved_giant_kinds",
+   "real": true,
+   "real_basis_th": "ยักษ์แดงกลืนวงใน ละลายน้ำแข็งวงนอก",
+   "odd": false,
+   "scope": "point",
+   "freq_real": 0.9,
+   "freq_game": 0.7,
+   "habit": {
+    "class": "hard",
+    "score_mult": 0.2
+   },
+   "hazards": {
+    "wind": 3,
+    "radiation": 2
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "gas"
+   ],
+   "look": {
+    "color": "#ff7a4a",
+    "radius_px": 6,
+    "glow": 0.8,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "giant_inner_engulfed",
+    "giant_outer_moons_thawed",
+    "giant_refugee_colony"
+   ]
+  },
+  "supergiant": {
+   "th": "ยักษ์ใหญ่แดง/ฟ้า",
+   "group": "evolved_giant_kinds",
+   "real": true,
+   "real_basis_th": "ยักษ์ใหญ่ใกล้ระเบิด",
+   "odd": false,
+   "scope": "point",
+   "freq_real": 0.095,
+   "freq_game": 0.22,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "radiation": 3,
+    "wind": 3
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "gas"
+   ],
+   "look": {
+    "color": "#ff9a7a",
+    "radius_px": 9,
+    "glow": 1.0,
+    "symbol": "bloom",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "star_supernova_soon",
+    "giant_countdown_hook"
+   ],
+   "game_tweaks_th": "นับถอยหลังเป็นปมเรื่อง (ธรรมเนียมนิยาย)"
+  },
+  "wolf_rayet": {
+   "th": "ดาววูล์ฟ-ราเยต์",
+   "group": "evolved_giant_kinds",
+   "real": true,
+   "real_basis_th": "ดาวมวลสูงที่ปลิ้นชั้นนอกทิ้งแล้ว",
+   "odd": true,
+   "scope": "point",
+   "freq_real": 0.005,
+   "freq_game": 0.08,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "wind": 4,
+    "radiation": 3
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "gas"
+   ],
+   "look": {
+    "color": "#b9c8ff",
+    "radius_px": 5,
+    "glow": 0.9,
+    "symbol": "bloom",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "star_wind_extreme",
+    "star_supernova_soon"
+   ]
+  },
+  "white_dwarf": {
+   "th": "ดาวแคระขาว",
+   "group": "remnant_kinds",
+   "real": true,
+   "real_basis_th": "ซากดาวแบบดวงอาทิตย์",
+   "odd": false,
+   "scope": "point",
+   "freq_real": 0.955,
+   "freq_game": 0.7,
+   "habit": {
+    "class": "hard",
+    "score_mult": 0.15
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "salvage"
+   ],
+   "look": {
+    "color": "#e8f1ff",
+    "radius_px": 2.2,
+    "glow": 0.5,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "remnant_old_system",
+    "habit_narrow_close_zone"
+   ]
+  },
+  "neutron_star": {
+   "th": "ดาวนิวตรอน",
+   "group": "remnant_kinds",
+   "real": true,
+   "real_basis_th": "ซากดาวมวลสูง",
+   "odd": false,
+   "scope": "point",
+   "freq_real": 0.03,
+   "freq_game": 0.12,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "radiation": 3,
+    "gravity": 4,
+    "tidal": 2
+   },
+   "jump": {
+    "mode": "stand_off",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "heavy_metal",
+    "rare_earth"
+   ],
+   "look": {
+    "color": "#bfe0ff",
+    "radius_px": 2,
+    "glow": 0.8,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "jump_stand_off",
+    "hazard_gravity",
+    "hazard_radiation"
+   ],
+   "game_tweaks_th": "ห้ามกระโดดใกล้ + โลหะหนักหายาก (ธรรมเนียมนิยาย)"
+  },
+  "pulsar": {
+   "th": "พัลซาร์",
+   "group": "remnant_kinds",
+   "real": true,
+   "real_basis_th": "ดาวนิวตรอนหมุนเร็ว มีดาวเคราะห์รอบพัลซาร์จริง",
+   "odd": true,
+   "scope": "point",
+   "freq_real": 0.005,
+   "freq_game": 0.08,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "radiation": 3,
+    "nav_disrupt": 2
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 0.8
+   },
+   "resources": [
+    "heavy_metal"
+   ],
+   "look": {
+    "color": "#c9a0ff",
+    "radius_px": 2,
+    "glow": 0.9,
+    "symbol": "beam",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "hazard_pulse_radiation",
+    "pulsar_lighthouse",
+    "jump_nav_disrupted"
+   ]
+  },
+  "magnetar": {
+   "th": "แมกนีตาร์",
+   "group": "remnant_kinds",
+   "real": true,
+   "real_basis_th": "สนามแม่เหล็กแรงที่สุดที่รู้จัก",
+   "odd": true,
+   "scope": "point",
+   "freq_real": 0.001,
+   "freq_game": 0.03,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "radiation": 4,
+    "nav_disrupt": 3
+   },
+   "jump": {
+    "mode": "forbidden",
+    "range_mult": 0.0
+   },
+   "resources": [
+    "heavy_metal"
+   ],
+   "look": {
+    "color": "#ff6bd6",
+    "radius_px": 2,
+    "glow": 0.9,
+    "symbol": "cross",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "hazard_lethal_field",
+    "jump_forbidden_near",
+    "secret_hidden_base"
+   ]
+  },
+  "black_hole_stellar": {
+   "th": "หลุมดำมวลดาว",
+   "group": "remnant_kinds",
+   "real": true,
+   "real_basis_th": "ซากดาวมวลสูงมาก",
+   "odd": true,
+   "scope": "point",
+   "freq_real": 0.009,
+   "freq_game": 0.07,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "radiation": 3,
+    "gravity": 4,
+    "time_dilation": 3,
+    "tidal": 3
+   },
+   "jump": {
+    "mode": "stand_off",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "energy"
+   ],
+   "look": {
+    "color": "#000000",
+    "radius_px": 3,
+    "glow": 0.0,
+    "symbol": "ring_disc",
+    "visible_unexplored": false
+   },
+   "reasons": [
+    "jump_stand_off",
+    "hazard_time_dilation",
+    "black_hole_quiet_invisible",
+    "secret_high_level"
+   ],
+   "game_tweaks_th": "หลุมดำเงียบมองไม่เห็นบนแผนที่ (ธรรมเนียมนิยาย)"
+  },
+  "single_star": {
+   "th": "ดาวเดี่ยว",
+   "group": "multiplicity",
+   "real": true,
+   "real_basis_th": "ดาวเดี่ยวแบบดวงอาทิตย์",
+   "odd": false,
+   "scope": "modifier",
+   "freq_real": 0.6,
+   "freq_game": 0.5,
+   "habit": {
+    "class": "n/a",
+    "score_mult": 1.0
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [],
+   "look": {
+    "color": "#ffffff",
+    "radius_px": 3,
+    "glow": 0.3,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": []
+  },
+  "wide_binary": {
+   "th": "ดาวคู่ห่าง",
+   "group": "multiplicity",
+   "real": true,
+   "real_basis_th": "ราวครึ่งของดาวแบบดวงอาทิตย์อยู่ในระบบหลายดวง",
+   "odd": false,
+   "scope": "modifier",
+   "freq_real": 0.24,
+   "freq_game": 0.22,
+   "habit": {
+    "class": "ok",
+    "score_mult": 1.0
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [],
+   "look": {
+    "color": "#ffffff",
+    "radius_px": 3,
+    "glow": 0.3,
+    "symbol": "double",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "binary_two_suns",
+    "binary_stable_near_one"
+   ]
+  },
+  "close_binary": {
+   "th": "ดาวคู่ชิด",
+   "group": "multiplicity",
+   "real": true,
+   "real_basis_th": "มีดาวเคราะห์วนรอบดาวคู่ชิดจริง",
+   "odd": false,
+   "scope": "modifier",
+   "freq_real": 0.1,
+   "freq_game": 0.13,
+   "habit": {
+    "class": "ok",
+    "score_mult": 0.85
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [],
+   "look": {
+    "color": "#ffffff",
+    "radius_px": 3,
+    "glow": 0.3,
+    "symbol": "double",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "binary_circumbinary",
+    "binary_odd_seasons"
+   ]
+  },
+  "hierarchical_triple": {
+   "th": "ดาวสามดวงแบบลำดับชั้น",
+   "group": "multiplicity",
+   "real": true,
+   "real_basis_th": "มีระบบสามดวงที่มีดาวเคราะห์จริง",
+   "odd": false,
+   "scope": "modifier",
+   "freq_real": 0.055,
+   "freq_game": 0.1,
+   "habit": {
+    "class": "hard",
+    "score_mult": 0.5
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [],
+   "look": {
+    "color": "#ffffff",
+    "radius_px": 3,
+    "glow": 0.3,
+    "symbol": "triple",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "triple_safe_orbits_few"
+   ]
+  },
+  "chaotic_triple": {
+   "th": "ดาวสามดวงไม่เป็นลำดับชั้น",
+   "group": "multiplicity",
+   "real": true,
+   "real_basis_th": "ระบบสามดวงไม่เสถียรระยะยาว",
+   "odd": false,
+   "scope": "modifier",
+   "freq_real": 0.005,
+   "freq_game": 0.05,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "debris": 2
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [],
+   "look": {
+    "color": "#ffffff",
+    "radius_px": 3,
+    "glow": 0.3,
+    "symbol": "triple",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "triple_unstable_no_planet",
+    "triple_rogue_ejection"
+   ]
+  },
+  "brown_dwarf": {
+   "th": "ดาวแคระน้ำตาล",
+   "group": "deepspace_feature",
+   "real": true,
+   "real_basis_th": "มวลระหว่างดาวเคราะห์ยักษ์กับดาวฤกษ์",
+   "odd": false,
+   "scope": "point",
+   "freq_real": 0.36,
+   "freq_game": 0.22,
+   "habit": {
+    "class": "hard",
+    "score_mult": 0.1
+   },
+   "hazards": {
+    "tidal": 1
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "gas"
+   ],
+   "look": {
+    "color": "#8a4a3a",
+    "radius_px": 1.8,
+    "glow": 0.1,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "brown_dwarf_dark_hideout",
+    "tidal_moons_warm"
+   ]
+  },
+  "rogue_planet": {
+   "th": "ดาวเคราะห์พเนจร",
+   "group": "deepspace_feature",
+   "real": true,
+   "real_basis_th": "อาจมีมากกว่าดาวฤกษ์",
+   "odd": false,
+   "scope": "point",
+   "freq_real": 0.46,
+   "freq_game": 0.22,
+   "habit": {
+    "class": "hard",
+    "score_mult": 0.05
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "water_ice"
+   ],
+   "look": {
+    "color": "#556070",
+    "radius_px": 1.6,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "rogue_refuel_midway",
+    "rogue_pirate_cover"
+   ],
+   "game_tweaks_th": "ใช้เป็นขั้นบันไดข้ามช่องว่าง (ธรรมเนียมนิยาย)"
+  },
+  "star_forming_nebula": {
+   "th": "เนบิวลาเกิดดาว",
+   "group": "deepspace_feature",
+   "real": true,
+   "real_basis_th": "ก๊าซหนา ดาวเกิดใหม่",
+   "odd": false,
+   "scope": "region",
+   "freq_real": 0.03,
+   "freq_game": 0.08,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "nav_disrupt": 2
+   },
+   "jump": {
+    "mode": "reduced",
+    "range_mult": 0.6
+   },
+   "resources": [
+    "gas"
+   ],
+   "look": {
+    "color": "#ff7fb0",
+    "radius_px": 22,
+    "glow": 0.5,
+    "symbol": "haze",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "nebula_sensor_short",
+    "nebula_newborn_stars",
+    "resource_gas_cloud"
+   ]
+  },
+  "dark_nebula": {
+   "th": "เนบิวลามืด",
+   "group": "deepspace_feature",
+   "real": true,
+   "real_basis_th": "เมฆฝุ่นทึบ",
+   "odd": true,
+   "scope": "region",
+   "freq_real": 0.03,
+   "freq_game": 0.07,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "nav_disrupt": 2
+   },
+   "jump": {
+    "mode": "reduced",
+    "range_mult": 0.7
+   },
+   "resources": [],
+   "look": {
+    "color": "#05070b",
+    "radius_px": 20,
+    "glow": 0.0,
+    "symbol": "dark_patch",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "nebula_hides_view",
+    "secret_hidden_in_dark"
+   ]
+  },
+  "planetary_nebula": {
+   "th": "เนบิวลาดาวเคราะห์",
+   "group": "deepspace_feature",
+   "real": true,
+   "real_basis_th": "ซากดาวแบบดวงอาทิตย์",
+   "odd": false,
+   "scope": "region",
+   "freq_real": 0.02,
+   "freq_game": 0.06,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "radiation": 1
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "gas"
+   ],
+   "look": {
+    "color": "#6fe0d0",
+    "radius_px": 12,
+    "glow": 0.7,
+    "symbol": "haze",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "pn_scenic_pilgrimage",
+    "remnant_white_dwarf_centre"
+   ]
+  },
+  "supernova_remnant": {
+   "th": "เศษซูเปอร์โนวา",
+   "group": "deepspace_feature",
+   "real": true,
+   "real_basis_th": "ซากการระเบิดของดาว",
+   "odd": true,
+   "scope": "region",
+   "freq_real": 0.01,
+   "freq_game": 0.05,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "radiation": 2
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "rare_earth",
+    "heavy_metal"
+   ],
+   "look": {
+    "color": "#ffb36b",
+    "radius_px": 14,
+    "glow": 0.6,
+    "symbol": "haze",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "resource_rare_elements",
+    "remnant_hosts_pulsar"
+   ]
+  },
+  "open_cluster": {
+   "th": "กระจุกดาวเปิด",
+   "group": "deepspace_feature",
+   "real": true,
+   "real_basis_th": "ดาวอายุน้อยเกิดพร้อมกัน",
+   "odd": false,
+   "scope": "region",
+   "freq_real": 0.07,
+   "freq_game": 0.13,
+   "habit": {
+    "class": "ok",
+    "score_mult": 1.0
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.3
+   },
+   "resources": [],
+   "look": {
+    "color": "#cfe6ff",
+    "radius_px": 10,
+    "glow": 0.4,
+    "symbol": "grains",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "cluster_close_jumps",
+    "cluster_natural_hub"
+   ]
+  },
+  "globular_cluster": {
+   "th": "กระจุกดาวทรงกลม",
+   "group": "deepspace_feature",
+   "real": true,
+   "real_basis_th": "ดาวแก่มากอัดแน่น",
+   "odd": true,
+   "scope": "region",
+   "freq_real": 0.02,
+   "freq_game": 0.06,
+   "habit": {
+    "class": "hard",
+    "score_mult": 0.5
+   },
+   "hazards": {
+    "radiation": 1
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.2
+   },
+   "resources": [],
+   "look": {
+    "color": "#ffdca8",
+    "radius_px": 12,
+    "glow": 0.5,
+    "symbol": "grains",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "cluster_old_low_metal",
+    "cluster_ancient_ruins"
+   ]
+  },
+  "wormhole_gate": {
+   "th": "รูหนอน / ประตูโบราณ",
+   "group": "deepspace_feature",
+   "real": false,
+   "real_basis_th": "ธรรมเนียมนิยาย",
+   "odd": true,
+   "scope": "link",
+   "freq_real": 0.0,
+   "freq_game": 0.11,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "link",
+    "range_mult": 1.0
+   },
+   "resources": [],
+   "look": {
+    "color": "#c77dff",
+    "radius_px": 4,
+    "glow": 0.9,
+    "symbol": "ring",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "gate_fixed_shortcut",
+    "gate_author_can_close"
+   ]
+  },
+  "galactic_core": {
+   "th": "ใจกลางกาแล็กซี่",
+   "group": "geometry_unique",
+   "real": true,
+   "real_basis_th": "ใจกลางหนาแน่น",
+   "odd": false,
+   "scope": "region",
+   "freq_real": null,
+   "freq_game": null,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "radiation": 3,
+    "debris": 1
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 0.8
+   },
+   "resources": [],
+   "look": {
+    "color": "#fff0c0",
+    "radius_px": 30,
+    "glow": 0.8,
+    "symbol": "haze",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "core_dense_dangerous"
+   ],
+   "placement": "geometry"
+  },
+  "supermassive_black_hole": {
+   "th": "หลุมดำมวลยวดยิ่ง",
+   "group": "geometry_unique",
+   "real": true,
+   "real_basis_th": "ใจกลางกาแล็กซี่ มีจุดเดียว",
+   "odd": true,
+   "scope": "point",
+   "freq_real": null,
+   "freq_game": null,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "radiation": 4,
+    "gravity": 4,
+    "time_dilation": 4
+   },
+   "jump": {
+    "mode": "forbidden",
+    "range_mult": 0.0
+   },
+   "resources": [],
+   "look": {
+    "color": "#000000",
+    "radius_px": 4,
+    "glow": 0.0,
+    "symbol": "ring_disc",
+    "visible_unexplored": false
+   },
+   "reasons": [
+    "jump_forbidden_near",
+    "legend_destination"
+   ],
+   "placement": "unique"
+  },
+  "inter_arm_gap": {
+   "th": "ช่องว่างระหว่างแขน",
+   "group": "geometry_unique",
+   "real": true,
+   "real_basis_th": "ช่องว่างดาวน้อยระหว่างแขน",
+   "odd": false,
+   "scope": "region",
+   "freq_real": null,
+   "freq_game": null,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [],
+   "look": {
+    "color": "#0b1018",
+    "radius_px": 0,
+    "glow": 0.0,
+    "symbol": "void",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "gap_jump_too_short",
+    "gap_natural_choke"
+   ],
+   "placement": "geometry"
+  },
+  "asteroid_debris_field": {
+   "th": "แถบดาวเคราะห์น้อย / จานเศษ (ระดับกาแล็กซี่)",
+   "group": "geometry_unique",
+   "real": true,
+   "real_basis_th": "เศษที่เหลือจากการก่อตัว",
+   "odd": false,
+   "scope": "region",
+   "freq_real": null,
+   "freq_game": null,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "debris": 2
+   },
+   "jump": {
+    "mode": "reduced",
+    "range_mult": 0.8
+   },
+   "resources": [
+    "ore"
+   ],
+   "look": {
+    "color": "#b8a88f",
+    "radius_px": 6,
+    "glow": 0.1,
+    "symbol": "grains",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "belt_mine_hideout",
+    "belt_jump_in_risky"
+   ],
+   "placement": "per_system"
+  },
+  "rocky": {
+   "th": "ดาวหิน",
+   "group": "planet_kind",
+   "real": true,
+   "real_basis_th": "ดาวหิน",
+   "odd": false,
+   "scope": "planet",
+   "freq_real": 0.2,
+   "freq_game": 0.18,
+   "habit": {
+    "class": "ok",
+    "score_mult": 0.8
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "ore"
+   ],
+   "look": {
+    "color": "#c98b5a",
+    "radius_px": 4,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "planet_rocky_baseline"
+   ]
+  },
+  "super_earth": {
+   "th": "ซูเปอร์เอิร์ธ",
+   "group": "planet_kind",
+   "real": true,
+   "real_basis_th": "พบมากที่สุดแต่ระบบเราไม่มี",
+   "odd": false,
+   "scope": "planet",
+   "freq_real": 0.3,
+   "freq_game": 0.2,
+   "habit": {
+    "class": "ok",
+    "score_mult": 0.6
+   },
+   "hazards": {
+    "gravity": 2
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "ore",
+    "rare_earth"
+   ],
+   "look": {
+    "color": "#9bb08a",
+    "radius_px": 5,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "planet_high_gravity"
+   ]
+  },
+  "ocean_world": {
+   "th": "โลกมหาสมุทร",
+   "group": "planet_kind",
+   "real": true,
+   "real_basis_th": "โลกที่ถูกน้ำปกคลุม",
+   "odd": false,
+   "scope": "planet",
+   "freq_real": 0.03,
+   "freq_game": 0.07,
+   "habit": {
+    "class": "ok",
+    "score_mult": 0.7
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "water_ice",
+    "food"
+   ],
+   "look": {
+    "color": "#3a78c8",
+    "radius_px": 5,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "planet_ocean_floating_cities"
+   ]
+  },
+  "desert": {
+   "th": "ดาวทะเลทราย",
+   "group": "planet_kind",
+   "real": true,
+   "real_basis_th": "ดาวแห้ง",
+   "odd": false,
+   "scope": "planet",
+   "freq_real": 0.08,
+   "freq_game": 0.12,
+   "habit": {
+    "class": "ok",
+    "score_mult": 0.4
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "ore"
+   ],
+   "look": {
+    "color": "#d8c28a",
+    "radius_px": 4,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "planet_desert_water_power"
+   ]
+  },
+  "ice": {
+   "th": "ดาวน้ำแข็ง",
+   "group": "planet_kind",
+   "real": true,
+   "real_basis_th": "ดาวเย็นจัด",
+   "odd": false,
+   "scope": "planet",
+   "freq_real": 0.09,
+   "freq_game": 0.08,
+   "habit": {
+    "class": "hard",
+    "score_mult": 0.15
+   },
+   "hazards": {
+    "radiation": 0
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "water_ice"
+   ],
+   "look": {
+    "color": "#e8f1f8",
+    "radius_px": 4,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "planet_ice_under_shelter"
+   ]
+  },
+  "lava": {
+   "th": "ดาวลาวา",
+   "group": "planet_kind",
+   "real": true,
+   "real_basis_th": "ดาวร้อนเปลือกบาง",
+   "odd": false,
+   "scope": "planet",
+   "freq_real": 0.05,
+   "freq_game": 0.06,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "radiation": 1
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "ore",
+    "energy"
+   ],
+   "look": {
+    "color": "#ff6b4a",
+    "radius_px": 4,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "planet_lava_dome_mine"
+   ]
+  },
+  "gas_giant": {
+   "th": "ยักษ์ก๊าซ",
+   "group": "planet_kind",
+   "real": true,
+   "real_basis_th": "แบบพฤหัส/เสาร์",
+   "odd": false,
+   "scope": "planet",
+   "freq_real": 0.1,
+   "freq_game": 0.12,
+   "habit": {
+    "class": "hard",
+    "score_mult": 0.1
+   },
+   "hazards": {
+    "gravity": 3
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "gas"
+   ],
+   "look": {
+    "color": "#d9a46b",
+    "radius_px": 12,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "planet_gas_cloud_city",
+    "planet_gas_many_moons"
+   ]
+  },
+  "hot_jupiter": {
+   "th": "ยักษ์ก๊าซร้อน",
+   "group": "planet_kind",
+   "real": true,
+   "real_basis_th": "ยักษ์ก๊าซอพยพเข้ามาชิดดาว",
+   "odd": false,
+   "scope": "planet",
+   "freq_real": 0.01,
+   "freq_game": 0.02,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "radiation": 2,
+    "gravity": 3
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "gas"
+   ],
+   "look": {
+    "color": "#ff9a5a",
+    "radius_px": 11,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "planet_hot_jupiter_cleared_inner"
+   ]
+  },
+  "ice_giant": {
+   "th": "ยักษ์น้ำแข็ง",
+   "group": "planet_kind",
+   "real": true,
+   "real_basis_th": "แบบยูเรนัส/เนปจูน",
+   "odd": false,
+   "scope": "planet",
+   "freq_real": 0.14,
+   "freq_game": 0.15,
+   "habit": {
+    "class": "none",
+    "score_mult": 0.0
+   },
+   "hazards": {
+    "gravity": 2
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "gas",
+    "water_ice"
+   ],
+   "look": {
+    "color": "#7fb8e0",
+    "radius_px": 9,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "planet_ice_giant_outer"
+   ]
+  },
+  "rock_moon": {
+   "th": "ดวงจันทร์หิน",
+   "group": "moon_kind",
+   "real": true,
+   "real_basis_th": "ดวงจันทร์ไร้บรรยากาศ",
+   "odd": false,
+   "scope": "moon",
+   "freq_real": 0.38,
+   "freq_game": 0.28,
+   "habit": {
+    "class": "hard",
+    "score_mult": 0.1
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "ore"
+   ],
+   "look": {
+    "color": "#b8b0a0",
+    "radius_px": 2.2,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "moon_airless_dome"
+   ]
+  },
+  "ice_moon": {
+   "th": "ดวงจันทร์น้ำแข็ง",
+   "group": "moon_kind",
+   "real": true,
+   "real_basis_th": "ดวงจันทร์น้ำแข็ง",
+   "odd": false,
+   "scope": "moon",
+   "freq_real": 0.38,
+   "freq_game": 0.27,
+   "habit": {
+    "class": "hard",
+    "score_mult": 0.1
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "water_ice"
+   ],
+   "look": {
+    "color": "#dfeaf5",
+    "radius_px": 2.2,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "moon_ice_surface"
+   ]
+  },
+  "subsurface_ocean_moon": {
+   "th": "ดวงจันทร์ทะเลใต้เปลือกน้ำแข็ง",
+   "group": "moon_kind",
+   "real": true,
+   "real_basis_th": "แบบยูโรปา",
+   "odd": false,
+   "scope": "moon",
+   "freq_real": 0.12,
+   "freq_game": 0.17,
+   "habit": {
+    "class": "ok",
+    "score_mult": 0.4
+   },
+   "hazards": {
+    "radiation": 1
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "water_ice"
+   ],
+   "look": {
+    "color": "#6fa8d8",
+    "radius_px": 2.2,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "moon_subice_sea"
+   ]
+  },
+  "volcanic_moon": {
+   "th": "ดวงจันทร์ภูเขาไฟ",
+   "group": "moon_kind",
+   "real": true,
+   "real_basis_th": "แบบไอโอ",
+   "odd": false,
+   "scope": "moon",
+   "freq_real": 0.06,
+   "freq_game": 0.08,
+   "habit": {
+    "class": "hard",
+    "score_mult": 0.1
+   },
+   "hazards": {
+    "tidal": 2,
+    "radiation": 1
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "energy",
+    "ore"
+   ],
+   "look": {
+    "color": "#e0a44a",
+    "radius_px": 2.2,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "moon_tidal_heating"
+   ]
+  },
+  "methane_moon": {
+   "th": "ดวงจันทร์มีเทน",
+   "group": "moon_kind",
+   "real": true,
+   "real_basis_th": "แบบไททัน",
+   "odd": false,
+   "scope": "moon",
+   "freq_real": 0.05,
+   "freq_game": 0.08,
+   "habit": {
+    "class": "hard",
+    "score_mult": 0.2
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "gas"
+   ],
+   "look": {
+    "color": "#c8a860",
+    "radius_px": 2.2,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "moon_methane_lakes"
+   ]
+  },
+  "habitable_moon": {
+   "th": "ดวงจันทร์อยู่ได้",
+   "group": "moon_kind",
+   "real": true,
+   "real_basis_th": "ดวงจันทร์ใหญ่ในเขตอยู่อาศัยของยักษ์ก๊าซ",
+   "odd": false,
+   "scope": "moon",
+   "freq_real": 0.01,
+   "freq_game": 0.12,
+   "habit": {
+    "class": "good",
+    "score_mult": 0.8
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "food",
+    "water_ice"
+   ],
+   "look": {
+    "color": "#5fd08a",
+    "radius_px": 2.2,
+    "glow": 0.0,
+    "symbol": "dot",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "moon_of_giant_habitable"
+   ],
+   "game_tweaks_th": "ชุดสเปซโอเปร่าให้พบบ่อยขึ้น (ธรรมเนียมนิยาย)"
+  },
+  "derelict_station": {
+   "th": "ซากสถานีร้าง",
+   "group": "oddity",
+   "real": false,
+   "real_basis_th": "ซากฝีมือคน",
+   "odd": true,
+   "scope": "system_part",
+   "freq_real": 0.5,
+   "freq_game": 0.22,
+   "habit": {
+    "class": "n/a",
+    "score_mult": 1.0
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "salvage"
+   ],
+   "look": {
+    "color": "#9aa4b4",
+    "radius_px": 3,
+    "glow": 0.0,
+    "symbol": "cross",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "oddity_derelict_old_route"
+   ],
+   "placed_near": [
+    "red_giant",
+    "dead_end"
+   ]
+  },
+  "lost_fleet": {
+   "th": "ซากกองเรือ",
+   "group": "oddity",
+   "real": false,
+   "real_basis_th": "ซากสงคราม",
+   "odd": true,
+   "scope": "system_part",
+   "freq_real": 0.15,
+   "freq_game": 0.1,
+   "habit": {
+    "class": "n/a",
+    "score_mult": 1.0
+   },
+   "hazards": {
+    "debris": 1
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "salvage"
+   ],
+   "look": {
+    "color": "#9aa4b4",
+    "radius_px": 3,
+    "glow": 0.0,
+    "symbol": "cross",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "oddity_old_war_site"
+   ],
+   "placed_near": [
+    "war_zone_border"
+   ]
+  },
+  "signal_source": {
+   "th": "ต้นกำเนิดสัญญาณ",
+   "group": "oddity",
+   "real": false,
+   "real_basis_th": "สัญญาณวิทยุผิดธรรมชาติ",
+   "odd": true,
+   "scope": "system_part",
+   "freq_real": 0.3,
+   "freq_game": 0.14,
+   "habit": {
+    "class": "n/a",
+    "score_mult": 1.0
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [],
+   "look": {
+    "color": "#ffe3a3",
+    "radius_px": 3,
+    "glow": 0.5,
+    "symbol": "beam",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "oddity_unexplained_signal"
+   ],
+   "placed_near": [
+    "pulsar",
+    "magnetar",
+    "dead_end"
+   ]
+  },
+  "ancient_ruin_world": {
+   "th": "โลกซากโบราณ",
+   "group": "oddity",
+   "real": false,
+   "real_basis_th": "ธรรมเนียมนิยาย",
+   "odd": true,
+   "scope": "system_part",
+   "freq_real": 0.0,
+   "freq_game": 0.14,
+   "habit": {
+    "class": "n/a",
+    "score_mult": 1.0
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "salvage"
+   ],
+   "look": {
+    "color": "#d9b3ff",
+    "radius_px": 3,
+    "glow": 0.3,
+    "symbol": "ring",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "oddity_ancient_civ"
+   ],
+   "placed_near": [
+    "globular_cluster",
+    "white_dwarf"
+   ]
+  },
+  "megastructure": {
+   "th": "โครงสร้างยักษ์ต่างดาว",
+   "group": "oddity",
+   "real": false,
+   "real_basis_th": "ธรรมเนียมนิยาย",
+   "odd": true,
+   "scope": "system_part",
+   "freq_real": 0.0,
+   "freq_game": 0.1,
+   "habit": {
+    "class": "n/a",
+    "score_mult": 1.0
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "energy"
+   ],
+   "look": {
+    "color": "#c77dff",
+    "radius_px": 5,
+    "glow": 0.6,
+    "symbol": "ring",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "oddity_megastructure"
+   ],
+   "placed_near": [
+    "star_g",
+    "star_k",
+    "dark_nebula"
+   ]
+  },
+  "terraformed_relic": {
+   "th": "ระบบที่ถูกปรับสภาพ",
+   "group": "oddity",
+   "real": false,
+   "real_basis_th": "ธรรมเนียมนิยาย",
+   "odd": true,
+   "scope": "system_part",
+   "freq_real": 0.0,
+   "freq_game": 0.1,
+   "habit": {
+    "class": "n/a",
+    "score_mult": 1.0
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "food"
+   ],
+   "look": {
+    "color": "#7fe0a5",
+    "radius_px": 3,
+    "glow": 0.3,
+    "symbol": "ring",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "oddity_terraformed"
+   ],
+   "placed_near": [
+    "star_m",
+    "star_a"
+   ]
+  },
+  "time_anomaly": {
+   "th": "จุดเวลาเพี้ยน",
+   "group": "oddity",
+   "real": false,
+   "real_basis_th": "ธรรมเนียมนิยาย",
+   "odd": true,
+   "scope": "system_part",
+   "freq_real": 0.0,
+   "freq_game": 0.06,
+   "habit": {
+    "class": "n/a",
+    "score_mult": 1.0
+   },
+   "hazards": {
+    "time_dilation": 2
+   },
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [],
+   "look": {
+    "color": "#ffffff",
+    "radius_px": 3,
+    "glow": 0.4,
+    "symbol": "ring",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "oddity_time_anomaly"
+   ],
+   "placed_near": [
+    "black_hole_stellar",
+    "magnetar"
+   ]
+  },
+  "hidden_vault": {
+   "th": "ที่ซ่อนลับ / คลัง",
+   "group": "oddity",
+   "real": false,
+   "real_basis_th": "ฝีมือคน",
+   "odd": true,
+   "scope": "system_part",
+   "freq_real": 0.05,
+   "freq_game": 0.14,
+   "habit": {
+    "class": "n/a",
+    "score_mult": 1.0
+   },
+   "hazards": {},
+   "jump": {
+    "mode": "normal",
+    "range_mult": 1.0
+   },
+   "resources": [
+    "rare_earth",
+    "salvage"
+   ],
+   "look": {
+    "color": "#ffd27a",
+    "radius_px": 3,
+    "glow": 0.2,
+    "symbol": "cross",
+    "visible_unexplored": true
+   },
+   "reasons": [
+    "oddity_hidden_vault"
+   ],
+   "placed_near": [
+    "magnetar",
+    "dead_end",
+    "dark_nebula"
+   ]
+  }
+ }
+}

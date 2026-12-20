@@ -76,6 +76,29 @@ def skills():
     return jsonify({"ok": True, "skills": O.skills_menu(room, lang if lang in ("th", "en") else "th", db)})
 
 
+@bp.route("/prefs", methods=["GET", "POST"])
+def prefs():
+    """WINGCLAUDE W2 (12-16) · per-save Wingman preferences in `_Durable/wingman/prefs.json`.
+    Current key: deep (think before answering) — default True."""
+    db, bad = _db()
+    if bad:
+        return bad
+    fp = db / "_Durable" / "wingman" / "prefs.json"
+    cur = {"deep": True}
+    try:
+        d = json.loads(fp.read_text(encoding="utf-8"))
+        if isinstance(d, dict):
+            cur.update(d)
+    except Exception:
+        pass
+    if request.method == "POST":
+        b = _body()
+        if "deep" in b:
+            cur["deep"] = bool(b.get("deep"))
+            fp.parent.mkdir(parents=True, exist_ok=True)
+            fp.write_text(json.dumps(cur, ensure_ascii=False, indent=1), encoding="utf-8")
+    return jsonify({"ok": True, **cur})
+
 @bp.route("/send", methods=["POST"])
 def send():
     from . import orchestrator as O
@@ -90,7 +113,9 @@ def send():
     if not msg:
         return _err("empty", "message required")
     skill = (b.get("skill") or "").strip() or None
-    deep, lang = bool(b.get("deep")), (b.get("lang") or "th")
+    raw_deep = b.get("deep")
+    deep, lang = bool(raw_deep), (b.get("lang") or "th")
+    agent_deep = True if raw_deep is None else bool(raw_deep)      # WINGCLAUDE W2 · the agent thinks unless said off
     who = str(b.get("who") or "").strip() or None          # 8D · the NPC room's selected person
     from . import registry as RG
     if who is not None and (room != "npc" or not RG.who_ok(who)):
@@ -99,7 +124,7 @@ def send():
     from . import agent as AG
     if AG.flag_ok(db):               # W6 · an agent save: no router — the message (a "/skill …" too) goes to the agent as written
         def gen():
-            for ev in AG.run(db, room, msg, who=who, lang=lang):
+            for ev in AG.run(db, room, msg, who=who, lang=lang, deep=agent_deep):
                 yield "data: " + json.dumps(ev, ensure_ascii=False) + "\n\n"
         return Response(gen(), mimetype="text/event-stream",
                         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
@@ -134,14 +159,68 @@ def agent():
         return _err("empty", "message required")
     who = str(b.get("who") or "").strip() or None
     lang = b.get("lang") or "th"
+    raw_deep = b.get("deep")
+    deep = True if raw_deep is None else bool(raw_deep)            # WINGCLAUDE W2 · default ON
 
     def gen():
-        for ev in AG.run(db, room, msg, who=who, lang=lang):
+        for ev in AG.run(db, room, msg, who=who, lang=lang, deep=deep):
             yield "data: " + json.dumps(ev, ensure_ascii=False) + "\n\n"
 
     return Response(gen(), mimetype="text/event-stream",
                     headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
+
+@bp.route("/context", methods=["GET"])
+def context():
+    """WINGCLAUDE W3 (12-16) · context meter of this save: last prompt tokens vs the model window + save-session cost."""
+    from . import agent as AG
+    db, bad = _db()
+    if bad:
+        return bad
+    return jsonify(AG.context_info(db))
+
+
+@bp.route("/session/new", methods=["POST"])
+def session_new():
+    """WINGCLAUDE W3 · summarize the current session (one model call), open the next one, add the divider row."""
+    from . import agent as AG
+    db, bad = _db()
+    if bad:
+        return bad
+    if not AG.flag_ok(db):
+        return _err("not_agent_save", "agent saves only", 400)
+    return jsonify(AG.start_new_session(db))
+
+@bp.route("/health", methods=["GET"])
+def health_get():
+    """WINGCLAUDE W4 (12-16) · the save's health check (real readers, no model) + broken.json + snapshot names."""
+    from . import health as HE, snapshot as SNAP
+    db, bad = _db()
+    if bad:
+        return bad
+    hc = HE.check(db)
+    try:
+        br = HE.broken_read(db)
+    except Exception:
+        br = None
+    return jsonify({**hc, "broken": br, "snapshots": SNAP.list_snapshots(db)})
+
+
+@bp.route("/restore", methods=["POST"])
+def restore():
+    """WINGCLAUDE W4 · put the newest snapshot (or {name}) back; re-runs health after."""
+    from . import agent as AG, health as HE, snapshot as SNAP
+    db, bad = _db()
+    if bad:
+        return bad
+    if not AG.flag_ok(db):
+        return _err("not_agent_save", "agent saves only", 400)
+    b = _body()
+    res = SNAP.restore(db, b.get("name"))
+    if not res.get("ok"):
+        return jsonify({**res, "health": HE.check(db)}), 400
+    hc = HE.after_write(db)
+    return jsonify({**res, "health": hc})
 
 @bp.route("/thread", methods=["GET"])
 def thread():
@@ -303,6 +382,11 @@ def pending():
     room, bad = _room_arg(request.args.get("room"))
     if bad:
         return bad
+    try:                                   # STALECARD 12-19 · landed cards are cleared before the page lists them
+        C.sweep(db)
+    except Exception as e:
+        from web.engine.storage import _swallow
+        _swallow("wingman.sweep", e)
     return jsonify({"ok": True, "cards": C.pending(db, room or None)})
 
 
@@ -322,7 +406,13 @@ def confirm():
         res = AP.confirm(db, [str(i) for i in ids], by="author", edits=edits)
     except A.AuthorTurnInFlight:
         return _in_flight()
-    return jsonify({"ok": all(r.get("ok") and r.get("read_back_ok") for r in res), "results": res})
+    try:                                          # WINGCLAUDE W4 · report the save's health right after the write batch
+        from . import health as HE
+        hc = HE.check(db)
+    except Exception:
+        hc = None
+    return jsonify({"ok": all(r.get("ok") and r.get("read_back_ok") for r in res), "results": res,
+                    **({"health": hc} if hc else {})})
 
 
 @bp.route("/reject", methods=["POST"])
@@ -562,6 +652,9 @@ def import_card():
         writes, notes, nid, pic = IMP.from_ppcard(f.read(IMP.MAX_FILE + 1), db, as_pc=as_pc)
     except IMP.ImportRefused as e:
         return _err("import_refused", str(e))
+    from web.v2 import readcheck as RCK                # FB9 F2 · what the machine cannot read is not brought in
+    writes, rn = RCK.filter_writes(db, writes)
+    notes = list(notes or []) + rn
     room = "pc" if as_pc else "npc"
     prov = {"via": "import", "src": f"การ์ด .ppcard › {f.filename or nid}", "kind": "card"}
     cards = C.build(db, writes, skill="import_src", room=room, run="card_" + nid)
@@ -716,6 +809,9 @@ def import_person():
         writes, notes, nid = IMP.copy_actor(src_db, aid, db)
     except IMP.ImportRefused as e:
         return _err("import_refused", str(e))
+    from web.v2 import readcheck as RCK                # FB9 F2
+    writes, rn = RCK.filter_writes(db, writes)
+    notes = list(notes or []) + rn
     prov = {"via": "import", "src": f"แคมเปญอื่น › {aid}", "kind": "campaign"}
     cards = C.build(db, writes, skill="import_src", room="npc", run="imp_" + aid)
     for c in cards:
@@ -723,6 +819,93 @@ def import_person():
     new = [c for c in cards if c.get("status") != "noop"]
     C.add(db, new)
     return jsonify({"ok": True, "id": nid, "cards": new, "notes": notes})
+
+
+@bp.route("/wizard", methods=["GET"])
+def wizard_get():
+    """WIZARD W1 (12-14) · the questionnaire: categories · questions · campaign options · the draft · per-category status.
+    v1 = the NPC room only (`?room=` defaults to npc). `?who=` = an existing person; empty = a person this draft makes."""
+    from . import wizard as WZ, registry as RG
+    db, bad = _db()
+    if bad:
+        return bad
+    room = (request.args.get("room") or "npc").strip()
+    if room != "npc":
+        return _err("bad_room", "wizard v1 is the NPC room only")
+    who = (request.args.get("who") or "").strip() or None
+    if who is not None and (not RG.who_ok(who) or not (db / "Actors" / who).is_dir()):
+        return _err("bad_who", "who: an NPC id, NPC room only (empty = a new person)")
+    try:
+        meta = json.loads((db / "Meta.json").read_text(encoding="utf-8"))
+    except Exception:
+        meta = {}
+    row = WZ.draft(db, who)
+    return jsonify({"ok": True, "room": room, "who": who, "min_age": WZ.min_age(),
+                    "mature": bool(meta.get("mature")),
+                    "categories": WZ.categories(), "questions": WZ.questions(),
+                    "options": WZ.all_options(db), "draft": row.get("answers") if row else {},
+                    "prefill": WZ.prefill(db, who) if who else {},
+                    "status": WZ.status(db, who), "drafts": WZ.all_drafts(db)})
+
+
+@bp.route("/wizard/answers", methods=["POST"])
+def wizard_answers():
+    """WIZARD W1 · take one category's answers into the draft (nothing is written to a card here)."""
+    from . import wizard as WZ, registry as RG
+    db, bad = _db()
+    if bad:
+        return bad
+    b = _body()
+    who = str(b.get("who") or "").strip() or None
+    if who is not None and not RG.who_ok(who):
+        return _err("bad_who", "who: an NPC id, NPC room only")
+    cat = str(b.get("cat") or "").strip()
+    if not WZ.cat_of(cat):
+        return _err("bad_cat", "cat: a bank category id")
+    answers = b.get("answers") if isinstance(b.get("answers"), dict) else {}
+    errs = WZ.validate(db, answers, who)
+    if errs:
+        return jsonify({"ok": False, "error_code": "invalid", "errors": errs, "status": WZ.status(db, who)}), 400
+    row = WZ.save_answers(db, who, cat, answers)
+    return jsonify({"ok": True, "draft": row.get("answers") or {}, "status": WZ.status(db, who)})
+
+
+@bp.route("/wizard/discard", methods=["POST"])
+def wizard_discard():
+    from . import wizard as WZ
+    db, bad = _db()
+    if bad:
+        return bad
+    who = str(_body().get("who") or "").strip() or None
+    WZ.clear_draft(db, who)
+    return jsonify({"ok": True, "status": WZ.status(db, who)})
+
+
+@bp.route("/wizard/apply", methods=["POST"])
+def wizard_apply():
+    """WIZARD W1 · the draft → the real skills' writes → cards → confirm the plain ones → read back. Big cards wait."""
+    from . import wizard as WZ
+    db, bad = _db()
+    if bad:
+        return bad
+    b = _body()
+    who = str(b.get("who") or "").strip() or None
+    res = WZ.apply(db, who, lang=b.get("lang") or "th")
+    return jsonify(res), (200 if res.get("ok") or res.get("pending") else 400)
+
+
+@bp.route("/wizard/propose", methods=["POST"])
+def wizard_propose():
+    """WIZARD W4 · the model's first pass at one category (tagged อนุมาน on the page; nothing saved)."""
+    from . import wizard as WZ
+    db, bad = _db()
+    if bad:
+        return bad
+    b = _body()
+    who = str(b.get("who") or "").strip() or None
+    res = WZ.propose(db, who, cat=str(b.get("cat") or "identity"), answers=b.get("answers") or {},
+                     lang=b.get("lang") or "th")
+    return jsonify(res), (200 if res.get("ok") else 400)
 
 
 @bp.route("/npcs", methods=["GET"])

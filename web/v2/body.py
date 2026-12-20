@@ -29,7 +29,8 @@ def _load(fp: Path):
 
 
 def body_map(race: str = "human") -> dict:
-    return _load(DATA / "races" / race / "body.json")
+    fp = DATA / "races" / race / "body.json"
+    return _load(fp if fp.is_file() else DATA / "races" / "human" / "body.json")      # NR: a race sheet without its own map walks with human's
 
 
 def wound_table() -> dict:

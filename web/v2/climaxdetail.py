@@ -93,7 +93,7 @@ DIRECTIVE = (
     "If the row says outside, write the landing where it happened — not a withdrawal scene. The passage ends at ⑦ and "
     "the turn ends there: no withdrawal, no dressing, no cleaning up, no one leaving before the turn ends — even when the "
     "plan moves someone, that belongs to a later turn.\n"
-    "⑦ THE AFTER — both bodies after it: trembling, breath, what leaks or drips, how they stay.\n"
+    "⑦ THE AFTER — both bodies after it: trembling at the degree the row gives (ตัวหลังเสร็จ), breath, what leaks or drips, how they stay.\n"
     "BOTH BODIES ARE ON THE PAGE in every beat — the one finishing and the one taking it: what his body does, and what "
     "hers does and receives. This passage MAY TAKE THE WHOLE TURN: the length above is a floor, not a ceiling — never "
     "hurry it to leave room for something else.\n"
@@ -242,7 +242,24 @@ def _row(save, tc, a, o, peaked_all) -> str:
         if t in peaked_all and t != a and not tm:
             bits.append("SHE FINISHES TOO — one short paragraph of hers after his passage")
         parts.append(" · ".join(bits))
-    return head + ": " + " ; ".join(parts)
+    return head + ": " + " ; ".join(parts) + _tremor_after(save, a, [t for t, _e in entries], peaked_all)
+
+
+def _tremor_after(save, a, takers, peaked_all) -> str:
+    """FACEHAB H2 12-12 · ⑦ reads the tremor the finish left each peaking body at (held on the body file by the booking) — the word, not a
+    generic tremble. Only bodies that finished this turn · level 0 says nothing."""
+    try:
+        from . import intim as IN
+        rows = []
+        for x in dict.fromkeys([a] + list(takers)):
+            if x not in peaked_all:
+                continue
+            lv = int((IN.body(save.db, x).get("tremor") or {}).get("lv") or 0)
+            if lv >= 1:
+                rows.append(f"{_name(save, x)} {IN.tremor_word(lv)}")
+        return (" · ตัวหลังเสร็จ: " + " ; ".join(rows)) if rows else ""
+    except Exception:
+        return ""
 
 
 def _participants(tc, outs) -> set:

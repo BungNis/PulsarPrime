@@ -20,6 +20,7 @@ from .. import persontext as PT
 from ..scene import read
 from .. import tiers as TI
 from .. import cutaway as CUT
+from .. import peakcatch as PEAKCATCH                  # PEAKCATCH 12-07
 
 PROMPTS = Path(__file__).resolve().parents[3] / "Prompts" / "v2"
 DAYPART_TH = (("กลางดึก", 0), ("ใกล้รุ่ง", 240), ("เช้า", 360), ("สาย", 540), ("เที่ยง", 690),
@@ -41,8 +42,18 @@ def core(kind: str) -> str:
     return (PROMPTS / kind / "core.txt").read_text(encoding="utf-8").strip()
 
 
+_LAYER_CACHE = {}
+
+
 def layer(name: str) -> str:
     return (PROMPTS / "Narrator" / f"{name}.txt").read_text(encoding="utf-8").strip()
+
+
+def sound_spelling() -> str:
+    """HISTSOUND 12-21 · the long spelling guide, read once; sent only on turns whose budget offers a sound (sound_directive)."""
+    if "sound_spelling" not in _LAYER_CACHE:
+        _LAYER_CACHE["sound_spelling"] = layer("sound_spelling")
+    return _LAYER_CACHE["sound_spelling"]
 
 
 def inner_voice_on(save) -> bool:
@@ -99,6 +110,7 @@ def _live_bits(save, aid: str, view: str, now: int, live_now: int) -> list:
     cached prefix after it miss (live `หาทำ (copy)`: A changed on 29% of narrator calls, +7.7k miss tokens each). They are
     the same bytes here — the caller puts them in the per-turn tail instead, where they already miss."""
     out = []
+    out += habit_of(save, aid, now)                  # FACEHAB H1 · 'ติดหน้าหลุด: ติดง่าย' (words only)
     out += affinity_of(save, aid, now)               # BADGEFX · a taste for acts (words only — never a number, never forced)
     out += substance_of(save, aid, live_now if live_now is not None else now)   # SUBSTANCE B6 · acting now
     from .. import lifecycle as LC                   # 5F.2 · the dead stay remembered — said plainly on their card
@@ -141,7 +153,8 @@ def card(save, aid: str, view: str = "narrator", now: int = 0, live_now: int = N
     sex = {"female": "หญิง", "male": "ชาย"}.get(c.get("sex"), c.get("sex") or "")
     stage = "" if c.get("age") else {"baby": "ทารก", "child": "เด็ก", "teen": "วัยรุ่น", "adult": "ผู้ใหญ่", "elder": "ผู้สูงวัย"}.get(
         c.get("life_stage"), c.get("life_stage") or "")    # no number, a life stage the author wrote
-    bits = [f"[P:{aid}] {c.get('name') or aid}", " ".join(x for x in (sex, f"{c['age']} ปี" if c.get("age") else stage) if x)]
+    age_txt = f"{c['age']} ปี" if c.get("age") else (stage or "อายุไม่ระบุ")    # owner 12-20 · no random age: unspecified
+    bits = [f"[P:{aid}] {c.get('name') or aid}", " ".join(x for x in (sex, age_txt) if x)]
     if view == "narrator":                           # 10-14 NAME · the full name is for the introduction; prose uses this
         from .. import reveal as RV_
         pn = RV_.prose_name(save, aid)
@@ -208,7 +221,7 @@ def normal_face_words(save, aid: str, p: dict) -> str:
     + the author's own line — never the axis bands ('เปิดตัวต่ำ…' was the numbers in disguise). A person with no words at
     all (an old card with numbers only) keeps the bands, so nobody goes blank."""
     from .. import persona as PS, card as CD
-    tr = [p["_known"][t]["th"] for t in p["traits"] if t in p["_known"]]
+    tr = [p["_known"][t]["th"] for t in p["traits"] if t in p["_known"]] + list(p.get("free") or [])   # MARKCARD 12-07 · + the author's own words
     text = (CD._face_of(CD._file(save.db, aid, "persona.json"), "normal") or {}).get("text") or ""
     out = " — ".join(x for x in ("·".join(tr), text) if x)
     return out or PS.words(p)
@@ -280,6 +293,21 @@ def appetite_of(save, aid: str, now: int) -> list:
     if pe:
         out.append(("ร่างกาย: " if aid == "pc" else "") + pe)
     return out
+
+
+def habit_of(save, aid: str, now: int) -> list:
+    """FACEHAB H1 12-11 · the ahegao habit as one card word ('ติดหน้าหลุด: ติดง่าย' — never a number). NPC only, mature layer and
+    adults only (the same gate as affinity_of). Level 0 says nothing. Rides in the live bits (it grows during play)."""
+    if aid == "pc":
+        return []
+    try:
+        from .. import intim as IN
+        if not IN.mature(save) or aid not in save.actors or not IN.adult(save, aid, now):
+            return []
+        line = IN.habit_card(IN.body(save.db, aid))
+    except Exception:
+        return []
+    return [line] if line else []
 
 
 def affinity_of(save, aid: str, now: int) -> list:
@@ -383,6 +411,12 @@ def world_block(save) -> str:
                 f"{d['id']}={d.get('name') or d['id']}({d.get('kind') or '?'})" for d in subs_[:12]))
     except Exception:
         pass
+    # MAPGEN G5b · a cosmos campaign picks [PLACES] by tier (cosmos/facts.py) so it does not grow with the places made; others: the flat list below
+    from ..cosmos import facts as _g5b
+    _pl = _g5b.places_line(save)
+    if _pl:
+        lines.append(_pl)
+        return "\n".join(lines)
     ids = atlas.known_places(save)
     cap = int(atlas.table(save.db)["prompt_known_max"])
     lines.append("[PLACES] " + " · ".join(
@@ -500,6 +534,15 @@ def realm_block(tc) -> str:
         lines.append("[CROWD] unnamed people around here (cast one by role \"crowd:<slot>\" — the same slot is the same "
                      "face next time): " + ", ".join(f"{c['slot']}={c['th']}" + (f" ({c['look']})" if c['look'] else "")
                                                    for c in tc.crowd))
+    loc = getattr(tc, "locals", None)
+    if loc:                                              # LIVINGWORLD W1 · the place's regulars nobody has met (no names: the PC has not met them)
+        from .. import shadow as SH_
+        parts = []
+        for r in loc:
+            b = SH_.brief(tc.save, r)
+            parts.append(f"{r['sid']}={r['label']} ({b['sex'] or '?'} · {b['band']})")
+        lines.append("[LOCALS] regulars of this place nobody has met yet (cast one by role \"crowd:<id>\" — they are the same "
+                     "person every visit): " + ", ".join(parts))
     return "\n".join(lines)
 
 
@@ -642,85 +685,24 @@ def mark_line(tc) -> str:
         bits.append(" — ".join(parts))
     if not bits:
         return ""
-    return ("[MARK] (the author's special states on NOW — the FRAME is what this turn's prose must hold. The REFERENCE "
-            "is material from the turn it came on, never a script: pick your own words, never copy a passage whole, "
-            "never contradict the frame, never name the mark or a number · the player-character: the body only) "
+    # MARKCARD 12-07 · soft wording: state information, used when the scene reaches it
+    return ("[MARK] (the author's special states on NOW — information about each person's current state; use it WHEN THE "
+            "SCENE REACHES IT, not every turn, and never over what the player does. The REFERENCE is material from the "
+            "turn it came on, never a script: pick your own words, never copy a passage whole, never name the mark or a "
+            "number · the player-character: the body only) "
             + " · ".join(bits))
 
 
-# LOOPWING LW5 (เจ้านาย 10-18: 'ค่าอารมณ์ถึง 100 โดยไม่รู้ให้มีฉากตัวละครเตือนก่อนว่าใกล้เสร็จ (สำหรับ NPC)') · the edge turn the
-# machine now holds before an NPC's climax (intim.step_full edge_first) is said at the point of decision — a body word
-# ("ควบคุมตัวเองแทบไม่อยู่") alone was skipped and the climax landed with no warning
-EDGE_DIRECTIVE = (
-    "[TURN_DIRECTIVE — governs THIS turn on the edge]\n"
-    "{who}: at the very edge THIS turn, NOT over it. The page must make it unmistakable that they are about to come — in "
-    "their own way (a broken warning or a plea in their voice, a gasped word, a grip, a body that tightens and stalls), "
-    "so the partner hears it coming. They do not climax this turn; never write that they did."
-)
-
-
-# FB8 ⑤ 12-05 (เจ้านาย: "การเสร็จยังมั่วซั่วไม่ตามระบบ เอไอเขียนเสร็จเองได้ ทั้งที่เลขไม่ตาม") · live โลกไซไฟอวกาศต้นแบบ T9:
-# the Auditor's sex label claimed peak:with, the engine refused it (cl 41 · peaked []), and the rule that forbids a climax
-# was built from the CLAIM — gone — so the prose finished him and CUMFX / refractory never followed. Truth = `peaked`.
-def peak_truth(tc) -> tuple:
-    """(peaked, refused): who the ENGINE took over this turn (intim_out.peaked — player's word, hold expiry, chain all land
-    there) · who an Auditor sex label claimed a peak for that the engine did not grant (the fence · cl short)."""
-    peaked = {a for o in getattr(tc, "intim_out", None) or [] for a in o.get("peaked") or []}
-    claimed = set()
-    for path in ("always", "ok", "fail"):
-        for ev in (getattr(tc, "checked", None) or {}).get("labels", {}).get(path) or []:
-            if not isinstance(ev, dict) or ev.get("t") != "sex":
-                continue
-            if ev.get("peak") in ("who", "both") and ev.get("who"):
-                claimed.add(ev["who"])
-            if ev.get("peak") in ("with", "both") and ev.get("with"):
-                claimed.add(ev["with"])
-    return peaked, claimed - peaked
-
-
-HELD_DIRECTIVE = (
-    "[TURN_DIRECTIVE — governs THIS turn: not yet]\n"
-    "{who}: the act drives them on, but they do NOT climax this turn — the body is not there yet. Show it rising and held "
-    "back (breath, grip, a body that tightens and is not let go); never write the finish, the release or anything spilled."
-)
-
-
-def edge_directive(tc) -> str:
-    """The people in an act this turn whose near-finish stands at the edge after it and who did not climax — the meter is
-    cl, not the want (ar). PCPEAK2 11-14: the player-character is included, but only at its own warning point (99); the
-    other bodies keep climax.edge (80). The page shows the PC barely holding, never coming on its own."""
-    from .. import intim as IN
-    outs = getattr(tc, "intim_out", None) or []
-    if not outs:
-        return ""
-    t = IN.table()["arousal"]
-    peaked = {a for o in outs for a in o.get("peaked") or []}
-    inact = [a for o in outs for a in (o.get("roles") or {})] + [a for o in outs for a in o.get("held") or []]
-    who = []
-    for a in dict.fromkeys(inact):
-        if a in peaked or a not in tc.save.actors:
-            continue
-        try:
-            cl = int(IN.body(tc.save.db, a).get("cl") or 0)
-        except Exception:
-            continue
-        need = int(IN.ctable()["max"]) - 1 if a == "pc" else int(IN.ctable()["edge"])
-        if cl >= need:
-            who.append(tc.save.name(a))
-    out = [EDGE_DIRECTIVE.replace("{who}", ", ".join(who))] if who else []
-    _p, refused = peak_truth(tc)                          # FB8 ⑤ · a claimed climax the engine refused is held, on the page
-    held = [tc.save.name(a) for a in sorted(refused) if a in tc.save.actors and tc.save.name(a) not in who]
-    if held:
-        out.append(HELD_DIRECTIVE.replace("{who}", ", ".join(held)))
-    return "\n".join(out)
+# FB9 F1 · EDGE_DIRECTIVE / HELD_DIRECTIVE / peak_truth / edge_directive are gone: the machine no longer holds or refuses a climax
+# before the prose — the Narrator chooses, and sees one [FINISH] line per body instead (finish_block).
 
 
 MARK_DIRECTIVE = (
     "[MARK — governs THIS turn on a special state]\n"
     "[MARK] reports a special state that came on THIS turn for: {who}. It is the author's, set on purpose for this "
-    "person — its frame is a fact of this person: when the scene reaches them, show it as image, sound or behaviour, "
-    "never name the mark. Use the reference as material, not as a script: keep the frame, choose your own words, leave "
-    "out what the scene did not earn. If the scene never reaches them, it can wait."
+    "person — a fact about who they are right now: when the scene reaches them, let it show as image, sound or behaviour, "
+    "never name the mark. Use the reference as material, not as a script: choose your own words, leave out what the "
+    "scene did not earn, never override what the player does. If the scene never reaches them, it can wait."
 )
 
 
@@ -760,11 +742,28 @@ def ahead_narr(tc) -> str:
     return ("[AHEAD] (เรื่องที่ PC รู้ว่ากำลังจะมา — พูดถึงได้ตามนี้เท่านั้น) " + " · ".join(f"{r['what']} — {r['words']}" for r in rows)) if rows else ""
 
 
+def _g5b_notes(save) -> str:
+    """MAPGEN G5b · the cosmos' label notes ride after the label list (layer A, static per campaign); "" for every other save."""
+    from ..cosmos import facts as _g5b
+    n = _g5b.label_notes(save)
+    return ("\n" + n) if n else ""
+
+
+def _g5b_facts(save, here: str, view: str) -> str:
+    """MAPGEN G5b · layer B: the truth for the Auditor, what the character knows for the Narrator; "" for every other save."""
+    from ..cosmos import facts as _g5b
+    return _g5b.truth(save, here) if view == "auditor" else _g5b.believed(save, here)
+
+
 def travel_line(tc) -> str:
     """Layer C · what the clock decides about leaving: ways shut right now, and the far places the PC knows with the
     machine's minutes (the Auditor says `move`; the machine prices the way — never the model)."""
     from .. import atlas
     save = tc.save
+    from ..cosmos import facts as _g5b                 # MAPGEN G5b · a cosmos campaign: real ways (jump hops / days / fuel), not "on foot" to another star
+    _ct = _g5b.travel_line(tc)
+    if _ct is not None:
+        return _ct
     shut = [f"{q} ({atlas.refuse_text({'to': save.place_name(q), 'why': w})})" for q, _m, w in atlas.exits(save, tc.here, tc.now_min) if w]
     near = set(save.near(tc.here))
     now_ok = atlas.reach(save, tc.here, t_min=tc.now_min)
@@ -791,6 +790,45 @@ def locked_details(save, ids) -> str:
         if got:
             out.append(f"{save.name(aid)}: {_looks(got)}")
     return ("[DETAILS] " + " · ".join(out)) if out else ""
+
+
+GEN_OPEN_HEAD = ("[GEN_OPEN] (people made by the system whose words are not written yet — describe each ONCE the first time you "
+                 "show that part, in line with the skeleton, in the words the card will keep; it is locked after you write it)")
+GEN_PART_TH = {"about": "ที่มา", "face": "หน้า", "narr": "คำเรียก"}
+
+
+def gen_skeleton(save, aid: str) -> str:
+    """NPCGEN N3 · one line: what is still unwritten about a made person + the skeleton to write it from. Each skeleton
+    part goes away when its slot is locked (about → role · traits; face → signature · race). Never an intim field —
+    role, the normal face's trait words and the signature only."""
+    from .. import persona as PS, looks as LK, npcgen as NG, races as RACES
+    op = save.gen_open(aid)
+    if not op:
+        return ""
+    c = save.actors.get(aid) or {}
+    bits = []
+    if "about" in op:
+        if c.get("role"):
+            bits.append(str(c["role"])[:40])
+        from .. import card as CD
+        known = PS.traits(save.db)
+        tr = [known[t]["th"] for t in (CD._face_of(CD._file(save.db, aid, "persona.json"), "normal") or {}).get("traits", [])
+              if t in known][:3]
+        if tr:
+            bits.append("นิสัย " + "/".join(tr))
+    if "face" in op:
+        sig = [str(x)[:45] for x in (LK.load(save.db, aid).get("signature") or [])[:2]]
+        if sig:
+            bits.append("เด่น " + " · ".join(sig))
+        if c.get("race") and c["race"] != "human":
+            st = NG.strain_name(save.db, c)
+            bits.append("เผ่า " + RACES.name(save.db, c["race"]) + (f" สาย{st}" if st else ""))
+    return f"{c.get('name') or aid}: ยังไม่บรรยาย " + "·".join(GEN_PART_TH[x] for x in op) + (" — โครง: " + " | ".join(bits) if bits else "")
+
+
+def gen_block(save, ids) -> str:
+    rows = [r for r in (gen_skeleton(save, a) for a in dict.fromkeys(ids) if a != "pc" and a in save.actors) if r]
+    return (GEN_OPEN_HEAD + "\n" + "\n".join(rows)) if rows else ""
 
 
 def rel_block(save, present, t_min: int, view: str) -> str:
@@ -888,6 +926,91 @@ def last_turn_line(tc) -> str:
             "scene, do not start a new one.")
 
 
+# ── PLAYAID R (12-16) · recap block · the Auditor's own recall ask · the machine's counts ───────────────
+RECALL_ASK = ("[RECALL_ASK] If this turn needs a detail from earlier turns that the summary does not carry (a promise, "
+              "a past event, what someone said or did), reply with ONLY JSON "
+              "{\"recall\":[{\"q\":\"<what to look for>\",\"p\":0.0-1.0,\"why\":\"<short>\"}]} (at most 2, highest p "
+              "first) instead of a plan — the engine will fetch it and call you again. Do not ask when the scene "
+              "does not depend on the past.")
+
+
+def recap_block(tc, who: str) -> str:
+    """PLAYAID R · compact recap of older turns (frozen per 5-turn block) — anchors only; detail comes from recall."""
+    try:
+        from .. import recap as RC
+        return RC.for_prompt(tc.save.db, who)
+    except Exception:
+        return ""
+
+
+def marks_brief(tc) -> str:
+    """PLAYAID M (12-16) · Auditor, per turn: the special marks of the people here that are not on yet — owner, id
+    and the author's own description (a tendency to infer from, never an exact condition). At most 6 · '' when none."""
+    try:
+        from .. import marks as MK, cond as C
+        save = tc.save
+        now = int(getattr(tc, "now_min", 0) or 0)
+        here = list(dict.fromkeys(["pc"] + list(getattr(tc, "present", None) or [])))
+        items = []
+        for who in here:
+            if who != "pc" and who not in save.actors:
+                continue
+            for mid, d in MK.eligible_for_ai(save, who, now, int(getattr(tc, "turn", 0) or 0)):
+                name = str(d.get("name") or mid).strip()
+                frame = " ".join(str(d.get("frame") or "").split()).strip()
+                if frame:
+                    what = f"{name} — {frame}"
+                elif str(d.get("name") or "").strip():
+                    what = name
+                else:
+                    try:
+                        what = " ".join(str(C.words(d.get("when") or {}, save)).split())
+                    except Exception:
+                        what = ""
+                if not what:
+                    continue
+                items.append(f"{who} ({save.name(who)}) «{mid}»: {what[:150]}")
+                if len(items) >= 6:
+                    break
+            if len(items) >= 6:
+                break
+        if not items:
+            return ""
+        return ("[MARKS] (ป้ายพิเศษของคนในฉากที่ยังไม่ติด — คำอธิบายแนวโน้ม củaผู้เขียน ไม่ใช่เงื่อนไขเป๊ะ: เมื่อโมเมนต์ในเทิร์นนี้"
+                "ไปถึงชัด ๆ ให้ส่ง `mark` label {\"t\":\"mark\",\"who\":\"<id>\",\"id\":\"<mark id>\"} — เฉพาะที่อยู่ในรายการนี้ "
+                "สูงสุด 2 อัน · อย่าฝืนให้ติดถ้าฉากไม่ได้ไปถึง) " + " · ".join(items))
+    except Exception:
+        return ""
+
+
+def counts_line(tc) -> str:
+    """PLAYAID R3 · what has happened so far to the people here — the machine's own tally counts, as facts
+    (never a command). Mature layer only; empty when nobody has a count yet."""
+    try:
+        from .. import intim as IN, tally as TL
+        save = tc.save
+        if not IN.mature(save):
+            return ""
+        ids = list(dict.fromkeys(["pc"] + list(getattr(tc, "present", None) or [])
+                                 + list(getattr(tc, "present_after", None) or [])))
+        bits = []
+        for a in ids:
+            if a != "pc" and a not in save.actors:
+                continue
+            try:
+                n_sex = int(TL.count(save.db, a, "sex"))
+                n_peak = int(TL.count(save.db, a, "sex.peak"))
+            except Exception:
+                continue
+            if n_sex or n_peak:
+                bits.append(f"{save.name(a)}: มีเซ็กส์รวม {n_sex} ครั้ง · เสร็จ {n_peak} ครั้ง")
+        if not bits:
+            return ""
+        return "[COUNTS] (ตัวเลขจากเครื่อง — ข้อเท็จจริงว่าที่ผ่านมาเกิดอะไรไปแล้ว ไม่ใช่คำสั่ง) " + " · ".join(bits)
+    except Exception:
+        return ""
+
+
 # ── Auditor ─────────────────────────────────────────────────────────────────────────────────────
 def auditor_messages(tc) -> tuple:
     save = tc.save
@@ -903,7 +1026,7 @@ def auditor_messages(tc) -> tuple:
     relev = " · ".join(f"{e['id']}={e['th']}" for e in REL.table()["events"]
                        if not e.get("machine") and (IN.mature(save) or not e.get("mature")))
     day0 = (tc.now_min // 1440) * 1440               # W18 · the drive on a card asks adult() — a day, so the cache holds
-    A = "\n".join(x for x in [core("Auditor").replace("{LABELS}", REG.prompt_section(REG.for_campaign(save), mature=IN.mature(save)))
+    A = "\n".join(x for x in [core("Auditor").replace("{LABELS}", REG.prompt_section(REG.for_campaign(save), mature=IN.mature(save)) + _g5b_notes(save))
                    .replace("{EMO}", "|".join(EMO.ids())).replace("{RELEV}", relev),
                    hearts_line(save),                                                                       # GROW B
                    (PROMPTS / "Auditor" / "appetite.txt").read_text(encoding="utf-8").strip() if IN.mature(save) else "",  # W18
@@ -912,6 +1035,7 @@ def auditor_messages(tc) -> tuple:
                    "[PEOPLE]\n" + "\n".join(card(save, a, "auditor", day0, tc.now_after, live=False) for a in ["pc"] + ros["A"]),
                    "[SECRETS]\n" + ("\n".join(f"- {s['id']}: {s['about']} (known by {','.join(s.get('known_by') or [])})"
                                                 for s in save.secrets) or "-"),
+                   recap_block(tc, "auditor"),                   # PLAYAID R · frozen recap (changes once per 5 turns)
                    spine_of(tc, "auditor")[0]] if x)            # V1IN A5 · last in A: its bytes move once a chapter
     # The recent-history tail changes EVERY turn, so it rides in C: measured on the first A/B runs, with it
     # in B the Auditor's A+B prefix never repeated once in 29 turns — B has to be what changes per SCENE.
@@ -922,7 +1046,7 @@ def auditor_messages(tc) -> tuple:
     here_cards = ("[PEOPLE HERE]\n" + "\n".join(card(save, a, "auditor", day0, tc.now_after, live=False) for a in ros["B"])) if ros["B"] else ""
     if extras:
         here_cards += ("\n" if here_cards else "") + "[EXTRAS HERE] " + ", ".join(f"{a}={short(save, a, real=True)}" for a in extras)
-    B = "\n".join(x for x in (place_card(save, tc.here), here_cards, getattr(tc, "build_text", ""),  # V1IN A2
+    B = "\n".join(x for x in (place_card(save, tc.here), _g5b_facts(save, tc.here, "auditor"), here_cards, getattr(tc, "build_text", ""),  # V1IN A2
                               items_block(tc), skills_block(tc),
                               rel_block(save, tc.present, tc.now_min, "auditor")) if x)
     opens = []
@@ -958,31 +1082,37 @@ def auditor_messages(tc) -> tuple:
         mood_line(save, tc.present, tc.now_min, ids=True),
         mind_block(tc),
         knows_block(tc),
+        offered_line(tc),                              # LIVINGWORLD W3 · the news the Narrator could use last turn (for `tell`)
         intimacy_block(tc),
         talk_now(tc),                                  # NARRDETAIL · an intimate turn still has talk in it
         positions_block(tc),                           # POSES · only in an intimate stretch
         names_block(tc),
         body_block(tc, scene_ids(tc, tc.present), truth=True, now=tc.now_min),
         dress_block(tc, scene_ids(tc, tc.present), "auditor"),
-        peak_says_block(tc),
         ASLEEP_AUDITOR.replace("{pc}", save.name("pc")) if getattr(tc, "asleep_turn", False) else "",   # SNEAK SN5
         CARRY_AUDITOR.replace("{pc}", save.name("pc")) if getattr(tc, "carry_on", False) else "",       # SNEAKOUT SO4
+        SKIP_ORDER_AUDITOR if getattr(tc, "skip_order", False) else "",                                 # 12-11 BARESKIP
+        weak_legs_line(tc),                                                                                # FACEHAB H4 12-12
         pose_block(tc, scene_ids(tc, tc.present)),
         missing_line(tc),                              # LEWD L4 · the PC's things taken for real
         ("[EVENTS] " + " · ".join(event_line(tc, e) for e in tc.events)) if tc.events else "",
         ("[FORCED] (facts the turn must not lose: " + " · ".join(t for _k, t, _w in tc.forced) + ")") if tc.forced else "",
+        _force_line(tc),                               # PCFORCE P1 · "" unless the campaign's mode is on
+        force_safe_block(tc),                          # PCFORCE P3 · the safe word used this turn
         f"[DEPTH] {tc.risk}" + (f" ({', '.join(tc.risk_why)})" if tc.risk_why else ""),
         "[CHECK] cast = only people in PRESENT, people you bring in with enter (ELIGIBLE only), or people at the "
         "place a move label takes the PC to. A beat that takes anyone somewhere else needs its move/exit label. "
         # COSTCUT P2 · the three repairs that fire most (measured 11-19: intimate 72%, dress 22%, need/away the rest
         # of the last 100) said here, on the FIRST pass — the same sentences the retry would send, 300 characters
         # against a whole second planner call.
-        "Before you answer, check the three labels that carry most repairs: "
-        "① intimate — any intimate act the beats show (a reaching touch, undressing for it, a kiss that goes further) "
-        "MUST carry its sex label in ev; no label means it did not happen. "
-        "② dress — clothes that come off, open or change carry a dress label, and an act that needs skin opens what is "
-        "in the way first. "
-        "③ present/away — anyone who leaves carries exit; anyone who acts here is in PRESENT or enters with a label.",
+        # 12-12 FACEHAB · tightened to stay under 500 characters (costcut_repair C2b) — same four checks, fewer words
+        "Before you answer, check the labels that carry most repairs: "
+        "① intimate — any intimate act the beats show (a reaching touch, undressing for it, a kiss going further) "
+        "needs its sex label in ev, or it did not happen. "
+        "② dress — clothes off, open or changed need a dress label; skin needed → open what is in the way first. "
+        "③ present/away — who leaves needs exit; who acts here is in PRESENT or enters by label. "
+        # 12-11 BARESKIP2 · a line that moves time on in words the table could not read got no label 9/10 (live, /dev/shm)
+        "④ time — the player moves time past the scene (waits, works all day, \"later\") → time label.",
         last_end_line(tc),
         said_block(tc),
         last_slip_line(tc, "auditor"),
@@ -994,7 +1124,11 @@ def auditor_messages(tc) -> tuple:
         skip_split_line(tc),                           # FB8 P1 · who went their own way during the skip (stay = bring back)
         dress_left_line(tc),                           # FB8 P4 · clothes left off long after the act ended — the Auditor decides
         arousal_read_line(tc),                         # GAZE G1 · mature + another adult here
+        counts_line(tc),                               # PLAYAID R3 · what has already happened (machine tally facts)
         tc.recall_text,                                # COST 11-11 · per-turn, so it must not split the cached scene prefix
+        marks_brief(tc),                               # PLAYAID M · the author's off marks here, as descriptions to infer from
+        TIME_ESTIMATE_AUDITOR if getattr(tc, "time_est", None) else "",   # PLAYAID T · estimate the unmeasured skip
+        RECALL_ASK if not getattr(tc, "recall_asked", False) else "",   # PLAYAID R · the AI may ask for past detail
         player_line(tc),
     ] if x)
     msgs = [{"role": "system", "content": A}, {"role": "system", "content": B}, {"role": "user", "content": C}]
@@ -1328,11 +1462,13 @@ def stall_line(tc) -> str:
         return ("[STALLED — signal on the scene's change] The scene has stood still " + str(n) + " turn(s): the same act, "
                 "the same arrangement, nothing moved — and [IDLE] names a body with an open channel. If the player's line "
                 "does not change it, the change this turn is that channel: a different act or arrangement for the idle "
-                "person (an open mouth, hands, a free part), or begin the close-out. Do not repeat the same continuation.")
+                "person (an open mouth, hands, a free part), or begin the close-out — stay in this scene, never jump to "
+                "another place, time or scene. Do not repeat the same continuation.")
     return ("[STALLED — signal on the scene's change] The scene has stood still " + str(n) + " turn(s): the same act, the "
-            "same arrangement, nothing moved. If the player's line does not change it, turn it: choose one of these — a "
-            "different act or arrangement, a garment off, someone speaks a real line, someone enters or leaves, a body at "
-            "its limit. Do not repeat the same continuation.")
+            "same arrangement, nothing moved. If the player's line does not change it, let the next moment move by ONE "
+            "natural small step from where it is — a different touch or arrangement the characters choose, a garment off, "
+            "a real line spoken, a body reaching its limit — STAY in this scene, the same place and people; never jump to "
+            "another place, time or scene. Do not repeat the same continuation.")
 
 
 def climax_sound_line(tc) -> str:
@@ -1354,7 +1490,9 @@ def climax_sound_line(tc) -> str:
 def condom_narr(tc) -> str:
     """VOICEFIX · the body state's condom while the scene is intimate (วัฒน์: the AI put one on at T36 in prose, the
     engine never recorded it, and the next turns forgot it). CONDOMSTATE 11-13: it is NOT injected forever — outside an
-    intimate scene the sweep treats it as taken off; a spent condom taken off this turn is shown as the change it is."""
+    intimate scene the sweep treats it as taken off; a spent condom taken off this turn is shown as the change it is.
+    FB9 F1 (Q2): every turn of an intimate scene with a male present says plainly `ถุงยาง: <name> ใส่อยู่ / ไม่ได้ใส่` — prompt
+    only, never on screen."""
     from .. import intim as IN, depth as DP, cutaway as CUT
     save = getattr(tc, "save", None)
     if not save:
@@ -1364,10 +1502,13 @@ def condom_narr(tc) -> str:
     fresh = any(int(((IN.body(save.db, a) or {}).get("condom") or {}).get("at") or -1) == now for a in here)
     intimate = bool(getattr(tc, "intim_out", None)) or bool(CUT.scene(save.db).get("intimate")) or fresh \
         or any((((IN.body(save.db, a) or {}).get("joined") or {}).get("with")) for a in here)
-    rows = []
+    rows, lines = [], []
+    cw = IN.table()["finish"]["condom"]
     for a in here:
         c = DP.condom_view(save, a, intimate)
         state = "used" if c.get("used") else ("broke" if c.get("broken") else ("on" if c.get("on") else ""))
+        if intimate and (save.actors.get(a) or {}).get("sex") == "male" and IN.adult(save, a, now):
+            lines.append(cw["on" if state in ("on", "used") else "off"].replace("{who}", save.name(a)))
         if not state:
             continue
         if state == "broke":
@@ -1379,11 +1520,14 @@ def condom_narr(tc) -> str:
     for who in dict.fromkeys(o.get("condom_off") for o in (getattr(tc, "intim_out", None) or [])
                              if isinstance(o, dict) and o.get("condom_off")):
         rows.append(f"{save.name(who)}: ถอดถุงที่ใช้แล้วออก/เปลี่ยนใหม่ก่อนสอด — เขียนการถอดหรือการเปลี่ยนถุงให้เห็นในเทิร์นนี้")
-    if not rows:
+    if not rows and not lines:
         return ""
-    return ("[CONDOM] (fact — the body's own state; the prose must honour it: " + " || ".join(rows) + ". ") + \
+    head = "[CONDOM] " + " · ".join(lines)
+    if not rows:
+        return head
+    return (head + (" " if lines else "") + "(fact — the body's own state; the prose must honour it: " + " || ".join(rows) + ". ") + \
         "A condom on does not change the shape of what is inside her, but the load is caught — never write it inside, " \
-        "and never forget to show the condom on the climax turn. A broken one caught nothing."
+        "and never forget to show the condom on the climax turn. A broken one caught nothing.)"
 
 
 def change_narr(tc) -> str:
@@ -1394,10 +1538,11 @@ def change_narr(tc) -> str:
         return ("[CHANGE — governs THIS turn on the scene's change: CLOSING] This scene is ending. Show the bodies coming apart (if they are still joined), then "
                 "ONE concrete aftercare beat — a hand, a breath, a word, water, cloth, sleep. No new thrust, and never "
                 "re-render the last turn's image.")
-    return ("[CHANGE — governs THIS turn on the scene's change] ONE thing is different this turn, and it is the first new thing on the page: "
-            "a different act or arrangement, a garment off, a real line spoken, someone entering or leaving, a body "
-            "reaching its limit. If the beat has no change, end the turn on the smallest thing that stopped. Never "
-            "re-render the last turn's image.")
+    return ("[CHANGE — governs THIS turn on the scene's change] This scene has stood still a turn or more: let the next "
+            "moment move by ONE small natural step from where it is — a different gesture or arrangement the characters "
+            "choose, a garment off, a real line spoken, a body reaching its limit — STAY in this place with these people; "
+            "do not jump to another place, time or scene. If nothing moves, end the turn on the smallest thing that stopped. "
+            "Never re-render the last turn's image.")
 
 
 def _closing_rows(tc):
@@ -1789,7 +1934,80 @@ def _joined_line(tc, a) -> str:
     return JD.line(tc.save, a, here, int(getattr(tc, "turn", 0) or 0))
 
 
+def finish_block(tc) -> str:
+    """FB9 F1 · [FINISH] — one line per adult body in this turn's intimate acts / arouse labels (the PC included), in the same
+    per-turn place as [INTIMATE] (never block A, never a card): `<name>: <stage> (<pace>) · <rule> · if they finish: <receipt>`.
+    The Narrator chooses who finishes; the rule says what is forbidden / ordered; the receipt is what that finish WOULD be (an
+    advance, pure — peakcatch confirms who really finished after the prose). Words: intimacy.json `finish`."""
+    from .. import intim as IN, vox as VX
+    save = getattr(tc, "save", None)
+    if not save or not IN.mature(save):
+        return ""
+    ids = PEAKCATCH.scene_people(tc)
+    if not ids:
+        return ""
+    w = PEAKCATCH.fwords()
+    plan = PEAKCATCH.planned(tc)
+    now = int(getattr(tc, "now_after", 0) or 0)
+    th = IN.ctable()["stages"]["th"]
+    rows = []
+    wire = PEAKCATCH.wired(tc)                               # CLIMAXWIRE 12-13 · who gets the conditional passage (≤ wire.max)
+    for x in ids:
+        rule = PEAKCATCH.finish_rule(tc, x)
+        rt = w["rules"][rule]
+        if rule == "free" and x in plan:
+            rt += " · " + w["rules"]["plan"]
+        if (rule == "free" and w["rules"].get("edge_fast") and PEAKCATCH.stage_now(save, x) == 3
+                and PEAKCATCH.pace_word(save, x) == w["pace"]["fast"] and any(x in o["pair"] for o in PEAKCATCH._outs(tc))):
+            rt = w["rules"]["edge_fast"]                     # GENDERFEEL G3 · a quick body at the edge, still in an act with someone: it finishes now
+            #   (live 12-18: PC เร็วมาก held at ขอบ 4 turns with "เลือกเองตามฉาก" while the man finished 3 times) · a player's hold still wins (rule "hold")
+        out = next((o for o in reversed(PEAKCATCH._outs(tc)) if x in o["pair"]), {})
+        rc = PEAKCATCH.receipt(
+            save, x, out, now, labels=[r for r in getattr(tc, "recs", None) or [] if r.get("tag") == "v2_sex"],
+            present=list(getattr(tc, "present_after", None) or []), turn=int(getattr(tc, "turn", 0) or 0),
+            recent=VX.recent_of(tc))
+        rec = PEAKCATCH.receipt_text(rc)
+        if x in wire:                                        # CLIMAXWIRE · the climax passage the prose no longer gets from [CLIMAX_DETAIL]
+            rec += w["receipt"]["join"] + PEAKCATCH.passage(tc, x, out, rc)
+        rows.append(w["line"].format(who=save.name(x), stage=th[PEAKCATCH.stage_now(save, x)], pace=PEAKCATCH.pace_word(save, x),
+                                     rule=rt, receipt=rec))
+    return w["head"] + "\n" + "\n".join(rows)
+
+
+def body_state_bit(save, a: str, bd: dict, now: int, turn: int = 0) -> str:
+    """FB9 F3 · the one compact per-body bit of the intimate line: `แรง: <สดชื่น|เริ่มล้า|หอบ|หมดแรง> · หน้า: <ปกติ|เคลิ้ม|หลุด|ahegao>`.
+    The face is held between turns (intim.face_level) and never given for the PC (the body only — wall [1]). The fixed rules
+    for using it are ONCE in Narrator/mature.txt. Words: intimacy.json stamina · face."""
+    from .. import stamina as STM, intim as IN
+    parts = []
+    sb = STM.bit(save, a)
+    if sb:
+        parts.append(sb)
+    if a != "pc":
+        ft = IN.face_table()
+        lv = IN.face_level(save, a, bd, now)
+        txt = ft["text"][lv] if lv else ""
+        if lv:                                               # FACEHAB H3 12-12 · pieces from data/npc/face.json (stateless) · none = the old text
+            fall = int((bd.get("face") or {}).get("lv") or 0) > lv
+            pc = IN.face_pieces(save, a, lv, turn, fall)
+            txt = "; ".join(pc) or txt
+        parts.append(ft["bit"].format(word=IN.face_word(lv, IN.face_style_of(save, a)), text=ft["text_fmt"].format(text=txt) if lv else ""))
+    tt = IN.tremor_table()                                   # FACEHAB H2 12-12 · the held tremor: any body incl. the PC (the body only — wall [1])
+    tl = IN.tremor_level(save, a, bd, now)
+    if tl >= 1:
+        parts.append(tt["bit"].format(word=IN.tremor_word(tl), text=tt["text_fmt"].format(text=tt["text"][tl]))
+                     + (tt["weak_note"] if a != "pc" and tl >= int(tt["weak_lv"]) else ""))   # FACEHAB H4 12-12 · say the legs outright
+    return " · ".join(parts)
+
+
 def intimate_narr(tc) -> str:
+    """FACEHAB H2 12-12 · the wrapper: leaves `tc.intimate_said` (did this turn's intimate line carry anything) for tremor_narr."""
+    r = _intimate_narr(tc)
+    tc.intimate_said = bool(r)
+    return r
+
+
+def _intimate_narr(tc) -> str:
     """5F.1 · the Narrator: only in an intimate scene (a sex label this turn · a romantic/erotic tone · someone here past
     the stir line) — the meters as words, the voice ladder, how a peak landed. The PC gets the BODY only (wall [1]).
     Outside one, an NPC's axes are said only once they show in behaviour (corrupt ≥ 60 · broken)."""
@@ -1819,6 +2037,9 @@ def intimate_narr(tc) -> str:
             w = IN.band(b["ar"])
             if w:
                 bits.append(("ร่างกาย: " if a == "pc" else "") + "อารมณ์ " + w)
+            sbit = body_state_bit(save, a, b, tc.now_after, int(getattr(tc, "turn", 0) or 0))      # FB9 F3 · strength word + the held face level — ONE bit, every hot turn
+            if sbit:
+                bits.append(sbit)
             # PCPEAK2 · the PC's reading reaches the page only on the warning turn (99); everyone else while touching
             pc_edge = a == "pc" and int(b.get("cl") or 0) >= int(IN.ctable().get("near") or IN.ctable()["max"] - 1)   # PEAKINFER · from ใกล้
             clw = IN.cl_band(b.get("cl")) if not peaked and ((in_act and a != "pc") or pc_edge) else ""
@@ -1856,8 +2077,11 @@ def intimate_narr(tc) -> str:
             # (วัฒน์: *"มักจะเจอเสียงตลอดทั้งๆ ที่ฉากนั้นไม่ควรจะมี"*). Now only a body this turn's acts move gets the
             # pool, and the page decides from the facts whether any voice breaks at all.
             if in_act or peaked:                     # PEAKINFER · IKIGOE gone: any body in the act may be offered a voice
+                _stg = IN.stage_of(b.get("cl"))                  # FB9 F4 · the voice stage = the body's near-finish stage
                 bits.append(vox_cue(save, a, vs, int(getattr(tc, "turn", 0) or 0),
-                                    VX.ctx_for(tc, a), VX.density(save, a)))
+                                    VX.ctx_for(tc, a), VX.density(save, a), stage=_stg, recent=VX.recent_of(tc),
+                                    panting=bool(PEAKCATCH.after_line(save, a, int(getattr(tc, "turn", 0) or 0))),
+                                    stage_name=IN.ctable()["stages"]["th"][_stg]))
                 tc.vox_offer.append(a)
                 if _roles_of(tc, a)[2]:                  # the mouth is busy: an obstructed sound or none
                     bits.append("ปากไม่ว่าง — ถ้าเลือกมีเสียง จะเป็นเสียงอู้อี้ในลำคอ หรือเงียบไปเลย ไม่ใช่เสียงครางเต็มเสียง")
@@ -1867,41 +2091,29 @@ def intimate_narr(tc) -> str:
                     if a != "pc" and rung == "ahegao" and MK.has_rung(save.db, a, rung):
                         rung = "peak-undone"         # MARK · the author's own ahegao for them rides on [MARK] (or did not come on)
                     if a == "pc" or not (MK.has_rung(save.db, a, rung) or MK.ladder_on(save.db, a, int(getattr(tc, "turn", 0) or 0))):
-                        bits.append(("ถึงจุดสุดยอด" if a == "pc" else t["peak_rungs"]["notes"][rung]))   # MKUL MK4a · the author's ladder speaks
+                        bits.append(("ถึงจุดสุดยอด" if a == "pc" else IN.rung_note(save, a, rung)))   # MKUL MK4a · the author's ladder speaks
+                        pts = ((o.get("overwhelm") or {}).get(a) or {}).get("parts") or {}
+                        if a != "pc" and rung == "ahegao" and pts:   # AHEGAO2 12-07 · what overwhelmed them, in words only
+                            top = max(pts, key=lambda k: pts[k])
+                            bits.append("เหตุที่ท่วม: " + t["overwhelm"]["cause_th"].get(top, ""))
                     n = int((o.get("chain") or {}).get(a) or 1)
                     if n >= 2:                       # PACE · ไม่รู้จบ: the next one is not the last one again
                         bits.append(f"ครั้งที่ {n} ติดกัน (ให้เห็นจากร่างกายว่าไวขึ้นและหลุดง่ายขึ้นกว่าครั้งก่อน — ไม่ต้องบอกเป็นคำ · ห้ามเล่าภาพเดิมซ้ำ)")
-                if a in o["faked"]:
-                    bits.append("แสร้งว่าถึง ทั้งที่ร่างกายไม่ได้ไปถึง")
-                if a in (o.get("held") or []):
-                    bits.append("ใกล้ถึง แต่ร่างกายยังไม่ถึงในเทิร์นนี้ — ห้ามเล่าว่าถึง")
-                if a in (o.get("denied") or []):       # 10-13 · the player's 'ห้ามเสร็จ'
-                    bits.append("ถูกกั๊กไว้ที่ขอบ ยังไม่ได้ถึงตามที่ผู้เล่นสั่ง — ห้ามเล่าว่าถึง")
                 f = (o.get("fit") or {}).get(a)
                 if f and f.get("word"):                # 10-13 SIZE · what the other's size does to this body, this turn
                     bits.append(f"รับขนาดของ{save.name(f['of'])} ({f['size']}): {f['word']}")
                 cw = cause_word(b, o.get("cause"), (o.get("sides") or {}).get(a))
                 if cw and a in (o.get("vox") or {}):   # only the bodies in this label (vox keys them)
                     bits.append(cw)
-            if not peaked and not any("ห้ามเล่าว่าถึง" in x for x in bits) \
-                    and not IN.in_refractory(b, tc.now_after, IN.refractory_len(save.actors.get(a), a == "pc", IN.body(save.db, a))):
-                # 10-16 PEAKSAY · a climax is the machine's (a label · the full meter) or the player's word — never the prose's
-                # own (T19: peak none, the prose wrote one and closed the scene)
-                res = (getattr(tc, "peak_res", None) or {}).get(a)
-                st = ((getattr(tc, "peak_says", None) or {}).get(a) or {}).get("state")
-                if res == "edge":
-                    bits.append("อยู่ที่ขอบตามที่ผู้เล่นบอก ใกล้ถึงที่สุด แต่ยังไม่ถึงในเทิร์นนี้ — ห้ามเล่าว่าถึงหรือหลั่ง")
-                elif res == "not_ready":
-                    bits.append("ผู้เล่นให้ถึง แต่อารมณ์ยังไม่พอ — ยังไม่ถึงในเทิร์นนี้ ห้ามเล่าว่าถึงหรือหลั่ง")
-                elif st == "hold":
-                    bits.append("ยังไม่ถึงในเทิร์นนี้ตามที่ผู้เล่นบอก — ห้ามเล่าว่าถึงหรือหลั่ง")
-                else:
-                    bits.append("ยังไม่ถึงในเทิร์นนี้ — ห้ามเล่าว่าถึงหรือหลั่ง (ถึงได้เฉพาะเมื่อบรรทัดนี้บอกว่าถึง)")
+            # FB9 F1 · no 'not yet / do not write the finish' line here any more: the rule per body is in [FINISH]
             for fr in getattr(tc, "frames", None) or []:     # 10-13 FRAME · what the height difference does in this posture
                 if a in fr["lines"]:
                     bits.append(f"ร่างต่างกัน ({fr['note']}): {fr['lines'][a]}")
             if not peaked and IN.in_refractory(b, tc.now_after, IN.refractory_len(save.actors.get(a), a == "pc", IN.body(save.db, a))):
                 bits.append("เพิ่งผ่านจุดสุดยอดไป — ห้ามเล่าว่าถึงอีก ห้ามเล่าซ้ำครั้งก่อน")
+            _pc = PEAKCATCH.after_line(save, a, int(getattr(tc, "turn", 0) or 0))   # PEAKCATCH P4 · a finish booked after last turn's prose
+            if _pc and not peaked:
+                bits.append(_pc)
             if a != "pc":
                 ax = IN.axes_words(save.db, a)
                 if ax:
@@ -2205,7 +2417,8 @@ def vox_offer(pool: str, aid: str, turn: int, male: bool = False) -> list:
     return [order[(start + i) % len(order)] for i in range(n)]
 
 
-def vox_cue(save, aid: str, state: str, turn: int, ctx: str = "general", n: int = 4) -> str:
+def vox_cue(save, aid: str, state: str, turn: int, ctx: str = "general", n: int = 4, stage: int = 0, recent=(), panting: bool = False,
+            stage_name: str = "") -> str:
     """NPC_VOX[name:rung|register|state|male] / PC_VOX[rung|register|male] — the tag voice.txt reads. The PC gets no state colour
     (their mind is the player's) — rung and register are the body's, [VOICE_PC_WALL].
     VOXSTYLE 11-09: the draw-from list comes from data/npc/vox.json (Thai campaigns), with the entry's own
@@ -2225,18 +2438,12 @@ def vox_cue(save, aid: str, state: str, turn: int, ctx: str = "general", n: int 
         out += f" · {VOX_MALE_NOTE}"
     if pool:
         out += f" · {VOX_POOL_NOTE[pool]}"
-    cands = VX.moan_candidates(save, aid, "", pool, tb, ctx, turn, n, male)
-    if cands:
-        bits = []
-        for c in cands:                                  # IKIGOE 11-10 · a base sound + the ways it may be written
-            s = c["w"] + (f" ({c['when']})" if c.get("when") else "")
-            forms = c.get("forms") or []
-            if forms:
-                s += " → " + " / ".join(forms)
-            bits.append(s)
-        out += " · draw from: " + " · ".join(bits)
-        out += " · choose by the scene — not the same sound as last turn"
-    elif pool:
+    # FB9 F4 · the machine picks 1-2 sounds by this body's near-finish stage × its moan style, never one the last 3 turns' prose
+    # carries; the style's rules and the broken-speech gate ride in the same per-body line (never block A, never a card)
+    cue = VX.sound_cue(save, aid, stage, turn, recent, ctx, male, panting, stage_name)
+    if cue:
+        out += cue
+    elif pool and not VX.thai(save):                     # no library for this language (English stays empty): the old pools
         offer = vox_offer(pool, aid, turn, male)
         if offer:
             out += " · draw from: " + " · ".join(offer)
@@ -2289,8 +2496,8 @@ INNER_VOICE_POINTER = (
     "the player character's.")
 VOICE_POINTER = (
     "[TURN_DIRECTIVE — governs THIS turn on the voice axis] If a sound is made this turn its full rule "
-    "is in your instructions above — apply it exactly: TRANSCRIBE the sound itself in \"quotes\", keep the "
-    "base sound the cue gives, change the shape; never a report about the sound instead of it.")
+    "is in your instructions above — apply it exactly: TRANSCRIBE the sound itself in \"quotes\", using the "
+    "sounds the body's cue gives, shaped by its style's rules; never a report about the sound instead of it.")
 
 VOICE_DIRECTIVE = (
     "[TURN_DIRECTIVE — governs THIS turn on the voice axis]\n"
@@ -2300,18 +2507,12 @@ VOICE_DIRECTIVE = (
     "makes a sound and renders it only as \"เสียง\"+adjective has skipped this layer entirely. "
     "So: TRANSCRIBE the sound, inside \"quotes\", in the language this scene is being narrated in, "
     "and let the sentence hold it rather than replace it.\n"
-    "The cue names four things: the rung (how much of the voice its owner still governs), the "
-    "register (whose voice this is — it never changes), the STATE colouring it, and the entries "
-    "the engine offers with a short 'when' note. IKIGOE 11-10: each offered entry is a BASE SOUND "
-    "with its 'when' and two or three WAYS OF WRITING IT — a trailing …, a repeat, a stutter, and "
-    "the ゛ form where the dirt level allows it. Never use a heart symbol in a sound. KEEP THE BASE: choose the shape that matches "
-    "the moment, and never swap the base for a different sound the entry did not give. The shape is "
-    "where the variety lives, so the same base written the same way twice in a scene is the failure "
-    "now — vary the length, the break, the trail. If none of the offered bases can carry what is "
-    "happening, build one that follows [VOICE_SPELLING]. Never the one you used last turn, and "
-    "never a stronger adjective on the same construction. A state's colour outranks volume: a voice "
-    "being swallowed by shame at the top of the ladder is quieter and more broken than one that has "
-    "stopped keeping anything back.\n"
+    "The body's cue names what its voice is made of: the register (whose voice this is — it never changes), the STATE "
+    "colouring it, and the 1-2 SOUNDS the engine picked for this body at its stage in its style (FB9 F4). Use exactly those "
+    "sounds when that body voices — bend the stretch and the tone by the style's rules in the cue, never swap in a sound it "
+    "did not give, never write a heart symbol. Broken speech (the character's own words bent) only when the cue says it is "
+    "allowed for that body now. A state's colour outranks volume: a voice being swallowed by shame near the top is quieter "
+    "and more broken than one that has stopped keeping anything back.\n"
     "Nothing here is a quota: decide from the facts whether any voice breaks this turn — most turns have none. "
     "If one does, at most ONE transcription; a second ONLY when a body is at its peak (the peaker, and no one else). "
     "NEVER give every body a sound. Silence or breath is a correct answer. A male NPC's voice often stays breath, "
@@ -2528,6 +2729,8 @@ def cum_run_directive(tc) -> str:
     for r in rows:
         where = {"outside": "outside, over skin and sheets", "condom": "into the condom, swelling it"}.get(r["where"], f"inside ({r['where']})")
         b = f"{save.name(r['who'])} is STILL coming{(' into ' + save.name(r['to'])) if r.get('to') and r['where'] not in ('outside', 'condom') else ''} — {where}"
+        if r.get("visual"):                              # FB9 F3 · the picture climbs one step a turn while it runs
+            b += f" — what shows now: {r['visual']}"
         if r.get("spots"):
             b += " (near where the first ones landed: " + " · ".join(r["spots"][:3]) + ")"
         if r.get("over"):
@@ -2763,26 +2966,41 @@ ASLEEP_AUDITOR = ("[ASLEEP] {pc} is asleep this turn and does NOT wake: no beat 
 # SNEAKOUT SO4 · /เล่นต่อ — the player adds nothing this turn
 # POWERLEAD 12-04 · เจ้านาย: "PC ไม่ตอบสนอง ไม่ตอบกลับ ไม่ส่งเสียง … กรณีใช้ /เล่นต่อ ก็ควรจะปลดข้อจำกัดห้าม PC" (Q1 ข):
 # on /เล่นต่อ the PC is played too — in the scene only, from what the player already set; never a big choice.
+SKIP_ORDER_AUDITOR = ("[SKIP_ORDER] The player's whole line orders a time skip with no length or hour: send ONE time label "
+                      "(quote = the player's words) landing at the scene's next natural point — at night the next morning "
+                      "(days=1 when it is before midnight) · by day a few hours on or the next part of the day.")
+TIME_ESTIMATE_AUDITOR = ("[TIME_ESTIMATE] (required this turn) The player's line says time passed but gives no "
+                         "length the table can measure: you MUST include ONE `time` label in ev (the always path) "
+                         "with min = your estimate in real minutes from the scene, the task and the clock (a small "
+                         "errand 5–25 · a meal or short rest 20–60 · a chore or work 45–240 · a long job or rest "
+                         "3–8 hours; not always a round number) and quote = the player's exact words that say time "
+                         "passed. Use to = the hour it lands on only if the line names one.")
 CARRY_AUDITOR = ("[CARRY_ON] The player added nothing this turn and hands {pc} to you for THIS turn: the rule against "
                  "deciding the PC's acts and speech is lifted INSIDE the scene — {pc} answers, speaks short lines, makes "
                  "sounds, moves, obeys or resists what is asked of them, as the player already set them up (their own "
                  "recent lines and stance, their card, their body and mood now). Put {pc} in cast (id \"pc\") with do, "
-                 "and a say whenever someone speaks to them, orders them, or the scene turns — a short answer in their "
-                 "own voice, never a long speech; their body's sounds (breath, a gasp, a moan) are theirs too. Label "
+                 "and a say whenever someone speaks to them, orders them, or the scene turns — whenever someone speaks to, "
+                 "asks or orders {pc}, their say holds at least one real spoken sentence in the card's own voice (their "
+                 "pronouns and endings), its length set by their card's nature (a quiet one says little but says it, a "
+                 "talkative one says more); breath, gasps and moans are theirs too but never count as the spoken line. Label "
                  "{pc}'s acts like anyone's (lead = who leads); obeying because of what someone holds over them stays "
                  "consent pressed — it turns willing only when the player has made {pc} want it. STILL the player's alone: leaving the scene, a decision the player has not touched "
                  "(an agreement, a secret told, a new relationship), a new offer, bargain or way out {pc} proposes, and "
                  "anything against the stance the player gave — {pc} REACTS inside that stance, they do not steer · "
-                 "everyone else carries on from where the last turn ended, on their own wants: act.intent = carrying on · "
-                 "plan beats that move the scene forward (not a replay of the last turn).")
+                 "everyone else carries on from EXACTLY where the last turn ended: same place, same people, same "
+                 "activity — do NOT jump to a new scene, place, time or unrelated activity (a move/exit/time label only "
+                 "if the last turn's own setup requires it); their own wants lead the next moment: act.intent = "
+                 "carrying on · plan beats show the next moment of THIS scene (not a replay of the last turn).")
 CARRY_DIRECTIVE = (
     "[TURN_DIRECTIVE — governs THIS turn: CARRY ON]\n"
     "The player wrote nothing new and hands {pc} to you for this turn: [WALL] is lifted INSIDE the scene — {pc} answers, "
     "speaks, makes sounds, moves and does what [TRUE THIS TURN]/the plan says they do, in the voice the player has given "
-    "them — at least one sound or short line of theirs whenever someone speaks to or acts on them ([VOICE_PC_WALL] is "
-    "lifted with it for this turn). They react inside the stance the player gave — no new offer, bargain or way out of "
-    "their own. They do not leave the scene or make a choice the player has not touched. The others carry on with their own "
-    "wants and move the scene forward. Do not retell the last turn, do not wait on {pc}.")
+    "them — whenever someone speaks to, asks or orders {pc}, they answer with at least one real spoken sentence in quotes "
+    "in their own voice (length by their card; moans and breaths do not count as that answer); sounds of the body are "
+    "still welcome ([VOICE_PC_WALL] is lifted with it for this turn). They react inside the stance the player gave — no new offer, bargain or way out of "
+    "their own. They do not leave the scene or make a choice the player has not touched. The others carry on from exactly "
+    "where the last turn ended — same place, same people, same activity — with their own wants leading the next moment, "
+    "never a jump to another place, time or scene. Do not retell the last turn, do not wait on {pc}.")
 
 
 
@@ -2790,15 +3008,20 @@ def carry_pc_line(tc) -> str:
     """POWERLEAD 12-04 · the narrator is sent facts and a frame, never the Auditor's lines — so on /เล่นต่อ the PC's
     planned do/say never reached it and [WALL] kept the PC silent (probe: planned 4/4 turns, written 1/4). The PC's row,
     as an intent: their words in their own voice, never copied."""
-    row = next((c for c in ((getattr(tc, "plan", None) or {}).get("cast") or []) if isinstance(c, dict)
-                and c.get("id") == "pc"), None)
+    cast_rows = (getattr(tc, "plan", None) or {}).get("cast") or []
+    row = next((c for c in cast_rows if isinstance(c, dict) and c.get("id") == "pc"), None)
     if not row:
         return ""
     says = [str(x.get("gist") or x.get("intent") or "").strip() for x in (row.get("say") or []) if isinstance(x, dict)]
     says = [x for x in says if x]
     bits = ([f"does: {row['do']}"] if row.get("do") else []) + ([f"says (the gist — in their own words): {' / '.join(says)}"]
                                                                   if says else [])
-    return ("\n" + tc.save.name("pc") + " this turn — " + " · ".join(bits)) if bits else ""
+    if says:   # GENDERFEEL G2 · the gist must come out as spoken words, not be turned into a sound
+        bits.append("write this as actual spoken words in quotes, not as a sound")
+    out = ("\n" + tc.save.name("pc") + " this turn — " + " · ".join(bits)) if bits else ""
+    if not says and any(isinstance(c, dict) and c.get("id") != "pc" and c.get("say") for c in cast_rows):
+        out += "\n" + tc.save.name("pc") + ": if someone speaks to them this turn, they answer in words (a quoted sentence), not only a sound."
+    return out
 
 # 10-19 CUTAWAY (docs/plans/แผนสลับมุมมอง (CUTAWAY).md) · the camera follows someone else, the PC stays off-page (เจ้านาย:
 # "ห้าม PC เดินเข้าฉาก / ไม่มีบทพูด PC / ไม่ดึง PC เข้าร่วม … แม้ระยะใกล้มากก็โฟกัสเฉพาะตัวละครอื่น")
@@ -3064,6 +3287,7 @@ def sound_plan(tc) -> dict:
             "extra": extra}
 
 
+
 def _voice_part(tc) -> str:
     """CLARITY5 C2 · VOICE is an INFERENCE, not a slot to fill: the facts ([INTIMATE]) decide whether any voice breaks
     this turn, and most turns have none. The pool below is a word bank for the moment a sound IS chosen.
@@ -3119,6 +3343,35 @@ def _climax_part(tc, save, turn: int) -> str:
             "of the climax; it is NOT a moan and never replaces the VOICE slot.")
 
 
+ORAL_LABEL = {"oral_m": "ORAL (mouth on him)", "oral_f": "ORAL (mouth on her)"}
+
+
+def _oral_sexes(tc) -> set:
+    """VOXTHAI 12-13 · the sexes a mouth is ON this turn ({'m','f'}) — the receiver of an oral act, off its roles
+    (the doer's `mouth` is busy; the other body is the one being sucked). rim = a wet-lick act whatever the receiver's sex.
+    Empty = no oral this turn; action_candidates then keeps the generic mouth bank."""
+    save = getattr(tc, "save", None)
+    out = set()
+    for o in getattr(tc, "intim_out", None) or []:
+        act = str(o.get("act") or "")
+        if act not in ("oral", "sixty_nine", "rim"):
+            continue
+        roles = o.get("roles") or {}
+        ids = list(o.get("pair") or []) + ([o["solo"]] if o.get("solo") else [])
+        if act == "rim":                        # a wet-lick act whatever the receiver's sex
+            out.add("f")
+            continue
+        for a in ids:
+            if act == "oral" and (roles.get(a) or {}).get("mouth"):
+                continue                    # the doer's mouth is busy; the other body is the one being sucked
+            sx = ((getattr(save, "actors", None) or {}).get(a) or {}).get("sex") if save else None
+            if sx == "male":
+                out.add("m")
+            elif sx == "female":
+                out.add("f")
+    return out
+
+
 def sound_directive(tc) -> str:
     sp = sound_plan(tc)
     voices, contacts = sp.get("voices") or [], sp.get("contacts") or []
@@ -3127,16 +3380,20 @@ def sound_directive(tc) -> str:
     acts = [r.get("act") for r in (getattr(tc, "recs", None) or []) if r.get("tag") == "v2_sex" and r.get("act")]
     here = getattr(tc, "here", "") or ""
     turn = int(getattr(tc, "turn", 0) or 0)
-    bank = VX.action_candidates(save, acts, here, turn, 2) if save else {}
+    bank = VX.action_candidates(save, acts, here, turn, 2, oral=_oral_sexes(tc)) if save else {}
+    glabel = lambda g: ORAL_LABEL.get(g, g.upper())
+    oral_note = (" · the ORAL (mouth on him) sounds are throat-made — write those in \"quotes\"; the wet mouth "
+                 "sounds stay in *asterisks*") if (bank and "oral_m" in bank) else ""
 
     def fmt(rows):
         return " · ".join((f"{e['w']} ({e['when']})" if e.get("when") else e["w"]) for e in (rows or []))
 
     if sp["body"] and (len(voices) > 1 or len(contacts) > 1):   # MULTI · more than one body / act this turn
         names = [save.name(x) if save else x for x in voices]
-        action = ("ACTION — " + " · ".join(f"{g.upper()}: {fmt(rows)}" for g, rows in bank.items())) if bank else \
+        action = ("ACTION — " + " · ".join(f"{glabel(g)}: {fmt(rows)}" for g, rows in bank.items())) if bank else \
             (f"ACTION — the sound each contact makes, *transcribed* inside the sentence of what made it (one per act, 1-{max(2, len(contacts))})"
              + (": " + " · ".join(contacts) if contacts else ""))
+        action += oral_note
         parts = [_voice_part(tc) or (("VOICE — EACH of " + ", ".join(names) + " is moved by this turn's act and may voice — or not: "
                   "nothing is required, and two bodies never share one sound. If a voice breaks, TRANSCRIBE it in \"quotes\" "
                   "in their own VOX cue's register")
@@ -3144,25 +3401,34 @@ def sound_directive(tc) -> str:
                  "VOICE — the body the scene is happening to may voice, or not — nothing is required. If it does, TRANSCRIBE it in \"quotes\" as [VOICE] and the VOX cue say"),
                  action + (" · a voice with a mouth in the way is a DIFFERENT sound, not a quieter one" if sp["muffled"] else "")]
     elif sp["body"]:
-        action = ("ACTION — " + " · ".join(f"{g.upper()}: {fmt(rows)}" for g, rows in bank.items())) if bank else \
+        action = ("ACTION — " + " · ".join(f"{glabel(g)}: {fmt(rows)}" for g, rows in bank.items())) if bank else \
             ("ACTION — the sound the contact itself makes, *transcribed* inside the sentence of what made it (1-2)"
              + (f": {sp['contact']}" if sp["contact"] else ""))
+        action += oral_note
         parts = [_voice_part(tc) or "VOICE — the body the scene is happening to may voice, or not — nothing is required. If it does, TRANSCRIBE it in \"quotes\" as [VOICE] and the VOX cue say",
                  action + (" · a voice with a mouth in the way is a DIFFERENT sound, not a quieter one" if sp["muffled"] else "")]
     else:
         lead = VX.action_extra(save, sp["lead"], here, turn) if save else []
-        parts = [f"ONE lead sound where it fits the moment — {SOUND_EXTRA[sp['lead']]}" + (f": {fmt(lead)}" if lead else "")]
-    extra = VX.action_extra(save, sp["extra"], here, turn) if (sp["extra"] and save) else []
-    parts.append((f"EXTRA — at most ONE {SOUND_EXTRA[sp['extra']]}" + (f": {fmt(extra)}" if extra else "")) if sp["extra"] else "EXTRA — none this turn")
+        # STATFREEZE 12-21 · S5 · non-body turn: at most ONE transcribed sound, only when the moment turns on it; no EXTRA slot
+        parts = [f"at most ONE transcribed sound, only if the moment turns on it — most turns have none (if one: {SOUND_EXTRA[sp['lead']]}" + (f"; {fmt(lead)}" if lead else "") + ")"]
+    extra = VX.action_extra(save, sp["extra"], here, turn) if (sp["extra"] and save and sp["body"]) else []
+    if not sp["body"]:
+        sp = dict(sp, extra=None)
+    else:
+        parts.append("CAP — at most 2 action/scene transcribed sounds in total this turn (plus the climax sound, if any); never in two consecutive paragraphs")
+    parts.append((f"EXTRA — at most ONE {SOUND_EXTRA[sp['extra']]}" + (f": {fmt(extra)}" if extra else "")) if sp["extra"] else "EXTRA — none this turn") if sp["body"] else None
+    parts = [x for x in parts if x]
     climax = _climax_part(tc, save, turn)                  # PLANSHORT · the sound of finishing, by sex
     if climax:
         parts.append(climax)
+    offers = bool(sp["body"] or bank or (sp.get("lead") and not sp["body"] and lead))   # HISTSOUND 12-21 · spelling guide only when a sound is on offer
+    spell = ("\n" + sound_spelling()) if offers else ""
     return ("[TURN_DIRECTIVE — governs THIS turn on sound]\n"
             "This turn's sound budget, set by the engine: " + " · ".join(parts) + ". Every other kind of sound stays OFF the page "
             "this turn — it gets its turn later. A turn that spells out voice, contact, surface, cloth and world together reads "
             "as a sound catalogue and kills the scene; one that writes none of its budget is flat. Write the budget, nothing more, "
             "each sound inside the sentence of what made it. A sound a PERSON made goes in \"quotes\"; a sound no throat made "
-            "goes in *asterisks* — never the other way round.")
+            "goes in *asterisks* — never the other way round." + spell)
 
 
 # ── V1FEEL B1 · the per-turn directive budget ───────────────────────────────────────────────────────
@@ -3258,7 +3524,7 @@ def layer_directives(tc, final_user: str, static_moved: bool = False) -> list:
     pw = pc_words_directive(tc)                          # IKIGOE · the player's own quoted speech, verbatim
     if pw:
         out.append(pw)
-    else:
+    elif not getattr(tc, "carry_on", False):             # GENDERFEEL G2 · on /เล่นต่อ the PC answers in full — the 12-word filler cap would cut it
         pf = pc_filler_directive(tc)                     # IKIGOE · the one connective line, only when it is live now
         if pf:
             out.append(pf)
@@ -3336,9 +3602,6 @@ def layer_directives(tc, final_user: str, static_moved: bool = False) -> list:
              if (d.get("role") or "lens") != "state" and (act or (d.get("hard") and rec.get("remind")))]
     if fresh:                                            # MARK · a special state comes on: at the point of decision
         out.append(MARK_DIRECTIVE.replace("{who}", ", ".join(dict.fromkeys(tc.save.name(a) for a in fresh))))
-    ed = edge_directive(tc)
-    if ed:                                               # LOOPWING LW5 · an NPC at the edge says so before it happens
-        out.append(ed)
     peaked = [a for o in getattr(tc, "intim_out", None) or [] for a in o.get("peaked") or []]
     if peaked:                                           # W22 · v1 PC_PEAK/NPC_PEAK: the climax at the point of decision
         d = PEAK_DIRECTIVE.replace("{who}", ", ".join(dict.fromkeys(tc.save.name(a) for a in peaked)))
@@ -3356,6 +3619,11 @@ def layer_directives(tc, final_user: str, static_moved: bool = False) -> list:
                   + (" (the same way of coming, stronger: more, harder, longer, less held back)" if styles else "") + ".")
         out.append(d)
     return _budget(out, tc)                              # V1FEEL B1 · lens directives share a cap
+
+
+def offered_line(tc) -> str:
+    from .. import tidings as TD
+    return TD.auditor_line(tc.save, tc.turn, set(tc.present), here=tc.here)
 
 
 def knows_block(tc) -> str:
@@ -3413,32 +3681,33 @@ def body_block(tc, ids, *, truth: bool, now: int) -> str:
     return head + " " + " || ".join(rows)
 
 
-# 10-16 PEAKSAY · the player's words about a body, for the planner: the engine carries them out at ④ whatever the plan says
-PEAK_SAYS_WORDS = {
-    "done": "climaxes THIS turn — the player said so and the engine makes it so; plan the beats around it",
-    "near": "is at the edge — not over it this turn",
-    "plea": "begs for it and is at the edge — whether it is given THIS turn is the partner's choice by who they are "
-            "(give it = the sex label's peak names them · hold them there = peak none)",
-    "hold": "does not climax this turn",
-}
-
-
-def peak_says_block(tc) -> str:
-    from .. import peaksay as PS
-    says = getattr(tc, "peak_says", None) or {}
-    if not says:
-        return ""
-    try:
-        if not PS.hot(tc):
-            return ""
-    except Exception:
-        return ""
-    return "[PLAYER_SAYS] (the player's own words about a body) " + " || ".join(
-        f"{tc.save.name(a)}: {PEAK_SAYS_WORDS[s['state']]}" for a, s in says.items())
-
-
 # 10-16 DRESS · v1 PC_APPEARANCE: "authoritative: honor it exactly and never re-dress or undress the PC on your own" — for
 # everyone here now, not the PC alone (the save 'ไซไฟแฟนตาซี 2': เนบิวล่า's trousers were down from T1 and no file knew)
+def _force_line(tc) -> str:
+    """PCFORCE P1 · the Auditor's tendency instruction — "" when the campaign's mode is off (byte-identical prompts)."""
+    from .. import force as FORCE
+    return FORCE.tendency_line(tc.save)
+
+
+def force_safe_block(tc) -> str:
+    """PCFORCE P3 · the author used the safe word this turn: the scene ends now and no forced action continues."""
+    if not getattr(tc, "force_safe", False):
+        return ""
+    return ("[SAFE_WORD] The author used the campaign's safe word. End the forced scene at once: the people in it stop "
+            "and back off; there is no forced action this turn and no punishment or chase after it. Write the stop "
+            "plainly and leave the scene open for ordinary play.")
+
+
+def force_block(tc) -> str:
+    """PCFORCE P2 · the Narrator's rights inside a forced-PC scene: the body, never the player's words/choices."""
+    if not getattr(tc, "force_scene", False):
+        return ""
+    return ("[FORCE] This turn is the campaign's forced-PC scene. You may show the PC's body being held, positioned, "
+            "moved or used, and involuntary physical responses (breath, trembling, physical arousal), as the beats show. "
+            "You must NOT write the PC's words, thoughts, feelings-as-decisions, consent or choices — those belong to "
+            "the player. Do not go past the aim of the beats. A safe word ends the scene at once.")
+
+
 def dress_block(tc, ids, view: str) -> str:
     from .. import dress as DR
     ids = list(dict.fromkeys(a for a in ids if a == "pc" or a in tc.save.actors))
@@ -3447,7 +3716,8 @@ def dress_block(tc, ids, view: str) -> str:
                 "something off, opens it or puts it back on carries one)")
     else:
         head = ("[DRESS] (ข้อเท็จจริงหลังเทิร์นนี้ — เขียนเสื้อผ้าตามนี้เท่านั้น ห้ามแต่งตัวหรือถอดให้ใครเอง "
-                "ชิ้นที่ `ถอดแล้ว` = ไม่มีอยู่บนตัว — ห้ามบรรยายว่าถูกถอดอีก และห้ามเขียนว่ายังสวมอยู่)")
+                "ชิ้นที่ `ถอดแล้ว` = ไม่มีอยู่บนตัว — ห้ามบรรยายว่าถูกถอดอีก และห้ามเขียนว่ายังสวมอยู่ · "
+                "ชิ้นที่ `เปิด/เลื่อนอยู่` = ยังสวมอยู่แต่ถูกถก/เปิดทาง — เขียนตามนั้นตลอดฉาก ห้ามปิดหรือใส่กลับเองจนกว่าจะมี label)")
     from .. import wardrobe as WD                       # 10-18 WARDROBE · which clothes, before what of them is on
     now = tc.now_after if view != "auditor" else tc.now_min
     if view == "auditor":
@@ -3455,7 +3725,27 @@ def dress_block(tc, ids, view: str) -> str:
     else:
         outfit = lambda a: WD.words(tc.save, a, now)
     txt = DR.block(tc.save.db, ids, tc.save.name, head=head, outfit=outfit)
-    return txt + (("\n" + dress_off_line(tc, ids)) if view != "auditor" and txt else "")
+    if view != "auditor" and txt:
+        extra = [x for x in (dress_open_line(tc, ids), dress_off_line(tc, ids)) if x]
+        if extra:
+            txt += "\n" + "\n".join(extra)
+    return txt
+
+
+def dress_open_line(tc, ids) -> str:
+    """DRESS2 · what is pulled aside/up RIGHT NOW — still on the body, and the page must keep it that way until a label
+    closes it (วัฒน์ 12-14: "ถกขึ้นเพื่อเปิดทางไปฉากอื่น" was forgotten between scenes)."""
+    from .. import dress as DR
+    rows = []
+    for a in ids:
+        d = DR.load(tc.save.db, a)
+        op = [DR.SLOT_TH[s] for s, v in (d.get("slots") or {}).items() if v == "open"]
+        if not op:
+            continue
+        t = int(d.get("turn") or 0)
+        rows.append(f"{tc.save.name(a)}: " + ", ".join(op) + (f" (ตั้งแต่ T{t})" if t else ""))
+    return (("[DRESS_OPEN] ยังสวมอยู่แต่เปิด/ถกไว้: " + " · ".join(rows)
+             + " — เขียนตามนี้จนกว่าจะมี label ปิด (to:on) หรือถอด (to:off)") if rows else "")
 
 
 def dress_off_line(tc, ids) -> str:
@@ -3628,13 +3918,30 @@ def need_note(tc, hits) -> str:
 
 
 def dress_note(tc, hits) -> str:
-    """VOICEFIX DRESSFIX2 · the one repair when the beats undress someone with no `dress` label (turn.dress_unlabelled).
-    The words only ask; the planner may send the label or take the undressing out of the beats."""
-    names = ", ".join(tc.save.name(a) for a, _w in hits)
-    return ("[FIX] The beats take a garment off " + names + " but the plan carries no `dress` label. The state only "
-            "moves through the label: send {\"t\":\"dress\",\"who\":\"<id>\",\"part\":\"head|top|top_under|bottom|"
-            "bottom_under|feet|all\",\"to\":\"off|open\"} for the change that really happens in this turn's beats, or "
-            "take the undressing out of the beats. Never undress a part that [DRESS] already shows off. Answer the whole JSON.")
+    """DRESS2 · the one repair when the beats change a garment with no `dress` label (turn.dress_unlabelled).
+    The words only ask; the planner may send the label or take the change out of the beats. Direction matters:
+    off = taken off · open = pulled aside/up, still ON · on = put back on. A 2-tuple old hit means off."""
+    rows = []
+    from .. import dress as DR
+    for h in hits:
+        a, w = h[0], h[1]
+        d = h[2] if len(h) > 2 else "off"
+        verb = {"off": "takes it off", "open": "pulls it aside or up (still on)", "on": "puts it back on"}.get(d, "changes it")
+        note = ""
+        names = DR.slots_named(w)
+        if names:
+            try:
+                slots = DR.load(tc.save.db, a)["slots"]
+                if all(slots.get(s) in ("off", "none") for s in names) and d in ("off", "open"):
+                    note = " · [DRESS] already shows it OFF — take this out of the beats, do not undress it again"
+            except Exception:
+                pass
+        rows.append(f"{tc.save.name(a)} ({w} — {verb}){note}")
+    return ("[FIX] The beats change someone's clothes but the plan carries no `dress` label: " + "; ".join(rows) +
+            ". The state only moves through the label: send {\"t\":\"dress\",\"who\":\"<id>\",\"part\":\"head|top|"
+            "top_under|bottom|bottom_under|feet|all\",\"to\":\"off|open|on\"} with the DIRECTION the beats show — "
+            "open = pulled aside/up and still on · off = taken off · on = put back on — or take the change out of the "
+            "beats. Never undress a part that [DRESS] already shows off. Answer the whole JSON.")
 
 
 def putdown_note(tc, hits) -> str:
@@ -3911,7 +4218,7 @@ DIRECTIVES = {
 
 
 def climate_bit(save, pid, t_min) -> str:
-    """V1IN B5 · the season (the world's climate) and, outdoors, the day's weather — "" for a world with no climate."""
+    """V1IN B5 · the season and, outdoors, the day's weather · WEATHERPLACE 12-07: per-place sky, never empty (unknown = a line that says so)."""
     from .. import climate as CL
     try:
         s = CL.line(save, pid, t_min)
@@ -3931,7 +4238,14 @@ def narrator_messages(tc, history_msgs: list) -> tuple:
     cards, extras = TI.crowd(save, list(tc.present_after), keep=cast)          # 5.10 · background extras: one line
     ros = TI.roster(save, here_ids=cast + cards, seen=seen)
     day0 = (tc.now_after // 1440) * 1440               # hair grows by days: the words change at most once a day
+    from .. import vox as _VXH                       # SNDUNIT 12-21 · units/debris in past prose carried by recap / recall / gap (see _snd)
+    from ..soundgate import sound_gate as _sg
+    _thai = _VXH.thai(save)
+
+    def _snd(x):                                     # cap 99 = keep every sound, only normalise `-*W* -*` → *W* and sweep debris; deterministic
+        return _sg(x, 99)[0] if (_thai and isinstance(x, str) and x) else x
     A = "\n".join(x for x in [narrator_core(save), world_block(save), "[PEOPLE]\n" + "\n".join(card(save, a, "narrator", day0, tc.now_after, live=False) for a in ["pc"] + ros["A"]),
+                              _snd(recap_block(tc, "narrator")),         # PLAYAID R · frozen recap (PC-witnessed only)
                               spine_of(tc, "narrator")[0]] if x)          # V1IN A5 · last in A: moves once a chapter
     tail_recall = tc.layout == "anchored"          # 2.6.4 A/B — see V2Host.history_messages
     here_cards = ("[PEOPLE HERE]\n" + "\n".join(card(save, a, "narrator", day0, tc.now_after, live=False) for a in ros["B"])) if ros["B"] else ""
@@ -3957,28 +4271,42 @@ def narrator_messages(tc, history_msgs: list) -> tuple:
             _static += VOICE_DIRECTIVE + "\n"
         from .. import bodyscale as BSCALE             # SIZEFRAME · the rules stay in the cached prefix, facts stay per-turn
         _static += BSCALE.BODY_SCALE_RULES + "\n"
-    B = "\n".join(x for x in (place_card(save, tc.here_after, "narrator"), getattr(tc, "lore_text", ""), here_cards,
+    B = "\n".join(x for x in (place_card(save, tc.here_after, "narrator"), _g5b_facts(save, tc.here_after, "narrator"), getattr(tc, "lore_text", ""), here_cards,
                               _static,
-                              locked_details(save, ["pc"] + cards),
-                              "" if tail_recall else tc.recall_text, rel_block(save, tc.present_after, tc.now_after, "narrator")) if x)
+                              locked_details(save, ["pc"] + cards), gen_block(save, cards),   # NPCGEN N3
+                              "" if tail_recall else _snd(tc.recall_text), rel_block(save, tc.present_after, tc.now_after, "narrator")) if x)
     from .. import reveal as RV                       # 5A.3 · no stranger's real name reaches the Narrator in any message
     strange = RV.strangers(save)
     A, B, C = (RV.mask(save, x, strange) for x in (A, B, C))
     # 10-14 NAME · only the card (A) keeps the full name; everything after it carries the prose name — the narrator's own
     # past prose and the recall too (they echoed "เรนะ วาร์คเนอร์" back each turn) · same text → same transform → cache holds
     B, C = RV.shorten(save, B, strange), RV.shorten(save, C, strange)
+    # HISTSOUND 12-21 · the Narrator imitates its own last turns: strip transcribed sounds from the PAST narrator prose in the copy
+    # that is SENT (keep ≤1 per message, dash forms → *word*). Saved data / logs / screen are never touched.
+    if _thai:
+        _cl = []
+        for m in history_msgs:
+            if m.get("role") == "assistant" and isinstance(m.get("content"), str):
+                m = dict(m, content=_sg(m["content"], 1)[0])
+            _cl.append(m)
+        history_msgs = _cl
     history_msgs = [dict(m, content=RV.shorten(save, RV.mask(save, m["content"], strange), strange)) for m in history_msgs]
+    # SNDUNIT 12-21 · the recap / recall / gap blocks carry past prose too (`-*WORD* -*` inside): normalise units + sweep debris, keep every sound
+    # (cap 99). Deterministic — same input, same output — so the cached prefix is unaffected.
     msgs = [{"role": "system", "content": A}, {"role": "system", "content": B}] + history_msgs
-    gap = spine_of(tc, "narrator")[1]
+    gap = _snd(spine_of(tc, "narrator")[1])
     if gap:                                           # V1IN A5 · the turns between the last chapter and the prose
         msgs.append({"role": "system", "content": RV.shorten(save, RV.mask(save, gap, strange), strange)})
     if tail_recall and tc.recall_text:
-        msgs.append({"role": "system", "content": RV.shorten(save, RV.mask(save, tc.recall_text, strange), strange)})
+        msgs.append({"role": "system", "content": RV.shorten(save, RV.mask(save, _snd(tc.recall_text), strange), strange)})
+    ai_r = getattr(tc, "ai_recall_text", "") or ""     # PLAYAID R · detail the Auditor asked the engine to recall
+    if ai_r:
+        msgs.append({"role": "system", "content": RV.shorten(save, RV.mask(save, "[RECALLED]\n" + _snd(ai_r), strange), strange)})
     d = DIRECTIVES.get(tc.directive or "none", "")
     if d:
         msgs.append({"role": "system", "content": RV.mask(save, d.replace("{forbid}", tc.forbid_line), strange)})
     for x in layer_directives(tc, C, static_moved=MOVE_STATIC):   # W12 · pointer + per-turn asks at the decision point
-        msgs.append({"role": "system", "content": x})
+        msgs.append({"role": "system", "content": RV.mask(save, x, strange)})   # FB9 F3 · [BODY_SCALE] now every close turn: a stranger's name never leaks here either
         d += x
     worn = getattr(tc, "worn_text", "") or ""         # W15 · v1's [WORN_PHRASING]: the narrator's own reused lines
     if worn:
@@ -3988,6 +4316,10 @@ def narrator_messages(tc, history_msgs: list) -> tuple:
     if wk:                                            # วรรค guard (10-12) — the short phrases [WORN_PHRASING] cannot see
         msgs.append({"role": "system", "content": RV.shorten(save, RV.mask(save, wk, strange), strange)})
         d += wk
+    for x in (getattr(tc, "hearsay_line", "") or "", getattr(tc, "changed_line", "") or ""):   # LIVINGWORLD W3 · [HEARSAY] [CHANGED] — the very tail, after every cached part
+        if x:
+            msgs.append({"role": "system", "content": RV.shorten(save, RV.mask(save, x, strange), strange)})
+            d += x
     msgs.append({"role": "user", "content": C})
     return msgs, {"A": len(A), "B": len(B), "hist": sum(len(m["content"]) for m in history_msgs),
                   "R": len(tc.recall_text) if tail_recall else 0, "D": len(d), "C": len(C)}
@@ -4103,15 +4435,6 @@ def plan_text(tc) -> str:
         "ห้ามให้เวลาผ่านเกิน [TIME]" + (" — เวลาที่ผู้เล่นพิมพ์ยังไม่มาถึง" if getattr(tc, "skip_cut", None) or getattr(tc, "skip_held", None) else ""),
         "ห้ามเปลี่ยนสถานะที่ไม่อยู่ใน [TRUE THIS TURN]",
     ]
-    peakers, refused = peak_truth(tc)                    # FB8 ⑤ · the engine's result, never the Auditor's claim
-    if not peakers:
-        line = "ห้ามให้ใครถึงจุดสุดยอดในเทิร์นนี้"
-        if refused:
-            line += f" ({'·'.join(save.name(a) for a in sorted(refused))} ยังไม่ถึง — จวน/กลั้นได้ แต่ห้ามเสร็จ ห้ามหลั่ง)"
-        must_not.append(line)
-    else:
-        must_not.append("ห้ามเปลี่ยนเจ้าของจุดสุดยอด — [CLIMAX] บอกว่าใครถึง (ถึงเฉพาะ: "
-                        + "·".join(save.name(a) for a in sorted(peakers)) + " · คนอื่นห้ามถึง)")
     try:
         from .. import joined as JD
         if any(JD.get(save, a) for a in ["pc"] + list(tc.present_after or [])):
@@ -4155,6 +4478,7 @@ def plan_text(tc) -> str:
         skip_note += f" · ผู้เล่นสั่งข้ามเวลา แต่เวลาไม่ข้าม (มีคนอยู่กับ{pcn}ขณะหลับ) — ห้ามเล่าว่าเวลาผ่านไป"
     lines = [
         f"[TIME] {time_line(tc.now_after)} · เทิร์นนี้กินเวลา" + (f"ราว {tc.elapsed_min} นาที" if tc.elapsed_min else "แทบไม่มีเวลาผ่าน")
+        + " · เวลานี้คือเวลาจริงของเรื่อง: ถ้าบทจะเอ่ยวัน เวลา หรือช่วงของวัน ต้องตรงกับบรรทัดนี้ ห้ามเขียนวัน/เวลาอื่น"
         + (f" (ผู้เล่นข้ามเวลามา {tc.skip_min} นาทีก่อนเริ่มฉากนี้)" if tc.skip_min else "")
         + skip_note
         + (f" · รวมการเดินทางไป{save.place_name(tc.travel['to'])} {tc.travel['min']} นาที" if getattr(tc, "travel", None) and tc.travel.get("min") else "")
@@ -4177,7 +4501,12 @@ def plan_text(tc) -> str:
         ("[STATUS] " + " · ".join(status)) if status and not away(tc) else "",
         body_block(tc, scene_ids(tc, tc.present_after), truth=False, now=tc.now_after),
         dress_block(tc, scene_ids(tc, tc.present_after), "narrator"),
+        force_block(tc),                               # PCFORCE P2 · "" unless this turn plays a forced scene
+        force_safe_block(tc),                          # PCFORCE P3 · the safe word used this turn
         intimate_narr(tc),
+        face_flash_narr(tc),                           # FACEHAB H1 · a habit face slips outside the act (its own line — never gated by intimate_narr)
+        tremor_narr(tc),                               # FACEHAB H2 · weak legs (tremor >= weak_lv) on a turn the intimate line did not carry them
+        finish_block(tc),                              # FB9 F1 · who may / must / may not finish, and what it would be
         restrain_narr(tc),                             # RESTRAIN · NTR · a secret shows as behaviour beside the partner
         position_narr(tc),                             # POSES · the arrangement of this turn's acts
         looks_now(tc),
@@ -4197,8 +4526,67 @@ def plan_text(tc) -> str:
         both_sides_narr(tc),                            # BOTH SIDES · an act has a doer and a taker — both on the page
         climaxdetail_narr(tc),                          # CLIMAX · the engine's load/landing/condom/depth facts
         joined_narr(tc),                                # JOINED · still inside whom · the spent condom's next-turn rule
+        counts_line(tc),                                # PLAYAID R3 · machine tally counts (facts, never a command)
     ]
     return "\n".join(x for x in lines if x)
+
+
+def face_flash_narr(tc) -> str:
+    """FACEHAB H1 12-11 · the Narrator: an NPC with the top ahegao habit slipped for a moment (the Auditor's `arouse` label named
+    the one who last undid them) — habit.outside.text, once per game day per body (arouse decides · tc.face_flash). Per-turn
+    tail only: never block A, never the cached card. Adults only, mature layer only."""
+    from .. import intim as IN
+    save = tc.save
+    fl = getattr(tc, "face_flash", None) or []
+    if not fl or not IN.mature(save):
+        return ""
+    tx = IN.table()["habit"]["outside"]["text"]
+    return "\n".join(tx.format(name=save.name(a), by=save.name(b)) for a, b in fl
+                     if a != "pc" and a in save.actors and IN.adult(save, a, tc.now_after))
+
+
+def weak_legs_line(tc) -> str:
+    """FACEHAB H4 12-12 · the Auditor (per-turn part C, never cached): who in the scene has no legs now (tremor ≥ weak_lv) — live probe:
+    the machine held the walk, yet the plan sent them off and the prose walked them out 2/2. Mature layer · adults · NPCs only."""
+    from .. import intim as IN
+    save = tc.save
+    try:
+        if not IN.mature(save):
+            return ""
+        now = int(getattr(tc, "now_min", 0) or 0)
+        ids = [a for a in (getattr(tc, "present", None) or []) if a != "pc" and a in save.actors
+               and IN.adult(save, a, now) and IN.legs_weak(save, a, now)]
+    except Exception:
+        return ""
+    return IN.tremor_table()["auditor"].format(names=", ".join(save.name(a) for a in ids)) if ids else ""
+
+
+def tremor_narr(tc) -> str:
+    """FACEHAB H2 12-12 · the Narrator: a body whose tremor is at weak_lv or more has no legs — said on a turn the intimate line did
+    NOT carry (tc.intimate_said false · it already holds the tremor bit). NPC: they cannot walk off (the held-walk line when this
+    turn's walk was refused, else the bit) · PC: only the body (they stagger — the player still decides). Per-turn tail only: never
+    block A, never the cached card. Adults, mature layer only."""
+    from .. import intim as IN
+    save = tc.save
+    if not IN.mature(save):
+        return ""
+    said = bool(getattr(tc, "intimate_said", False))       # H4 12-12 · the intimate line already holds the bits — but a weak NPC
+    tt = IN.tremor_table()                                 # still gets the blocked line (live: the prose walked them out on request)
+    held = getattr(tc, "tremor_held", None) or []
+    rows = []
+    ids = [x for x in (getattr(tc, "present_after", None) or []) if x != "pc"]
+    for a in ([] if away(tc) else ["pc"]) + ids:
+        if (a != "pc" and a not in save.actors) or not IN.adult(save, a, tc.now_after):
+            continue
+        lv = IN.tremor_level(save, a, None, tc.now_after)
+        if lv < int(tt["weak_lv"]):
+            continue
+        if a == "pc":
+            if not said:
+                rows.append(tt["pc_walk"].format(name=save.name(a)))
+        else:
+            rows.append(tt["blocked"].format(name=save.name(a)))   # H4 12-12 · every weak NPC, held this turn or not
+    return "\n".join(rows)
 
 
 def away_narr(tc) -> str:

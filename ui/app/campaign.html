@@ -6,12 +6,15 @@
 <title>PulsarPrime · Campaign</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="stylesheet" href="assets/css/app.css">
+<link rel="stylesheet" href="assets/css/campaign-detail.css">
 <script src="assets/js/theme.js"></script>
 <script src="assets/i18n/en.js"></script>
 <script src="assets/i18n/th.js"></script>
 <script src="assets/js/i18n.js"></script>
+<link rel="stylesheet" href="assets/css/splash.css">
+<script src="assets/js/splash.js"></script>
 </head>
-<body>
+<body class="campaign-detail">
   <div class="boot-loader" id="boot-loader"><span class="ldr big"></span></div>
   <div class="space"></div>
 
@@ -20,12 +23,17 @@
       <a class="brand" href="menu.html" data-i18n-title="menu.back_home" title="Back to Main Menu">PulsarPrime.AI</a>
       <div class="page-title" data-i18n="menu.campaigns">Campaigns</div>
       <div class="actions">
-        <a class="act" href="menu.html?create=1" data-i18n-title="menu.create_campaign" title="Create campaign">
+        <a class="act" id="wm2-open" hidden data-i18n-title="wm2.open_btn" data-i18n-aria="wm2.open_btn" title="Wingman">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span data-i18n="wm2.open_btn">Wingman</span>
+        </a>
+        <a class="act" href="menu.html?create=1" data-i18n-title="menu.create_campaign" data-i18n-aria="menu.create_campaign" title="Create campaign">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M12 5v14M5 12h14"/></svg>
           <span data-i18n="common.create">Create</span>
         </a>
-        <a class="act" href="settings.html" data-i18n-title="menu.settings" title="Settings">
+        <a class="act" href="settings.html" data-i18n-title="menu.settings" data-i18n-aria="menu.settings" title="Settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <circle cx="12" cy="12" r="3.2"/>
             <path d="M12 2.5v2.4M12 19.1v2.4M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/>
@@ -38,66 +46,90 @@
     <main class="scroll">
       <div class="detail">
 
-        <!-- cover image -->
-        <section class="cover" id="cover">
-          <img class="cover-img" id="cover-img" alt="" hidden>
-          <button class="icon-btn cover-edit" id="edit-image" data-i18n-title="campaign.change_image" title="Change image">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-          </button>
-          <button class="cover-play" id="play" data-i18n="common.play">Play</button>
-          <input type="file" id="image-input" accept="image/*" hidden>
+        <section class="campaign-hero" aria-labelledby="name-value">
+          <div class="campaign-cover">
+            <img class="cover-img" id="cover-img" alt="" hidden>
+            <div class="campaign-cover-empty" id="cover-empty">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+              <span id="cover-message" data-i18n="campaign.cover_empty">No cover</span>
+            </div>
+          </div>
+          <div class="campaign-identity">
+            <div class="campaign-identity-top">
+              <div class="campaign-name">
+                <h1 id="name-value">…</h1>
+                <input class="name-input" id="name-input" type="text" maxlength="60" data-i18n-aria="common.rename" aria-label="Rename" hidden>
+              </div>
+              <button class="campaign-action primary" id="play" type="button">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                <span data-i18n="common.play">Play</span>
+              </button>
+            </div>
+            <div class="campaign-synopsis" id="synopsis-view" hidden>
+              <p id="synopsis-text"></p>
+              <button class="campaign-text-action" id="edit-synopsis" type="button" aria-controls="synopsis-form"
+                      data-i18n="campaign.synopsis_edit">Edit synopsis</button>
+            </div>
+            <form class="campaign-synopsis-form" id="synopsis-form" hidden>
+              <label for="synopsis-input" data-i18n="campaign.synopsis_title">Synopsis</label>
+              <textarea id="synopsis-input" rows="4" aria-describedby="synopsis-status"></textarea>
+              <p id="synopsis-status" role="status"></p>
+              <div class="campaign-synopsis-actions">
+                <button class="campaign-action primary" id="save-synopsis" type="submit" data-i18n="common.save">Save</button>
+                <button class="campaign-action" id="cancel-synopsis" type="button" data-i18n="common.cancel">Cancel</button>
+              </div>
+            </form>
+            <div class="campaign-maintenance">
+              <button class="campaign-text-action" id="edit-image" type="button">
+                <span id="cover-edit-label" data-i18n="campaign.add_cover">Add cover</span>
+              </button>
+              <input type="file" id="image-input" accept="image/*" hidden>
+              <button class="campaign-text-action" id="edit-name" type="button" data-i18n="common.rename">Rename</button>
+            </div>
+          </div>
         </section>
 
-        <!-- name -->
-        <div class="name-row">
-          <span class="name-value" id="name-value">…</span>
-          <input class="name-input" id="name-input" type="text" maxlength="60" hidden>
-          <button class="icon-btn" id="edit-name" data-i18n-title="common.rename" title="Rename">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-          </button>
+        <div class="campaign-summaries">
+          <!-- world -->
+          <section class="detail-sec">
+            <div class="box" data-field="world">
+              <header class="campaign-summary-heading">
+                <h2 id="summary-world" data-i18n="campaign.sec_world">World</h2>
+                <div class="box-tools">
+                  <button type="button" class="box-ai" data-i18n-title="campaign.ai_world_title" title="Have AI summarize from the existing world data">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 4.6L18.5 8.5 13.9 10.4 12 15l-1.9-4.6L5.5 8.5l4.6-1.9L12 2zm6 11l.9 2.2 2.2.9-2.2.9L18 20l-.9-2.1-2.2-.9 2.2-.9L18 13z"/></svg>
+                    <span data-i18n="campaign.summarize_ai">Summarize with AI</span>
+                  </button>
+                  <button type="button" class="campaign-text-action box-edit" data-i18n="common.edit">Edit</button>
+                </div>
+              </header>
+              <div class="box-view"></div>
+              <textarea class="box-input" aria-labelledby="summary-world" data-i18n-ph="campaign.world_ph" placeholder="Describe your world…"></textarea>
+              <div class="edit-hint" data-i18n="campaign.edit_hint">Esc to cancel · click elsewhere to save</div>
+            </div>
+          </section>
+
+          <!-- main character -->
+          <section class="detail-sec">
+            <div class="box" data-field="character">
+              <header class="campaign-summary-heading">
+                <h2 id="summary-maincharacter" data-i18n="campaign.sec_maincharacter">Main Character</h2>
+                <div class="box-tools">
+                  <button type="button" class="box-ai" data-i18n-title="campaign.ai_char_title" title="Have AI summarize from the existing character data">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 4.6L18.5 8.5 13.9 10.4 12 15l-1.9-4.6L5.5 8.5l4.6-1.9L12 2zm6 11l.9 2.2 2.2.9-2.2.9L18 20l-.9-2.1-2.2-.9 2.2-.9L18 13z"/></svg>
+                    <span data-i18n="campaign.summarize_ai">Summarize with AI</span>
+                  </button>
+                  <button type="button" class="campaign-text-action box-edit" data-i18n="common.edit">Edit</button>
+                </div>
+              </header>
+              <div class="box-view"></div>
+              <textarea class="box-input" aria-labelledby="summary-maincharacter" data-i18n-ph="campaign.char_ph" placeholder="Describe your main character…"></textarea>
+              <div class="edit-hint" data-i18n="campaign.edit_hint">Esc to cancel · click elsewhere to save</div>
+            </div>
+          </section>
+
         </div>
-
-        <!-- world -->
-        <section class="detail-sec">
-          <h2 data-i18n="campaign.sec_world">World</h2>
-          <div class="box" data-field="world">
-            <div class="box-tools">
-              <button class="box-ai" data-i18n-title="campaign.ai_world_title" title="Have AI summarize from the existing world data">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 4.6L18.5 8.5 13.9 10.4 12 15l-1.9-4.6L5.5 8.5l4.6-1.9L12 2zm6 11l.9 2.2 2.2.9-2.2.9L18 20l-.9-2.1-2.2-.9 2.2-.9L18 13z"/></svg>
-                <span data-i18n="campaign.summarize_ai">Summarize with AI</span>
-              </button>
-              <button class="icon-btn box-edit" data-i18n-title="common.edit" title="Edit">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-              </button>
-            </div>
-            <div class="box-view"></div>
-            <textarea class="box-input" data-i18n-ph="campaign.world_ph" placeholder="Describe your world…"></textarea>
-            <div class="edit-hint" data-i18n="campaign.edit_hint">Esc to cancel · click elsewhere to save</div>
-          </div>
-        </section>
-
-        <!-- main character -->
-        <section class="detail-sec">
-          <h2 data-i18n="campaign.sec_maincharacter">Main Character</h2>
-          <div class="box" data-field="character">
-            <div class="box-tools">
-              <button class="box-ai" data-i18n-title="campaign.ai_char_title" title="Have AI summarize from the existing character data">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 4.6L18.5 8.5 13.9 10.4 12 15l-1.9-4.6L5.5 8.5l4.6-1.9L12 2zm6 11l.9 2.2 2.2.9-2.2.9L18 20l-.9-2.1-2.2-.9 2.2-.9L18 13z"/></svg>
-                <span data-i18n="campaign.summarize_ai">Summarize with AI</span>
-              </button>
-              <button class="icon-btn box-edit" data-i18n-title="common.edit" title="Edit">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-              </button>
-            </div>
-            <div class="box-view"></div>
-            <textarea class="box-input" data-i18n-ph="campaign.char_ph" placeholder="Describe your main character…"></textarea>
-            <div class="edit-hint" data-i18n="campaign.edit_hint">Esc to cancel · click elsewhere to save</div>
-          </div>
-        </section>
 
         <!-- The mature switch used to sit here. It moved into the play screen's input bar
              (เจ้านายเคาะ 2026-07-31): it changes how the next turn is written, so it belongs
@@ -110,37 +142,32 @@
         <section class="detail-sec" id="lang-sec" hidden>
           <h2 data-i18n="campaign.sec_language">Language</h2>
 
-          <div class="mature-row">
-            <span>
-              <b data-i18n="campaign.lang_narration">Language the story is told in</b>
-              <small data-i18n="campaign.lang_narration_hint">What the narrator writes in.</small>
-            </span>
-            <select id="lang-select">
-              <option value="" data-i18n="campaign.lang_auto">Follow the world</option>
-              <option value="Thai" data-i18n="campaign.lang_Thai">Thai</option>
-              <option value="English" data-i18n="campaign.lang_English">English</option>
-            </select>
-          </div>
+          <div class="campaign-language-grid">
+            <section class="campaign-language-choice" aria-labelledby="narration-title">
+              <h3 id="narration-title" data-i18n="campaign.lang_narration">Language the story is told in</h3>
+              <p id="narration-hint" data-i18n="campaign.lang_narration_hint">What the narrator writes in.</p>
+              <select id="lang-select" aria-labelledby="narration-title" aria-describedby="narration-hint">
+                <option value="" data-i18n="campaign.lang_auto">Follow the world</option>
+                <option value="Thai" data-i18n="campaign.lang_Thai">Thai</option>
+                <option value="English" data-i18n="campaign.lang_English">English</option>
+              </select>
+              <p class="lang-warn" id="lang-warn" role="status" hidden></p>
+            </section>
 
-          <!-- shown only when the directive and the stored canon disagree — the state the player
-               was actually in, and the one nothing used to report -->
-          <p class="lang-warn" id="lang-warn" hidden></p>
-
-          <div class="mature-row">
-            <span>
-              <b data-i18n="campaign.translate_title">Translate this campaign</b>
-              <small data-i18n="campaign.translate_hint">Rewrites the world, the cast and your character into another language.</small>
-            </span>
-            <button class="act" id="translate-btn"></button>
+            <section class="campaign-translation" aria-labelledby="translation-title">
+              <h3 id="translation-title" data-i18n="campaign.translate_title">Translate this campaign</h3>
+              <p id="translation-hint" data-i18n="campaign.translate_hint">Rewrites the world, the cast and your character into another language.</p>
+              <button class="campaign-action" id="translate-btn" type="button" aria-describedby="translation-hint"></button>
+              <div class="lang-prog" id="lang-prog" role="progressbar" aria-labelledby="translation-title" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+            </section>
           </div>
-          <div class="lang-prog" id="lang-prog" hidden><i></i></div>
         </section>
 
       </div>
     </main>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status"></div>
 
   <script src="assets/js/md.js"></script>
   <script src="assets/js/campaignctx.js"></script>

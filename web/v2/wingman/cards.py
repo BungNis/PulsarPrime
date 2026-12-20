@@ -49,6 +49,23 @@ def src_before(db, file: str, key: str):
     return s.get("by") if s else None
 
 
+LOOK_WORDS = ("skin", "face", "beard", "note")
+
+
+def shaped(file: str, key: str, value):
+    """BEARDFIX 12-18 · a looks.json words field written in another shape (live: the agent's Set sent beard as
+    {color, style} like hair — the narrator then died on every turn) lands as the words the engine reads."""
+    if not (str(file).startswith("Actors/") and str(file).endswith("/looks.json")):
+        return value
+    from .. import looks as LK
+    if key in LOOK_WORDS and not isinstance(value, str) and value is not None:
+        return LK.words(value)
+    if key == "" and isinstance(value, dict):
+        return {k: (LK.words(v) if k in LOOK_WORDS and not isinstance(v, str) and v is not None else v)
+                for k, v in value.items()}
+    return value
+
+
 def build(db, writes, *, skill: str, room: str, run: str, job=None) -> list:
     """One Card per Write. A malformed Write (§2) raises CardError — the skill's output is wrong, not the save."""
     from . import apply as AP
@@ -63,7 +80,7 @@ def build(db, writes, *, skill: str, room: str, run: str, job=None) -> list:
             raise CardError(f"write[{i}]: " + "; ".join(errs))
         rb = AP.read_back(db, w["file"], w["key"])
         before = rb["value"] if rb["exists"] else None
-        after = _jsonish(w["value"])
+        after = _jsonish(shaped(w["file"], w["key"], w["value"]))
         sb = src_before(db, w["file"], w["key"])
         op = op_of(before, after)
         bundle = w.get("bundle") if isinstance(w.get("bundle"), dict) else None
@@ -149,3 +166,33 @@ def drop(db, ids) -> int:
         if len(keep) != len(cur):
             _save(db, keep)
     return len(cur) - len(keep)
+
+
+# STALECARD 12-19 · a card is judged against the live file: its value already there (landed) or the file moved on
+# since the card was made (stale) — a stale card must never be laid on the agent's view nor overwrite newer data.
+def freshness(db, card) -> str:
+    """"fresh" | "landed" (live == after) | "stale" (live != before). A bundle card is never judged; an error = fresh."""
+    try:
+        if not isinstance(card, dict) or card.get("bundle"):
+            return "fresh"
+        from . import apply as AP
+        rb = AP.read_back(db, card["file"], card["key"])
+        live = _jsonish(rb["value"]) if rb["exists"] else None
+        after, before = card.get("after"), card.get("before")
+        if live == after:
+            return "landed"
+        if live != before:
+            return "stale"
+        return "fresh"
+    except Exception:
+        return "fresh"
+
+
+def sweep(db) -> list:
+    """STALECARD 12-19 · drop pending cards whose value already landed. Returns the dropped ids."""
+    with _LOCK:
+        cur = _load(db)
+        gone = [c["id"] for c in cur if c.get("status") == "pending" and freshness(db, c) == "landed"]
+        if gone:
+            _save(db, [c for c in cur if c.get("id") not in set(gone)])
+    return gone

@@ -1,12 +1,13 @@
 {
  "schema": "v2.world.action_sound.1",
- "status": "standard · VOXACTION 2026-11-09",
- "about": "Standard action-sound bank (VOXACTION). Thai only. No voice or breath sounds here — those are in vox.json. Groups by material: wet · oral · skin · impact · surface{wood,bed,tile,water} · cloth · world. act_map says which groups an act may draw from. Standard: the bank first; the AI builds its own only for a material the bank does not cover or a special scene.",
+ "status": "standard · VOXACTION 2026-11-09 · ORAL 12-13",
+ "about": "Standard action-sound bank (VOXACTION). Thai only. Mostly action sounds (in *asterisks*); the ONE exception is `oral_m` — the throat sounds of a mouth on him (อมชาย) — which are throat-made and are written in \"quotes\". Groups by material: wet · oral · oral_m · oral_f · skin · impact · surface{wood,bed,tile,water} · cloth · world. act_map says which groups an act may draw from; oral acts draw oral_m/oral_f by the receiver's sex. Standard: the bank first; the AI builds its own only for a material the bank does not cover or a special scene.",
  "rules": {
   "format": "เสียงกระทำเขียนใน *ดอกจัน* · เสียงคน/ลมหายใจเขียนใน \"คำพูด\" — ห้ามปนกัน",
   "density": "1 คำ/ย่อหน้า · ทุกย่อหน้าที่มีการกระทำควรมีเสียง",
   "invent": "ใช้คลังก่อน · สร้างเองได้เมื่อวัสดุไม่มีในคลัง (โคลน/หนัง/เหล็ก/น้ำ) หรือฉากพิเศษ (ถึงจุด/ต่อสู้/ทะเล) — ใช้หลักสร้างเสียงใน sound.txt",
-  "language": "ไทยเท่านั้น · ภาษาอื่นให้ AI สร้างเอง"
+  "language": "ไทยเท่านั้น · ภาษาอื่นให้ AI สร้างเอง",
+  "oral": "oral_m = เสียงคอ/สำลักตอนอมอวัยวะเพศชาย (อุก อ๊อก ค๊อก แค่ก อึก) — เขียนใน \"คำพูด\" · oral_f = เสียงลิ้น/น้ำตอนอมอวัยวะเพศหญิง — เขียนใน *ดอกจัน*"
  },
  "act_map": {
   "sex": [
@@ -200,6 +201,18 @@
     {
      "w": "จ๊วบๆ",
      "when": "เปียกดูดถี่"
+    },
+    {
+     "w": "แพร่บ",
+     "when": "เสียงเปียกกระทบ รูปที่พบในงานเขียน"
+    },
+    {
+     "w": "แพร่ด",
+     "when": "น้ำกระเซ็น"
+    },
+    {
+     "w": "แจ๊ะ",
+     "when": "เปียกกระทบสั้น ๆ"
     }
    ]
   },
@@ -402,6 +415,14 @@
     {
      "w": "ตุบๆ",
      "when": "กระแทกถี่"
+    },
+    {
+     "w": "ตั่บ",
+     "when": "เนื้อกระทบสั้น ๆ"
+    },
+    {
+     "w": "พั่บ",
+     "when": "เนื้อกระทบหนักสั้น ๆ"
     }
    ]
   },
@@ -852,6 +873,128 @@
     {
      "w": "ฟี้ว",
      "when": "ลมผ่าน"
+    }
+   ]
+  },
+  "oral_m": {
+   "th": "ปากอมชาย (คอ/สำลัก)",
+   "label": "ORAL (mouth on him)",
+   "kind": "throat",
+   "words": [
+    {
+     "w": "แค่ก",
+     "when": "ไอเบา ๆ เพราะคันคอ"
+    },
+    {
+     "w": "แค่กๆ",
+     "when": "ไอหลายครั้ง"
+    },
+    {
+     "w": "ค๊อก",
+     "when": "ไอสั้น ๆ ในคอ"
+    },
+    {
+     "w": "ค๊อกๆ",
+     "when": "ไอสั้น ๆ ต่อเนื่อง"
+    },
+    {
+     "w": "อ๊อก",
+     "when": "สำลักตอนอมลึก"
+    },
+    {
+     "w": "อ๊อกๆ",
+     "when": "สำลักติดกันตอนอมลึก"
+    },
+    {
+     "w": "อุก",
+     "when": "ปลายชนคอหอยจนจุก"
+    },
+    {
+     "w": "อือก",
+     "when": "กลืนไม่ทัน"
+    },
+    {
+     "w": "อึก",
+     "when": "กลืนตอนอม"
+    },
+    {
+     "w": "อึกๆ",
+     "when": "ถูกกระแทกในปากเป็นจังหวะ"
+    },
+    {
+     "w": "อู้วว",
+     "when": "ครางทั้งที่ปากไม่ว่าง"
+    },
+    {
+     "w": "ซู้ด",
+     "when": "ดูดแรง"
+    },
+    {
+     "w": "จ๊วบ",
+     "when": "ปากครอบแล้วดูด"
+    },
+    {
+     "w": "มวบ",
+     "when": "ปากครอบ"
+    },
+    {
+     "w": "ฮุบ",
+     "when": "งับเข้าปาก"
+    }
+   ]
+  },
+  "oral_f": {
+   "th": "ปากอมหญิง (ลิ้น/น้ำ)",
+   "label": "ORAL (mouth on her)",
+   "kind": "wet",
+   "words": [
+    {
+     "w": "แผล็บ",
+     "when": "ลิ้นเลียเป็นจังหวะ"
+    },
+    {
+     "w": "จ๊วบ",
+     "when": "ดูดริมฝีปาก/ลิ้น"
+    },
+    {
+     "w": "ซู้ด",
+     "when": "สูบน้ำ"
+    },
+    {
+     "w": "จุ๊บ",
+     "when": "ปากแตะ"
+    },
+    {
+     "w": "งั่ม",
+     "when": "งับเบา"
+    },
+    {
+     "w": "จั๊บ",
+     "when": "ปลายลิ้นผ่านเข้าไป"
+    },
+    {
+     "w": "ชึบ",
+     "when": "ลิ้นกดเปียก"
+    },
+    {
+     "w": "ฉ่ำ",
+     "when": "เปียกชุ่มจนดัง"
+    },
+    {
+     "w": "แฉะ",
+     "when": "เปียกจนเฉอะแฉะ"
+    },
+    {
+     "w": "ซี๊ด",
+     "when": "ลมผ่านฟันตอนดูด"
+    },
+    {
+     "w": "แจ๊ะ",
+     "when": "ลิ้น/นิ้วกระทบเปียก"
+    },
+    {
+     "w": "แพร่บ",
+     "when": "เสียงเปียกกระทบ รูปที่พบในงานเขียน"
     }
    ]
   }

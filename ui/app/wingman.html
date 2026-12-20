@@ -6,10 +6,14 @@
 <title>PulsarPrime · Wingman</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="stylesheet" href="assets/css/app.css">
+<link rel="stylesheet" href="assets/css/wingman-side.css">
+<link rel="stylesheet" href="assets/css/storybook.css">
 <script src="assets/js/theme.js"></script>
 <script src="assets/i18n/en.js"></script>
 <script src="assets/i18n/th.js"></script>
 <script src="assets/js/i18n.js"></script>
+<link rel="stylesheet" href="assets/css/splash.css">
+<script src="assets/js/splash.js"></script>
 </head>
 <body>
   <!-- v2 phase 8A · the Wingman page of a v2 save (docs/plans/v2 เฟส 8A · สัญญากลาง §10 · แผนปรับวิงแมน 9 + 16).
@@ -27,6 +31,12 @@
           <button class="v2-clock" id="v2-clock" hidden aria-expanded="false" aria-controls="v2-clock-pop" data-i18n-aria="play.vc_title" aria-label="Clock and calendar">
             <span class="vc-time"></span><span class="vc-date"></span></button>
           <span class="v2-clock-pop" id="v2-clock-pop" hidden></span>
+        </span>
+        <!-- WINGCLAUDE W3 · context meter + new session (fills from GET /api/v2/wingman/context) -->
+        <span class="wm2-ctx" id="wm2-ctx" hidden title="Context used in this session" data-i18n-title="wm2.ctx_title">
+          <span class="wm2-ctx-meter" aria-hidden="true"><i id="wm2-ctx-fill"></i></span>
+          <span class="wm2-ctx-label" id="wm2-ctx-label"></span>
+          <button class="wm2-ctx-btn" id="wm2-sess-new" type="button" data-i18n="wm2.sess_new">New session</button>
         </span>
       </div>
       <div class="actions">
@@ -49,6 +59,14 @@
 
       <!-- a save that is not v2 never gets here from the menu, but a typed URL can -->
       <div class="wm2-notice" id="wm2-notice" hidden></div>
+      <!-- WINGCLAUDE W3 · context warning banner (60% / 75%) -->
+      <div class="wm2-ctx-banner" id="wm2-ctx-banner" hidden></div>
+      <!-- WINGCLAUDE W4 · save health banner + restore / fix -->
+      <div class="wm2-health-banner" id="wm2-health-banner" hidden>
+        <span class="wm2-health-text" id="wm2-health-text"></span>
+        <button class="wm2-ctx-btn" id="wm2-health-restore" type="button" data-i18n="wm2.health_restore">Restore</button>
+        <button class="wm2-ctx-btn" id="wm2-health-fix" type="button" data-i18n="wm2.health_fix">Fix it</button>
+      </div>
 
       <div class="wm2-grid">
         <section class="wm2-chat">
@@ -103,67 +121,72 @@
         <aside class="wm2-side" id="wm2-side">
           <!-- เจ้านาย 10-09: the panel folds to a thin rail (gate light + ▶) so it does not crowd the chat -->
           <div class="wm2-rail" id="wm2-rail">
-            <button class="wm2-rail-open" id="wm2-side-open" type="button" data-i18n-title="wm2.side_open" title="Show the panel" data-i18n-aria="wm2.side_open" aria-label="Show the panel" aria-controls="wm2-side" aria-expanded="false">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            <button class="wm2-rail-open" id="wm2-side-open" type="button" data-i18n-title="wm2.side_open" title="Show the panel" data-i18n-aria="wm2.side_open" aria-label="Show the panel" aria-controls="wm2-side-panel" aria-expanded="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
               <span class="wm2-rail-light unknown" id="wm2-rail-light" aria-hidden="true"></span>
-              <span class="wm2-rail-label" data-i18n="wm2.tab_done">Completeness</span>
+              <span class="wm2-rail-label" id="wm2-rail-label" data-i18n="wm2.rail_loading">Checking</span>
+            </button>
+            <button class="wm2-rail-start" id="wm2-rail-start" type="button" data-i18n-title="wm2.start" title="▶ Start playing" data-i18n-aria="wm2.start" aria-label="Start playing">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>
             </button>
             <!-- BOOK 10-22 · the story book, reachable with the panel folded too -->
             <button class="wm2-rail-book" type="button" data-open-book data-i18n-title="sb.open" title="Story book" data-i18n-aria="sb.open" aria-label="Story book">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/></svg><span class="wm2-bookcnt"></span></button>
-            <button class="wm2-rail-start" id="wm2-rail-start" type="button" data-i18n-title="wm2.start" title="▶ Start playing" data-i18n-aria="wm2.start" aria-label="Start playing">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>
-            </button>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/></svg><span class="wm2-bookcnt"></span></button>
           </div>
-          <div class="wm2-sidehead">
-            <span class="wm2-sidetitle" data-i18n="wm2.side_title">Story status</span>
-            <button class="wm2-fold" id="wm2-side-fold" type="button" data-i18n-title="wm2.side_fold" title="Fold the panel" data-i18n-aria="wm2.side_fold" aria-label="Fold the panel" aria-controls="wm2-side" aria-expanded="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-            </button>
-          </div>
-          <!-- BOOK BK1 10-22 · the 📖 window over the whole save: every gap across the rooms + the world, people, plot -->
-          <button class="wm2-bookbtn" type="button" data-open-book>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/></svg><span data-i18n="sb.open">Story book</span><span class="wm2-bookcnt"></span></button>
-          <!-- start gate on top (§8) -->
-          <section class="wm2-gate" id="wm2-gate">
-            <div class="wm2-gate-head" id="wm2-gate-head" data-i18n="wm2.gate_loading">Checking…</div>
-            <div class="wm2-gate-body" id="wm2-gate-body"></div>
-            <button class="wm2-btn primary" id="wm2-gate-fix" type="button" hidden data-i18n="wm2.gate_fix">Let Wingman set it</button>
-          </section>
-          <button class="pg-btn primary wm2-start" id="wm2-start" type="button">
-            <span data-i18n="wm2.start">▶ Start playing</span>
-          </button>
-          <!-- SHAREKIT ① · freeze the world as it stands; the menu's "reset to the world" comes back to this point -->
-          <section class="wm2-lock" id="wm2-lock" hidden>
-            <div class="wm2-lock-row">
-              <button class="wm2-btn" id="wm2-lock-btn" type="button">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-                <span id="wm2-lock-label" data-i18n="wm2.lock">Lock the world</span>
+          <div id="wm2-side-panel">
+            <div class="wm2-sidehead">
+              <h2 class="wm2-sidetitle" id="wm2-sidetitle" data-i18n="wm2.side_title">Story status</h2>
+              <button class="wm2-fold" id="wm2-side-fold" type="button" data-i18n-title="wm2.side_fold" title="Fold the panel" data-i18n-aria="wm2.side_fold" aria-label="Fold the panel" aria-controls="wm2-side-panel" aria-expanded="true">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
               </button>
-              <span class="wm2-lock-state" id="wm2-lock-state" aria-live="polite"></span>
             </div>
-            <p class="wm2-lock-hint" data-i18n="wm2.lock_hint">Keeps the world as it is now. Later, ⋮ → “Reset to the world” in the menu brings it back exactly — with no characters, plot or play.</p>
-          </section>
+            <!-- start gate on top (§8) -->
+            <section class="wm2-gate unknown" id="wm2-gate" aria-labelledby="wm2-gate-head">
+              <div class="wm2-gate-head">
+                <span class="wm2-gate-symbol" id="wm2-gate-symbol" aria-hidden="true">…</span>
+                <h3><span id="wm2-gate-head" role="status" data-i18n="wm2.gate_loading">Checking…</span></h3>
+              </div>
+              <div class="wm2-gate-body" id="wm2-gate-body"></div>
+              <button class="wm2-btn" id="wm2-gate-fix" type="button" hidden data-i18n="wm2.gate_fix">Let Wingman set it</button>
+            </section>
+            <button class="pg-btn primary wm2-start" id="wm2-start" type="button">
+              <span data-i18n="wm2.start">▶ Start playing</span>
+            </button>
+            <!-- BOOK BK1 10-22 · the 📖 window over the whole save: every gap across the rooms + the world, people, plot -->
+            <button class="wm2-bookbtn" type="button" data-open-book>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/></svg><span data-i18n="sb.open">Story book</span><span class="wm2-bookcnt"></span></button>
+            <!-- SHAREKIT ① · freeze the world as it stands; the menu's "reset to the world" comes back to this point -->
+            <section class="wm2-lock" id="wm2-lock" hidden>
+              <div class="wm2-lock-row">
+                <button class="wm2-btn" id="wm2-lock-btn" type="button">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                  <span id="wm2-lock-label" data-i18n="wm2.lock">Lock the world</span>
+                </button>
+                <span class="wm2-lock-state" id="wm2-lock-state" aria-live="polite"></span>
+              </div>
+              <p class="wm2-lock-hint" data-i18n="wm2.lock_hint">Keeps the world as it is now. Later, ⋮ → “Reset to the world” in the menu brings it back exactly — with no characters, plot or play.</p>
+            </section>
 
-          <div class="wm2-ptabs" role="tablist">
-            <button class="wm2-ptab active" role="tab" data-ptab="done" data-i18n="wm2.tab_done">Completeness</button>
-            <button class="wm2-ptab" role="tab" data-ptab="log" data-i18n="wm2.tab_log">Change log</button>
-            <button class="wm2-ptab" role="tab" data-ptab="sheet" data-i18n="wm2.tab_sheet">Stats</button>
+            <div class="wm2-ptabs" role="tablist" aria-labelledby="wm2-sidetitle">
+              <button class="wm2-ptab active" role="tab" id="wm2-tab-done" aria-controls="wm2-pane-done" aria-selected="true" tabindex="0" data-ptab="done" data-i18n="wm2.tab_done">Completeness</button>
+              <button class="wm2-ptab" role="tab" id="wm2-tab-log" aria-controls="wm2-pane-log" aria-selected="false" tabindex="-1" data-ptab="log" data-i18n="wm2.tab_log">Change log</button>
+              <button class="wm2-ptab" role="tab" id="wm2-tab-sheet" aria-controls="wm2-pane-sheet" aria-selected="false" tabindex="-1" data-ptab="sheet" data-i18n="wm2.tab_sheet">Stats</button>
+            </div>
+            <section class="wm2-pane" id="wm2-pane-done" role="tabpanel" aria-labelledby="wm2-tab-done" tabindex="0">
+              <!-- 8D · the NPC room's people: roster (click = the person Wingman works on) + that person's 12 rows -->
+              <div class="wm2-npcs" id="wm2-npcs" hidden></div>
+              <div id="wm2-done"></div>
+              <div class="wm2-legend" id="wm2-legend"></div>
+            </section>
+            <section class="wm2-pane" id="wm2-pane-log" role="tabpanel" aria-labelledby="wm2-tab-log" tabindex="0" hidden>
+              <div id="wm2-log"></div>
+            </section>
+            <!-- 10-10 · every character's values: pick a person, their whole sheet here (sheetview.js mount) -->
+            <section class="wm2-pane" id="wm2-pane-sheet" role="tabpanel" aria-labelledby="wm2-tab-sheet" tabindex="0" hidden>
+              <div class="wm2-sheetpick" id="wm2-sheetpick"></div>
+              <div id="wm2-sheethost"></div>
+            </section>
           </div>
-          <section class="wm2-pane" id="wm2-pane-done">
-            <!-- 8D · the NPC room's people: roster (click = the person Wingman works on) + that person's 12 rows -->
-            <div class="wm2-npcs" id="wm2-npcs" hidden></div>
-            <div id="wm2-done"></div>
-            <div class="wm2-legend" id="wm2-legend"></div>
-          </section>
-          <section class="wm2-pane" id="wm2-pane-log" hidden>
-            <div id="wm2-log"></div>
-          </section>
-          <!-- 10-10 · every character's values: pick a person, their whole sheet here (sheetview.js mount) -->
-          <section class="wm2-pane" id="wm2-pane-sheet" hidden>
-            <div class="wm2-sheetpick" id="wm2-sheetpick"></div>
-            <div id="wm2-sheethost"></div>
-          </section>
         </aside>
       </div>
     </main>
@@ -176,8 +199,10 @@
   <script src="assets/js/sheetview.js"></script>
   <script src="assets/js/v2clock.js"></script>
   <script src="assets/js/xray.js"></script>
+  <script src="assets/js/repair.js"></script>
   <script src="assets/js/personcard.js"></script>
   <script src="assets/js/storybook.js"></script>
+  <script src="assets/js/wizard.js"></script>
   <script src="assets/js/wingman.js"></script>
 </body>
 </html>

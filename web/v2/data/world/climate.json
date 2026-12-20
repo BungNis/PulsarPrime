@@ -26,6 +26,24 @@
     "hot": {"th": "แดดจัด อากาศร้อน", "en": "hot"}, "cold": {"th": "อากาศหนาวจัด", "en": "cold"},
     "snow": {"th": "หิมะตก", "en": "snow"}, "hazy": {"th": "ฟ้าหม่น", "en": "hazy"},
     "humid": {"th": "อากาศชื้นอบอ้าว", "en": "humid"}, "cool": {"th": "อากาศเย็นสบาย", "en": "cool"},
-    "dusty": {"th": "ฝุ่นตลบ", "en": "dusty"}
+    "dusty": {"th": "ฝุ่นตลบ", "en": "dusty"},
+    "dust_storm": {"th": "พายุฝุ่น", "en": "dust storm"},
+    "red_dust": {"th": "ฝุ่นแดงลอย", "en": "red dust"},
+    "thin_air": {"th": "อากาศเบาบาง", "en": "thin air"},
+    "toxic": {"th": "อากาศพิษ", "en": "toxic air"},
+    "acid_rain": {"th": "ฝนกรด", "en": "acid rain"}
+  },
+  "sky": {
+    "_doc": "WEATHERPLACE 12-07 · place.env.sky kinds + the words of the narrator line. word = the short name (used indoors: what is outside) · line = the full outdoor line. {w} = the weather word · {s} = the season.",
+    "kinds": {
+      "vacuum": {"word": "สุญญากาศ", "line": "สุญญากาศ — ไม่มีลม ฝน หรือเสียงจากอากาศ"},
+      "controlled": {"word": "อากาศควบคุม", "line": "อากาศควบคุม — ไม่มีสภาพอากาศ"}
+    },
+    "fixed_line": "อากาศ: {w} — ไม่มีฝนนอกจากที่ระบุ",
+    "indoor_line": "ในร่ม — ข้างนอก: {w}",
+    "unknown_line": "อากาศ: ไม่มีข้อมูล — อย่าเขียนฝน หิมะ หรือพายุที่ไม่มีที่มาในฉาก",
+    "season_line": "ฤดู: {s}",
+    "today_line": "อากาศวันนี้: {w}",
+    "note_max": 60
   }
 }

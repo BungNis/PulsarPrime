@@ -1,0 +1,86 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · ชุดวัฒนธรรมเมือง: เมืองบุกเบิกชายแดน · แรงบันดาลใจ: เมืองบุกเบิกผังตารางรีบสร้างริมทางผ่าน · ไม่ลอกตรงและไม่ใช้ชื่อประเทศจริง (Q16) · ผู้เขียนผสม/แก้ได้",
+ "id": "frontier_colony",
+ "th": "เมืองบุกเบิกชายแดน",
+ "inspired_th": "เมืองบุกเบิกผังตารางรีบสร้างริมทางผ่าน",
+ "name_set": "frontier_colony",
+ "street_pattern_weights": {
+  "strip_single_road": 0.45,
+  "orthogonal_grid": 0.4,
+  "organic_winding": 0.15
+ },
+ "materials_weights": {
+  "early": {
+   "timber": 0.6,
+   "canvas_hide": 0.3,
+   "adobe_mud": 0.1
+  },
+  "classical": {
+   "timber": 0.7,
+   "brick": 0.15,
+   "stone": 0.1,
+   "canvas_hide": 0.05
+  },
+  "industrial": {
+   "timber": 0.3,
+   "brick": 0.2,
+   "concrete": 0.3,
+   "salvage_scrap": 0.2
+  },
+  "space": {
+   "alloy_composite": 0.35,
+   "salvage_scrap": 0.35,
+   "concrete": 0.3
+  }
+ },
+ "centre_weights": {
+  "fort_yard": 0.4,
+  "well_square": 0.25,
+  "plaza_spire": 0.2,
+  "spaceport_core": 0.15
+ },
+ "civic_types": [
+  "watch_post",
+  "customs_house",
+  "granary",
+  "clinic"
+ ],
+ "market_style": "gate_market",
+ "district_splits": [
+  "by_trade",
+  "by_class"
+ ],
+ "wall_weights": {
+  "palisade": 0.5,
+  "none": 0.4,
+  "single_wall": 0.1
+ },
+ "curfew_default": false,
+ "address_style": {
+  "numbering": "sequential_along",
+  "soi": "numbered",
+  "house_number_format": "{n}",
+  "sub_number_format": "{n}/{m}",
+  "street_label_th": "ถนน",
+  "soi_label_th": "ซอย"
+ },
+ "lot_frontage_m": [
+  10,
+  25
+ ],
+ "people_per_ha_core": [
+  30,
+  120
+ ],
+ "house_weights": {
+  "hut": 0.35,
+  "shop_house": 0.25,
+  "row_house": 0.15,
+  "inn": 0.1,
+  "farmhouse": 0.15
+ },
+ "reasons": [
+  "cult_frontier_rush"
+ ]
+}

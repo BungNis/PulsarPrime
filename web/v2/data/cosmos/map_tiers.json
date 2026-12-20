@@ -1,0 +1,27 @@
+{
+ "schema": "v1.0",
+ "_note": "SPACE3D S2 - default map tiers. public = the one shared civilian map (every armband PC holds it). corporate/government/military are PER FACTION and stack on public (they do not include each other: a government map shows nothing military-only). Holding several merges them on one screen. marks = mark-type ids the tier sees. SPACE3D S3: DERIVED from data/cosmos/galaxy_marks.json `tiers` (the one source of truth) - maptiers.table() recomputes them, this copy is kept equal for reading. lanes = lane classes: public | frontier (lanes touching an opened frontier cluster) | secret_military (the faction's own, per-faction) | smuggle. frontier_clusters = how many unexplored clusters near the faction the tier opens, taken from frontier_from in that faction's seeded order. stacks_on = tiers it includes.",
+ "params": {"secret_military_share": 0.015, "smuggle_share": 0.01},
+ "tiers": {
+  "public": {
+   "th": "แผนที่สาธารณะ (พลเรือน)", "per_faction": false, "stacks_on": [], "lanes": ["public"], "frontier_clusters": 0, "frontier_from": 0,
+   "marks": ["capital", "secadm", "port", "colony", "outpost", "fuel", "repair", "medical", "customs", "chokest", "beacon", "pirate", "hazard", "restricted", "tourism", "academy", "relay", "lodging", "junction", "job_board", "explorers", "shipmarket", "shrine", "refugee", "derelict_station", "shipwreck", "freeport", "toll", "blackspot", "independent", "disputed", "dmz", "nocontact", "battle", "siege", "epidemic", "shortage", "festival", "missing_ship", "distress"]
+  },
+  "corporate": {
+   "th": "แผนที่บริษัท", "per_faction": true, "stacks_on": ["public"], "lanes": ["frontier"], "frontier_clusters": 1, "frontier_from": 0,
+   "marks": ["claim", "ore", "gas", "farm", "depot", "lab", "yard", "price", "corp_city", "energy_farm", "finance", "bonded", "survey_data", "unknown_signal", "anomaly", "rumour_route", "survey_wreck"]
+  },
+  "government": {
+   "th": "แผนที่รัฐบาล", "per_faction": true, "stacks_on": ["public"], "lanes": ["frontier"], "frontier_clusters": 1, "frontier_from": 1,
+   "marks": ["claim", "yard", "police", "prison", "quarantine", "reserve", "stateproj", "ruins", "census", "embassy", "navalbase", "court", "safehouse", "political_camp", "strategic_reserve", "space_weather", "unknown_signal", "anomaly", "rumour_route", "survey_wreck"]
+  },
+  "military": {
+   "th": "แผนที่ทหาร", "per_faction": true, "stacks_on": ["public"], "lanes": ["frontier", "secret_military"], "frontier_clusters": 2, "frontier_from": 2,
+   "marks": ["navalbase", "secretbase", "radar", "mines", "fort", "arsenal", "rally", "listening", "wreck", "fuelcache", "intel", "milyard", "supply", "training", "milcomm", "warhead", "weak_point", "unknown_signal", "anomaly", "rumour_route", "survey_wreck"]
+  },
+  "underground": {
+   "th": "แผนที่ใต้ดิน", "per_faction": false, "stacks_on": ["public"], "lanes": ["smuggle"], "frontier_clusters": 0, "frontier_from": 0,
+   "marks": ["pirate_den", "black_market", "forger", "stash", "bounty", "gate_hole", "smuggle"]
+  }
+ }
+}

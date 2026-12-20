@@ -1,0 +1,82 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · ชุดวัฒนธรรมเมือง: มหานครแนวตั้งแสงนีออน · แรงบันดาลใจ: มหานครตึกยักษ์ชั้นบนรวยชั้นล่างจน · ไม่ลอกตรงและไม่ใช้ชื่อประเทศจริง (Q16) · ผู้เขียนผสม/แก้ได้",
+ "id": "neon_megacity",
+ "th": "มหานครแนวตั้งแสงนีออน",
+ "inspired_th": "มหานครตึกยักษ์ชั้นบนรวยชั้นล่างจน",
+ "name_set": "neon_megacity",
+ "street_pattern_weights": {
+  "vertical_stack": 0.6,
+  "orthogonal_grid": 0.2,
+  "alley_maze": 0.2
+ },
+ "materials_weights": {
+  "early": {
+   "canvas_hide": 0.5,
+   "timber": 0.5
+  },
+  "classical": {
+   "stone": 0.4,
+   "timber": 0.4,
+   "brick": 0.2
+  },
+  "industrial": {
+   "concrete": 0.55,
+   "steel_glass": 0.35,
+   "brick": 0.1
+  },
+  "space": {
+   "alloy_composite": 0.4,
+   "steel_glass": 0.3,
+   "salvage_scrap": 0.3
+  }
+ },
+ "centre_weights": {
+  "tower_core": 0.5,
+  "spaceport_core": 0.3,
+  "plaza_spire": 0.2
+ },
+ "civic_types": [
+  "customs_house",
+  "court_house",
+  "clinic",
+  "watch_post"
+ ],
+ "market_style": "underpass_market",
+ "district_splits": [
+  "by_floor_level",
+  "by_class",
+  "by_sector_number"
+ ],
+ "wall_weights": {
+  "energy_shield_edge": 0.3,
+  "none": 0.7
+ },
+ "curfew_default": false,
+ "address_style": {
+  "numbering": "by_floor_and_unit",
+  "soi": "numbered",
+  "house_number_format": "{floor}{unit:02d}",
+  "sub_number_format": "{n}/{m}",
+  "street_label_th": "ถนน",
+  "soi_label_th": "ซอย"
+ },
+ "lot_frontage_m": [
+  6,
+  20
+ ],
+ "people_per_ha_core": [
+  600,
+  2500
+ ],
+ "house_weights": {
+  "apartment_block": 0.5,
+  "skyscraper": 0.2,
+  "row_house": 0.1,
+  "shop_house": 0.15,
+  "hut": 0.05
+ },
+ "reasons": [
+  "cult_vertical_class"
+ ]
+}

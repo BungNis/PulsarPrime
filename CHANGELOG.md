@@ -4,6 +4,50 @@ All notable changes to PulsarPrime. Written for players, not for the compiler.
 
 ---
 
+## 2.23 — 2026-12-21
+
+Two weeks after 2.0. The world got a map you can zoom from the galaxy down to a street, the app got a new look,
+and the numbers on the character cards now move with the story.
+
+### A new look
+- **Menu** — a banner for the selected campaign with Play, Wingman, Details and Share; grid or list view; search.
+- **Campaign page** — cover, title and your own synopsis up top; world and main character side by side.
+- **Play screen** — clock, date and place in one bar that wraps when space runs out; Player character / People / World
+  panels on the right edge, with a clear way into the map.
+- **Settings** — Narrator and Auditor side by side, a key store, the URL filled in from the provider.
+- **Wingman** — a story status panel that says what is missing and lets the Wingman fill it; a cleaner story book.
+- Opening a campaign no longer waits on counting save files.
+
+### Maps
+- 3D galaxy, 3D star systems and 3D planet surfaces (minerals, climate, situations), drawn from the world data.
+- Regional and local maps with routes and storms; roads appear as you zoom in.
+- City plans: five tiers of streets, districts, lots, building types, slums, transport (spaceport, station, stops)
+  and population sized to the city.
+- Maps held: a character sees only as much as the maps they hold.
+- Travel takes real time by distance and vehicle instead of jumping between places.
+
+### A livelier world
+- News and rumour spread, and people know different things.
+- People in the same building may come to you on their own.
+- A passer-by the narrator invents gets a real card once they matter; roll a new character who fits the world.
+- Long time-skips play out as ordinary life, sleep included.
+
+### The Wingman
+- Asks through 12 topics before building, as pop-up choices you click or answer in your own words.
+- Talks first and confirms before writing, the way a careful co-author would.
+- Can research the web for fan fiction (asks every time, links its sources).
+- Can tune the universe: galaxy size, density, travel lanes, hub stations and more.
+- Session meter for tokens and cost; a thinking switch.
+
+### Play
+- Wounds cost HP and weigh on the mind; skills cost stamina by difficulty; relationships move from how people talk.
+- Enemies without a card are still tracked.
+- Automatic recap every 5 turns; the AI estimates how long an action takes.
+- Clothing state (off, pulled up, back on) is tracked.
+- Sound effects in the prose are kept to a sensible amount, and a guard stops the narrator if it starts repeating itself.
+
+---
+
 ## 2.0 — 2026-12-05
 
 A new engine underneath (v2) and a new way to build: the Wingman. This is the first public release of it.

@@ -1,0 +1,992 @@
+{
+ "schema": "v2.lifeevents.1",
+ "about": "LIVINGWORLD W2 (12-12) · เรื่องชีวิตของ NPC (storylets) — เครื่องสุ่มรายวัน hash(seed,'life',day,who,type) ให้คนในชั้นใกล้ (main/support · เงาที่แตะแล้ว · เงาที่ยังไม่แตะในภูมิภาคเดียวกับ PC) · small = เครื่องลงผลเอง + จดข่าว · big = เข้าคิวประตู gate (AI วันละครั้งเดิม · เพดานตาม pace) ชนิดใน data/npc/gate.json events ขึ้นต้น life_ · ไม่มีผลต่อ PC เด็ดขาด (L7) · 'มาหา PC' ออกเป็นการ์ด arrival ให้เกิดในฉากเท่านั้น",
+ "vocab": {
+  "about": "ภาษาเงื่อนไขปิด — ที่ไม่อยู่ในรายการนี้ถูกมองว่าเงื่อนไขไม่ผ่าน",
+  "who": {
+   "tier": "list ของ main|support|extra|shadow (shadow = เงาที่ยังไม่แตะ · extra ในที่นี้คือเงาที่แตะแล้ว)",
+   "adult": "true = การ์ดต้องผ่าน intim.adult_card (ชนิดโรแมนซ์/แต่งงานใส่เสมอ)",
+   "life": "{happy|money|ties: '<30' | '>=60' …} ค่าชีวิตหยาบ (shadow.life: seed + delta ใน Turn/shadow_life.json)",
+   "partner": "true = มีคนรัก/คู่หมั้น/คู่ครอง (หัวใจจาก rel · NPC ที่รักตัว PC นับว่ามี) · false = ไม่มี",
+   "job": "true = มีงาน · false = ไม่มี (เงาที่ไม่ถูก state jobless = มีงานตามบทบาท)",
+   "ill": "true/false · state ป่วย",
+   "debt": "true/false · state หนี้",
+   "pc_friend": "เลข bond ขั้นต่ำที่ who รู้สึกต่อ PC (ใช้กับ visit_pc เท่านั้น · อ่านอย่างเดียว)",
+   "jobless": "true = state jobless (ตกงานอยู่) — ใช้กับ find_work"
+  },
+  "with": {
+   "kind": "none = ไม่มีคู่ · known = คนที่รู้จัก (actor: rel · เงา: เพื่อนในรายชื่อเดียวกัน ค่า pseudo จาก hash) · stranger = เงาที่ยังไม่แตะในชุมชนเดียวกัน · partner = คนรัก/คู่ครองปัจจุบัน",
+   "bond|like|resent|trust": "เกณฑ์ของ who ต่อ with เช่น '>=40' · '<30'",
+   "adult": "true = with ต้องผ่านด่านผู้ใหญ่",
+   "no_partner": "true = with ต้องไม่มีคู่",
+   "heart": "list หัวใจที่ต้องมี (ใช้กับ partner เช่น แต่งงาน)",
+   "pool": "known|stranger — คนหาคู่ได้จากทางไหน (ค่าตั้งต้น known)"
+  },
+  "effect": {
+   "rel": "[{ev: id จาก relations.json, feels: who|with, about: who|with}] · เฉพาะเมื่อสองฝั่งเป็น actor (เงาที่ยังไม่แตะไม่มีไฟล์ rel)",
+   "heart": "{id: 'คนรัก'|…|'none', dir: both|who} · ผ่านด่าน rel.heart_check · เงาคู่เงา = state partner",
+   "life": "{who: {happy,money,ties: ±n}, with: {…}} ลง Turn/shadow_life.json ทุกคน (ตัวเลขสะสมไม่เกิน ±60)",
+   "state": "{who|with: {ill|debt|jobless|feud|partner: true|false}} ลง Turn/life_state.json",
+   "move_home": "true = ย้ายไปที่นอนอื่นในชุมชนเดียวกัน (actor: identity home) · เช็กบีต lock",
+   "away": "true = ออกจากเมือง save.set_where(who,'') · เช็กบีต lock",
+   "job": "lose | change | find — เปลี่ยน identity job ถ้ามีรหัสใน World/jobs.json ไม่งั้นเหลือข้อเท็จจริง + เงิน",
+   "visit_pc": "true = ออกการ์ด arrival (ถึงฉากพรุ่งนี้ 09:00-18:00) · ไม่ตัดสินอะไรของ PC"
+  }
+ },
+ "partner_hearts": [
+  "คนรัก",
+  "คู่หมั้น",
+  "คู่ครอง"
+ ],
+ "pace_ref": "mid",
+ "pace_about": "ตัวคูณรายวัน = gate.json pace[ระดับโลก] ÷ pace[mid] (calm 0.4 · mid 1 · hot 2.4) × `mult` ของตัวกำกับ W4",
+ "state_cap": 60,
+ "visit": {
+  "from_h": 9,
+  "to_h": 18
+ },
+ "types": {
+  "help_out": {
+   "th": "ช่วยเหลือกัน",
+   "stakes": "small",
+   "base": 0.012,
+   "who": {},
+   "with": {
+    "kind": "known",
+    "bond": ">=30"
+   },
+   "effect": {
+    "rel": [
+     {
+      "ev": "help",
+      "feels": "who",
+      "about": "with"
+     }
+    ],
+    "life": {
+     "who": {
+      "happy": 3,
+      "ties": 2
+     },
+     "with": {
+      "happy": 2,
+      "ties": 2
+     }
+    }
+   },
+   "fact": "{with}ช่วยธุระ{who}จนเรียบร้อย",
+   "weight": "small",
+   "cool": 14
+  },
+  "gift": {
+   "th": "ให้ของขวัญ",
+   "stakes": "small",
+   "base": 0.008,
+   "who": {},
+   "with": {
+    "kind": "known",
+    "bond": ">=25",
+    "like": ">=40"
+   },
+   "effect": {
+    "rel": [
+     {
+      "ev": "kindness",
+      "feels": "with",
+      "about": "who"
+     }
+    ],
+    "life": {
+     "who": {
+      "happy": 2,
+      "money": -3,
+      "ties": 2
+     },
+     "with": {
+      "happy": 4
+     }
+    }
+   },
+   "fact": "{who}ซื้อของขวัญชิ้นเล็กไปให้{with}",
+   "weight": "small",
+   "cool": 14
+  },
+  "spat": {
+   "th": "เถียงกันเล็กน้อย",
+   "stakes": "small",
+   "base": 0.012,
+   "who": {},
+   "with": {
+    "kind": "known",
+    "bond": ">=15"
+   },
+   "effect": {
+    "rel": [
+     {
+      "ev": "insult",
+      "feels": "with",
+      "about": "who"
+     }
+    ],
+    "life": {
+     "who": {
+      "happy": -3
+     },
+     "with": {
+      "happy": -3
+     }
+    },
+    "state": {
+     "who": {
+      "feud": true
+     },
+     "with": {
+      "feud": true
+     }
+    }
+   },
+   "fact": "{who}กับ{with}เถียงกันเรื่องเล็ก ๆ จนเสียบรรยากาศ",
+   "weight": "small",
+   "cool": 14
+  },
+  "make_up": {
+   "th": "คืนดี",
+   "stakes": "small",
+   "base": 0.06,
+   "who": {},
+   "with": {
+    "kind": "known",
+    "resent": ">=30"
+   },
+   "effect": {
+    "rel": [
+     {
+      "ev": "make_amends",
+      "feels": "with",
+      "about": "who"
+     },
+     {
+      "ev": "make_amends",
+      "feels": "who",
+      "about": "with"
+     }
+    ],
+    "life": {
+     "who": {
+      "happy": 4,
+      "ties": 2
+     },
+     "with": {
+      "happy": 4,
+      "ties": 2
+     }
+    },
+    "state": {
+     "who": {
+      "feud": false
+     },
+     "with": {
+      "feud": false
+     }
+    }
+   },
+   "fact": "{who}กับ{with}ปรับความเข้าใจกันได้",
+   "weight": "small",
+   "cool": 10
+  },
+  "hangout": {
+   "th": "นัดกินข้าวด้วยกัน",
+   "stakes": "small",
+   "base": 0.016,
+   "who": {},
+   "with": {
+    "kind": "known",
+    "bond": ">=35"
+   },
+   "effect": {
+    "rel": [
+     {
+      "ev": "time_together",
+      "feels": "who",
+      "about": "with"
+     },
+     {
+      "ev": "time_together",
+      "feels": "with",
+      "about": "who"
+     }
+    ],
+    "life": {
+     "who": {
+      "happy": 3,
+      "money": -2,
+      "ties": 3
+     },
+     "with": {
+      "happy": 3,
+      "money": -2,
+      "ties": 3
+     }
+    }
+   },
+   "fact": "{who}ชวน{with}ไปนั่งกินข้าวด้วยกัน",
+   "weight": "small",
+   "cool": 7
+  },
+  "crush": {
+   "th": "ถูกใจใครสักคน",
+   "stakes": "small",
+   "base": 0.006,
+   "who": {
+    "adult": true,
+    "partner": false
+   },
+   "with": {
+    "kind": "known",
+    "like": ">=45",
+    "bond": ">=25",
+    "adult": true
+   },
+   "effect": {
+    "heart": {
+     "id": "กำลังดูใจ",
+     "dir": "who"
+    },
+    "life": {
+     "who": {
+      "happy": 4,
+      "ties": 1
+     }
+    }
+   },
+   "fact": "{who}เริ่มถูกใจ{with}อยู่เงียบ ๆ",
+   "weight": "small",
+   "cool": 30
+  },
+  "start_dating": {
+   "th": "เริ่มคบกัน",
+   "stakes": "small",
+   "base": 0.006,
+   "who": {
+    "adult": true,
+    "partner": false
+   },
+   "with": {
+    "kind": "known",
+    "like": ">=55",
+    "bond": ">=40",
+    "adult": true,
+    "no_partner": true
+   },
+   "effect": {
+    "heart": {
+     "id": "คนรัก",
+     "dir": "both"
+    },
+    "state": {
+     "who": {
+      "partner": "with"
+     },
+     "with": {
+      "partner": "who"
+     }
+    },
+    "life": {
+     "who": {
+      "happy": 8,
+      "ties": 5
+     },
+     "with": {
+      "happy": 8,
+      "ties": 5
+     }
+    }
+   },
+   "fact": "{who}กับ{with}เริ่มคบกันเป็นคนรัก",
+   "weight": "big",
+   "cool": 30
+  },
+  "promotion": {
+   "th": "ได้เลื่อนขั้น",
+   "stakes": "small",
+   "base": 0.005,
+   "who": {
+    "job": true
+   },
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "life": {
+     "who": {
+      "happy": 8,
+      "money": 25,
+      "ties": 2
+     }
+    }
+   },
+   "fact": "{who}ได้เลื่อนขั้นในงาน",
+   "weight": "small",
+   "cool": 60
+  },
+  "side_gig": {
+   "th": "ได้งานเสริม",
+   "stakes": "small",
+   "base": 0.008,
+   "who": {
+    "job": true
+   },
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "life": {
+     "who": {
+      "happy": 2,
+      "money": 12
+     }
+    }
+   },
+   "fact": "{who}รับงานเสริมได้เงินเพิ่มเล็กน้อย",
+   "weight": "small",
+   "cool": 14
+  },
+  "work_stress": {
+   "th": "เครียดจากงาน",
+   "stakes": "small",
+   "base": 0.008,
+   "who": {
+    "job": true
+   },
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "life": {
+     "who": {
+      "happy": -6,
+      "ties": -1
+     }
+    }
+   },
+   "fact": "{who}เครียดกับงานช่วงนี้",
+   "weight": "small",
+   "cool": 14
+  },
+  "fall_ill": {
+   "th": "ป่วย",
+   "stakes": "small",
+   "base": 0.008,
+   "who": {
+    "ill": false
+   },
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "state": {
+     "who": {
+      "ill": true
+     }
+    },
+    "life": {
+     "who": {
+      "happy": -8
+     }
+    }
+   },
+   "fact": "{who}ป่วยไม่สบาย",
+   "weight": "small",
+   "cool": 14
+  },
+  "recover": {
+   "th": "หายป่วย",
+   "stakes": "small",
+   "base": 0.12,
+   "who": {
+    "ill": true
+   },
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "state": {
+     "who": {
+      "ill": false
+     }
+    },
+    "life": {
+     "who": {
+      "happy": 6
+     }
+    }
+   },
+   "fact": "{who}หายป่วยแล้ว",
+   "weight": "small",
+   "cool": 3
+  },
+  "debt": {
+   "th": "ติดหนี้",
+   "stakes": "small",
+   "base": 0.006,
+   "who": {
+    "debt": false,
+    "life": {
+     "money": "<45"
+    }
+   },
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "state": {
+     "who": {
+      "debt": true
+     }
+    },
+    "life": {
+     "who": {
+      "happy": -6,
+      "money": -20
+     }
+    }
+   },
+   "fact": "{who}ติดหนี้ก้อนเล็กกับคนรู้จัก",
+   "weight": "small",
+   "cool": 30
+  },
+  "repay": {
+   "th": "ใช้หนี้หมด",
+   "stakes": "small",
+   "base": 0.05,
+   "who": {
+    "debt": true
+   },
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "state": {
+     "who": {
+      "debt": false
+     }
+    },
+    "life": {
+     "who": {
+      "happy": 6,
+      "money": -10
+     }
+    }
+   },
+   "fact": "{who}ใช้หนี้ที่ค้างอยู่หมดแล้ว",
+   "weight": "small",
+   "cool": 7
+  },
+  "windfall": {
+   "th": "ได้เงินก้อน",
+   "stakes": "small",
+   "base": 0.005,
+   "who": {},
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "life": {
+     "who": {
+      "happy": 6,
+      "money": 30
+     }
+    }
+   },
+   "fact": "{who}ได้เงินก้อนมาโดยไม่คาดคิด",
+   "weight": "small",
+   "cool": 30
+  },
+  "theft": {
+   "th": "ของหาย",
+   "stakes": "small",
+   "base": 0.004,
+   "who": {},
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "life": {
+     "who": {
+      "happy": -4,
+      "money": -10
+     }
+    }
+   },
+   "fact": "{who}ของใช้หายไปชิ้นหนึ่ง",
+   "weight": "small",
+   "cool": 30
+  },
+  "official_fine": {
+   "th": "ถูกเจ้าหน้าที่ปรับ",
+   "stakes": "small",
+   "base": 0.005,
+   "who": {},
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "life": {
+     "who": {
+      "happy": -6,
+      "money": -15
+     }
+    }
+   },
+   "fact": "{who}ถูกเจ้าหน้าที่เรียกตัวไปปรับเรื่องเล็กน้อย",
+   "weight": "small",
+   "cool": 30
+  },
+  "party": {
+   "th": "ไปงานเลี้ยง",
+   "stakes": "small",
+   "base": 0.008,
+   "who": {},
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "life": {
+     "who": {
+      "happy": 5,
+      "money": -4,
+      "ties": 5
+     }
+    }
+   },
+   "fact": "{who}ไปร่วมงานเลี้ยงของคนรู้จัก",
+   "weight": "small",
+   "cool": 10
+  },
+  "lonely": {
+   "th": "เหงา",
+   "stakes": "small",
+   "base": 0.01,
+   "who": {
+    "life": {
+     "ties": "<30"
+    }
+   },
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "life": {
+     "who": {
+      "happy": -5
+     }
+    }
+   },
+   "fact": "{who}รู้สึกเหงาและอยากมีใครคุยด้วย",
+   "weight": "small",
+   "cool": 14
+  },
+  "show_skill": {
+   "th": "ฝีมือเป็นที่ยอมรับ",
+   "stakes": "small",
+   "base": 0.006,
+   "who": {},
+   "with": {
+    "kind": "known",
+    "bond": ">=15"
+   },
+   "effect": {
+    "rel": [
+     {
+      "ev": "show_skill",
+      "feels": "with",
+      "about": "who"
+     }
+    ],
+    "life": {
+     "who": {
+      "happy": 3
+     }
+    }
+   },
+   "fact": "{who}ทำให้{with}ประทับใจกับฝีมือ",
+   "weight": "small",
+   "cool": 21
+  },
+  "find_work": {
+   "th": "ได้งานใหม่ (ว่างงานอยู่)",
+   "stakes": "small",
+   "base": 0.05,
+   "who": {
+    "jobless": true
+   },
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "job": "find",
+    "life": {
+     "who": {
+      "happy": 6,
+      "money": 10
+     }
+    }
+   },
+   "fact": "{who}หางานทำได้แล้ว",
+   "weight": "small",
+   "cool": 7
+  },
+  "move_home": {
+   "th": "ย้ายบ้าน",
+   "stakes": "small",
+   "base": 0.003,
+   "who": {},
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "move_home": true,
+    "life": {
+     "who": {
+      "happy": 2,
+      "money": -8
+     }
+    }
+   },
+   "fact": "{who}ย้ายไปอยู่บ้านหลังใหม่ในย่านเดียวกัน",
+   "weight": "small",
+   "cool": 90
+  },
+  "visit_pc": {
+   "th": "คิดถึงเพื่อนเก่า",
+   "stakes": "small",
+   "base": 0.05,
+   "who": {
+    "pc_friend": 50
+   },
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "visit_pc": true,
+    "life": {
+     "who": {
+      "happy": 3
+     }
+    }
+   },
+   "fact": "{who}คิดถึงเพื่อนเก่าและตั้งใจจะแวะไปเยี่ยม",
+   "weight": "small",
+   "cool": 10,
+   "note": "เฉพาะชนิดนี้ที่ออกการ์ด arrival · ข้อเท็จจริงไม่เอ่ยถึง PC (L7)"
+  },
+  "quarrel_big": {
+   "th": "ทะเลาะกันครั้งใหญ่",
+   "stakes": "big",
+   "base": 0.008,
+   "who": {},
+   "with": {
+    "kind": "known",
+    "bond": ">=30"
+   },
+   "effect": {
+    "rel": [
+     {
+      "ev": "insult",
+      "feels": "with",
+      "about": "who"
+     },
+     {
+      "ev": "insult",
+      "feels": "who",
+      "about": "with"
+     }
+    ],
+    "life": {
+     "who": {
+      "happy": -8,
+      "ties": -5
+     },
+     "with": {
+      "happy": -8,
+      "ties": -5
+     }
+    },
+    "state": {
+     "who": {
+      "feud": true
+     },
+     "with": {
+      "feud": true
+     }
+    }
+   },
+   "fact": "{who}ทะเลาะกับ{with}รุนแรง",
+   "weight": "big",
+   "cool": 21
+  },
+  "betrayal": {
+   "th": "หักหลังกัน",
+   "stakes": "big",
+   "base": 0.003,
+   "who": {},
+   "with": {
+    "kind": "known",
+    "bond": ">=40"
+   },
+   "effect": {
+    "rel": [
+     {
+      "ev": "betray",
+      "feels": "with",
+      "about": "who"
+     }
+    ],
+    "life": {
+     "who": {
+      "money": 10,
+      "ties": -4
+     },
+     "with": {
+      "happy": -12,
+      "money": -5,
+      "ties": -6
+     }
+    },
+    "state": {
+     "who": {
+      "feud": true
+     },
+     "with": {
+      "feud": true
+     }
+    }
+   },
+   "fact": "{who}หักหลัง{with}",
+   "weight": "big",
+   "cool": 60
+  },
+  "secret_leak": {
+   "th": "ความลับหลุด",
+   "stakes": "big",
+   "base": 0.004,
+   "who": {},
+   "with": {
+    "kind": "known",
+    "bond": ">=30"
+   },
+   "effect": {
+    "rel": [
+     {
+      "ev": "betray",
+      "feels": "who",
+      "about": "with"
+     }
+    ],
+    "life": {
+     "who": {
+      "happy": -8,
+      "ties": -4
+     }
+    }
+   },
+   "fact": "ความลับของ{who}ถูก{with}เอาไปเล่าต่อ",
+   "weight": "big",
+   "cool": 45
+  },
+  "breakup": {
+   "th": "เลิกกัน",
+   "stakes": "big",
+   "base": 0.01,
+   "who": {
+    "partner": true,
+    "adult": true
+   },
+   "with": {
+    "kind": "partner"
+   },
+   "effect": {
+    "heart": {
+     "id": "none",
+     "dir": "both"
+    },
+    "state": {
+     "who": {
+      "partner": false
+     },
+     "with": {
+      "partner": false
+     }
+    },
+    "life": {
+     "who": {
+      "happy": -12,
+      "ties": -4
+     },
+     "with": {
+      "happy": -12,
+      "ties": -4
+     }
+    }
+   },
+   "fact": "{who}กับ{with}เลิกกัน",
+   "weight": "big",
+   "cool": 60
+  },
+  "marriage": {
+   "th": "แต่งงาน",
+   "stakes": "big",
+   "base": 0.004,
+   "who": {
+    "partner": true,
+    "adult": true
+   },
+   "with": {
+    "kind": "partner",
+    "adult": true,
+    "bond": ">=60",
+    "heart": [
+     "คนรัก",
+     "คู่หมั้น"
+    ]
+   },
+   "effect": {
+    "heart": {
+     "id": "คู่ครอง",
+     "dir": "both"
+    },
+    "life": {
+     "who": {
+      "happy": 12,
+      "money": -10,
+      "ties": 8
+     },
+     "with": {
+      "happy": 12,
+      "money": -10,
+      "ties": 8
+     }
+    }
+   },
+   "fact": "{who}กับ{with}แต่งงานกัน",
+   "weight": "big",
+   "cool": 365
+  },
+  "lose_job": {
+   "th": "ตกงาน",
+   "stakes": "big",
+   "base": 0.004,
+   "who": {
+    "job": true
+   },
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "job": "lose",
+    "state": {
+     "who": {
+      "jobless": true
+     }
+    },
+    "life": {
+     "who": {
+      "happy": -12,
+      "money": -15,
+      "ties": -3
+     }
+    }
+   },
+   "fact": "{who}ตกงาน",
+   "weight": "big",
+   "cool": 60
+  },
+  "new_job": {
+   "th": "ย้ายงาน",
+   "stakes": "big",
+   "base": 0.004,
+   "who": {
+    "job": true
+   },
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "job": "change",
+    "life": {
+     "who": {
+      "happy": 5,
+      "money": 10
+     }
+    }
+   },
+   "fact": "{who}ย้ายไปทำงานใหม่",
+   "weight": "big",
+   "cool": 90
+  },
+  "leave_town": {
+   "th": "ย้ายออกจากเมือง",
+   "stakes": "big",
+   "base": 0.002,
+   "who": {},
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "away": true,
+    "life": {
+     "who": {
+      "money": -10,
+      "ties": -8
+     }
+    }
+   },
+   "fact": "{who}ย้ายออกจากเมืองไป",
+   "weight": "big",
+   "cool": 365
+  },
+  "official_trouble": {
+   "th": "มีเรื่องใหญ่กับเจ้าหน้าที่",
+   "stakes": "big",
+   "base": 0.003,
+   "who": {},
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "life": {
+     "who": {
+      "happy": -10,
+      "money": -30,
+      "ties": -5
+     }
+    }
+   },
+   "fact": "{who}มีเรื่องใหญ่กับเจ้าหน้าที่ของเมือง",
+   "weight": "big",
+   "cool": 60
+  },
+  "severe_ill": {
+   "th": "ป่วยหนัก",
+   "stakes": "big",
+   "base": 0.02,
+   "who": {
+    "ill": true
+   },
+   "with": {
+    "kind": "none"
+   },
+   "effect": {
+    "life": {
+     "who": {
+      "happy": -15,
+      "money": -10
+     }
+    }
+   },
+   "fact": "{who}ป่วยหนักขึ้นกว่าเดิม",
+   "weight": "big",
+   "cool": 30
+  }
+ }
+}

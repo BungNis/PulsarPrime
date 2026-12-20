@@ -59,7 +59,10 @@ def load(db, a, b):
         d.setdefault(k, v)
     d["axes"] = {k: num(v) for k, v in (d.get("axes") or {}).items()}
     d["like_base"] = num(d.get("like_base", 30))
+    raw_light = (d.get("day") or {}).get("light")
     d["day"] = {"n": (d.get("day") or {}).get("n"), "acc": {k: num(v) for k, v in ((d.get("day") or {}).get("acc") or {}).items()}}
+    if raw_light:                                  # STATFREEZE 12-21 · light talk events counted today (only written when there are some)
+        d["day"]["light"] = dict(raw_light)
     return _bound(db, a, b, d)
 
 
@@ -83,7 +86,8 @@ def _speed(db, a, b):
 
 def save(db, a, b, rec):
     out = dict(rec, axes={k: dump_num(rec["axes"][k]) for k in AXES}, like_base=dump_num(rec["like_base"]),
-               day={"n": rec["day"].get("n"), "acc": {k: dump_num(v) for k, v in sorted(rec["day"]["acc"].items())}})
+               day={"n": rec["day"].get("n"), "acc": {k: dump_num(v) for k, v in sorted(rec["day"]["acc"].items())},
+                    **({"light": dict(rec["day"]["light"])} if rec["day"].get("light") else {})})
     write(_fp(db, a, b), out)
 
 
@@ -214,6 +218,14 @@ def apply(db, frm: str, to: str, ev_id: str, day: int, turn: int, why: str = "",
             continue
         rec = meet(db, who, to, day)
         tick(rec, day)
+        if ev.get("light"):                     # STATFREEZE 12-21 · a light talk event counts at most light_cap times a day per pair — beyond that, silent
+            if rec["day"].get("n") != day:
+                rec["day"] = {"n": day, "acc": {}, "light": {}}
+            n_today = int((rec["day"].get("light") or {}).get(ev_id, 0))
+            if n_today >= int(ev.get("light_cap", 2)):
+                out[who] = {}
+                continue
+            rec["day"].setdefault("light", {})[ev_id] = n_today + 1
         from . import intim as IN
         moved = _move(rec, ev, day, scale, _persona_scale(db, who), IN.rel_hooks(db, who), _speed(db, who, to))
         _bound(db, who, to, rec)

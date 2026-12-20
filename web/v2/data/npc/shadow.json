@@ -1,0 +1,52 @@
+{
+ "schema": "v2.shadow.1",
+ "about": "LIVINGWORLD W1A 12-12 · ช่องคนเงา (shadow people) — web/v2/shadow.py อ่านผ่าน RB.get(db,'shadow') · โลกทับที่ World/rules/shadow.json (ไฟล์เดียวกันเก็บ layers: {ชื่อชั้น: ชนิด} ที่ตัวจัดชนิดโดยโมเดลเขียนครั้งเดียวต่อโลก) · คนเงาคำนวณจาก seed ไม่เก็บจนกว่าจะถูกแตะ · role = id ใน npc/npcgen.json roles",
+ "kinds": {
+  "settlement": {"th": "ชุมชน/เมือง/สถานี — มีคนประจำ 12-20 คน", "en": "a town, colony, station or base where ordinary people live and work (the only kind that gets resident people)"},
+  "district": {"th": "ย่าน — อยู่ใต้ชุมชน ไม่มีคนประจำของตัวเอง", "en": "a quarter or area inside a settlement (its people belong to the settlement)"},
+  "venue": {"th": "ร้าน/บาร์/ร้านอาหาร — โค้ดหาเองจาก can (ไม่ต้องจัดชนิด)", "en": "a shop, bar or eatery"},
+  "room": {"th": "ห้อง/ดาดฟ้า — ไม่มีคนประจำ", "en": "a room, deck or single interior space"},
+  "region": {"th": "ดาวเคราะห์/ระบบดาว/อาณาเขต — ไม่มีคนประจำ (ไกลต่อ MAPGEN)", "en": "a planet, star system, territory or other large area that holds settlements"},
+  "vessel": {"th": "ยาน — ห้ามสร้างลูกเรือเอง (0 คน)", "en": "a ship or vehicle (its crew is never invented)"}
+ },
+ "layers": {},
+ "venue_can": ["drink", "eat", "trade", "buy"],
+ "venue_order": ["drink", "eat", "trade", "buy"],
+ "public_can": "talk",
+ "count": {
+  "settlement": [12, 20],
+  "faction": 5,
+  "pc_work": 4,
+  "pc_home": 3
+ },
+ "pool_note": "role id → น้ำหนักในกองสุ่มของคนทั่วไป",
+ "roles": {
+  "pool": {"laborer": 5, "merchant": 3, "farmer": 2, "mechanic": 3, "engineer": 2, "teacher": 2, "nurse": 2, "priest": 1, "scholar": 1, "soldier": 2, "smuggler": 1, "journalist": 1, "miner": 2, "chef": 1, "hacker": 1}
+ },
+ "settlement": {
+  "fixed": [
+   {"slot": "leader", "role": "noble_exec", "th": "ผู้นำชุมชน"},
+   {"slot": "enforcer", "role": "soldier", "th": "ผู้คุมกฎ"},
+   {"slot": "doctor", "role": "doctor", "th": "หมอประจำชุมชน"}
+  ],
+  "venue": {
+   "drink": {"owner": "bar_owner", "staff": ["laborer", "smuggler", "idol"]},
+   "eat": {"owner": "chef", "staff": ["laborer", "farmer", "nurse"]},
+   "trade": {"owner": "shopkeeper", "staff": ["laborer", "merchant", "mechanic"]},
+   "buy": {"owner": "shopkeeper", "staff": ["laborer", "merchant", "mechanic"]}
+  },
+  "venue_th": {"owner": "เจ้าของร้าน", "staff": "ลูกจ้างประจำ"}
+ },
+ "faction": {
+  "fixed": [
+   {"slot": "leader", "role": "faction_leader", "th": "ผู้นำฝ่าย"},
+   {"slot": "deputy", "role": "noble_exec", "th": "รองผู้นำฝ่าย"}
+  ],
+  "rest": ["diplomat", "merchant", "soldier", "priest", "scholar"],
+  "rest_th": "สมาชิกฝ่าย",
+  "seat_keys": ["seat", "hq", "base"]
+ },
+ "pc_work": {"boss": {"slot": "boss", "th": "หัวหน้างาน"}, "mate_th": "เพื่อนร่วมงาน"},
+ "pc_home": {"th": "เพื่อนบ้าน"},
+ "life": {"base": [30, 70], "drift": 5, "keys": ["happy", "money", "ties"]}
+}

@@ -116,6 +116,12 @@ def apply(save, judged: list, now_min: int, turn: int, record=None) -> list:
         who, e, w = i["who"], d["event"], d["with"]
         t = int(i["t_min"])
         spec = ev[e]
+        if spec.get("life"):                              # LIVINGWORLD W2 · a life event: its effects + its own fact go through lifeevents
+            from . import lifeevents as LE
+            r = LE.apply_effect(save, spec["life"], who, w, int(i["day"]), t, turn, d["why"], record, item=i)
+            made += r["facts"]
+            if not r["ok"] and record:
+                record({"tag": "v2_life_skip", "turn": turn, "who": who, "type": spec["life"], "why": r["why"], "gate": True})
         if spec.get("rel") and w:
             REL.apply(save.db, w, who, spec["rel"], int(i["day"]), int(turn), why=d["why"])   # `w` feels what `who` did
         if spec.get("dies"):                              # 5F.2 · a main/support person dies only through a gate

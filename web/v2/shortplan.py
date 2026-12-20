@@ -1111,6 +1111,9 @@ def walk_toward(save, who, target, now_min: int) -> bool:
         return False
     if not same_dwelling(save, tp, wp):
         return False
+    from . import intim as _IN                       # FACEHAB H2 12-12 · weak legs: they do not walk over (entering the PC's place is exempt)
+    if _IN.weak_stay(save, who, tp, now_min):
+        return False
     save.set_where(who, tp)
     return True
 

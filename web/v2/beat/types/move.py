@@ -16,7 +16,9 @@ def _methods():
 
 
 def schema():
-    return {"who": ("actor",), "to": ("place",), "by": ("opt_enum", _methods())}
+    # MAPGEN G5.2 · a 3rd element marks the enum as open to the cosmos' ways (jump/flight/orbit) in a cosmos campaign only; the list the
+    # Auditor is shown (spec[1]) is unchanged, so a campaign without a cosmos sees and validates exactly what it did
+    return {"who": ("actor",), "to": ("place",), "by": ("opt_enum", _methods(), "cosmos_methods")}
 
 
 def validate(ev, bc):
@@ -50,6 +52,8 @@ def validate(ev, bc):
         bc.refusals.append((bc.path, "travel", {"to": bc.save.place_name(ev["to"]), "why": way["why"], "to_id": ev["to"],
                                                 **({"opens": way["opens"]} if way.get("opens") is not None else {})}))
         return f"refused:travel:{way['why']}"
+    # MAPGEN G5b · a journey over long_trip_min is NOT refused: the turn accepts it and turn.run_long_trip runs it through the skipper (the
+    # same code a player's "skip N days" uses) for exactly the journey's minutes, then the PC stands at the destination
     ev["_min"], ev["_legs"] = way["min"], way["legs"]
     return None
 

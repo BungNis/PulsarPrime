@@ -866,6 +866,12 @@ PROVIDERS = [
        lambda cx, w, t, k: str(_body(cx, w).get("pent") or "ไม่มี"), adult=True, effects=("set",),
        write=lambda cx, w, t, k, v: _body_set(cx, w, "pent", str(v)),
        words=lambda cx: list(_intim_tables()["pent"]["words"]), note="ไม่มี ต่ำ ปกติ สูง สูงมาก"),
+    # DEPTH2 12-07 · the size this body is used to, per way in (rank 0-4 of intimacy.json size.rank) — the author's
+    _P("intim.known_size.{kind}", "ขนาดที่เคยชิน", "size used to", "number", "self",
+       lambda cx, w, t, k: (_body(cx, w).get("known_size") or {}).get(k["kind"]), adult=True, effects=("set",),
+       keys=lambda cx, w: ["vagina", "anus", "mouth"],
+       write=lambda cx, w, t, k, v: _body_set(cx, w, "known_size", v, sub=k["kind"]), rng=(0, 4),
+       note="0 เล็ก · 1 ปกติ · 2 ใหญ่ · 3 ใหญ่มาก · 4 ผิดปกติ"),
     _P("intim.pace.{key}", "จังหวะ", "pace word", "word", "self",
        lambda cx, w, t, k: ((_body(cx, w).get("pace") or {}).get(k["key"]) or "ปกติ"), adult=True, effects=("set",),
        keys=lambda cx, w: list(_intim_tables()["pace"]["keys"]),
@@ -1064,7 +1070,29 @@ PROVIDERS = [
        note=f"read on a climax turn (with now.peak) · 1 = the first · a gap over {CHAIN_MIN} game min starts again at 1 · "
             "N in one day = count.sex days:1 · N in the whole story = count.sex"),
     _P("now.rung", "ระดับการถึงเทิร์นนี้", "climax rung this turn", "word", "self", lambda cx, w, t, k: _now(cx, w, "rung"), adult=True,
+       words=lambda cx: ["", "peak-held", "peak-undone", "ahegao"],               # FB9 F2 · a word outside this never comes true
        note="peak-held peak-undone ahegao · '' = no climax"),
+    # FB9 F3 ข้อ 12 · the held face level: 0 ปกติ · 1 เคลิ้ม · 2 หลุด · 3 ahegao — every intimate turn, not only a finish turn
+    _P("now.face", "ระดับหน้าตอนนี้ (0 ปกติ · 1 เคลิ้ม · 2 หลุด · 3 ahegao)", "the face level held now (0 normal · 1 dreamy · 2 undone · 3 ahegao)",
+       "number", "self", lambda cx, w, t, k: Fraction(__import__("web.v2.intim", fromlist=["x"]).face_level(cx.save, w, None, cx.now_min)),
+       adult=True, rng=(0, 3),
+       note="held between turns: it climbs while the act goes on, a finish pushes it up, then it drops one step per 10 game minutes "
+            "(slower when the body is spent) · asleep or after a time skip = 0 · gte 2 = หลุด or worse · 'หน้าเคลิ้มจนเบี้ยว' = gte 2"),
+    # FACEHAB H2 12-12 · the held body tremor — the face's twin: 0 นิ่ง · 1 สั่น · 2 กระตุกเป็นระลอก · 3 ชักเกร็ง (from feeling, not CRISIS)
+    _P("now.tremor", "ระดับตัวสั่นตอนนี้ (0 นิ่ง · 1 สั่น · 2 กระตุกเป็นระลอก · 3 ชักเกร็ง)",
+       "the body tremor held now (0 still · 1 shaking · 2 jerking in waves · 3 seizing)",
+       "number", "self", lambda cx, w, t, k: Fraction(__import__("web.v2.intim", fromlist=["x"]).tremor_level(cx.save, w, None, cx.now_min)),
+       adult=True, rng=(0, 3),
+       note="held between turns: near the edge 1, a finish pushes it by its rung (and +1 on a long run), then it drops one step per 10 game "
+            "minutes (slower when the body is spent) · asleep or after a time skip = 0 · gte 2 = the legs are gone: an NPC cannot walk off on "
+            "their own (carried or helped is fine) · the PC is only told in the body, the player still decides"),
+    # FACEHAB H1 12-11 · the ahegao habit (grown from play · the author's floor) — read-only: it is the machine's, never a write target
+    _P("intim.ahegao_hab", "ระดับติดหน้าหลุด (0 ไม่ติด · 1 ติดนิด ๆ · 2 ติดง่าย · 3 ติดแล้ว)",
+       "the ahegao habit level (0 none · 1 slight · 2 easy · 3 set)", "number", "self",
+       lambda cx, w, t, k: Fraction(__import__("web.v2.intim", fromlist=["x"]).hab_level(__import__("web.v2.intim", fromlist=["x"]).body(cx.save.db, w))),
+       adult=True, rng=(0, 3),
+       note="grows with the body's own ahegao count (3 · 6 · 10 times), or the author's floor (/ใกล้ชิด) · never goes down by itself · "
+            "gte 2 = ติดง่ายขึ้นไป · lowers the thresholds of a face, at 3 a plain climax is at least หลุด"),
     _P("now.act", "ท่าหลักในเทิร์นนี้", "main intimate act this turn", "word", "self", lambda cx, w, t, k: _now(cx, w, "act"), adult=True,
        note="an act id of the sex catalog — the strongest one they received, else the last · '' = none · all of them: now.give/now.get"),
     _P("now.consent", "ความยินยอมในเทิร์นนี้", "consent this turn", "word", "self", lambda cx, w, t, k: _now(cx, w, "consent"),

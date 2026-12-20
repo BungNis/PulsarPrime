@@ -8,7 +8,7 @@ per-turn budget could drop.
     data/npc/anatomy.json   parts in three registers (clinical · direct · crude) and the act → part map
 
 Register: direct is the default ("ตรงแต่ไม่หยาบ"). Crude ("หี", "ควย") is allowed only at dirt level 4 with the
-doujin/ikigoe style — the author's own ceiling, never forced. The narrator chooses a synonym from the offered words
+doujin/overdone style — the author's own ceiling, never forced. The narrator chooses a synonym from the offered words
 and names the part at least once on a turn that acts on it; it does not have to name it in every paragraph.
 """
 import json
@@ -58,11 +58,11 @@ def words(save, act: str, receiver: str, turn: int = 0) -> str:
     except Exception:
         lvl, style = 2, "normal"
     crude = row.get("crude") or []
-    if lvl >= 4 and style in ("doujin", "ikigoe") and crude:
+    if lvl >= 4 and style in ("doujin", "overdone") and crude:
         picks = list(crude) + list(row.get("direct") or [])[:2]
     else:
         # CLARITY5 C1 · the default is PLAIN first — the reader must know which part is meant ("เนินนุ่ม" for หน้าอก
-        # read as a puzzle), with one direct word for colour. Crude stays locked behind dirt 4 + doujin/ikigoe.
+        # read as a puzzle), with one direct word for colour. Crude stays locked behind dirt 4 + doujin/overdone.
         plain = list(dict.fromkeys(w for w in (row.get("plain") or []) if w))
         picks = plain[:2] + [w for w in (row.get("direct") or []) if w not in plain[:2]][:1]
         picks = picks or [row.get("clinical") or ""]

@@ -14,7 +14,7 @@ _PROMPT_LINE = ("an intimate act between two ADULTS here THIS turn (mature layer
                "other is the same label, and the engine checks both of them (age · consent · the ladder); act from "
                "the list, consent = the partner's: willing | pressed (gave in to being told) | forced (done to them against "
                "their will — saying no/stop while it goes on is forced) | resisted (ONLY when they actually stopped it: "
-               "pushed free, it did not happen) | asleep (they are asleep through it — [ASLEEP] · they neither agree nor refuse); peak = who reached a climax this turn (who | with | both | none). A sex worker (marked in "
+               "pushed free, it did not happen) | asleep (they are asleep through it — [ASLEEP] · they neither agree nor refuse); peak = who you PLAN to climax this turn (who | with | both | none) — the plan's intent only, a suggestion the Narrator may follow or not. A sex worker (marked in "
                "[INTIMACY]) paid with a trade label this turn needs no ladder. The engine checks the "
                "ladder and consent ([INTIMACY]) and moves every meter itself. cause (optional) = what drives it this "
                "turn, from the trigger list (e.g. commanded, gazed) — send it when it is one on a card's ขึ้นเมื่อ/ดับเมื่อ. "
@@ -33,11 +33,14 @@ _PROMPT_LINE = ("an intimate act between two ADULTS here THIS turn (mature layer
                "(inside | in_condom | pull_out | back | buttocks | thighs | chest | face | mouth | hair | hands | elsewhere), "
                "only on a label with a peak · near_who / near_with = YOUR reading of how near each body is to finishing "
                "after THIS turn, from the scene, the act and their card: cold (not building) | rising (building) | near "
-               "(close — the body shows it) | edge (could go any moment). Send both on every sex label. One stage up a turn "
-               "at most; the first turn of an act is never near or edge; a body that only gives and is not touched stays "
-               "rising; a slow-finishing card climbs slower. The machine keeps the number — your stage is what it reads")
+               "(close — the body shows it) | edge (could go any moment). Send both on every sex label — it is "
+               "your reading of the scene NOW, cold means this body cannot finish this turn. The machine keeps the number — your "
+               "stage is what it reads. order_who / order_with (optional) = what the player's line ORDERS for that body this turn, "
+               "by its meaning: hold (keep them from finishing) | finish (they are told to finish now); send nothing when the line "
+               "orders neither. condom (optional) = on | off | broke: whether the penetrating male wears a condom right now, from the "
+               "story so far and this line (broke = it tore in the story); send nothing when it did not change")
 EXAMPLE = {"t": "sex", "who": "marta", "with": "pc", "act": "hand", "consent": "willing", "peak": "none", "lead": "marta",
-           "near_who": "rising", "near_with": "rising"}
+           "near_who": "rising", "near_with": "rising", "order_who": "hold", "condom": "on"}
 
 
 def schema():
@@ -46,10 +49,13 @@ def schema():
             "cause": ("opt_enum", IN.trigger_ids()), "lead": ("opt_actor",), "into": ("opt_actor",),
             "pose": ("opt_text", 60), "mods": ("opt_text", 160), "on": ("opt_text", 40), "on_h": ("opt_int", 400),
             "at": ("opt_enum", PO.finish_ids()), "pose_by": ("opt_enum", ["player"]), "pose_free": ("opt_text", 160),
-            "near_who": ("opt_enum", NEAR), "near_with": ("opt_enum", NEAR)}     # PEAKINFER 12-05
+            "near_who": ("opt_enum", NEAR), "near_with": ("opt_enum", NEAR),     # PEAKINFER 12-05
+            "order_who": ("opt_enum", ORDER), "order_with": ("opt_enum", ORDER),   # FB9 F1 · the player's order, by meaning
+            "condom": ("opt_enum", ["on", "off", "broke"])}
 
 
 NEAR = ["cold", "rising", "near", "edge"]
+ORDER = ["hold", "finish"]
 
 
 def per_pair() -> int:
@@ -86,6 +92,13 @@ def fix(ev):
                     ev.pop(k)
                 else:
                     ev[k] = NEAR[i]
+        for k in ("order_who", "order_with", "condom"):      # FB9 F1 · optional: an odd value is no order, never a lost act
+            if ev.get(k) is not None:
+                v = str(ev[k]).strip().lower()
+                if v in (ORDER if k != "condom" else ("on", "off", "broke")):
+                    ev[k] = v
+                else:
+                    ev.pop(k)
         if ev.get("pose_by") not in (None, "player"):
             ev.pop("pose_by")
         for k, n in (("pose", 60), ("mods", 160), ("on", 40), ("pose_free", 160)):

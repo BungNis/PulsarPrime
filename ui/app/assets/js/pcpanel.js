@@ -49,7 +49,8 @@ window.PPPcPanel = (function () {
 
   /* ---- open / close / switch ---- */
   function setPane(p, remember) {
-    if (p && drawer.hidden) lastFocus = document.activeElement;
+    const opening = p && drawer.hidden;
+    if (opening) lastFocus = document.activeElement;
     pane = p;
     if (remember !== false) write(K_PANE, p || '');
     drawer.hidden = !p;
@@ -63,7 +64,9 @@ window.PPPcPanel = (function () {
     }
     if (p !== 'npc') npcPick = null;
     $('#v2d-reload').hidden = !p;
+    if (opening) nav.replaceChildren();
     paint();
+    if (opening) $('#v2d-close').focus();
     if (p === 'pc') refresh();
     if (p) refreshNpc();                           // the list on the left names every person, whatever page is open
     if (p === 'world') refreshWorld();
@@ -101,9 +104,20 @@ window.PPPcPanel = (function () {
       g.ids.forEach(id => h.push(navItem('npc:' + id, npcs.people[id].name, pane === 'npc' && npcPick === id, { sub: true })));
     }
     h.push('<div class="sb-ngroup">' + esc(I18N.t('play.v2_world_title')) + '</div>');
-    ['map', 'clock', 'plot'].forEach(t => h.push(navItem('world:' + t, I18N.t('play.wtab_' + t), pane === 'world' && wtab === t,
-      { wtab: t, warn: t === 'map' && (a.world || []).length })));
+    // LIVINGWORLD W3b · the "!" of an unread headline sits on the news tab; the rest (appt · news card) stay on the map
+    const wmap = (a.world || []).filter(w => w.k !== 'headline').length, wnews = (a.world || []).filter(w => w.k === 'headline').length;
+    ['map', 'clock', 'plot', 'news'].forEach(t => h.push(navItem('world:' + t, I18N.t('play.wtab_' + t), pane === 'world' && wtab === t,
+      { wtab: t, warn: t === 'map' ? wmap : t === 'news' ? wnews : 0 })));
+    const focused = nav.contains(document.activeElement) ? document.activeElement.dataset.pw : null;
+    const previous = nav.querySelector('[aria-current]')?.dataset.pw;
+    const top = nav.scrollTop, left = nav.scrollLeft;
     nav.innerHTML = h.join('');
+    nav.scrollTop = top;
+    nav.scrollLeft = left;
+    const item = focused && nav.querySelector(`[data-pw="${CSS.escape(focused)}"]`);
+    if (item) item.focus({ preventScroll: true });
+    const current = nav.querySelector('[aria-current]');
+    if (current?.dataset.pw !== previous) current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   /* ---- data ---- */
@@ -169,7 +183,10 @@ window.PPPcPanel = (function () {
     } catch (e) { console.warn('[pcpanel] rail load failed', e); }
   }
   function whyWords(list) {
-    return (list || []).map(w => { const k = I18N.t('play.rail_' + w.k); return w.w ? k + ': ' + w.w : k; }).join(' · ');
+    return (list || []).map(w => {
+      if (w.k === 'headline') return I18N.t('play.rail_headline', { w: w.w });   // LIVINGWORLD W3b · the number rides inside the words
+      const k = I18N.t('play.rail_' + w.k); return w.w ? k + ': ' + w.w : k;
+    }).join(' · ');
   }
   function mark(b, cls, text, label) {
     let m = b.querySelector('.' + cls);
@@ -259,18 +276,53 @@ window.PPPcPanel = (function () {
   async function refreshWorld() {
     clockAuthor = await PPV2Clock.fetchView('author');
     try {
-      const r = await fetch('/api/v2/map?view=' + PLAYER, { cache: 'no-store' });
+      // MAPGEN G6 · the place tree comes in branch mode now (no full=1): a small world still answers whole, a big one answers the branch the PC stands on
+      // and worldmap.js fetches deeper branches when a place is stepped into. ?layer=here says whether the cosmos is on and which layer 📍 opens.
+      const [r, rc] = await Promise.all([fetch('/api/v2/map?view=' + PLAYER, { cache: 'no-store' }),
+        fetch('/api/v2/cosmos/screen?layer=here&view=' + PLAYER, { cache: 'no-store' }).catch(() => null)]);
       world = await r.json();
+      try { world.cosmos = rc && rc.ok ? await rc.json() : null; } catch (e2) { world.cosmos = null; }
     } catch (e) { console.warn('[pcpanel] map load failed', e); world = { ok: false }; }
     if (pane === 'world') paintWorld();
+  }
+  // LIVINGWORLD W3b · the news tab: headlines that reached the PC, newest first. Fetched fresh at every paint. The ones unseen
+  // when it opened keep a "new" badge; they count as read once the tab has stayed open 1.2 s (same idea as play.js READ_MS).
+  let newsTimer = 0;
+  async function paintNews(el) {
+    el.innerHTML = '<div class="nd-empty">…</div>';
+    let d = null;
+    try {
+      const r = await fetch('/api/v2/news', { cache: 'no-store' });
+      d = await r.json();
+      if (!r.ok || !d.items) throw new Error(d.error || ('HTTP ' + r.status));
+    } catch (e) { console.warn('[pcpanel] news load failed', e); d = { items: [] }; }
+    if (!el.isConnected || pane !== 'world' || wtab !== 'news') return;   // the pane moved on while the answer was out
+    const its = d.items || [];
+    if (!its.length) { el.innerHTML = '<div class="nd-empty">' + esc(I18N.t('play.news_none')) + '</div>'; return; }
+    el.innerHTML = '<ul class="wn-list">' + its.map(i => '<li class="wn-row' + (i.seen ? '' : ' new') + '"><div class="wn-h">' + esc(i.headline) +
+      (i.seen ? '' : ' <span class="wn-badge">' + esc(I18N.t('play.news_new')) + '</span>') + '</div><div class="wn-d">' + esc(i.words || '') + '</div></li>').join('') + '</ul>';
+    const ids = its.filter(i => !i.seen).map(i => i.id);
+    if (!ids.length) return;
+    clearTimeout(newsTimer);
+    newsTimer = setTimeout(async () => {
+      if (!el.isConnected || pane !== 'world' || wtab !== 'news') return;
+      try {
+        await fetch('/api/v2/news/seen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) });
+        refreshRail();                             // the "!" drops
+      } catch (e) { console.warn('[pcpanel] news seen failed', e); }
+    }, 1200);
   }
   function paintWorld() {
     paintNav();
     titleEl.textContent = I18N.t('play.v2_world_title') + ' · ' + I18N.t('play.wtab_' + wtab);
     turnEl.textContent = '';
     body.dataset.cardWho = '';
-    body.innerHTML = '<div id="wm-pane" data-wtab-on="' + esc(wtab) + '"></div>';   // PWIN · the tabs are the list on the left now
+    body.innerHTML = (wtab !== 'map' ? '<div class="play-world-actions"><button type="button" class="play-open-map" data-wtab="map">' +
+      esc(I18N.t('play.wtab_map')) + ' <span aria-hidden="true">›</span></button></div>' : '') +
+      '<div id="wm-pane" data-wtab-on="' + esc(wtab) + '"></div>';
     const el = $('#wm-pane');
+    clearTimeout(newsTimer);                       // W3b · leaving the news tab (or repainting) cancels its read-timer
+    if (wtab === 'news') { paintNews(el); return; }
     if (wtab !== 'map') {                          // 6B · the clock and plot tabs read the top bar's answer (player) or the author's
       el.innerHTML = wtab === 'clock' ? PPV2Clock.cardHtml(clockAuthor)   // PCARD Q13 · the clock is a card, the author's (… until it comes)
         : PPV2Clock.paneHtml(wtab, PPV2Clock.data(), PLAYER);
@@ -327,8 +379,17 @@ window.PPPcPanel = (function () {
     // that one is the top layer and closes first)
     drawer.addEventListener('mousedown', (e) => { if (e.target === drawer) setPane(null); });
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !pane || document.querySelector('dialog[open]')) return;
-      e.preventDefault(); setPane(null);
+      if (!pane || document.querySelector('dialog[open]')) return;
+      if (e.key === 'Escape') { e.preventDefault(); setPane(null); return; }
+      if (e.key !== 'Tab') return;
+      const controls = [...drawer.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], summary, [tabindex="0"]')]
+        .filter((el) => el.tabIndex >= 0 && el.getClientRects().length);
+      const first = controls[0], last = controls[controls.length - 1];
+      const active = document.activeElement;
+      if (!drawer.contains(active) || (e.shiftKey ? active === first : active === last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
     });
     nav.addEventListener('click', (e) => {
       const b = e.target.closest('[data-pw]');
@@ -338,6 +399,9 @@ window.PPPcPanel = (function () {
     });
     $('#pc-tab').addEventListener('click', () => toggle('pc'));
     $('#world-tab').addEventListener('click', () => toggle('world'));
+    // FB9-6 (12-10) · the 📍 pill opens the map, re-centred on where the PC stands (the player could not find the map)
+    const here = $('#v2-here');
+    if (here) here.addEventListener('click', () => { if (!enabled) return; PPWorldMap.reset(); openAt('world', 'map'); });
     // #npc-tab belongs to npcpanel.js; on a v2 save it is ours. Caught on the way DOWN (capture) so the
     // cast drawer's own listener on the button never runs — otherwise it would open an empty cast beside us.
     document.addEventListener('click', (e) => {
@@ -347,14 +411,27 @@ window.PPPcPanel = (function () {
     }, true);
     $('#v2d-close').addEventListener('click', () => setPane(null));
     $('#v2d-reload').addEventListener('click', () => (pane === 'npc' ? refreshNpc() : pane === 'world' ? refreshWorld() : refresh(true)));
-    wtab = ['map', 'clock', 'plot'].includes(read(K_WTAB, 'map')) ? read(K_WTAB, 'map') : 'map';
+    wtab = ['map', 'clock', 'plot', 'news'].includes(read(K_WTAB, 'map')) ? read(K_WTAB, 'map') : 'map';
     body.addEventListener('click', (e) => {
       const wt = e.target.closest('[data-wtab]');
-      if (wt) { wtab = wt.dataset.wtab; write(K_WTAB, wtab); paintWorld(); return; }
+      if (wt) {
+        wtab = wt.dataset.wtab; write(K_WTAB, wtab); paintWorld();
+        nav.querySelector('[aria-current]')?.focus();
+        return;
+      }
       if (pane === 'world' && world && PPWorldMap.onClick(e, $('#wm-pane'), world)) return;
       const row = e.target.closest('.npg-row[data-npc]');
-      if (row) { npcPick = row.dataset.npc; card = null; paintNpc(); refreshNpc(); body.scrollTop = 0; return; }
-      if (e.target.closest('#npf-back')) { npcPick = null; paintNpc(); body.scrollTop = 0; return; }
+      if (row) {
+        npcPick = row.dataset.npc; card = null;
+        paintNpc(); refreshNpc(); body.scrollTop = 0;
+        body.focus({ preventScroll: true });
+        return;
+      }
+      if (e.target.closest('#npf-back')) {
+        npcPick = null; paintNpc(); body.scrollTop = 0;
+        body.focus({ preventScroll: true });
+        return;
+      }
       const deep = e.target.closest('[data-sheet]');
       if (deep) PPSheet.open(deep.dataset.sheet, { raw: true });
       // the card's own clicks (the figure · the wound list · the jumps · a gap's button) are personcard.js's
@@ -368,6 +445,7 @@ window.PPPcPanel = (function () {
     if (v2) paintRail();                           // the 👥 button's name is ours on a v2 save, before any answer
     try { PPV2Clock.start(v2, { onPill: () => { if (!enabled) return false; openAt('world', 'clock'); return true; } }); PPV2Clock.onData(() => { if (pane === 'world' && wtab !== 'map') paintWorld(); }); } catch (e) { /* no clock on this page */ }
     document.body.classList.toggle('v2-play', v2);
+    $('#npc-tab').setAttribute('aria-controls', v2 ? 'v2-drawer' : 'npc-drawer');
     $('#pc-tab').hidden = !v2;
     $('#world-tab').hidden = !v2;
     setEnabled(storyStarted);

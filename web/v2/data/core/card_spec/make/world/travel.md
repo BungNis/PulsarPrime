@@ -1,0 +1,2 @@
+[DECIDE] Propose a method only when the draft has a way of travel the methods lack(a griffin,an airship,a sand-skiff,a teleport circle)or clearly changes a default(horses here run 20 km/h→same id with the new kmh).An ordinary world→methods=
+[CONFLICT] Only when the author contradicts THEMSELF about a way of travel add one item to conflicts:field "methods",problem,2-3 options{label,value};the FIRST option is what you used.Otherwise conflicts=

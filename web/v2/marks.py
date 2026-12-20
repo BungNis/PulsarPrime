@@ -209,7 +209,16 @@ def _until(d, now_min):
     return None
 
 
-def _cooldown(d) -> int:
+def _default_cd() -> int:
+    """MARKCARD 12-07 · default rest (story min) for a mark with no author cooldown — data/core/unlock.json."""
+    try:
+        from . import unlock as UL
+        return max(0, int(UL.table().get("default_cooldown_min") or 0))
+    except Exception:
+        return 0
+
+
+def _cooldown(d, mid=None) -> int:
     """PLANSHORT P4 · `cooldown:{min:N}` — after it goes off it waits N story minutes before it can come on again."""
     c = (d or {}).get("cooldown")
     try:
@@ -219,6 +228,8 @@ def _cooldown(d) -> int:
             return max(0, int(c))
     except (TypeError, ValueError):
         pass
+    if c is None and mid not in RUNGS:                   # MARKCARD 12-07 · explicit 0 wins; climax rungs fire per climax
+        return _default_cd()
     return 0
 
 
@@ -303,7 +314,7 @@ def group_of(mid: str, d: dict) -> str:
 def rank_of(mid: str, d: dict, idx: int):
     if isinstance((d or {}).get("rank"), (int, float)):
         return (2, d["rank"], idx)
-    cf = _chain_floor((d or {}).get("when") or {})
+    cf = _chain_floor(C.canon((d or {}).get("when") or {}))
     if cf is not None:
         return (1, cf, idx)
     return (0, RUNGS.index(rung_of(mid)) * -1 if rung_of(mid) else 0, idx)
@@ -335,11 +346,34 @@ def ladder_on(db, who, turn: int) -> bool:
                and not rung_of(m) for m, d in ds.items())
 
 
-def check(save, now_min: int, turn: int, now_ev: dict = None, record=None) -> list:
+def eligible_for_ai(save, who, now_min: int, turn: int = 0) -> list:
+    """PLAYAID M (12-16) · the marks of `who` the Auditor may trigger this turn (the same list the `[MARKS]` brief
+    shows): not on yet · not walled · not switched off · not spent (again:false) · not cooling down."""
+    ds = defs(save.db, who)
+    if not ds:
+        return []
+    st, sw = state(save.db, who), switches(save.db, who)
+    out = []
+    for mid, d in ds.items():
+        rec = st.get(mid) or {}
+        if rec.get("on") or _walled(save, who, d, now_min) or is_off(d, sw.get(mid)) \
+                or (rec.get("n") and d.get("again") is False):
+            continue
+        _cd = _cooldown(d, mid)
+        if _cd and rec.get("off_at") is not None and int(now_min) - int(rec["off_at"]) < _cd:
+            continue
+        out.append((mid, d))
+    return out
+
+
+def check(save, now_min: int, turn: int, now_ev: dict = None, record=None, forced=None) -> list:
     """Every mark of every owner: what came true comes on · what has run out goes off. → [events]
-    now_ev = {who: {...}} this turn's own events (vars now.*) — None outside a turn (those conditions then wait)."""
+    now_ev = {who: {...}} this turn's own events (vars now.*) — None outside a turn (those conditions then wait).
+    forced = [(who, mid)] — PLAYAID M · marks the Auditor named this turn from the [MARKS] descriptions (the machine's
+    guards — walled · switched off · spent · cooling down · group/rung losers — still hold)."""
     cx = V.Cx(save, now_min, turn)
     cx.now_ev = now_ev or {}
+    forced_set = {(str(w), str(m)) for w, m in (forced or [])}
     out = []
     for who in owners(save.db):
         if who not in save.actors:
@@ -364,7 +398,10 @@ def check(save, now_min: int, turn: int, now_ev: dict = None, record=None) -> li
                     boundary = int(rec.get("turn") or -1) != int(turn) and not end
                     end = end or boundary
                 elif last == "while":
-                    end = end or C.ev(cx, d.get("when") or {}, who, d.get("toward"), rec.setdefault("mem", {})) is not True
+                    # a forced (Auditor-judged) mark stays on through its activation turn even if its machine `when`
+                    # is not literally true; from the next turn the condition decides again
+                    end = end or (int(rec.get("forced_turn") or -1) != int(turn)
+                                  and C.ev(cx, d.get("when") or {}, who, d.get("toward"), rec.setdefault("mem", {})) is not True)
                 elif rec.get("until") is not None:
                     end = end or int(now_min) > int(rec["until"])
                 if not end:
@@ -377,15 +414,19 @@ def check(save, now_min: int, turn: int, now_ev: dict = None, record=None) -> li
                     continue
             if walled or off or (rec.get("n") and d.get("again") is False):
                 continue
-            _cd = _cooldown(d)
+            _cd = _cooldown(d, mid)
             if _cd and rec.get("off_at") is not None and int(now_min) - int(rec["off_at"]) < _cd:
                 continue                                 # PLANSHORT P4 · still cooling down from its last run
             if mid in skip_rung:
                 continue
             trace = []
-            if C.ev(cx, d.get("when") or {}, who, d.get("toward"), rec.setdefault("mem", {}), trace=trace) is True:
+            _forced = (str(who), str(mid)) in forced_set
+            if _forced or C.ev(cx, d.get("when") or {}, who, d.get("toward"), rec.setdefault("mem", {}), trace=trace) is True:
                 rec.update(on=True, at=int(now_min), turn=int(turn), until=_until(d, now_min), n=int(rec.get("n") or 0) + 1,
-                           why=[{k: t.get(k) for k in ("v", "cur", "ok") if k in t} for t in trace][:8])
+                           why=([{"v": "ai", "ok": True}] if _forced else
+                                [{k: t.get(k) for k in ("v", "cur", "ok") if k in t} for t in trace][:8]))
+                if _forced:
+                    rec["forced_turn"] = int(turn)
                 # V1FEEL M1 · a TRUE activation always brings the frame; a turn-boundary re-arm only every `cadence`
                 # turns (วัฒน์: `commanding` re-armed 30/39 turns and the Narrator copied it every time)
                 if boundary:
@@ -395,13 +436,40 @@ def check(save, now_min: int, turn: int, now_ev: dict = None, record=None) -> li
                 out.append({"who": who, "id": mid, "op": "on", "name": d.get("name") or mid, "text": PT.render(d.get("text"), save.db, who, d.get("toward"))[:900],
                             "show": d.get("show") or "toast", "why": rec["why"],
                             "remind": bool(rec.get("remind")),
+                            **({"finish": True} if d.get("finish") is True else {}),   # FB9 12-11 · orders its owner's finish
                             # this ON is only a re-arm of the same state after the turn boundary → not news
                             **({"repeat": True} if boundary else {})})
         if json.dumps([st, sw], sort_keys=True, ensure_ascii=False, default=str) != before:
             save_state(save.db, who, st, sw)
     if record:
         for e in out:
-            record({"tag": "v2_mark", "turn": turn, **{k: v for k, v in e.items() if k in ("who", "id", "op", "name", "why")}})
+            record({"tag": "v2_mark", "turn": turn, **{k: v for k, v in e.items() if k in ("who", "id", "op", "name", "why", "finish")}})
+    return out
+
+
+def would_come(save, who, now_min: int, turn: int, now_ev: dict) -> list:
+    """FB9 F2 · the marks of `who` whose `when` would come TRUE with `now_ev` as this turn's events, and that are not on
+    already → [(id, def)]. PURE — it reads what check() reads and writes nothing (no state, no memory: `mem` is a copy)."""
+    import copy
+    cx = V.Cx(save, now_min, turn)
+    cx.now_ev = now_ev or {}
+    ds = defs(save.db, who)
+    if not ds:
+        return []
+    st, sw = state(save.db, who), switches(save.db, who)
+    skip = _rung_losers(cx, save, who, ds, st, turn, now_min)
+    skip |= _group_losers(cx, save, who, ds, st, now_min, skip)
+    out = []
+    for mid, d in ds.items():
+        rec = st.get(mid) or {}
+        if rec.get("on") or mid in skip or _walled(save, who, d, now_min) or is_off(d, sw.get(mid)) \
+                or (rec.get("n") and d.get("again") is False):
+            continue
+        _cd = _cooldown(d, mid)
+        if _cd and rec.get("off_at") is not None and int(now_min) - int(rec["off_at"]) < _cd:
+            continue
+        if C.ev(cx, d.get("when") or {}, who, d.get("toward"), copy.deepcopy(rec.get("mem") or {})) is True:
+            out.append((mid, d))
     return out
 
 
@@ -539,6 +607,10 @@ def def_errors(d: dict, *, mature: bool, cx=None, who=None) -> list:
         c = d["cooldown"]
         if not (isinstance(c, dict) and isinstance(c.get("min"), int) and c["min"] >= 0):
             errs.append("cooldown: {min: N} — story minutes it waits after going off before it can come on again")
+    if "finish" in d and not isinstance(d["finish"], bool):   # FB9 12-11 · coming on orders THIS person to finish
+        errs.append("finish: true (the turn it comes on orders its owner to finish — only them) or false")
+    elif d.get("finish") and not mature:
+        errs.append("finish: the mature layer is off in this campaign")
     if "start_off" in d and not isinstance(d["start_off"], bool):
         errs.append("start_off: true (off until an unlock's mark_on) or false")
     # V1FEEL M2 · optional, data-only flexibility (old saves without them keep the defaults)

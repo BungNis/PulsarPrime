@@ -26,7 +26,9 @@ DRAWN = ("adult_m", "adult_f", "teen_m", "teen_f", "child_m", "child_f")   # 3-g
 
 def shapes(race: str = "human") -> dict:
     """body_shapes.json — the proportions the X-ray drawer re-maps its adult_m figure with."""
-    return (B._load(B.DATA / "races" / race / "body_shapes.json") or {}).get("shapes") or {}
+    fp = B.DATA / "races" / race / "body_shapes.json"
+    fp = fp if fp.is_file() else B.DATA / "races" / "human" / "body_shapes.json"           # NR: no own sheet → human's
+    return (B._load(fp) or {}).get("shapes") or {}
 
 
 def screen_rows(race: str) -> dict:

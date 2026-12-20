@@ -273,4 +273,9 @@ def install(data: bytes, rename: str = "", chat: bool = True) -> dict:
     except Exception:
         shutil.rmtree(dest, ignore_errors=True)
         raise
-    return {"name": name, "manifest": m, "files": len(plan), "chat": chat}
+    try:                                                 # FB9 F2 · a bundle's marks/words the machine cannot read are counted,
+        from . import readcheck as RCK                   # not rewritten behind the owner's back (the page offers "ซ่อมให้")
+        unreadable = len(RCK.scan(dest))
+    except Exception:
+        unreadable = 0
+    return {"name": name, "manifest": m, "files": len(plan), "chat": chat, "unreadable": unreadable}

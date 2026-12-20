@@ -7,7 +7,11 @@
   "walk":  {"kmh": 5,  "th": "เดิน", "on": ["road", "path", "inside"]},
   "horse": {"kmh": 10, "th": "ขี่ม้า", "needs_tag": "mount", "on": ["road", "path"]},
   "cart":  {"kmh": 4,  "th": "นั่งเกวียน", "on": ["road"]},
-  "boat":  {"kmh": 6,  "th": "นั่งเรือ", "on": ["water"]}
+  "boat":  {"kmh": 6,  "th": "นั่งเรือ", "on": ["water"]},
+  "jump":   {"kmh": 3153566666667.0, "th": "กระโดด", "cosmos": true, "needs_ship": true, "on": ["space"]},
+  "hyperlane": {"kmh": 9460730472580.8, "th": "ไฮเปอร์เลนส์", "cosmos": true, "needs_ship": true, "on": ["space"]},
+  "flight": {"kmh": 5000000, "th": "บินในระบบ", "cosmos": true, "needs_ship": true, "on": ["system"]},
+  "orbit":  {"kmh": 28000, "th": "ขึ้นลงวงโคจร", "cosmos": true, "needs_ship": true, "on": ["surface", "orbit"]}
  },
  "default_way": "path",
  "tree_edge": {"dist": "adjacent", "way": "inside"},
@@ -26,6 +30,10 @@
   "unknown_place": "ไม่รู้ว่า{to}อยู่ที่ไหน",
   "needs": "ต้องมี{thing}ก่อนถึงจะไป{to}แบบนี้ได้",
   "not_allowed": "ไม่ได้รับอนุญาตให้ผ่านทางไป{to}",
-  "unknown_method": "ไปแบบนั้นไม่ได้"
+  "unknown_method": "ไปแบบนั้นไม่ได้",
+  "no_fuel": "เชื้อเพลิงไม่พอไปถึง{to} — ต้องเติมก่อน",
+  "no_jump_zone": "ยานกระโดดเข้าไปใกล้{to}ไม่ได้ (เขตห้ามกระโดด)",
+  "anchor_blocked": "จุดตรึงของ{to}ถูกปิดกั้น — เข้า/ออกไม่ได้ตอนนี้",
+  "long_trip": "ทางไป{to}ใช้เวลาหลายชั่วโมงถึงหลายวัน — ต้องเดินทางด้วยการข้ามเวลา ไม่ใช่ในเทิร์นเดียว"
  }
 }

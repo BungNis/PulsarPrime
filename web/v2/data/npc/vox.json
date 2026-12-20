@@ -1,8757 +1,2762 @@
 {
- "schema": "v2.npc.vox.2",
- "status": "standard · IKIGOE 2026-11-10",
- "about": "Standard moan library for /สไตล์เสียง. Two styles (normal/doujin), Thai only. IKIGOE 11-10: each row carries ctx · rung · lvl (1-4 dirt level) and a BASE sound in `w` with the original spelling in `form_hint`; `types` names the four voice types and `forms` the ways a base sound may be written, so the engine offers shapes rather than one fixed word.",
+ "schema": "vox/3",
+ "status": "VOXTHAI 12-13 · 3 axes · Thai first · overdone = Thai situational bank only · English empty (structure only)",
+ "about": "Moan library for /สไตล์เสียง (whole story) and /สไตล์เสียง <ชื่อ> <แกน> (one person · speech.json moan_style). Per language under `langs`; Thai has three styles: normal (native Thai) · overdone (native Thai situational groups, each word carries `when` = the situation it belongs to · no borrowed Japanese sounds) · doujin (overdone + Japanese words bound to the stage by meaning + ~). Stages 0-3 = ยังไม่ขึ้น/กำลังขึ้น/ใกล้/จวนเจียน (intim.stage_of); `fin` = the sound at the moment of finishing (peakcatch receipt voice slot). The machine picks 1-2 per body per intimate turn and never one the last 3 turns' prose already carries. Throat/gag sounds are ctx-restricted (throat · choke · oral) so they only appear when a mouth is full.",
  "styles": {
   "normal": {
-   "th": "ธรรมดา",
-   "en": "Natural",
+   "th": "ปกติ",
+   "en": "Normal",
    "density": [
     1,
     1
    ],
-   "desc": "เสียงครางสมจริง ไทยล้วน สั้นและกลั้นตามธรรมชาติ · รูปการเขียนสูงสุดถึงชั้น 2 (ไม่มีรูปหัวใจ/คำทับศัพท์) · ปกติ 1 เสียง/เทิร์น (2 เฉพาะถึงจุด) · ผู้เล่าได้เสียงฐานพร้อมวิธีเขียน 2-3 แบบ เลือกเองไม่ให้ซ้ำเทิร์นก่อน"
+   "broken": false,
+   "n": [
+    1,
+    1,
+    2,
+    2
+   ],
+   "desc": "เสียงไทยแท้ ปากปิด อึ/อื ปากเปิด อะ/อา ลมหายใจ ฮ/แฮ/ซี้ด สั้น ๆ อุ๊ย/โอ๊ย · ยืดไม่เกิน 2 · ไม่มี ! · ไม่พูดขาด"
+  },
+  "overdone": {
+   "th": "เกินจริง",
+   "en": "Over the top",
+   "density": [
+    1,
+    2
+   ],
+   "broken": true,
+   "n": [
+    1,
+    1,
+    2,
+    2
+   ],
+   "desc": "ไทยแท้ล้วน — เสียงแรงขึ้นด้วยการยืด/ซ้ำ/เปลี่ยนชนิดเสียงตามสถานการณ์ · ยืดด้วย ~ ได้ · ไม่ไล่วรรณยุกต์ 4 ไม้ · พูดขาดได้ตั้งแต่ขั้นใกล้ · มี ! · เสียงแปลก/แตกสลายมีกลุ่มของตัวเอง",
+   "tilde": [
+    1,
+    2
+   ]
   },
   "doujin": {
-   "th": "ญี่ปุ่น-โดจิน-เฮนไต",
+   "th": "โดจิน",
    "en": "Doujin",
    "density": [
     1,
     2
    ],
-   "desc": "เสียงครางแนวนิยาย/โดจิน ไทย+คำญี่ปุ่นทับศัพท์+อุทาน · ไต่ถึงชั้น 3-4 (゛ · ภาษาวิบัติ) ตามค่าความเสื่อมของตัวละคร · รูปการเขียนหลากหลายกว่า และโควตา 1 เสียง/เทิร์น (2 เฉพาะถึงจุด)"
-  },
-  "ikigoe": {
-   "th": "อิกิโกเอะ (นิสัยเฉพาะตัว)",
-   "en": "Ikigoe (personal)",
-   "density": [
+   "broken": true,
+   "n": [
+    1,
+    1,
+    2,
+    2
+   ],
+   "base": "overdone",
+   "jp_rate": [
+    2,
+    3
+   ],
+   "tilde": [
     1,
     2
    ],
-   "desc": "เสียงอิกิโกเอะเฉพาะตัวละครที่ตั้ง moan_style: ikigoe · ใช้คลัง doujin แต่โทนเป็นของคนนั้น · ไม่มีรูปหัวใจ · ผู้เล่าเลือกส่งหรือไม่ส่งได้ · 1 เสียง/เทิร์น (2 เฉพาะถึงจุด)"
+   "desc": "เกินจริง + คำญี่ปุ่นทับศัพท์ผูกตามขั้น (อิไต ดาเมะ คิโมจิ อิกุ) ไม่เกิน 1 คำ/คน/เทิร์น + ~ 1-2 ตัว · ไม่ใส่คำเรียกคน"
   }
  },
- "rungs": {
-  "stirring": "ยังไม่มีอะไรต้องฝืน — ลมหายใจกับเสียงในคอ",
-  "held": "มีอะไรให้กลั้น — เสียงถูกหยุดก่อนออก",
-  "slipping": "ควบคุมเริ่มหลุด — เสียงเล็ดลอดแล้วถูกตัด",
-  "breaking": "ควบคุมหมดแล้ว — เสียงต่อเนื่อง",
-  "peak": "ถึงจุดสุดยอดเทิร์นนี้"
+ "alias": {
+  "ikigoe": "overdone",
+  "aegigoe": "normal",
+  "natural": "normal",
+  "doujin-old": "doujin",
+  "doujin_old": "doujin"
  },
- "tags": {
-  "ลมหายใจ": "เสียงลมหายใจเป็นหลัก",
-  "โพรงจมูก": "ปากปิด ออกทางจมูก",
-  "กลั้น": "ถูกกลั้นไว้",
-  "หลุด": "หลุดออกมาแล้ว",
-  "ปล่อย": "ปล่อยเสียงต่อเนื่อง",
-  "ถึงจุด": "ช่วงถึงจุดสุดยอด",
-  "ปากไม่ว่าง": "ปากมีอะไรอยู่",
-  "จูบ": "ถูกจูบปิดปาก",
-  "เจ็บ": "เจ็บปนเสียว",
-  "คำพูด": "คำพูดสั้นปนคราง (moan_word)",
-  "อุทาน": "อุทาน/คำพิเศษ",
-  "ญี่ปุ่น": "คำญี่ปุ่นทับศัพท์",
-  "เป็นจังหวะ": "เสียงมาเป็นจังหวะ",
-  "ยาว": "ยืดเสียงยาว",
-  "สั้น": "สั้นและขาด",
-  "ปาก": "ใช้ปาก/อม — เสียงอู้อี้หรือติดในปาก",
-  "คอ": "ถูกดันลึกถึงคอ — เสียงกลืน/อือก",
-  "สำลัก": "สำลัก/สะอึก — เสียงแค่ก ฮ็อก",
-  "ถอน": "ถอนออกมาแล้ว — อุทานหรือหอบ",
-  "สอด": "จังหวะสอดใส่ — ครั้งแรก/สุด/ลึก"
+ "alias_th": {
+  "อิกิโกเอะ": "overdone",
+  "ธรรมดา": "normal",
+  "ญี่ปุ่น-โดจิน-เฮนไต": "doujin"
  },
- "entries": [
-  {
-   "w": "ฟู่",
-   "g": "m",
-   "style": "any",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "หายใจออกแรง",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "หึ",
-   "g": "m",
-   "style": "any",
-   "rung": "stirring",
-   "tags": [
-    "สั้น"
-   ],
-   "when": "เสียงในจมูก",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึม",
-   "g": "m",
-   "style": "any",
-   "rung": "stirring",
-   "tags": [
-    "โพรงจมูก"
-   ],
-   "when": "ปากปิด",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อืม",
-   "g": "m",
-   "style": "any",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "ครางเบา",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮึ",
-   "g": "m",
-   "style": "any",
-   "rung": "stirring",
-   "tags": [
-    "สั้น"
-   ],
-   "when": "เสียงสั้นในคอ",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮึ่ม",
-   "g": "m",
-   "style": "any",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "หายใจในคอ",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮื่อ",
-   "g": "m",
-   "style": "any",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "ลมหายใจยาว",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "เฮ่อ",
-   "g": "m",
-   "style": "any",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "ลมหายใจร้อน",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "งึด",
-   "g": "m",
-   "style": "any",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "โพรงจมูก"
-   ],
-   "when": "ปากปิด กลั้น",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึก",
-   "g": "m",
-   "style": "any",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "เจ็บ"
-   ],
-   "when": "กัดฟันกลั้น · เจ็บจนกลั้น",
-   "ctx": "general",
-   "states": [
-    "afraid",
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึ่ก",
-   "g": "m",
-   "style": "any",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "เจ็บ"
-   ],
-   "when": "กลั้นในลำคอ · เจ็บจนเสียงขาด",
-   "ctx": "general",
-   "states": [
-    "afraid",
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึ้ด",
-   "g": "m",
-   "style": "any",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลั้นหายใจ",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮึด",
-   "g": "m",
-   "style": "any",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลั้นสุดตัว",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮึบ",
-   "g": "m",
-   "style": "any",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "สั้น"
-   ],
-   "when": "กลั้นตอนถูกจับ",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮึ่ก",
-   "g": "m",
-   "style": "any",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "เจ็บ"
-   ],
-   "when": "กลั้นจนคอเกร็ง · เจ็บจนกัดฟัน",
-   "ctx": "general",
-   "states": [
-    "afraid",
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮุด",
-   "g": "m",
-   "style": "any",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลืนเสียงลงคอ",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "งึก",
-   "g": "m",
-   "style": "any",
-   "rung": "held",
-   "ctx": "oral",
-   "tags": [
-    "ปาก",
-    "โพรงจมูก"
-   ],
-   "when": "ปากเต็ม",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึก",
-   "g": "m",
-   "style": "any",
-   "rung": "held",
-   "ctx": "oral",
-   "tags": [
-    "กลั้น",
-    "ปาก"
-   ],
-   "when": "ถูกดันเข้าปาก",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อุก",
-   "g": "m",
-   "style": "any",
-   "rung": "held",
-   "ctx": "oral",
-   "tags": [
-    "กลั้น",
-    "ปาก"
-   ],
-   "when": "จุกในคอ",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮึก",
-   "g": "m",
-   "style": "any",
-   "rung": "held",
-   "ctx": "oral",
-   "tags": [
-    "กลั้น",
-    "ปาก"
-   ],
-   "when": "อมแล้วกลั้น",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อือก",
-   "g": "m",
-   "style": "any",
-   "rung": "held",
-   "ctx": "throat",
-   "tags": [
-    "กลั้น",
-    "คอ"
-   ],
-   "when": "กลืนไม่ทัน",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อ๊อก",
-   "g": "m",
-   "style": "any",
-   "rung": "held",
-   "ctx": "throat",
-   "tags": [
-    "กลั้น",
-    "คอ"
-   ],
-   "when": "ปลายชนคอหอย",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "งืม",
-   "g": "m",
-   "style": "any",
-   "rung": "slipping",
-   "tags": [
-    "ปากไม่ว่าง",
-    "โพรงจมูก"
-   ],
-   "when": "ปากปิด",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ซี้ด",
-   "g": "m",
-   "style": "any",
-   "rung": "slipping",
-   "tags": [
-    "สั้น",
-    "อุทาน",
-    "เจ็บ"
-   ],
-   "when": "สูดลมผ่านฟัน · เจ็บจนสูดลม",
-   "ctx": "general",
-   "states": [
-    "afraid",
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "มึ่ม",
-   "g": "m",
-   "style": "any",
-   "rung": "slipping",
-   "tags": [
-    "จูบ"
-   ],
-   "when": "ถูกจูบ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อึ่ด",
-   "g": "m",
-   "style": "any",
-   "rung": "slipping",
-   "tags": [
-    "หลุด"
-   ],
-   "when": "หลุดในคอ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อื้ม",
-   "g": "m",
-   "style": "any",
-   "rung": "slipping",
-   "tags": [
-    "ปากไม่ว่าง",
-    "โพรงจมูก"
-   ],
-   "when": "ปากไม่ว่าง",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ่ะ",
-   "g": "m",
-   "style": "any",
-   "rung": "slipping",
-   "tags": [
-    "สั้น",
-    "หลุด"
-   ],
-   "when": "หลุดเบา ๆ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮึ่กๆ",
-   "g": "m",
-   "style": "any",
-   "rung": "slipping",
-   "tags": [
-    "หลุด",
-    "เป็นจังหวะ"
-   ],
-   "when": "หลุดเป็นจังหวะ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮึ่ม",
-   "g": "m",
-   "style": "any",
-   "rung": "slipping",
-   "tags": [
-    "ปากไม่ว่าง"
-   ],
-   "when": "ปากปิด",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮึ่มๆ",
-   "g": "m",
-   "style": "any",
-   "rung": "slipping",
-   "tags": [
-    "หลุด"
-   ],
-   "when": "ครางในคอ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮ่ะ",
-   "g": "m",
-   "style": "any",
-   "rung": "slipping",
-   "tags": [
-    "สั้น",
-    "หลุด"
-   ],
-   "when": "หลุดออกมา",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮ่าๆ",
-   "g": "m",
-   "style": "any",
-   "rung": "slipping",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "หายใจแรง",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "เฮือก",
-   "g": "m",
-   "style": "any",
-   "rung": "slipping",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "หายใจกระตุก",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "แค่ก",
-   "g": "m",
-   "style": "any",
-   "rung": "breaking",
-   "ctx": "choke",
-   "tags": [
-    "สำลัก"
-   ],
-   "when": "สำลัก",
-   "states": [
-    "afraid",
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "แค่กๆ",
-   "g": "m",
-   "style": "any",
-   "rung": "breaking",
-   "ctx": "choke",
-   "tags": [
-    "สำลัก",
-    "เป็นจังหวะ"
-   ],
-   "when": "สำลักหลายครั้ง",
-   "states": [
-    "afraid",
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ครื้ดด",
-   "g": "m",
-   "style": "any",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "เสียงต่ำครูดในคอ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อึ่กก",
-   "g": "m",
-   "style": "any",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "เกร็งจนเสียงขาด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อื้ออ",
-   "g": "m",
-   "style": "any",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "ครางในคอ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ่าาา",
-   "g": "m",
-   "style": "any",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "ยาว"
-   ],
-   "when": "ครางยาว",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊อกก",
-   "g": "m",
-   "style": "any",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "เสียงติดคอ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "bright"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮึ่มมม",
-   "g": "m",
-   "style": "any",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "ครางต่ำ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮ้าาา",
-   "g": "m",
-   "style": "any",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "ยาว"
-   ],
-   "when": "ปล่อยเสียงต่ำ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "เฮื้อออ",
-   "g": "m",
-   "style": "any",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "ยาว"
-   ],
-   "when": "ลมหายใจยาวปนเสียง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ซี้ดดด...ฮ่า",
-   "g": "m",
-   "style": "any",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด"
-   ],
-   "when": "ตอนสูดลมแล้วปล่อย",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "reedy"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อึ่กก...ฮ่าาา",
-   "g": "m",
-   "style": "any",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด"
-   ],
-   "when": "ตอนถึงจุด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อื้ดด",
-   "g": "m",
-   "style": "any",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด",
-    "สั้น"
-   ],
-   "when": "ตอนกัดฟัน",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊ากก",
-   "g": "m",
-   "style": "any",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด",
-    "สั้น"
-   ],
-   "when": "ตอนปล่อยสุดตัว",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "bright"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮึ่ก...อ้าา",
-   "g": "m",
-   "style": "any",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด"
-   ],
-   "when": "ตอนเกร็งถึงจุด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮึ้ออาา",
-   "g": "m",
-   "style": "any",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด"
-   ],
-   "when": "ตอนเสียงขาด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "งืม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "โพรงจมูก"
-   ],
-   "when": "ปากยังปิด",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "งืม~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "งือ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "โพรงจมูก"
-   ],
-   "when": "เสียงในจมูก",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "งือ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฟู่",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "ลมหายใจร้อนออกปาก · หายใจออกแรง",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "ฟู่~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "มึ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "โพรงจมูก"
-   ],
-   "when": "ปากปิดสนิท",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "มึ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "หืม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "หายใจเข้าลึก",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "หืม~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ",
-    "สั้น"
-   ],
-   "when": "เสียงแรกตอนถูกแตะ",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "อึ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "โพรงจมูก"
-   ],
-   "when": "ครางอู้อี้",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "อึม~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อืม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "ลมหายใจเริ่มติดเสียง",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "อืม~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อือ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "ครางเบาในคอ",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "อือ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อืออ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "ยาว",
-    "ลมหายใจ"
-   ],
-   "when": "ครางต่อเนื่องเบา ๆ",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "อืออ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อื่อ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "โพรงจมูก"
-   ],
-   "when": "ปากปิด อู้อี้",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "อื่อ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อื้",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "ครางในลำคอ",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "อื้~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮึ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "โพรงจมูก"
-   ],
-   "when": "หายใจออกทางจมูก",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "ฮึ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮึม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "หายใจในคอ",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "ฮึม~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮืม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "หายใจสั่น",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "ฮืม~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮื่อ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "ยาว",
-    "ลมหายใจ"
-   ],
-   "when": "ลมหายใจยาว",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "ฮื่อ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "เฮ่อ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "ลมหายใจร้อน · หายใจร้อน",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "เฮ่อ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "แฮ่ก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "หอบเบา ๆ",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "form_hint": "แฮ่ก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึก…เจ็บ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "ctx": "anal",
-   "tags": [
-    "สอด",
-    "เจ็บ"
-   ],
-   "when": "เข้าทางทวารครั้งแรก",
-   "states": [
-    "afraid",
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อึก…เจ็บ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮ็อก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "ctx": "choke",
-   "tags": [
-    "กลั้น",
-    "สำลัก"
-   ],
-   "when": "ถูกดันจนสะอึก",
-   "states": [
-    "afraid",
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "ฮ็อก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "งึ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "โพรงจมูก"
-   ],
-   "when": "ปากปิดสนิท",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "งึ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "งึก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "โพรงจมูก"
-   ],
-   "when": "ปากปิด กลั้นไว้",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "งึก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "งึม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "ปากไม่ว่าง",
-    "โพรงจมูก"
-   ],
-   "when": "ปากปิด",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "งึม~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "งืม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "ปากไม่ว่าง",
-    "โพรงจมูก"
-   ],
-   "when": "ปากไม่ว่าง",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "งืม~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "งุก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "โพรงจมูก"
-   ],
-   "when": "ปากปิด กลืนเสียง",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "งุก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ดาเมะ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "คำพูด",
-    "ญี่ปุ่น"
-   ],
-   "when": "ปากบอกไม่ไหว",
-   "ctx": "general",
-   "states": [
-    "shame",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "ดาเมะ~…",
-   "lvl": 4,
-   "type": "ikigoe"
-  },
-  {
-   "w": "มึ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "ปากไม่ว่าง",
-    "โพรงจมูก"
-   ],
-   "when": "กลั้นในลำคอ · ปากปิดสนิท",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "มึ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อย่า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "คำพูด",
-    "สั้น"
-   ],
-   "when": "ปากบอกอย่า",
-   "ctx": "general",
-   "states": [
-    "shame",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อย่า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อึก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "สั้น"
-   ],
-   "when": "กลั้นตอนถูกกระแทก",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อึก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึก…เจ็บ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "เจ็บ"
-   ],
-   "when": "กลั้นเพราะเจ็บ",
-   "ctx": "general",
-   "states": [
-    "afraid",
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อึก~…เจ็บ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึกก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลั้นจนเสียงขาด",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อึกก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึก…ฮึก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "เป็นจังหวะ"
-   ],
-   "when": "กลั้นสองจังหวะ",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อึก…ฮึก~",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึด",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลั้นหายใจ",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อึด~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "ปากไม่ว่าง",
-    "โพรงจมูก"
-   ],
-   "when": "ปากอู้อี้",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อึม~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึ่ก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลั้นตอนถูกกระแทกแรง",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อึ่ก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึ้ก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "สั้น",
-    "เจ็บ"
-   ],
-   "when": "เจ็บจนเสียงขาด",
-   "ctx": "general",
-   "states": [
-    "afraid",
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อึ้ก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึ๊ก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลั้นจนตัวเกร็ง",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อึ๊ก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึ๊บ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "สั้น"
-   ],
-   "when": "กลั้นจนเสียงขาด",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อึ๊บ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อืม…งืม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "ปากไม่ว่าง"
-   ],
-   "when": "ปากถูกปิด",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อืม~…งืม~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อุก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลืนเสียงลงคอ",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อุก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อ็อบ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลั้นจนสะดุ้ง",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อ็อบ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮึก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลั้นสุดตัว",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "ฮึก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮึกก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "ยาว"
-   ],
-   "when": "กลั้นจนมือเกร็ง",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "ฮึกก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮึด",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลั้นไม่ให้เสียงหลุด",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "ฮึด~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮึบ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "สั้น"
-   ],
-   "when": "กลั้นตอนถูกจับ",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "ฮึบ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮุก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลั้นสุดเสียง",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "ฮุก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "งึก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "ctx": "oral",
-   "tags": [
-    "ปาก",
-    "โพรงจมูก"
-   ],
-   "when": "ปากเต็มจนเสียงติด",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "งึก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "งื้อ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "ctx": "oral",
-   "tags": [
-    "ปาก",
-    "โพรงจมูก"
-   ],
-   "when": "ปากเต็ม พูดไม่ออก",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "งื้อ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "มึ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "ctx": "oral",
-   "tags": [
-    "ปาก",
-    "โพรงจมูก"
-   ],
-   "when": "ปากปิดเพราะอมอยู่",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "มึ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "ctx": "oral",
-   "tags": [
-    "กลั้น",
-    "ปาก"
-   ],
-   "when": "ถูกดันเข้าปากจนกลืนเสียง",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อึก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึกๆ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "ctx": "oral",
-   "tags": [
-    "ปาก",
-    "เป็นจังหวะ"
-   ],
-   "when": "ถูกกระแทกในปากหลายครั้ง",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อึกๆ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อุก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "ctx": "oral",
-   "tags": [
-    "กลั้น",
-    "ปาก"
-   ],
-   "when": "ถูกดันจนจุก",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อุก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮึก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "ctx": "oral",
-   "tags": [
-    "กลั้น",
-    "ปาก"
-   ],
-   "when": "อมแล้วกลั้น",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "ฮึก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮืม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "ctx": "oral",
-   "tags": [
-    "ปาก",
-    "โพรงจมูก"
-   ],
-   "when": "ปากไม่ว่าง",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "ฮืม~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึ๊ก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "ctx": "penetration",
-   "tags": [
-    "กลั้น",
-    "สอด"
-   ],
-   "when": "ถูกดันจนจุก",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อึ๊ก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อือก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "ctx": "throat",
-   "tags": [
-    "กลั้น",
-    "คอ"
-   ],
-   "when": "ถูกดันลึกในคอ",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อือก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อ๊อก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "ctx": "throat",
-   "tags": [
-    "กลั้น",
-    "คอ"
-   ],
-   "when": "ปลายชนคอหอย",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "form_hint": "อ๊อก~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อือ…เจ็บ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "ctx": "anal",
-   "tags": [
-    "สอด",
-    "เจ็บ"
-   ],
-   "when": "ทวารตอดรับ",
-   "states": [
-    "afraid",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อือ~…เจ็บ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮ็อกๆ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "ctx": "choke",
-   "tags": [
-    "สำลัก",
-    "เป็นจังหวะ"
-   ],
-   "when": "สะอึกถี่",
-   "states": [
-    "afraid",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "ฮ็อกๆ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "คิโมจิ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "คำพูด",
-    "ญี่ปุ่น"
-   ],
-   "when": "รู้สึกดีจนหลุดปาก",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "คิโมจิ~…",
-   "lvl": 4,
-   "type": "ikigoe"
-  },
-  {
-   "w": "งืม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "จูบ",
-    "โพรงจมูก"
-   ],
-   "when": "จูบปิดปาก",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "งืม~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "งืม…อ๊ะ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "หลุด",
-    "โพรงจมูก"
-   ],
-   "when": "ปากปิดแล้วหลุด",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "งืม~…อ๊ะ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ช้า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "คำพูด",
-    "สั้น"
-   ],
-   "when": "ขอให้ช้า",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "ช้า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ซี้ด",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "สั้น",
-    "อุทาน"
-   ],
-   "when": "สูดลมเพราะเสียว",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "ซี้ด~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "มึ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "กลั้น",
-    "จูบ"
-   ],
-   "when": "จูบแล้วกลั้น",
-   "ctx": "general",
-   "states": [
-    "shame",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "มึ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อิไต",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "คำพูด",
-    "ญี่ปุ่น",
-    "เจ็บ"
-   ],
-   "when": "เจ็บปนเสียว",
-   "ctx": "general",
-   "states": [
-    "afraid",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อิไต~…",
-   "lvl": 4,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อีก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "คำพูด",
-    "สั้น"
-   ],
-   "when": "ขออีก",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อีก~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อืม…งืม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "จูบ",
-    "โพรงจมูก"
-   ],
-   "when": "ถูกจูบปิดปาก",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อืม~…งืม~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อืม…อืม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "หลุด"
-   ],
-   "when": "ครางเบา ๆ ต่อเนื่อง",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อืม~…อืม~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อืม…อ๊ะ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "หลุด"
-   ],
-   "when": "ครางแล้วหลุด",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อืม~…อ๊ะ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "หลุด"
-   ],
-   "when": "หลุดในคอ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อือ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือ…อ๊ะ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "หลุด"
-   ],
-   "when": "ครางแล้วหลุด",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อือ~…อ๊ะ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือ…เจ็บ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "คำพูด",
-    "เจ็บ"
-   ],
-   "when": "ครางปนคำว่าเจ็บ",
-   "ctx": "general",
-   "states": [
-    "afraid",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อือ~…เจ็บ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อื้ม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "จูบ",
-    "โพรงจมูก"
-   ],
-   "when": "ถูกจูบ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อื้ม~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อื๊อ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "หลุด"
-   ],
-   "when": "ครางสั่น",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อื๊อ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อุ๊ย",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "สั้น",
-    "อุทาน"
-   ],
-   "when": "ตกใจเสียว · อุทานตกใจ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อุ๊ย~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อูย",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "เจ็บ"
-   ],
-   "when": "เจ็บจนคราง",
-   "ctx": "general",
-   "states": [
-    "afraid",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อูย~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ่ะ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "สั้น",
-    "หลุด"
-   ],
-   "when": "หลุดแล้วรีบกลั้น",
-   "ctx": "general",
-   "states": [
-    "shame",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อ่ะ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ่ะ…อ่ะ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "หลุด",
-    "เป็นจังหวะ"
-   ],
-   "when": "หลุดถี่ ๆ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อ่ะ~…อ่ะ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ่า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "หลุด"
-   ],
-   "when": "หลุดเป็นห้วง",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อ่า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ่า…อ่า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "หลุด",
-    "เป็นจังหวะ"
-   ],
-   "when": "หลุดเป็นห้วงติดกัน",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อ่า~…อ่า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า…อ๊ะ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "หลุด"
-   ],
-   "when": "เสียงเริ่มยาวแล้วขาด",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อ้า~…อ๊ะ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊ะ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "สั้น",
-    "หลุด"
-   ],
-   "when": "หลุดตอนถูกแตะ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อ๊ะ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊ะ…อ๊ะ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "หลุด",
-    "เป็นจังหวะ"
-   ],
-   "when": "หลุดเป็นจังหวะ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อ๊ะ~…อ๊ะ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊ะๆ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "หลุด",
-    "เป็นจังหวะ"
-   ],
-   "when": "หลุดหลายครั้งติดกัน",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อ๊ะๆ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊ะ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "สั้น",
-    "หลุด"
-   ],
-   "when": "หลุดแล้วเงียบ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อ๊ะ…!",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊ะ…อืม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "หลุด"
-   ],
-   "when": "หลุดแล้วครางต่อ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อ๊ะ…อืม~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊ะ…อือ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "หลุด"
-   ],
-   "when": "หลุดแล้วกลับไปคราง",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อ๊ะ…อือ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊ะ…อ้า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "หลุด"
-   ],
-   "when": "หลุดแล้วยาวขึ้น",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อ๊ะ…อ้า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊าย",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "สั้น",
-    "อุทาน"
-   ],
-   "when": "อุทานเสียงสูง",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อ๊าย~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮ่า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "หายใจออกแรง",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "ฮ่า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "เบา",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "คำพูด",
-    "สั้น"
-   ],
-   "when": "ขอให้เบา",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "เบา~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "แรง",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "คำพูด",
-    "สั้น"
-   ],
-   "when": "ขอให้แรง",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "แรง~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "โมตโตะ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "คำพูด",
-    "ญี่ปุ่น"
-   ],
-   "when": "ขออีก",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "โมตโตะ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "โอ๊ย",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "สั้น",
-    "อุทาน"
-   ],
-   "when": "อุทานเพราะเสียว",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "โอ๊ย~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "โอ๊ะ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [
-    "สั้น",
-    "อุทาน"
-   ],
-   "when": "อุทานหลุด",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "โอ๊ะ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อื๊ก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "ctx": "oral",
-   "tags": [
-    "ปาก"
-   ],
-   "when": "กลืนน้ำลายพร้อมของ",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อื๊ก~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊ะ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "ctx": "penetration",
-   "tags": [
-    "สอด",
-    "สั้น"
-   ],
-   "when": "ครั้งแรกที่เข้า",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อ๊ะ~…!",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "ctx": "pullout",
-   "tags": [
-    "ถอน",
-    "หลุด"
-   ],
-   "when": "ปากว่างแล้วคราง",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อือ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "แฮ่ก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "ctx": "pullout",
-   "tags": [
-    "ถอน",
-    "ลมหายใจ"
-   ],
-   "when": "หอบหลังถอน",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "แฮ่ก~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊อกๆ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "ctx": "throat",
-   "tags": [
-    "คอ",
-    "เป็นจังหวะ"
-   ],
-   "when": "ถูกกระแทกในคอหลายครั้ง",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อ๊อกๆ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อึก…แค่ก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "choke",
-   "tags": [
-    "กลั้น",
-    "สำลัก"
-   ],
-   "when": "กลั้นแล้วสำลัก",
-   "states": [
-    "afraid",
-    "shame",
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "อึก…แค่ก~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "แค่ก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "choke",
-   "tags": [
-    "สำลัก"
-   ],
-   "when": "สำลัก",
-   "states": [
-    "afraid",
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "แค่ก~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "แค่กๆ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "choke",
-   "tags": [
-    "สำลัก",
-    "เป็นจังหวะ"
-   ],
-   "when": "สำลักหลายครั้ง",
-   "states": [
-    "afraid",
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "แค่กๆ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "แค่ก…แค่ก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "choke",
-   "tags": [
-    "สำลัก",
-    "เป็นจังหวะ"
-   ],
-   "when": "สำลักจนน้ำตาไหล",
-   "states": [
-    "afraid",
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "แค่ก…แค่ก~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "งืออ้า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "โพรงจมูก"
-   ],
-   "when": "ปากปิดแล้วเปิด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "งือ~อ้า~",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ตรงนั้น",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "คำพูด"
-   ],
-   "when": "บอกจุดที่เสียว",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "ตรงนั้น~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อย่าหยุด",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "คำพูด"
-   ],
-   "when": "ขออย่าหยุด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อย่าหยุด~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อืมม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปากไม่ว่าง"
-   ],
-   "when": "ปากไม่ว่าง ครางยาว",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "อืมม~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อืออือ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "ครางเบาแต่ไม่หยุด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "form_hint": "อือ~อือ~",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือ…งือ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "โพรงจมูก"
-   ],
-   "when": "ครางในคอสลับจมูก",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "form_hint": "อือ~…งือ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือ…หืม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "ครางแล้วหายใจ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "form_hint": "อือ~…หืม~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือ…อึก…อือ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "เป็นจังหวะ"
-   ],
-   "when": "เสียงขาดเป็นห้วง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "form_hint": "อือ~…อึก~…อือ~",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือ…อือ…อือ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "เป็นจังหวะ"
-   ],
-   "when": "ครางต่อเนื่องเป็นห้วง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "form_hint": "อือ~…อือ~…อือ~",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือออ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "ยาว"
-   ],
-   "when": "ครางต่อเนื่อง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "form_hint": "อือออ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อื๊อ…อ้า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "ครางสั่นแล้วยาว",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "อื๊อ~…อ้า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อู้ว",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "อุทาน"
-   ],
-   "when": "เสียงต่ำในคอ · อุทานเสียงต่ำ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "form_hint": "อู้ว~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อู้วว",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "ยาว"
-   ],
-   "when": "ครางต่ำยาว",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "form_hint": "อู้วว~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า…อึก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "กลั้น",
-    "ปล่อย"
-   ],
-   "when": "ครางแล้วกลั้น",
-   "ctx": "general",
-   "states": [
-    "shame",
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "อ้า~…อึก~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า…อืม",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "ครางแล้วกลืนเสียง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "อ้า~…อืม~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า…อือ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "ครางสลับ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "form_hint": "อ้า~…อือ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า…อ้า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "เป็นจังหวะ"
-   ],
-   "when": "ครางเป็นจังหวะตามแรง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "อ้า~…อ้า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า…อ้า…อ้า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "เป็นจังหวะ"
-   ],
-   "when": "ครางสามจังหวะ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "อ้า~…อ้า~…อ้า~",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า…ฮ้า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "ครางสลับเสียง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "อ้า~…ฮ้า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้าา",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "ยาว"
-   ],
-   "when": "ครางยาว",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "อ้าา~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า…อ้า…อ้า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "เป็นจังหวะ"
-   ],
-   "when": "ครางถี่ตามจังหวะ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "อ้า…อ้า…อ้า~",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "เสียงสูง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "bright"
-   ],
-   "form_hint": "อ๊า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊า…อ๊า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "เป็นจังหวะ"
-   ],
-   "when": "ครางสูงถี่",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "bright"
-   ],
-   "form_hint": "อ๊า~…อ๊า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊าาห์",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "ยาว"
-   ],
-   "when": "ครางสุดเสียง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "bright"
-   ],
-   "form_hint": "อ๊าาห์~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮาเกะชิคุ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "คำพูด",
-    "ญี่ปุ่น"
-   ],
-   "when": "ขอแรงอีก",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "ฮาเกะชิคุ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮืม…อ้า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "หายใจสั่นแล้วคราง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "form_hint": "ฮืม~…อ้า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮืออ้า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "สะอื้นปนคราง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "form_hint": "ฮือ~อ้า~",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮือ…ฮือ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "เป็นจังหวะ"
-   ],
-   "when": "สะอื้นเป็นจังหวะ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "form_hint": "ฮือ~…ฮือ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮ้า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "หายใจออกแรงติดเสียง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "ฮ้า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮ้า…ฮ้า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "เป็นจังหวะ"
-   ],
-   "when": "หายใจแรงเป็นจังหวะ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "ฮ้า~…ฮ้า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "โอ้ว",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "อุทาน"
-   ],
-   "when": "อุทานหลุด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "โอ้ว~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "โอ้ว…โอ้ว",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "อุทาน",
-    "เป็นจังหวะ"
-   ],
-   "when": "อุทานซ้ำ ๆ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "โอ้ว~…โอ้ว~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ไม่ไหว",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "คำพูด"
-   ],
-   "when": "ทนไม่ไหวแล้ว",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "ไม่ไหว~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อึก…โอ้ว",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "oral",
-   "tags": [
-    "ปาก",
-    "อุทาน"
-   ],
-   "when": "กลืนแล้วอุทาน",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อึก~…โอ้ว~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อึก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "penetration",
-   "tags": [
-    "กลั้น",
-    "สอด"
-   ],
-   "when": "ถูกดันสุดครั้งแรก",
-   "states": [
-    "shame",
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "อึก~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า…อึก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "penetration",
-   "tags": [
-    "สอด",
-    "เป็นจังหวะ"
-   ],
-   "when": "เข้าลึกเป็นจังหวะ",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "อ้า~…อึก~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "โอ้ว",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "penetration",
-   "tags": [
-    "สอด",
-    "อุทาน"
-   ],
-   "when": "อุทานเพราะขนาด",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "โอ้ว~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "pullout",
-   "tags": [
-    "ถอน",
-    "ปล่อย"
-   ],
-   "when": "ถอนออกมาแล้วครางยาว",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "อ้า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า…แค่ก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "pullout",
-   "tags": [
-    "ถอน",
-    "สำลัก"
-   ],
-   "when": "ถอนแล้วไอ",
-   "states": [
-    "afraid",
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "อ้า…แค่ก~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮ่า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "pullout",
-   "tags": [
-    "ถอน",
-    "ลมหายใจ"
-   ],
-   "when": "ถอนออกมาแล้วหอบ",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "ฮ่า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "แค่ก…อ้า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "pullout",
-   "tags": [
-    "ถอน",
-    "สำลัก"
-   ],
-   "when": "สำลักแล้วถอนออกมาหายใจ",
-   "states": [
-    "afraid",
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "form_hint": "แค่ก…อ้า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "โอ้ว",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "pullout",
-   "tags": [
-    "ถอน",
-    "อุทาน"
-   ],
-   "when": "ถอนออกมาแล้วอุทาน",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "โอ้ว~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "โอ้ว…โอ้ว",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "pullout",
-   "tags": [
-    "ถอน",
-    "อุทาน",
-    "เป็นจังหวะ"
-   ],
-   "when": "อุทานเพราะความลึก",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "โอ้ว~…โอ้ว~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อึก…อือก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "throat",
-   "tags": [
-    "คอ"
-   ],
-   "when": "กลืนแล้วสำลัก",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "form_hint": "อึก…อือก~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "throat",
-   "tags": [
-    "คอ",
-    "สั้น"
-   ],
-   "when": "กลืนไม่ทัน",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "form_hint": "อือก…!",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือก…อือก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "throat",
-   "tags": [
-    "คอ",
-    "เป็นจังหวะ"
-   ],
-   "when": "ถูกดันลึกติดกัน",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "form_hint": "อือก…อือก~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊อก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "throat",
-   "tags": [
-    "คอ",
-    "สั้น"
-   ],
-   "when": "ปลายกระแทกคอหอย",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "bright"
-   ],
-   "form_hint": "อ๊อก…!",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊อก…อือก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "throat",
-   "tags": [
-    "คอ",
-    "สำลัก"
-   ],
-   "when": "สำลักสลับกลืน",
-   "states": [
-    "afraid",
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "bright"
-   ],
-   "form_hint": "อ๊อก…อือก~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "คิโมจิ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "คำพูด",
-    "ญี่ปุ่น"
-   ],
-   "when": "รู้สึกดีจนหลุดปาก",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "คิโมจิ~…",
-   "lvl": 4,
-   "type": "ikigoe"
-  },
-  {
-   "w": "คิโมจิ…อิกุ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "คำพูด",
-    "ญี่ปุ่น",
-    "ถึงจุด"
-   ],
-   "when": "รู้สึกดีจนใกล้ถึง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [
-    "reedy"
-   ],
-   "form_hint": "คิโมจิ~…อิกุ~…",
-   "lvl": 4,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ยามาเตะ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "คำพูด",
-    "ญี่ปุ่น"
-   ],
-   "when": "ขอให้หยุด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "ยามาเตะ~…",
-   "lvl": 4,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อิกุ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ญี่ปุ่น",
-    "ถึงจุด"
-   ],
-   "when": "ใกล้ถึงจนพูดหลุด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "reedy"
-   ],
-   "form_hint": "อิกุ~…",
-   "lvl": 4,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อิกุ…อิกุ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ญี่ปุ่น",
-    "ถึงจุด",
-    "เป็นจังหวะ"
-   ],
-   "when": "ใกล้ถึงซ้ำ ๆ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "reedy"
-   ],
-   "form_hint": "อิกุ~…อิกุ~…",
-   "lvl": 4,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อิกุ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ญี่ปุ่น",
-    "ถึงจุด",
-    "สั้น"
-   ],
-   "when": "หลุดคำตอนถึงจุด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "reedy"
-   ],
-   "form_hint": "อิกุ…!",
-   "lvl": 4,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือ…อิกุ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ญี่ปุ่น",
-    "ถึงจุด"
-   ],
-   "when": "ครางแล้วบอกใกล้ถึง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "reedy"
-   ],
-   "form_hint": "อือ~…อิกุ~…",
-   "lvl": 4,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อืออ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด",
-    "ยาว"
-   ],
-   "when": "ครางยาวตอนถึงจุด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "form_hint": "อืออ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อู้ว…อ้า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด"
-   ],
-   "when": "ครางต่ำแล้วยาว",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "form_hint": "อู้ว~…อ้า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า…อิกุ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ญี่ปุ่น",
-    "ถึงจุด"
-   ],
-   "when": "ครางแล้วบอกว่าใกล้ถึง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "reedy"
-   ],
-   "form_hint": "อ้า~…อิกุ~…",
-   "lvl": 4,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า…อิกุ…อ้า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ญี่ปุ่น",
-    "ถึงจุด"
-   ],
-   "when": "ครางสลับคำ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "reedy"
-   ],
-   "form_hint": "อ้า~…อิกุ~…อ้า~…",
-   "lvl": 4,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า…อือ…อิกุ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ญี่ปุ่น",
-    "ถึงจุด"
-   ],
-   "when": "ครางสลับแล้วบอกใกล้ถึง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "reedy"
-   ],
-   "form_hint": "อ้า~…อือ~…อิกุ~…",
-   "lvl": 4,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้าา…ไม่ไหว",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "คำพูด",
-    "ถึงจุด"
-   ],
-   "when": "ครางปนคำพูดตอนถึงจุด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "อ้าา~…ไม่ไหว~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊าาก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด",
-    "สั้น"
-   ],
-   "when": "เกร็งถึงจุด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "bright"
-   ],
-   "form_hint": "อ๊าาก~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮือ…อิกุ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ญี่ปุ่น",
-    "ถึงจุด"
-   ],
-   "when": "สะอื้นแล้วบอกใกล้ถึง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "reedy"
-   ],
-   "form_hint": "ฮือ~…อิกุ~…",
-   "lvl": 4,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮ้า…อิกุ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ญี่ปุ่น",
-    "ถึงจุด"
-   ],
-   "when": "หายใจแรงแล้วบอกใกล้ถึง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "reedy"
-   ],
-   "form_hint": "ฮ้า~…อิกุ~…",
-   "lvl": 4,
-   "type": "ikigoe"
-  },
-  {
-   "w": "โอ้ว…โอ้ว",
-   "g": "f",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด",
-    "อุทาน"
-   ],
-   "when": "อุทานหลุดตอนถึงจุด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [],
-   "form_hint": "โอ้ว~…โอ้ว~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "งึ",
-   "g": "f",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [
-    "โพรงจมูก"
-   ],
-   "when": "เสียงในคอตอนกลืนน้ำลาย",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "งืม",
-   "g": "f",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [
-    "โพรงจมูก"
-   ],
-   "when": "ครางในลำคอ ปากยังปิด",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "หืม",
-   "g": "f",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "หายใจเข้าลึกเพราะเสียว",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึ",
-   "g": "f",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "ลมหายใจแรกที่ติดเสียง ตอนถูกแตะ",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึม",
-   "g": "f",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [
-    "กลั้น",
-    "โพรงจมูก"
-   ],
-   "when": "ปากปิด ยังไม่ยอมเปิด",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อืม",
-   "g": "f",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "ครางเบาในลำคอ ยังไม่ปล่อย",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อื่อ",
-   "g": "f",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [
-    "โพรงจมูก"
-   ],
-   "when": "เสียงอู้อี้ในคอ",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อุ",
-   "g": "f",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [
-    "สั้น",
-    "หลุด"
-   ],
-   "when": "เสียงหลุดเล็ก ๆ ตอนถูกจับ",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮึ",
-   "g": "f",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [
-    "โพรงจมูก"
-   ],
-   "when": "ลมหายใจออกทางจมูก",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮึบ",
-   "g": "f",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [
-    "กลั้น",
-    "สั้น"
-   ],
-   "when": "กลั้นไว้ตอนถูกกระแทกครั้งแรก",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮื่อ",
-   "g": "f",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [
-    "ยาว",
-    "ลมหายใจ"
-   ],
-   "when": "ลมหายใจยาวตอนเริ่มเสียว",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "เฮ่อ",
-   "g": "f",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "ลมหายใจร้อนออกมา",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮ็อก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "ctx": "choke",
-   "tags": [
-    "กลั้น",
-    "สำลัก"
-   ],
-   "when": "ถูกดันจนสะอึก",
-   "states": [
-    "afraid",
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "งึก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "โพรงจมูก"
-   ],
-   "when": "ปากปิด กลั้นไว้",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "งึม",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "tags": [
-    "ปากไม่ว่าง",
-    "โพรงจมูก"
-   ],
-   "when": "ปากปิด",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "งุก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "โพรงจมูก"
-   ],
-   "when": "ปากปิดสนิท",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "มึ",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "tags": [
-    "ปากไม่ว่าง",
-    "โพรงจมูก"
-   ],
-   "when": "ปากปิดสนิท",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อย่า...",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "คำพูด"
-   ],
-   "when": "ปากบอกอย่า",
-   "ctx": "general",
-   "states": [
-    "shame",
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อึก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "สั้น",
-    "เจ็บ"
-   ],
-   "when": "กลั้นเสียงตอนถูกกระแทก · เจ็บจนกลั้น",
-   "ctx": "general",
-   "states": [
-    "afraid",
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึด",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลั้นหายใจ",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึมม",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "tags": [
-    "ปากไม่ว่าง"
-   ],
-   "when": "ปากไม่ว่าง",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึ้ก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "tags": [
-    "สั้น",
-    "เจ็บ"
-   ],
-   "when": "เจ็บจนเสียงขาด",
-   "ctx": "general",
-   "states": [
-    "afraid",
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึ๊บ",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "tags": [
-    "กลั้น",
-    "สั้น"
-   ],
-   "when": "กลั้นจนเสียงขาด",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อืด",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "อัดเสียงไว้ในคอ",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อุก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลั้นจนสะดุ้ง",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อ็อบ",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลั้นตอนถูกกระแทกแรง",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อ๊อก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "เสียงติดคอตอนกลั้น",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮึก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลั้นจนตัวเกร็ง",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮึด",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลั้นสุดตัว",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "ฮุก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "tags": [
-    "กลั้น"
-   ],
-   "when": "กลืนเสียงลงคอ",
-   "ctx": "general",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "งึก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "ctx": "oral",
-   "tags": [
-    "ปาก",
-    "โพรงจมูก"
-   ],
-   "when": "ปากเต็ม",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "ctx": "oral",
-   "tags": [
-    "กลั้น",
-    "ปาก"
-   ],
-   "when": "ถูกดันเข้าปาก",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึกๆ",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "ctx": "oral",
-   "tags": [
-    "ปาก",
-    "เป็นจังหวะ"
-   ],
-   "when": "ถูกกระแทกในปาก",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อุก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "ctx": "oral",
-   "tags": [
-    "กลั้น",
-    "ปาก"
-   ],
-   "when": "จุกในคอ",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "ctx": "penetration",
-   "tags": [
-    "กลั้น",
-    "สอด"
-   ],
-   "when": "ถูกดันสุด",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึ๊ก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "ctx": "penetration",
-   "tags": [
-    "กลั้น",
-    "สอด"
-   ],
-   "when": "ถูกดันจนจุก",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อือก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "ctx": "throat",
-   "tags": [
-    "กลั้น",
-    "คอ"
-   ],
-   "when": "กลืนไม่ทัน",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อ๊อก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "ctx": "throat",
-   "tags": [
-    "กลั้น",
-    "คอ"
-   ],
-   "when": "ปลายชนคอหอย",
-   "states": [
-    "shame"
-   ],
-   "reg": [],
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "งืม",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "จูบ",
-    "โพรงจมูก"
-   ],
-   "when": "จูบปิดปาก",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "มึ่ม",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "กลั้น",
-    "จูบ"
-   ],
-   "when": "จูบแล้วกลั้น",
-   "ctx": "general",
-   "states": [
-    "shame",
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อะ",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "สั้น",
-    "หลุด"
-   ],
-   "when": "หลุดเบา ๆ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อา",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "หลุด"
-   ],
-   "when": "หลุดตามลมหายใจ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อีก...",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "คำพูด"
-   ],
-   "when": "ขออีก",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อึ",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "สั้น",
-    "หลุด"
-   ],
-   "when": "หลุดในคอ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อืม",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "หลุด"
-   ],
-   "when": "ครางหลุดแล้วกลั้น",
-   "ctx": "general",
-   "states": [
-    "shame",
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อืมม",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "จูบ"
-   ],
-   "when": "จูบแล้วครางในคอ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือ...",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "เจ็บ"
-   ],
-   "when": "เจ็บจนพูดไม่ออก",
-   "ctx": "general",
-   "states": [
-    "afraid",
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อื้ม",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "จูบ",
-    "โพรงจมูก"
-   ],
-   "when": "ถูกจูบ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อื้มม",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "จูบ",
-    "โพรงจมูก"
-   ],
-   "when": "ถูกจูบปิดปาก",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อุ๊ย",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "สั้น",
-    "อุทาน"
-   ],
-   "when": "ตกใจเสียว",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อูย",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "เจ็บ"
-   ],
-   "when": "เจ็บปนเสียว",
-   "ctx": "general",
-   "states": [
-    "afraid",
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ่ะ",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "สั้น",
-    "หลุด"
-   ],
-   "when": "หลุดออกมาแล้วรีบกลั้น",
-   "ctx": "general",
-   "states": [
-    "shame",
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ่า",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "หลุด"
-   ],
-   "when": "หลุดเป็นห้วงสั้น",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ่า...",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "หลุด"
-   ],
-   "when": "หลุดเป็นห้วง",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊ะ",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "สั้น",
-    "หลุด"
-   ],
-   "when": "เสียงหลุดตอนถูกแตะ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊ะ...",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "สั้น",
-    "หลุด"
-   ],
-   "when": "หลุดแล้วเงียบ",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮะ",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "ลมหายใจ",
-    "สั้น"
-   ],
-   "when": "หายใจกระตุก",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮ่า",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "ลมหายใจ"
-   ],
-   "when": "หายใจออกแรง",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "เบาๆ...",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "คำพูด"
-   ],
-   "when": "ขอให้เบา",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "แรง...",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [
-    "คำพูด"
-   ],
-   "when": "ขอให้แรง",
-   "ctx": "general",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊ะ",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "ctx": "penetration",
-   "tags": [
-    "สอด",
-    "สั้น"
-   ],
-   "when": "ครั้งแรกที่เข้า",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "แฮ่ก",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "ctx": "pullout",
-   "tags": [
-    "ถอน",
-    "ลมหายใจ"
-   ],
-   "when": "หอบ",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊อกๆ",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "ctx": "throat",
-   "tags": [
-    "คอ",
-    "เป็นจังหวะ"
-   ],
-   "when": "กระแทกในคอ",
-   "states": [
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "แค่ก",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "ctx": "choke",
-   "tags": [
-    "สำลัก"
-   ],
-   "when": "สำลัก",
-   "states": [
-    "afraid",
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "แค่กๆ",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "ctx": "choke",
-   "tags": [
-    "สำลัก",
-    "เป็นจังหวะ"
-   ],
-   "when": "สำลักหลายครั้ง",
-   "states": [
-    "afraid",
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "งืมม",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [
-    "ปากไม่ว่าง",
-    "โพรงจมูก"
-   ],
-   "when": "ปากถูกปิด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อย่าหยุด...",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [
-    "คำพูด"
-   ],
-   "when": "ขออย่าหยุด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อืมม",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [
-    "ปากไม่ว่าง"
-   ],
-   "when": "ปากไม่ว่าง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อืมมม",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "ยาว"
-   ],
-   "when": "ครางยาวตามจังหวะ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อืออ",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "ครางเบาแต่ต่อเนื่อง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือออ",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "ยาว"
-   ],
-   "when": "ครางต่อเนื่อง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อื๊ออ",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "ครางสั่น",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อูยย",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "เสียงสั่นในคอ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อูวว",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "เสียงต่ำในคอ",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้าา",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "ยาว"
-   ],
-   "when": "ครางไม่ขาด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้าาา",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "ยาว"
-   ],
-   "when": "ปล่อยเสียงยาวตอนทนไม่ไหว",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊าา",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "เสียงสูงขึ้น",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "bright"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊าาห์",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย",
-    "ยาว"
-   ],
-   "when": "ครางสุดเสียง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "bright"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮืออ",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "เสียงสะอื้นปนคราง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮ่าา",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [
-    "ปล่อย"
-   ],
-   "when": "หายใจออกแรงติดเสียง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ไม่ไหว...",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [
-    "คำพูด"
-   ],
-   "when": "ทนไม่ไหวแล้ว",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "ctx": "pullout",
-   "tags": [
-    "ถอน",
-    "ปล่อย"
-   ],
-   "when": "ถอนแล้วคราง",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮ่า",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "ctx": "pullout",
-   "tags": [
-    "ถอน",
-    "ลมหายใจ"
-   ],
-   "when": "ถอนแล้วหอบ",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "โอ้ว",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "ctx": "pullout",
-   "tags": [
-    "ถอน",
-    "อุทาน"
-   ],
-   "when": "ถอนออกมาแล้วอุทาน",
-   "states": [
-    "undone",
-    "unheld",
-    "yielded"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อึก...อือก",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "ctx": "throat",
-   "tags": [
-    "คอ",
-    "สำลัก"
-   ],
-   "when": "กลืนสลับสำลัก",
-   "states": [
-    "afraid",
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือก...",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "ctx": "throat",
-   "tags": [
-    "คอ"
-   ],
-   "when": "ถูกดันลึกในคอ",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อืออออ",
-   "g": "f",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด",
-    "ยาว"
-   ],
-   "when": "ตอนปล่อยสุดตัว",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อื๊อออ",
-   "g": "f",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด"
-   ],
-   "when": "ตอนตัวสั่น",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อูยยย",
-   "g": "f",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด"
-   ],
-   "when": "ตอนเกร็งถึงจุด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้าาห์...",
-   "g": "f",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด",
-    "สั้น"
-   ],
-   "when": "ตอนเสียงขาด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้าาาห์",
-   "g": "f",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด",
-    "ยาว"
-   ],
-   "when": "ตอนถึงจุด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊าาก",
-   "g": "f",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด",
-    "สั้น"
-   ],
-   "when": "ตอนเกร็ง",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "bright"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮือออ",
-   "g": "f",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด"
-   ],
-   "when": "ตอนเสร็จแล้วยังสั่น",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [
-    "resonant"
-   ],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮ้าาา",
-   "g": "f",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [
-    "ถึงจุด",
-    "ยาว"
-   ],
-   "when": "ตอนปล่อยเสียงสุด",
-   "ctx": "general",
-   "states": [
-    "undone",
-    "unheld"
-   ],
-   "reg": [],
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อาา",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "ถูกดันสุดจนคราง",
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือ",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "ถูกดันลึก",
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อุย",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "จุกตอนเข้า",
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "ครางเมื่อถูกดันสุด",
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อืออ",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "ครางต่อเนื่องตอนสอดใส่",
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อึ",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "กลั้นตอนถูกดันสุด",
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อ๊ะๆ",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "สอดใส่เป็นจังหวะ",
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อึกๆ",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "กระแทกในจังหวะ",
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อ้าา",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "เสียงยาวตามจังหวะ",
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮึ",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "กลั้นเสียง",
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "ctx": "anal",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "ทวารรับครั้งแรก",
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อือ",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "ctx": "anal",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "ทวารตอดรับ",
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊ะ",
-   "g": "f",
-   "style": "normal",
-   "rung": "slipping",
-   "ctx": "anal",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "จุกตอนเข้า",
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อึ๊ก",
-   "g": "f",
-   "style": "normal",
-   "rung": "held",
-   "ctx": "anal",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "กลั้นตอนถูกดัน",
-   "lvl": 1,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อ้า",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "ctx": "anal",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "ครางเมื่อถูกดันลึก",
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อืออ",
-   "g": "f",
-   "style": "normal",
-   "rung": "breaking",
-   "ctx": "anal",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "ครางต่อเนื่อง",
-   "lvl": 2,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า…อ้า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "สอดใส่เป็นจังหวะ",
-   "form_hint": "อ้า~…อ้า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "ถูกดันลึก",
-   "form_hint": "อือ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊ะ…อ๊ะ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "กระแทกถี่",
-   "form_hint": "อ๊ะ~…อ๊ะ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "โอ้ว…โอ้ว",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "อุทานเพราะความลึก",
-   "form_hint": "โอ้ว~…โอ้ว~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้าา",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "ครางยาวเมื่อถูกดันสุด",
-   "form_hint": "อ้าา~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อือ…อึก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "เสียงขาดตามจังหวะ",
-   "form_hint": "อือ~…อึก~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฮึ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "กลั้นเสียง",
-   "form_hint": "ฮึ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อึ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "จุกตอนเข้า",
-   "form_hint": "อึ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อ๋า",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "เสียงสูงตอนดันสุด",
-   "form_hint": "อ๋า~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า…อือ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "ครางสลับ",
-   "form_hint": "อ้า~…อือ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊ะ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "ctx": "penetration",
-   "tags": [
-    "สอด"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "ครั้งแรกที่เข้า",
-   "form_hint": "อ๊ะ…!",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ๊ะ…เจ็บ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "slipping",
-   "ctx": "anal",
-   "tags": [
-    "สอด",
-    "เจ็บ"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "ทวารรับครั้งแรกแล้วเจ็บ",
-   "form_hint": "อ๊ะ~…เจ็บ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อ้า…เจ็บ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "anal",
-   "tags": [
-    "สอด",
-    "เจ็บ"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "ถูกดันลึกจนเจ็บ",
-   "form_hint": "อ้า~…เจ็บ~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "อึ๊ก…เจ็บ",
-   "g": "f",
-   "style": "doujin",
-   "rung": "held",
-   "ctx": "anal",
-   "tags": [
-    "สอด",
-    "เจ็บ"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "กลั้นเพราะเจ็บ",
-   "form_hint": "อึ๊ก…เจ็บ~…",
-   "lvl": 2,
-   "type": "aegigoe"
-  },
-  {
-   "w": "อือ…อึก",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "anal",
-   "tags": [
-    "สอด",
-    "เจ็บ"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "ทวารตอดเป็นจังหวะ",
-   "form_hint": "อือ~…อึก~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "โอ้ว",
-   "g": "f",
-   "style": "doujin",
-   "rung": "breaking",
-   "ctx": "anal",
-   "tags": [
-    "สอด",
-    "เจ็บ"
-   ],
-   "states": [],
-   "reg": [],
-   "when": "อุทานเพราะความแน่น",
-   "form_hint": "โอ้ว~…",
-   "lvl": 3,
-   "type": "ikigoe"
-  },
-  {
-   "w": "ฟู่",
-   "g": "m",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [],
-   "when": "หายใจออกแรง",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "หึ",
-   "g": "m",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [],
-   "when": "เสียงในจมูก",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "อึม",
-   "g": "m",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [],
-   "when": "ปากปิด",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "อึก",
-   "g": "m",
-   "style": "normal",
-   "rung": "held",
-   "tags": [],
-   "when": "กลั้นเสียง",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "ฮึบ",
-   "g": "m",
-   "style": "normal",
-   "rung": "held",
-   "tags": [],
-   "when": "กลั้นไว้",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "อึ่ก",
-   "g": "m",
-   "style": "normal",
-   "rung": "held",
-   "tags": [],
-   "when": "กลั้นในลำคอ",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "อ่า",
-   "g": "m",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [],
-   "when": "หลุดออกมา",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "ฮะ",
-   "g": "m",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [],
-   "when": "หลุดสั้น",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อ้า",
-   "g": "m",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [],
-   "when": "เริ่มคุมไม่ได้",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อ้าา",
-   "g": "m",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [],
-   "when": "ต่อเนื่อง",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "ฮ่า",
-   "g": "m",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [],
-   "when": "ปล่อยลมแรง",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อื้ย",
-   "g": "m",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [],
-   "when": "หลุดเต็มที่",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อ้าาา",
-   "g": "m",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [],
-   "when": "ถึงจุด",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "ฮึ่ก",
-   "g": "m",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [],
-   "when": "สุดเสียง",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "ฟู่",
-   "g": "m",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [],
-   "when": "ปล่อยทั้งลมทั้งเสียง",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อื้น",
-   "g": "m",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [],
-   "when": "ปากไม่ว่าง",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "งึม",
-   "g": "m",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [],
-   "when": "ออกทางจมูก",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "อึมม",
-   "g": "m",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [],
-   "when": "ปากปิด",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "อุก",
-   "g": "m",
-   "style": "normal",
-   "rung": "held",
-   "tags": [],
-   "when": "ปากเต็ม",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "งึก",
-   "g": "m",
-   "style": "normal",
-   "rung": "held",
-   "tags": [],
-   "when": "ปากปิด",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "อุบ",
-   "g": "m",
-   "style": "normal",
-   "rung": "held",
-   "tags": [],
-   "when": "กลืนลงคอ",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "อื้อ",
-   "g": "m",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [],
-   "when": "หลุดทั้งที่ปากไม่ว่าง",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อื้นน",
-   "g": "m",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [],
-   "when": "สั่นในลำคอ",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อุ้ย",
-   "g": "m",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [],
-   "when": "หลุดสั้น",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อืออ",
-   "g": "m",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [],
-   "when": "ต่อเนื่องในลำคอ",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อื้นนน",
-   "g": "m",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [],
-   "when": "ปากไม่ว่าง",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อื้ยย",
-   "g": "m",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [],
-   "when": "หลุดแรง",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อื้นน",
-   "g": "m",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [],
-   "when": "ถึงจุดทั้งที่ปากไม่ว่าง",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อื้นน!"
-  },
-  {
-   "w": "อืออก",
-   "g": "m",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [],
-   "when": "สุดเสียงในคอ",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อึก",
-   "g": "m",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [],
-   "when": "กลืน",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "อึกอึก",
-   "g": "m",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [],
-   "when": "กลืนติดกัน",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "อืม",
-   "g": "m",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [],
-   "when": "คอตันเล็กน้อย",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "อื้อก",
-   "g": "m",
-   "style": "normal",
-   "rung": "held",
-   "tags": [],
-   "when": "คอตัน",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "แค่ก",
-   "g": "m",
-   "style": "normal",
-   "rung": "held",
-   "tags": [],
-   "when": "สำลักเบา",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "อึก",
-   "g": "m",
-   "style": "normal",
-   "rung": "held",
-   "tags": [],
-   "when": "กลืนแรง",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "อื้อก",
-   "g": "m",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [],
-   "when": "คอตันจนหลุดเสียง",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อึก",
-   "g": "m",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [],
-   "when": "กลืนดัง",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "แค่ก",
-   "g": "m",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [],
-   "when": "สำลัก",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อือก",
-   "g": "m",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [],
-   "when": "คอตันต่อเนื่อง",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "แค่กๆ",
-   "g": "m",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [],
-   "when": "สำลักติดกัน",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อื้อกก",
-   "g": "m",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [],
-   "when": "ดันเข้าลึก",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อื้ออก",
-   "g": "m",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [],
-   "when": "สุดที่คอ",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "แค่ก",
-   "g": "m",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [],
-   "when": "สำลักเต็มที่",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "แค่ก!"
-  },
-  {
-   "w": "อึม",
-   "g": "m",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [],
-   "when": "กัดฟัน",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "ฟู่",
-   "g": "m",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [],
-   "when": "ปล่อยลม",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "หึ",
-   "g": "m",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [],
-   "when": "เกร็ง",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "อึก",
-   "g": "m",
-   "style": "normal",
-   "rung": "held",
-   "tags": [],
-   "when": "กัดฟัน",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "ฮึ่ก",
-   "g": "m",
-   "style": "normal",
-   "rung": "held",
-   "tags": [],
-   "when": "กลั้น",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "งึก",
-   "g": "m",
-   "style": "normal",
-   "rung": "held",
-   "tags": [],
-   "when": "เกร็งทั้งตัว",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "ซี้ด",
-   "g": "m",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [],
-   "when": "สูดลมเข้าฟัน",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อ้า",
-   "g": "m",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [],
-   "when": "หลุด",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อึ่ก",
-   "g": "m",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [],
-   "when": "สะดุด",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อ้าา",
-   "g": "m",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [],
-   "when": "ต่อเนื่อง",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "ฮ่าา",
-   "g": "m",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [],
-   "when": "ปล่อยลมยาว",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อึ่ก",
-   "g": "m",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [],
-   "when": "กระแทกเสียงหลุด",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อึ่ก!"
-  },
-  {
-   "w": "ฮึ่ก",
-   "g": "m",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [],
-   "when": "สุดเสียง",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "ฮึ่ก!"
-  },
-  {
-   "w": "อ้าาา",
-   "g": "m",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [],
-   "when": "ถึงจุด",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อึ่ก",
-   "g": "m",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [],
-   "when": "ปล่อยพร้อมกัน",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อึ่ก!"
-  },
-  {
-   "w": "อึม",
-   "g": "m",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [],
-   "when": "กัดฟัน",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "ฮึ",
-   "g": "m",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [],
-   "when": "เกร็ง",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "ฟู่",
-   "g": "m",
-   "style": "normal",
-   "rung": "stirring",
-   "tags": [],
-   "when": "ปล่อยลมช้า",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "อึก",
-   "g": "m",
-   "style": "normal",
-   "rung": "held",
-   "tags": [],
-   "when": "กลั้น",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "ซี้ด",
-   "g": "m",
-   "style": "normal",
-   "rung": "held",
-   "tags": [],
-   "when": "สูดลม",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "ฮึ่ก",
-   "g": "m",
-   "style": "normal",
-   "rung": "held",
-   "tags": [],
-   "when": "เกร็ง",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 1
-  },
-  {
-   "w": "ซี้ด",
-   "g": "m",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [],
-   "when": "เสียวจนสูดลม",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อึ่ก",
-   "g": "m",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [],
-   "when": "หลุดสั้น",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อ้า",
-   "g": "m",
-   "style": "normal",
-   "rung": "slipping",
-   "tags": [],
-   "when": "คุมไม่ไหว",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "อ้าา",
-   "g": "m",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [],
-   "when": "ต่อเนื่อง",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "ซี้ด",
-   "g": "m",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [],
-   "when": "สูดแรง",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "ซี้ด!"
-  },
-  {
-   "w": "อึ่ก",
-   "g": "m",
-   "style": "normal",
-   "rung": "breaking",
-   "tags": [],
-   "when": "กระแทกหนัก",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อึ่ก!!"
-  },
-  {
-   "w": "อึ่ก",
-   "g": "m",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [],
-   "when": "ถึงจุด",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อึ่ก!"
-  },
-  {
-   "w": "อ้าาา",
-   "g": "m",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [],
-   "when": "สุดเสียง",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "ซี้ดด",
-   "g": "m",
-   "style": "normal",
-   "rung": "peak",
-   "tags": [],
-   "when": "ลากยาว",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 2
-  },
-  {
-   "w": "ฮึ่",
-   "g": "m",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [],
-   "when": "ลมหายใจในคอ",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "ฮึ่~…"
-  },
-  {
-   "w": "อืม",
-   "g": "m",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [],
-   "when": "ปากปิด",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อืม~…"
-  },
-  {
-   "w": "ฟู่",
-   "g": "m",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [],
-   "when": "ปล่อยลมช้า",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "ฟู่~…"
-  },
-  {
-   "w": "อึก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [],
-   "when": "กลั้น",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อึก~…"
-  },
-  {
-   "w": "งึก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [],
-   "when": "กัดฟัน",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "งึก~…"
-  },
-  {
-   "w": "ฮึบ",
-   "g": "m",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [],
-   "when": "เกร็ง",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "ฮึบ~…"
-  },
-  {
-   "w": "อ้า",
-   "g": "m",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [],
-   "when": "หลุด",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อ้า~…"
-  },
-  {
-   "w": "อือ",
-   "g": "m",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [],
-   "when": "เล็ดลอด",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อือ~…"
-  },
-  {
-   "w": "อึ่ก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [],
-   "when": "สะดุด",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อึ่ก~…"
-  },
-  {
-   "w": "อ้าา",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [],
-   "when": "ต่อเนื่อง",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อ้าา~…"
-  },
-  {
-   "w": "ฮ่า",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [],
-   "when": "ปล่อยลม",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "ฮ่า~…"
-  },
-  {
-   "w": "อึก…อึก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [],
-   "when": "เป็นจังหวะ",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อึก~…อึก~…"
-  },
-  {
-   "w": "อิกุ",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [],
-   "when": "ถึงจุด",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 4,
-   "form_hint": "อิกุ~…"
-  },
-  {
-   "w": "อ้าา",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [],
-   "when": "สุดเสียง",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อ้าา~…!"
-  },
-  {
-   "w": "ฮึ่ก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [],
-   "when": "ปล่อยพร้อมกัน",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "ฮึ่ก~!"
-  },
-  {
-   "w": "อื้น",
-   "g": "m",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [],
-   "when": "ปากไม่ว่าง",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อื้น~…"
-  },
-  {
-   "w": "งึม",
-   "g": "m",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [],
-   "when": "จมูก",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "งึม~…"
-  },
-  {
-   "w": "อึม",
-   "g": "m",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [],
-   "when": "ปากปิด",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อึม~…"
-  },
-  {
-   "w": "อุบ",
-   "g": "m",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [],
-   "when": "กลืน",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อุบ~…"
-  },
-  {
-   "w": "งึก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [],
-   "when": "ปากเต็ม",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "งึก~…"
-  },
-  {
-   "w": "อุก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [],
-   "when": "คอตัน",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อุก~…"
-  },
-  {
-   "w": "อือ",
-   "g": "m",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [],
-   "when": "หลุดทั้งที่ปากไม่ว่าง",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อือ~…"
-  },
-  {
-   "w": "อื้นน",
-   "g": "m",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [],
-   "when": "สั่นในคอ",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อื้นน~…"
-  },
-  {
-   "w": "อุ้ย",
-   "g": "m",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [],
-   "when": "หลุดสั้น",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อุ้ย~…"
-  },
-  {
-   "w": "อื้นนน",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [],
-   "when": "ต่อเนื่อง",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อื้นนน~…"
-  },
-  {
-   "w": "อืออ",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [],
-   "when": "ในคอ",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อืออ~…"
-  },
-  {
-   "w": "อุ้ยย",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [],
-   "when": "หลุดแรง",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อุ้ยย~…"
-  },
-  {
-   "w": "อื้นน",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [],
-   "when": "ถึงจุด",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อื้นน~…!"
-  },
-  {
-   "w": "คิโมจิ",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [],
-   "when": "สุดเสียงในคอ",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 4,
-   "form_hint": "คิโมจิ~…"
-  },
-  {
-   "w": "อึก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [],
-   "when": "กลืน",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อึก~…"
-  },
-  {
-   "w": "อืม",
-   "g": "m",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [],
-   "when": "คอตัน",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อืม~…"
-  },
-  {
-   "w": "อึกอึก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [],
-   "when": "กลืนติดกัน",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อึกอึก~…"
-  },
-  {
-   "w": "อื้อก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [],
-   "when": "คอตัน",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อื้อก~…"
-  },
-  {
-   "w": "แค่ก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [],
-   "when": "สำลักเบา",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "แค่ก~…"
-  },
-  {
-   "w": "อุบ",
-   "g": "m",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [],
-   "when": "ดันลงคอ",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อุบ~…"
-  },
-  {
-   "w": "อื้อก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [],
-   "when": "หลุด",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อื้อก~…"
-  },
-  {
-   "w": "แค่ก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [],
-   "when": "สำลัก",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "แค่ก~…"
-  },
-  {
-   "w": "อึก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [],
-   "when": "กลืนดัง",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อึก~…"
-  },
-  {
-   "w": "อือก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [],
-   "when": "ต่อเนื่อง",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อือก~…"
-  },
-  {
-   "w": "แค่กๆ",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [],
-   "when": "สำลักติดกัน",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "แค่กๆ~…"
-  },
-  {
-   "w": "อื้อกก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [],
-   "when": "ลึกขึ้น",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อื้อกก~…"
-  },
-  {
-   "w": "อื้ออก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [],
-   "when": "สุดที่คอ",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อื้ออก~…!"
-  },
-  {
-   "w": "แค่ก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [],
-   "when": "สำลักเต็มที่",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "แค่ก~…!"
-  },
-  {
-   "w": "อึม",
-   "g": "m",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [],
-   "when": "กัดฟัน",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อึม~…"
-  },
-  {
-   "w": "ฟู่",
-   "g": "m",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [],
-   "when": "ปล่อยลม",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "ฟู่~…"
-  },
-  {
-   "w": "หึ",
-   "g": "m",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [],
-   "when": "เกร็ง",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "หึ~…"
-  },
-  {
-   "w": "อึก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [],
-   "when": "กัดฟัน",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อึก~…"
-  },
-  {
-   "w": "ฮึ่ก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [],
-   "when": "กลั้น",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "ฮึ่ก~…"
-  },
-  {
-   "w": "งึก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [],
-   "when": "เกร็ง",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "งึก~…"
-  },
-  {
-   "w": "ซี้ด",
-   "g": "m",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [],
-   "when": "สูดลม",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "ซี้ด~…"
-  },
-  {
-   "w": "อ้า",
-   "g": "m",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [],
-   "when": "หลุด",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อ้า~…"
-  },
-  {
-   "w": "อึ่ก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [],
-   "when": "สะดุด",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อึ่ก~…"
-  },
-  {
-   "w": "อ้าา",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [],
-   "when": "ต่อเนื่อง",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อ้าา~…"
-  },
-  {
-   "w": "ฮ่าา",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [],
-   "when": "ปล่อยลมยาว",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "ฮ่าา~…"
-  },
-  {
-   "w": "อึ่ก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [],
-   "when": "กระแทก",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อึ่ก~…!"
-  },
-  {
-   "w": "ฮึ่ก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [],
-   "when": "สุดเสียง",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "ฮึ่ก~…!"
-  },
-  {
-   "w": "อ้าา",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [],
-   "when": "ถึงจุด",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อ้าา~…!"
-  },
-  {
-   "w": "อิกุ",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [],
-   "when": "ปล่อยพร้อมกัน",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 4,
-   "form_hint": "อิกุ~…"
-  },
-  {
-   "w": "อึม",
-   "g": "m",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [],
-   "when": "กัดฟัน",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อึม~…"
-  },
-  {
-   "w": "ฮึ",
-   "g": "m",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [],
-   "when": "เกร็ง",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "ฮึ~…"
-  },
-  {
-   "w": "ฟู่",
-   "g": "m",
-   "style": "doujin",
-   "rung": "stirring",
-   "tags": [],
-   "when": "ปล่อยลม",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "ฟู่~…"
-  },
-  {
-   "w": "อึก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [],
-   "when": "กลั้น",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "อึก~…"
-  },
-  {
-   "w": "ซี้ด",
-   "g": "m",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [],
-   "when": "สูดลม",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "ซี้ด~…"
-  },
-  {
-   "w": "ฮึ่ก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "held",
-   "tags": [],
-   "when": "เกร็ง",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 2,
-   "form_hint": "ฮึ่ก~…"
-  },
-  {
-   "w": "ซี้ด",
-   "g": "m",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [],
-   "when": "เสียว",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "ซี้ด~…"
-  },
-  {
-   "w": "อึ่ก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [],
-   "when": "หลุดสั้น",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อึ่ก~…"
-  },
-  {
-   "w": "อ้า",
-   "g": "m",
-   "style": "doujin",
-   "rung": "slipping",
-   "tags": [],
-   "when": "คุมไม่ไหว",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อ้า~…"
-  },
-  {
-   "w": "อ้าา",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [],
-   "when": "ต่อเนื่อง",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อ้าา~…"
-  },
-  {
-   "w": "ซี้ด",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [],
-   "when": "สูดแรง",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "ซี้ด~…!"
-  },
-  {
-   "w": "อึ่ก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [],
-   "when": "กระแทกหนัก",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อึ่ก~…!!"
-  },
-  {
-   "w": "อึ่ก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [],
-   "when": "ถึงจุด",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อึ่ก~…!"
-  },
-  {
-   "w": "อ้าา",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [],
-   "when": "สุดเสียง",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อ้าา~…!"
-  },
-  {
-   "w": "ซี้ดด",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [],
-   "when": "ลากยาว",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "ซี้ดด~…"
-  },
-  {
-   "w": "อึก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ญี่ปุ่น"
-   ],
-   "when": "หลุดแบบไม่กลั้นแล้ว",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อึก"
-  },
-  {
-   "w": "อ้า",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ญี่ปุ่น"
-   ],
-   "when": "ใจเริ่มหลุด",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อ้า~"
-  },
-  {
-   "w": "ฮึ่ก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ญี่ปุ่น"
-   ],
-   "when": "กระแทกและหลุดพร้อมกัน",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "ฮึ่ก"
-  },
-  {
-   "w": "อึ่ก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ญี่ปุ่น"
-   ],
-   "when": "ถึงจุดแบบไม่เหลือการกลั้น",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อึ่ก"
-  },
-  {
-   "w": "คิโมจิ",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ญี่ปุ่น"
-   ],
-   "when": "พูดหลุดเป็นคำญี่ปุ่น",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "คิโมจิ~…"
-  },
-  {
-   "w": "อิกุ",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ญี่ปุ่น"
-   ],
-   "when": "ถึงจุด หลุดเป็นคำ",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อิกุ"
-  },
-  {
-   "w": "อึกอึก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ญี่ปุ่น"
-   ],
-   "when": "ใจหลุด ไม่เป็นจังหวะแล้ว",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 4,
-   "form_hint": "อึกอึก"
-  },
-  {
-   "w": "คิโมจิ",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ญี่ปุ่น"
-   ],
-   "when": "ไม่เป็นภาษา",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 4,
-   "form_hint": "คิโมจิ~…"
-  },
-  {
-   "w": "อิกุ",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ญี่ปุ่น"
-   ],
-   "when": "ถึงจุดซ้ำ ๆ ไม่อยู่ในคำ",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 4,
-   "form_hint": "อิกุ~…"
-  },
-  {
-   "w": "เดรุ",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ญี่ปุ่น"
-   ],
-   "when": "สุดขีดจนหลุดภาษา",
-   "ctx": "penetration",
-   "states": [],
-   "reg": [],
-   "lvl": 4,
-   "form_hint": "เดรุ~…"
-  },
-  {
-   "w": "อื้นน",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ญี่ปุ่น"
-   ],
-   "when": "ปากไม่ว่างและหลุดแล้ว",
-   "ctx": "oral",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อื้นน~…"
-  },
-  {
-   "w": "อื้อก",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ญี่ปุ่น"
-   ],
-   "when": "คอตันจนไม่เป็นคำ",
-   "ctx": "throat",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อื้อก~…"
-  },
-  {
-   "w": "ซี้ด",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ญี่ปุ่น"
-   ],
-   "when": "เสียวจนหลุดเสียง",
-   "ctx": "anal",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "ซี้ด~…"
-  },
-  {
-   "w": "ฮ่าา",
-   "g": "m",
-   "style": "doujin",
-   "rung": "breaking",
-   "tags": [
-    "ญี่ปุ่น"
-   ],
-   "when": "ปล่อยลมและเสียงปนกัน",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "ฮ่าา~…"
-  },
-  {
-   "w": "อ้าา",
-   "g": "m",
-   "style": "doujin",
-   "rung": "peak",
-   "tags": [
-    "ญี่ปุ่น"
-   ],
-   "when": "ถึงจุดแบบยืดยาว",
-   "ctx": "general",
-   "states": [],
-   "reg": [],
-   "lvl": 3,
-   "form_hint": "อ้าา"
-  }
- ],
- "legacy": {
-  "female": {
-   "shame": [
-    "อึก",
-    "งึก",
-    "หึ่ม",
-    "มึ",
-    "งืม",
-    "อื้มม",
-    "อึน",
-    "งื้อ",
-    "มึมม",
-    "อึ่ม"
-   ],
-   "yielded": [
-    "อื้อ",
-    "อ่าาา",
-    "ฮืออ",
-    "อือออ",
-    "หื้ออ",
-    "อ๋าาา",
-    "อือ้าา",
-    "ฮื้ออ",
-    "อื้ออา"
-   ],
-   "afraid": [
-    "ฮึก",
-    "ฮื่อ",
-    "ฮึบ",
-    "ฮุก",
-    "อึก",
-    "ฮึ่ก",
-    "อ๊ะ",
-    "ฮืก",
-    "อึ๊บ"
-   ],
-   "undone": [
-    "อ๊าห์",
-    "อาห์",
-    "หงิงง",
-    "อ๋อยยย",
-    "อี๊ดดด",
-    "อ๊าาน",
-    "อื๊อออ",
-    "ฮืออาา",
-    "อ้าาาห์",
-    "อ๋ายยย"
-   ],
-   "unheld": [
-    "อ๊าาาห์",
-    "อี๊ยยยย",
-    "อ๋ายยย",
-    "เอ๊าะ",
-    "ง่ำ",
-    "ฟี้",
-    "อึ๋ยย",
-    "อ๊ะอาาา",
-    "อี๊ยาาา",
-    "อ๊าาน"
-   ],
-   "numb": [
-    "ฮึ",
-    "ฮื่อ",
-    "อึ",
-    "ฮึม",
-    "อื่อ"
-   ]
-  },
-  "male": {
-   "shame": [
-    "อึก",
-    "ฮึ่ก",
-    "ฮึ่ม",
-    "อึ่ม",
-    "งึก",
-    "ฮึด",
-    "อืด",
-    "หึ่ม",
-    "อึ่ก"
-   ],
-   "yielded": [
-    "อ่าาา",
-    "ฮ่าาา",
-    "อื้ออ",
-    "อู้วว",
-    "ฮ้าาา",
-    "เฮ่ออ",
-    "อือออ",
-    "ฮืออ"
-   ],
-   "afraid": [
-    "ฮึก",
-    "เฮือก",
-    "ฮุก",
-    "อึก",
-    "ฮึบ",
-    "ฮืด",
-    "อึ๊บ"
-   ],
-   "undone": [
-    "อ่าาาห์",
-    "ฮ้าาา",
-    "ครื้ดด",
-    "อึ่กก",
-    "อู้ววว",
-    "ฮึ่มมม",
-    "อ๊ากก",
-    "ฮ่าาห์",
-    "อื้ออออ"
-   ],
-   "unheld": [
-    "อ๊ากก",
-    "ฮ้าาาห์",
-    "อ่าาาา",
-    "ซี้ดดด",
-    "อู้ววว",
-    "ครื้ดดอ่า",
-    "ฮึ่กอ้าา",
-    "ฮ่าาาาห์",
-    "อึ่กกก"
-   ],
-   "numb": [
-    "ฮึ",
-    "เฮ่อ",
-    "ฮื่อ",
-    "อึ",
-    "หึ"
-   ]
-  }
+ "broken_from": 2,
+ "scan": {
+  "turns": 3
  },
- "types": {
-  "aegigoe": {
-   "th": "อาเองิ",
-   "en": "Aegigoe",
-   "rungs": [
-    "stirring",
-    "held"
-   ],
-   "note": "เสียงครางทั่วไป ยังเป็นเสียงของเจ้าตัว — ลมหายใจกับลำคอระหว่างคำ"
+ "cue": {
+  "sounds": " · sounds for this turn ({style}, {stage}) — use exactly these, shaped by the style's rules: {list}",
+  "fin": " · if they finish, the sound at the moment: {list}",
+  "rules": {
+   "normal": "native Thai only — stretch at most 2, tones ่ ้ only (a short อุ๊ย/โอ๊ย may take ๊), no '!', no broken speech",
+   "overdone": "native Thai; a drawn-out sound may stretch 2-4 and take ~ (1-2) — never on a cough or a short sound; do not climb the four tones; '!' allowed; broken speech from step ใกล้; pick the sound whose note matches the moment — a sound in the wrong place kills the scene",
+   "doujin": "as overdone; the Japanese word as given, at most one per person this turn; end the sound with ~ or ~~ — never a term of address"
   },
-  "ikigoe": {
-   "th": "อิกิโกเอะ",
-   "en": "Ikigoe",
-   "rungs": [
-    "slipping",
-    "breaking",
-    "peak"
-   ],
-   "note": "เสียง ณ วินาทีถึง — กระโดดขึ้น สูงขึ้น หลุดการควบคุม"
-  },
-  "ohogoe": {
-   "th": "โอโฮะ",
-   "en": "Ohogoe",
-   "rungs": [
-    "breaking",
-    "peak"
-   ],
-   "min_lvl": 3,
-   "note": "เสียงหลุดรูปตอนสุดขีด — แล้ปลิ้น ไม่ใช่เสียงที่ตั้งใจ"
-  },
-  "ahegoe": {
-   "th": "อาเฮะ",
-   "en": "Ahegoe",
-   "rungs": [
-    "peak"
-   ],
-   "min_lvl": 3,
-   "note": "ไม่เป็นภาษาแล้ว — ใจหลุด ใช้หลังถึงจุดหรือต่อเนื่องหลายครั้ง"
-  }
+  "broken_on": "broken speech ALLOWED for this body now: bend the character's OWN words (stretch, re-tone, cut off, stutter) — never a fixed list, always still readable",
+  "broken_off": "broken speech NOT allowed for this body now: its words stay whole",
+  "receipt": "เสียงตอนถึง: {list}",
+  "none": ""
  },
- "forms": [
-  {
-   "id": "plain",
-   "th": "เสียงเดี่ยว",
-   "example": "อึก",
-   "min_lvl": 1
+ "borrowed": [],
+ "langs": {
+  "th": {
+   "lib": {
+    "normal": {
+     "f": {
+      "0": [
+       {
+        "w": "งึ",
+        "when": "เสียงในคอตอนกลืนน้ำลาย"
+       },
+       {
+        "w": "งืม",
+        "when": "ครางในลำคอ ปากยังปิด"
+       },
+       {
+        "w": "หืม",
+        "when": "หายใจเข้าลึกเพราะเสียว"
+       },
+       {
+        "w": "อึ",
+        "when": "ลมหายใจแรกที่ติดเสียง ตอนถูกแตะ"
+       },
+       {
+        "w": "อึม",
+        "when": "ปากปิด ยังไม่ยอมเปิด"
+       },
+       {
+        "w": "อืม",
+        "when": "ครางเบาในลำคอ ยังไม่ปล่อย"
+       },
+       {
+        "w": "อื่อ",
+        "when": "เสียงอู้อี้ในคอ"
+       },
+       {
+        "w": "อุ",
+        "when": "เสียงหลุดเล็ก ๆ ตอนถูกจับ"
+       },
+       {
+        "w": "ฮึ",
+        "when": "ลมหายใจออกทางจมูก"
+       },
+       {
+        "w": "ฮึบ",
+        "when": "กลั้นไว้ตอนถูกกระแทกครั้งแรก"
+       },
+       {
+        "w": "ฮื่อ",
+        "when": "ลมหายใจยาวตอนเริ่มเสียว"
+       },
+       {
+        "w": "เฮ่อ",
+        "when": "ลมหายใจร้อนออกมา"
+       },
+       {
+        "w": "แฮ่ก",
+        "when": "หายใจแรงครั้งแรก"
+       }
+      ],
+      "1": [
+       {
+        "w": "ฮ็อก",
+        "when": "ถูกดันจนสะอึก",
+        "ctx": "choke"
+       },
+       {
+        "w": "งึก",
+        "when": "ปากปิด กลั้นไว้"
+       },
+       {
+        "w": "งึม",
+        "when": "ปากปิด"
+       },
+       {
+        "w": "งุก",
+        "when": "ปากปิดสนิท"
+       },
+       {
+        "w": "มึ",
+        "when": "ปากปิดสนิท"
+       },
+       {
+        "w": "อึก",
+        "when": "กลั้นเสียงตอนถูกกระแทก · เจ็บจนกลั้น"
+       },
+       {
+        "w": "อึด",
+        "when": "กลั้นหายใจ"
+       },
+       {
+        "w": "อึมม",
+        "when": "ปากไม่ว่าง"
+       },
+       {
+        "w": "อึ้ก",
+        "when": "เจ็บจนเสียงขาด"
+       },
+       {
+        "w": "อึ๊บ",
+        "when": "กลั้นจนเสียงขาด"
+       },
+       {
+        "w": "อืด",
+        "when": "อัดเสียงไว้ในคอ"
+       },
+       {
+        "w": "อุก",
+        "when": "อมลึกจนจุก",
+        "ctx": "oral"
+       },
+       {
+        "w": "อ็อบ",
+        "when": "กลั้นตอนถูกกระแทกแรง"
+       },
+       {
+        "w": "อ๊อก",
+        "when": "สำลักตอนอมลึก",
+        "ctx": "throat"
+       },
+       {
+        "w": "ฮึก",
+        "when": "กลั้นจนตัวเกร็ง"
+       },
+       {
+        "w": "ฮึด",
+        "when": "กลั้นสุดตัว"
+       },
+       {
+        "w": "ฮุก",
+        "when": "กลืนเสียงลงคอ"
+       },
+       {
+        "w": "อึกๆ",
+        "when": "ถูกกระแทกในปากเป็นจังหวะ",
+        "ctx": "oral"
+       },
+       {
+        "w": "อึ๊ก",
+        "when": "ถูกดันจนจุก"
+       },
+       {
+        "w": "อือก",
+        "when": "กลืนไม่ทัน",
+        "ctx": "throat"
+       },
+       {
+        "w": "อึ",
+        "when": "กลั้นตอนถูกดันสุด",
+        "ctx": "penetration"
+       },
+       {
+        "w": "ฮึ",
+        "when": "กลั้นเสียง",
+        "ctx": "penetration"
+       },
+       {
+        "w": "ซี้ด",
+        "when": "สูดลมผ่านฟัน"
+       }
+      ],
+      "2": [
+       {
+        "w": "งืม",
+        "when": "จูบปิดปาก"
+       },
+       {
+        "w": "มึ่ม",
+        "when": "จูบแล้วกลั้น"
+       },
+       {
+        "w": "อะ",
+        "when": "หลุดเบา ๆ"
+       },
+       {
+        "w": "อา",
+        "when": "หลุดตามลมหายใจ"
+       },
+       {
+        "w": "อึ",
+        "when": "หลุดในคอ"
+       },
+       {
+        "w": "อืม",
+        "when": "ครางหลุดแล้วกลั้น"
+       },
+       {
+        "w": "อืมม",
+        "when": "จูบแล้วครางในคอ"
+       },
+       {
+        "w": "อือ…",
+        "when": "เจ็บจนพูดไม่ออก"
+       },
+       {
+        "w": "อื้ม",
+        "when": "ถูกจูบ"
+       },
+       {
+        "w": "อื้มม",
+        "when": "ถูกจูบปิดปาก"
+       },
+       {
+        "w": "อุ๊ย",
+        "when": "ตกใจเสียว"
+       },
+       {
+        "w": "อ่ะ",
+        "when": "หลุดออกมาแล้วรีบกลั้น"
+       },
+       {
+        "w": "อ่า",
+        "when": "หลุดเป็นห้วงสั้น"
+       },
+       {
+        "w": "อ่า…",
+        "when": "หลุดเป็นห้วง"
+       },
+       {
+        "w": "อ๊ะ",
+        "when": "เสียงหลุดตอนถูกแตะ"
+       },
+       {
+        "w": "อ๊ะ…",
+        "when": "หลุดแล้วเงียบ"
+       },
+       {
+        "w": "ฮะ",
+        "when": "หายใจกระตุก"
+       },
+       {
+        "w": "ฮ่า",
+        "when": "หายใจออกแรง"
+       },
+       {
+        "w": "แฮ่ก",
+        "when": "หอบ",
+        "ctx": "pullout"
+       },
+       {
+        "w": "อ๊อกๆ",
+        "when": "สำลักติดกันตอนอมลึก",
+        "ctx": "throat"
+       },
+       {
+        "w": "อือ",
+        "when": "ถูกดันลึก"
+       },
+       {
+        "w": "อุย",
+        "when": "จุกตอนเข้า",
+        "ctx": "penetration"
+       },
+       {
+        "w": "อ๊ะๆ",
+        "when": "สอดใส่เป็นจังหวะ",
+        "ctx": "penetration"
+       }
+      ],
+      "3": [
+       {
+        "w": "แค่ก",
+        "when": "ไอเบา ๆ เพราะคันคอ",
+        "ctx": "choke"
+       },
+       {
+        "w": "แค่กๆ",
+        "when": "ไอหลายครั้ง",
+        "ctx": "choke"
+       },
+       {
+        "w": "งืมม",
+        "when": "ปากถูกปิด"
+       },
+       {
+        "w": "อืมม",
+        "when": "ปากไม่ว่าง"
+       },
+       {
+        "w": "อืออ",
+        "when": "ครางเบาแต่ต่อเนื่อง"
+       },
+       {
+        "w": "อ้าา",
+        "when": "ครางไม่ขาด"
+       },
+       {
+        "w": "ฮืออ",
+        "when": "เสียงสะอื้นปนคราง"
+       },
+       {
+        "w": "ฮ่าา",
+        "when": "หายใจออกแรงติดเสียง"
+       },
+       {
+        "w": "อ้า",
+        "when": "ถอนแล้วคราง"
+       },
+       {
+        "w": "ฮ่า",
+        "when": "ถอนแล้วหอบ",
+        "ctx": "pullout"
+       },
+       {
+        "w": "อึก…อือก",
+        "when": "กลืนสลับสำลัก",
+        "ctx": "throat"
+       },
+       {
+        "w": "อือก…",
+        "when": "ถูกดันลึกในคอ",
+        "ctx": "throat"
+       },
+       {
+        "w": "อาา",
+        "when": "ถูกดันสุดจนคราง",
+        "ctx": "penetration"
+       },
+       {
+        "w": "โอ๊ย",
+        "when": "เสียงสั้นหลุดทั้งที่ไม่ตั้งใจ"
+       },
+       {
+        "w": "แฮ่ก…ฮ่า",
+        "when": "หอบสลับเสียง"
+       }
+      ],
+      "fin": [
+       {
+        "w": "อ้าาห์…",
+        "when": "ตอนเสียงขาด"
+       },
+       {
+        "w": "อื้ม…ฮ่า",
+        "when": "ถึงแล้วเสียงสะดุดลงลมหายใจ"
+       },
+       {
+        "w": "อ๊ะ…อา",
+        "when": "ถึงแล้วเสียงหลุดสั้น"
+       },
+       {
+        "w": "ฮ่า…อา",
+        "when": "ถึงแล้วลมหายใจหลุดตาม"
+       },
+       {
+        "w": "อา…อ้า",
+        "when": "ถึงแล้วเสียงทอดยาวสั้น ๆ"
+       },
+       {
+        "w": "อื้ม",
+        "when": "ถึงแล้วกลั้นเสียงไว้ในคอ"
+       }
+      ]
+     },
+     "m": {
+      "0": [
+       {
+        "w": "ฟู่",
+        "when": "หายใจออกแรง"
+       },
+       {
+        "w": "หึ",
+        "when": "เสียงในจมูก"
+       },
+       {
+        "w": "อึม",
+        "when": "ปากปิด"
+       },
+       {
+        "w": "อืม",
+        "when": "ครางเบา"
+       },
+       {
+        "w": "ฮึ",
+        "when": "เสียงสั้นในคอ"
+       },
+       {
+        "w": "ฮึ่ม",
+        "when": "หายใจในคอ"
+       },
+       {
+        "w": "ฮื่อ",
+        "when": "ลมหายใจยาว"
+       },
+       {
+        "w": "เฮ่อ",
+        "when": "ลมหายใจร้อน"
+       },
+       {
+        "w": "อื้น",
+        "when": "ปากไม่ว่าง",
+        "ctx": "oral"
+       },
+       {
+        "w": "งึม",
+        "when": "ออกทางจมูก",
+        "ctx": "oral"
+       },
+       {
+        "w": "อึมม",
+        "when": "ปากปิด",
+        "ctx": "oral"
+       },
+       {
+        "w": "อึก",
+        "when": "กลืน",
+        "ctx": "throat"
+       },
+       {
+        "w": "อึกอึก",
+        "when": "กลืนติดกัน",
+        "ctx": "throat"
+       }
+      ],
+      "1": [
+       {
+        "w": "งึด",
+        "when": "ปากปิด กลั้น"
+       },
+       {
+        "w": "อึก",
+        "when": "กัดฟันกลั้น · เจ็บจนกลั้น"
+       },
+       {
+        "w": "อึ่ก",
+        "when": "กลั้นในลำคอ · เจ็บจนเสียงขาด"
+       },
+       {
+        "w": "อึ้ด",
+        "when": "กลั้นหายใจ"
+       },
+       {
+        "w": "ฮึด",
+        "when": "กลั้นสุดตัว"
+       },
+       {
+        "w": "ฮึบ",
+        "when": "กลั้นตอนถูกจับ"
+       },
+       {
+        "w": "ฮึ่ก",
+        "when": "กลั้นจนคอเกร็ง · เจ็บจนกัดฟัน"
+       },
+       {
+        "w": "ฮุด",
+        "when": "กลืนเสียงลงคอ"
+       },
+       {
+        "w": "งึก",
+        "when": "ปากเต็ม"
+       },
+       {
+        "w": "อุก",
+        "when": "จุกในคอ",
+        "ctx": "oral"
+       },
+       {
+        "w": "ฮึก",
+        "when": "อมแล้วกลั้น",
+        "ctx": "oral"
+       },
+       {
+        "w": "อือก",
+        "when": "กลืนไม่ทัน",
+        "ctx": "throat"
+       },
+       {
+        "w": "อ๊อก",
+        "when": "สำลักตอนอมลึก",
+        "ctx": "throat"
+       },
+       {
+        "w": "อุบ",
+        "when": "กลืนลงคอ",
+        "ctx": "oral"
+       },
+       {
+        "w": "อื้อก",
+        "when": "คอตัน",
+        "ctx": "throat"
+       },
+       {
+        "w": "แค่ก",
+        "when": "ไอเบา ๆ เพราะคันคอ",
+        "ctx": "throat"
+       },
+       {
+        "w": "ซี้ด",
+        "when": "สูดลม",
+        "ctx": "anal"
+       },
+       {
+        "w": "ฟู่",
+        "when": "ลมออกทางฟัน"
+       }
+      ],
+      "2": [
+       {
+        "w": "งืม",
+        "when": "ปากปิด"
+       },
+       {
+        "w": "ซี้ด",
+        "when": "สูดลมผ่านฟัน · เจ็บจนสูดลม"
+       },
+       {
+        "w": "มึ่ม",
+        "when": "ถูกจูบ"
+       },
+       {
+        "w": "อึ่ด",
+        "when": "หลุดในคอ"
+       },
+       {
+        "w": "อื้ม",
+        "when": "ปากไม่ว่าง"
+       },
+       {
+        "w": "อ่ะ",
+        "when": "หลุดเบา ๆ"
+       },
+       {
+        "w": "ฮึ่กๆ",
+        "when": "หลุดเป็นจังหวะ"
+       },
+       {
+        "w": "ฮึ่ม",
+        "when": "ปากปิด"
+       },
+       {
+        "w": "ฮึ่มๆ",
+        "when": "ครางในคอ"
+       },
+       {
+        "w": "ฮ่ะ",
+        "when": "หลุดออกมา"
+       },
+       {
+        "w": "ฮ่าๆ",
+        "when": "หายใจแรง"
+       },
+       {
+        "w": "เฮือก",
+        "when": "หายใจกระตุก"
+       },
+       {
+        "w": "อ่า",
+        "when": "หลุดออกมา"
+       },
+       {
+        "w": "ฮะ",
+        "when": "หลุดสั้น"
+       },
+       {
+        "w": "อ้า",
+        "when": "เริ่มคุมไม่ได้"
+       },
+       {
+        "w": "อื้อ",
+        "when": "หลุดทั้งที่ปากไม่ว่าง",
+        "ctx": "oral"
+       },
+       {
+        "w": "อื้นน",
+        "when": "สั่นในลำคอ",
+        "ctx": "oral"
+       },
+       {
+        "w": "อุ้ย",
+        "when": "หลุดสั้น",
+        "ctx": "oral"
+       },
+       {
+        "w": "อื้อก",
+        "when": "คอตันจนหลุดเสียง",
+        "ctx": "throat"
+       },
+       {
+        "w": "อึก",
+        "when": "กลืนดัง",
+        "ctx": "throat"
+       },
+       {
+        "w": "แค่ก",
+        "when": "ไอเบา ๆ เพราะคันคอ",
+        "ctx": "throat"
+       },
+       {
+        "w": "อึ่ก",
+        "when": "สะดุด"
+       }
+      ],
+      "3": [
+       {
+        "w": "แค่ก",
+        "when": "ไอเบา ๆ เพราะคันคอ",
+        "ctx": "choke"
+       },
+       {
+        "w": "แค่กๆ",
+        "when": "ไอหลายครั้ง"
+       },
+       {
+        "w": "ครื้ดด",
+        "when": "เสียงต่ำครูดในคอ"
+       },
+       {
+        "w": "อึ่กก",
+        "when": "เกร็งจนเสียงขาด"
+       },
+       {
+        "w": "อื้ออ",
+        "when": "ครางในคอ"
+       },
+       {
+        "w": "อ้าา",
+        "when": "ต่อเนื่อง"
+       },
+       {
+        "w": "ฮ่า",
+        "when": "ปล่อยลมแรง"
+       },
+       {
+        "w": "อื้ย",
+        "when": "หลุดเต็มที่"
+       },
+       {
+        "w": "อืออ",
+        "when": "ต่อเนื่องในลำคอ",
+        "ctx": "oral"
+       },
+       {
+        "w": "อื้ยย",
+        "when": "หลุดแรง",
+        "ctx": "oral"
+       },
+       {
+        "w": "อือก",
+        "when": "คอตันต่อเนื่อง",
+        "ctx": "throat"
+       },
+       {
+        "w": "อื้อกก",
+        "when": "ดันเข้าลึก",
+        "ctx": "throat"
+       },
+       {
+        "w": "ฮ่าา",
+        "when": "ปล่อยลมยาว",
+        "ctx": "penetration"
+       },
+       {
+        "w": "อึ่ก",
+        "when": "กระแทกเสียงหลุด"
+       },
+       {
+        "w": "ซี้ด",
+        "when": "สูดแรง",
+        "ctx": "anal"
+       },
+       {
+        "w": "ฮึ่ก",
+        "when": "กลั้นเสียงไว้ในอก"
+       }
+      ],
+      "fin": [
+       {
+        "w": "อื้ดด",
+        "when": "ตอนกัดฟัน"
+       },
+       {
+        "w": "ฮึ่ก…อ้าา",
+        "when": "ตอนเกร็งถึงจุด"
+       },
+       {
+        "w": "ฮึ้ออาา",
+        "when": "ตอนเสียงขาด"
+       },
+       {
+        "w": "ฮึ่ก",
+        "when": "สุดเสียง"
+       },
+       {
+        "w": "ฟู่",
+        "when": "ปล่อยทั้งลมทั้งเสียง"
+       },
+       {
+        "w": "อื้นน",
+        "when": "ถึงจุดทั้งที่ปากไม่ว่าง",
+        "ctx": "oral"
+       },
+       {
+        "w": "อืออก",
+        "when": "สุดเสียงในคอ",
+        "ctx": "oral"
+       },
+       {
+        "w": "อื้ออก",
+        "when": "สุดที่คอ",
+        "ctx": "throat"
+       },
+       {
+        "w": "แค่ก",
+        "when": "ไอเบา ๆ เพราะคันคอ",
+        "ctx": "throat"
+       },
+       {
+        "w": "อึ่ก",
+        "when": "ปล่อยพร้อมกัน"
+       },
+       {
+        "w": "ซี้ดด",
+        "when": "ลากยาว",
+        "ctx": "anal"
+       },
+       {
+        "w": "ฮึ่ก…ฮ่า",
+        "when": "ถึงแล้วเสียงขาดช่วง"
+       }
+      ]
+     }
+    },
+    "overdone": {
+     "_doc": "VOXTHAI 12-13 · 12 situational groups (Thai only) · every entry carries `when` — the exact situation. The AI may use any of them freely, but a sound in the wrong moment kills the scene: match the note. A drawn-out sound may take ~ (1-2) to show the stretch. No borrowed Japanese sounds; no four-tone climbing. Throat/gag words carry ctx (throat · choke · oral · pullout). A per-word `g` on an entry overrides its family's `g`.",
+     "families": [
+      {
+       "id": "soft",
+       "name": "เสียงแรก",
+       "g": "fm",
+       "desc": "เสียงแรก ๆ ตอนถูกแตะ/เริ่มเสียว — ยังไม่ปล่อย ยังไม่กลั้น · ปากปิดหรือเพิ่งเปิด",
+       "stages": {
+        "0": [
+         {
+          "w": "ฮึ",
+          "when": "สะดุ้งเบา ๆ ตอนถูกแตะครั้งแรก"
+         },
+         {
+          "w": "หืม",
+          "when": "หายใจเข้าลึกเพราะเสียว"
+         },
+         {
+          "w": "อึ",
+          "when": "ลมหายใจแรกที่ติดเสียง"
+         },
+         {
+          "w": "อืม",
+          "when": "ครางเบาในคอ ยังไม่ปล่อย"
+         },
+         {
+          "w": "เฮ่อ",
+          "when": "ลมหายใจร้อนหลุดออกมา"
+         },
+         {
+          "w": "ฮื่อ",
+          "when": "หายใจยาวตอนเริ่มเสียว",
+          "g": "f"
+         },
+         {
+          "w": "ฟู่",
+          "when": "หายใจออกแรงครั้งแรก"
+         },
+         {
+          "w": "หึ",
+          "when": "เสียงสั้นในจมูก"
+         },
+         {
+          "w": "ฮึ่ม",
+          "when": "หายใจในคอ"
+         }
+        ],
+        "1": [
+         {
+          "w": "ฮึบ",
+          "when": "กลั้นตอนถูกกอด/ถูกจับ"
+         },
+         {
+          "w": "อึม",
+          "when": "ปากยังปิด ไม่ยอมเปิด"
+         },
+         {
+          "w": "งืม",
+          "when": "ครางในลำคอ"
+         },
+         {
+          "w": "อืมม",
+          "when": "เริ่มครางต่อเนื่อง"
+         },
+         {
+          "w": "อ่ะ",
+          "when": "หลุดเบา ๆ ตอนถูกกระตุ้น",
+          "g": "f"
+         },
+         {
+          "w": "อ๊ะ",
+          "when": "สะดุ้งตอนถูกแตะจุดเสียว",
+          "g": "f"
+         },
+         {
+          "w": "ฮึด",
+          "when": "เกร็งตัวตอนถูกจับ"
+         },
+         {
+          "w": "ฮึ่ก",
+          "when": "เกร็งในคอ"
+         }
+        ],
+        "2": [
+         {
+          "w": "อืมม",
+          "when": "ครางไม่หยุด"
+         },
+         {
+          "w": "อือ",
+          "when": "หลุดในคอ",
+          "g": "f"
+         },
+         {
+          "w": "อ่า",
+          "when": "หลุดเป็นห้วงสั้น"
+         },
+         {
+          "w": "ฮ่า",
+          "when": "หายใจออกแรง"
+         },
+         {
+          "w": "อื้ม",
+          "when": "ถูกจูบปิดปาก",
+          "g": "f"
+         },
+         {
+          "w": "ฮึ",
+          "when": "กลั้นเสียง"
+         },
+         {
+          "w": "ฮึ่ม",
+          "when": "ครางในคอ"
+         },
+         {
+          "w": "อือ~",
+          "when": "ครางยาวเบา ๆ แล้วค่อย ๆ หาย",
+          "g": "f"
+         }
+        ],
+        "3": [
+         {
+          "w": "อืออ",
+          "when": "ครางเบาแต่ไม่ขาด",
+          "g": "f"
+         },
+         {
+          "w": "อ้า",
+          "when": "เริ่มคุมเสียงไม่ได้"
+         },
+         {
+          "w": "อืมม",
+          "when": "ครางต่อเนื่อง"
+         },
+         {
+          "w": "โอ๊ย",
+          "when": "หลุดทั้งที่ไม่ตั้งใจ",
+          "g": "f"
+         },
+         {
+          "w": "แฮ่ก",
+          "when": "หอบสลับคราง"
+         },
+         {
+          "w": "ฮึ่ม",
+          "when": "ครางต่ำ"
+         }
+        ],
+        "fin": [
+         {
+          "w": "อื้ม",
+          "when": "ถึงแล้วกลั้นเสียงในคอ",
+          "g": "f"
+         },
+         {
+          "w": "อ้า…อืม",
+          "when": "ถึงแล้วเสียงทอด"
+         },
+         {
+          "w": "ฮ่า…อืม",
+          "when": "ถึงแล้วหอบตาม"
+         },
+         {
+          "w": "ฮึ่ม…อ่า",
+          "when": "ถึงแล้วปล่อยลมยาว"
+         },
+         {
+          "w": "ฟู่",
+          "when": "ถึงแล้วปล่อยลมทั้งหมด"
+         }
+        ]
+       }
+      },
+      {
+       "id": "nasal",
+       "name": "ปากปิด · ทางจมูก",
+       "g": "f",
+       "desc": "ปากถูกปิด/ถูกจูบ/ปากไม่ว่าง — เสียงออกทางจมูกและในคอ ไม่ใช่เสียงเปิดปาก",
+       "stages": {
+        "0": [
+         {
+          "w": "งืม",
+          "when": "ครางในลำคอ ปากยังปิด"
+         },
+         {
+          "w": "อึม",
+          "when": "ปากปิด ยังไม่ยอมเปิด",
+          "g": "fm"
+         },
+         {
+          "w": "อืม",
+          "when": "ครางเบาในคอ",
+          "g": "fm"
+         },
+         {
+          "w": "ฮึ",
+          "when": "ลมหายใจทางจมูก",
+          "g": "fm"
+         },
+         {
+          "w": "งึ",
+          "when": "กลืนน้ำลาย"
+         },
+         {
+          "w": "หึ",
+          "when": "เสียงในจมูก",
+          "g": "fm"
+         }
+        ],
+        "1": [
+         {
+          "w": "งึก",
+          "when": "ปากปิด กลั้น"
+         },
+         {
+          "w": "งึม",
+          "when": "ปากปิด"
+         },
+         {
+          "w": "งุก",
+          "when": "ปากปิดสนิท"
+         },
+         {
+          "w": "มึ",
+          "when": "ปากปิดสนิท"
+         },
+         {
+          "w": "อึมม",
+          "when": "ปากไม่ว่าง",
+          "g": "fm"
+         },
+         {
+          "w": "อื้อ",
+          "when": "ปากถูกปิด พูดไม่ออก"
+         },
+         {
+          "w": "งึด",
+          "when": "ปากปิดกลั้น"
+         }
+        ],
+        "2": [
+         {
+          "w": "งืม",
+          "when": "จูบปิดปาก"
+         },
+         {
+          "w": "มึ่ม",
+          "when": "จูบแล้วกลั้น",
+          "g": "fm"
+         },
+         {
+          "w": "อือ",
+          "when": "หลุดในคอ"
+         },
+         {
+          "w": "อื้ม",
+          "when": "ถูกจูบปิดปาก"
+         },
+         {
+          "w": "อืมม",
+          "when": "จูบแล้วครางในคอ",
+          "g": "fm"
+         },
+         {
+          "w": "อื้อ",
+          "when": "ปากไม่ว่าง"
+         }
+        ],
+        "3": [
+         {
+          "w": "งืมม",
+          "when": "ปากถูกปิด"
+         },
+         {
+          "w": "มึ่ม",
+          "when": "กลั้นจนตัวสั่น",
+          "g": "fm"
+         },
+         {
+          "w": "อืออ",
+          "when": "ครางในคอ"
+         },
+         {
+          "w": "อืมม",
+          "when": "ปากไม่ว่าง",
+          "g": "fm"
+         },
+         {
+          "w": "อื้ออ",
+          "when": "ปากถูกปิดแต่เสียงไม่หยุด"
+         }
+        ],
+        "fin": [
+         {
+          "w": "อื้ม",
+          "when": "ถึงแล้วกลั้นในคอ"
+         },
+         {
+          "w": "อื้อ",
+          "when": "ถึงทั้งที่ปากไม่ว่าง"
+         },
+         {
+          "w": "อืออ",
+          "when": "ถึงแล้วเสียงในคอ"
+         }
+        ]
+       }
+      },
+      {
+       "id": "open",
+       "name": "ปากเปิด · หลุดเสียง",
+       "g": "f",
+       "desc": "ปากเปิด หลุดเสียงออกมา — เริ่มคุมไม่ได้ ใช้ตอนเสียงหลุดจริง ๆ ไม่ใช่ตอนกลั้น",
+       "stages": {
+        "0": [
+         {
+          "w": "อ่ะ",
+          "when": "หลุดเบา ๆ ตอนถูกแตะ"
+         },
+         {
+          "w": "อ๊ะ",
+          "when": "สะดุ้งเสียงหลุด"
+         },
+         {
+          "w": "อุ๊ย",
+          "when": "ตกใจเสียว"
+         }
+        ],
+        "1": [
+         {
+          "w": "อ๊ะ",
+          "when": "หลุดตามการกระตุ้น"
+         },
+         {
+          "w": "อ๊ะๆ",
+          "when": "หลุดถี่ ๆ"
+         },
+         {
+          "w": "อ่า",
+          "when": "เริ่มเปิดปากคราง",
+          "g": "fm"
+         },
+         {
+          "w": "อา",
+          "when": "หลุดตามลมหายใจ",
+          "g": "fm"
+         },
+         {
+          "w": "อ่ะ",
+          "when": "หลุดเบา ๆ"
+         },
+         {
+          "w": "ฮ่ะ",
+          "when": "หลุดสั้น"
+         }
+        ],
+        "2": [
+         {
+          "w": "อ่า…",
+          "when": "หลุดเป็นห้วง"
+         },
+         {
+          "w": "อา",
+          "when": "เปิดปากคราง",
+          "g": "fm"
+         },
+         {
+          "w": "อุ๊ย",
+          "when": "เสียวจนหลุด"
+         },
+         {
+          "w": "โอ๊ย",
+          "when": "อุทานเพราะเสียว"
+         },
+         {
+          "w": "อ๊ะ…",
+          "when": "หลุดแล้วเงียบ"
+         },
+         {
+          "w": "ฮ่า",
+          "when": "หายใจแรง",
+          "g": "fm"
+         }
+        ],
+        "3": [
+         {
+          "w": "อ้า",
+          "when": "คุมเสียงไม่ได้",
+          "g": "fm"
+         },
+         {
+          "w": "อ้าา",
+          "when": "ครางไม่ขาด",
+          "g": "fm"
+         },
+         {
+          "w": "อาา",
+          "when": "ปล่อยเสียงยาว",
+          "g": "fm"
+         },
+         {
+          "w": "โอ๊ย",
+          "when": "หลุดเต็มที่"
+         },
+         {
+          "w": "อ๊า",
+          "when": "เสียงสูงขึ้น"
+         },
+         {
+          "w": "อ๊าา~",
+          "when": "ครางยาวแล้วเสียงค่อย ๆ เบาลง"
+         },
+         {
+          "w": "โอ้ววว",
+          "when": "อุทานหลุดสุดเสียง",
+          "g": "fm"
+         }
+        ],
+        "fin": [
+         {
+          "w": "อ๊าา",
+          "when": "เสียงสุดท้าย"
+         },
+         {
+          "w": "อาา",
+          "when": "ถึงจุด",
+          "g": "fm"
+         },
+         {
+          "w": "อ้าา",
+          "when": "ถึงแล้วเสียงทอด",
+          "g": "fm"
+         },
+         {
+          "w": "ฮ่า…อ้า",
+          "when": "ถึงแล้วปล่อยลมยาว",
+          "g": "fm"
+         }
+        ]
+       }
+      },
+      {
+       "id": "rhythm",
+       "name": "ตามจังหวะกระแทก",
+       "g": "fm",
+       "desc": "เสียงหลุดตามจังหวะที่ถูกดัน/ถูกกระแทก — ใช้เมื่อจังหวะเป็นตัวกำหนด ไม่ใช่ตอนกลั้น",
+       "stages": {
+        "0": [
+         {
+          "w": "อึก",
+          "when": "ถูกดันครั้งแรกจนสะดุด"
+         },
+         {
+          "w": "อึ",
+          "when": "ลมสะดุดตอนเข้ามา"
+         },
+         {
+          "w": "อึ่ก",
+          "when": "เกร็งตอนเข้ามา"
+         }
+        ],
+        "1": [
+         {
+          "w": "อ๊ะ",
+          "when": "ทุกครั้งที่ถูกกระแทก",
+          "g": "f"
+         },
+         {
+          "w": "อ๊ะๆ",
+          "when": "ตามจังหวะถี่",
+          "g": "f"
+         },
+         {
+          "w": "อ่ะ",
+          "when": "หลุดตามแรง",
+          "g": "f"
+         },
+         {
+          "w": "อ่า",
+          "when": "หลุดตามจังหวะ"
+         },
+         {
+          "w": "อึก",
+          "when": "ตามจังหวะ"
+         },
+         {
+          "w": "ฮึ่ก",
+          "when": "เกร็งตามจังหวะ"
+         },
+         {
+          "w": "ฮึก",
+          "g": "m",
+          "when": "หลุดทุ้มในคอตามจังหวะ"
+         }
+        ],
+        "2": [
+         {
+          "w": "อ๊ะ…อ๊ะ",
+          "when": "สองจังหวะติด",
+          "g": "f"
+         },
+         {
+          "w": "อ่า…อ่า",
+          "when": "ครางตามจังหวะ"
+         },
+         {
+          "w": "อ๊ะๆ",
+          "when": "หลุดถี่ตามแรง",
+          "g": "f"
+         },
+         {
+          "w": "อืม…อ๊ะ",
+          "when": "ครางแล้วหลุดตามจังหวะ",
+          "g": "f"
+         },
+         {
+          "w": "อึก…อึก",
+          "when": "สองจังหวะติด"
+         },
+         {
+          "w": "ฮึ่กๆ",
+          "when": "หลุดเป็นจังหวะ"
+         },
+         {
+          "w": "ฮึก…ฮึก",
+          "g": "m",
+          "when": "ครางทุ้มสั้น ๆ ตามจังหวะ"
+         }
+        ],
+        "3": [
+         {
+          "w": "อ๊ะ…อ๊ะ…อ๊ะ",
+          "when": "สามจังหวะติด",
+          "g": "f"
+         },
+         {
+          "w": "อ่า…อ่า…อ่า",
+          "when": "ครางต่อเนื่องตามแรง"
+         },
+         {
+          "w": "อ้า…อ้า",
+          "when": "เสียงเริ่มยาวตามจังหวะ"
+         },
+         {
+          "w": "อึก…อึก…อึก",
+          "when": "สามจังหวะติด"
+         },
+         {
+          "w": "ฮึ่ก…ฮึ่ก",
+          "when": "เกร็งตามจังหวะ"
+         },
+         {
+          "w": "ฮึ่ม…ฮึ่ม",
+          "g": "m",
+          "when": "ครางทุ้มซ้ำตามจังหวะที่เร่งขึ้น"
+         }
+        ],
+        "fin": [
+         {
+          "w": "อ๊ะ…อ๊าา",
+          "when": "กระแทกสุดท้ายแล้วปล่อย",
+          "g": "f"
+         },
+         {
+          "w": "อ่า…อ้าา",
+          "when": "ครางยาวตอนสุดท้าย"
+         },
+         {
+          "w": "อึก…อ้าา",
+          "when": "กระแทกสุดท้ายแล้วปล่อย"
+         },
+         {
+          "w": "ฮึ่ก…อ่าา",
+          "g": "m",
+          "when": "ทุ้มในคอตอนถึงจุด"
+         }
+        ]
+       }
+      },
+      {
+       "id": "edge",
+       "name": "ใกล้ · กลั้น · กัดฟัน",
+       "g": "fm",
+       "desc": "ตอนกลั้น/ใกล้ถึง/ขอบ — เสียงเกร็งในคอ ไม่ใช่เสียงหลุดยาว ใช้เฉพาะตอนที่ตัวละครพยายามกลั้น",
+       "stages": {
+        "0": [
+         {
+          "w": "อึ",
+          "when": "เริ่มกลั้น"
+         },
+         {
+          "w": "อึ้ก",
+          "when": "กลั้นตอนถูกแตะสุด"
+         },
+         {
+          "w": "ฮึบ",
+          "when": "เกร็งตัว"
+         },
+         {
+          "w": "อึก",
+          "when": "เริ่มกลั้น"
+         },
+         {
+          "w": "ฮึ่ก",
+          "when": "กลั้นในคอ"
+         }
+        ],
+        "1": [
+         {
+          "w": "อึ้ก",
+          "when": "กลั้นจนเสียงขาด"
+         },
+         {
+          "w": "อึ๊ก",
+          "when": "กลั้นสุดตัว",
+          "g": "f"
+         },
+         {
+          "w": "ฮึด",
+          "when": "เกร็งทั้งตัว"
+         },
+         {
+          "w": "ฮึบ",
+          "when": "ข่มเสียง"
+         },
+         {
+          "w": "อึ่ก",
+          "when": "กลั้นจนคอเกร็ง"
+         },
+         {
+          "w": "ฮึ่ก",
+          "when": "กัดฟันกลั้น"
+         }
+        ],
+        "2": [
+         {
+          "w": "อึ๊อ",
+          "when": "กลั้นจนตัวสั่น",
+          "g": "f"
+         },
+         {
+          "w": "อึ้ก",
+          "when": "กลั้นจนเสียงขาด"
+         },
+         {
+          "w": "อือ…",
+          "when": "กลั้นไม่อยู่จนหลุด",
+          "g": "f"
+         },
+         {
+          "w": "ฮึด",
+          "when": "ข่มเสียงไว้"
+         },
+         {
+          "w": "อึ่ก",
+          "when": "กลั้นจนตัวสั่น"
+         },
+         {
+          "w": "ฮึ่ก",
+          "when": "กัดฟันกลั้น"
+         },
+         {
+          "w": "ฮึ่ม",
+          "g": "m",
+          "when": "ครางทุ้มในลำคอตอนใกล้ขอบ"
+         }
+        ],
+        "3": [
+         {
+          "w": "อึ๊อ…อึ๊อ",
+          "when": "กลั้นสองจังหวะ",
+          "g": "f"
+         },
+         {
+          "w": "อือ…อือ",
+          "when": "เสียงสั่นในคอ",
+          "g": "f"
+         },
+         {
+          "w": "ฮึด…ฮึด",
+          "when": "เกร็งเป็นห้วง"
+         },
+         {
+          "w": "อึ้ก…อึ้ก",
+          "when": "กลั้นจนขาด"
+         },
+         {
+          "w": "ฮึ่ก…ฮึ่ก",
+          "when": "กัดฟันสองจังหวะ"
+         },
+         {
+          "w": "อึ่ก…อึ่ก",
+          "when": "เกร็งเป็นห้วง"
+         },
+         {
+          "w": "ฮึ่ม…ฮึ่ม",
+          "g": "m",
+          "when": "ครางทุ้มซ้ำ กลั้นไว้ไม่ไหว"
+         }
+        ],
+        "fin": [
+         {
+          "w": "อึ๊อ…อ้า",
+          "when": "กลั้นจนแตก",
+          "g": "f"
+         },
+         {
+          "w": "อือ…อ้า",
+          "when": "เสียงสั่นแล้วปล่อย",
+          "g": "f"
+         },
+         {
+          "w": "ฮึ่ก…อ้า",
+          "when": "กัดฟันจนแตก"
+         },
+         {
+          "w": "อึ่ก…อ้า",
+          "when": "เกร็งจนปล่อย"
+         },
+         {
+          "w": "ฮึ่ก…ฮ่า",
+          "g": "m",
+          "when": "หลุดทุ้มตอนข้ามขอบ"
+         }
+        ]
+       }
+      },
+      {
+       "id": "peak",
+       "name": "ตอนถึงจุด",
+       "g": "fm",
+       "desc": "เสียงที่ใช้ตอนถึงจุดจริง ๆ — จังหวะก่อนปล่อยและวินาทีที่ปล่อย ไม่ใช้แทนเสียงระหว่างฉาก",
+       "stages": {
+        "0": [
+         {
+          "w": "อือ",
+          "when": "เสียงนำก่อนถึง"
+         },
+         {
+          "w": "อืม",
+          "when": "ครางในคอ"
+         },
+         {
+          "w": "ฮึ่ม",
+          "when": "ครางต่ำ"
+         }
+        ],
+        "1": [
+         {
+          "w": "อืออ",
+          "when": "ครางต่อเนื่องนำไปถึง",
+          "g": "f"
+         },
+         {
+          "w": "อืมม",
+          "when": "เริ่มเสียงสูงขึ้น"
+         },
+         {
+          "w": "อืมม",
+          "when": "เสียงเริ่มสูง"
+         }
+        ],
+        "2": [
+         {
+          "w": "อ้า",
+          "when": "เสียงเริ่มเปิด"
+         },
+         {
+          "w": "อ่า",
+          "when": "ครางนำ"
+         },
+         {
+          "w": "อ่า",
+          "when": "ครางต่ำ"
+         }
+        ],
+        "3": [
+         {
+          "w": "อ๊า",
+          "when": "เสียงสูงจวนถึง",
+          "g": "f"
+         },
+         {
+          "w": "อ๊าา",
+          "when": "เกร็งก่อนปล่อย",
+          "g": "f"
+         },
+         {
+          "w": "หวีด",
+          "when": "เสียงแหลมจวนถึง",
+          "g": "f"
+         },
+         {
+          "w": "อ้า",
+          "when": "จวนถึง"
+         },
+         {
+          "w": "อ้าา",
+          "when": "เกร็งก่อนปล่อย"
+         },
+         {
+          "w": "ฮึ่ก…อ่าา",
+          "g": "m",
+          "when": "ครางทุ้มยาวตอนจวนถึง"
+         }
+        ],
+        "fin": [
+         {
+          "w": "อ๊าาา",
+          "when": "ถึงจุด",
+          "g": "f"
+         },
+         {
+          "w": "อาาา",
+          "when": "ถึงจุด"
+         },
+         {
+          "w": "อืมมม",
+          "when": "ถึงจุดแบบกลั้น"
+         },
+         {
+          "w": "หวีด",
+          "when": "ถึงจุดเสียงแหลม",
+          "g": "f"
+         },
+         {
+          "w": "กรี๊ด",
+          "when": "ถึงจุดสุดเสียง",
+          "g": "f"
+         },
+         {
+          "w": "อ้าาา",
+          "when": "ถึงจุด"
+         },
+         {
+          "w": "ฮ่า…อ้า",
+          "when": "ถึงแล้วปล่อยลมยาว"
+         },
+         {
+          "w": "อ๊าาา~",
+          "when": "ถึงจุดแล้วเสียงค่อย ๆ เบาลง",
+          "g": "f"
+         },
+         {
+          "w": "อึ่ก…อ่าาา",
+          "g": "m",
+          "when": "ทุ้มในลำคอตอนถึงจุด"
+         },
+         {
+          "w": "ฮึ่ม…ฮ่าา",
+          "g": "m",
+          "when": "หายใจหนักหลุดเป็นเสียงตอนถึงจุด"
+         }
+        ]
+       }
+      },
+      {
+       "id": "after",
+       "name": "หลังถึง · หอบ",
+       "g": "fm",
+       "desc": "หลังถึงจุดหรือตอนหมดแรง — หอบและเสียงแหบ ไม่ใช่เสียงครางสด ๆ",
+       "stages": {
+        "0": [
+         {
+          "w": "แฮ่ก",
+          "when": "หอบเบา ๆ"
+         },
+         {
+          "w": "ฮ่า",
+          "when": "หายใจออกแรง"
+         },
+         {
+          "w": "อืม",
+          "when": "ครางเบาเพราะหมดแรง"
+         }
+        ],
+        "1": [
+         {
+          "w": "แฮ่ก…แฮ่ก",
+          "when": "หอบถี่"
+         },
+         {
+          "w": "ฮ่า…ฮ่า",
+          "when": "หายใจแรงเป็นจังหวะ"
+         },
+         {
+          "w": "อืม",
+          "when": "ครางเบาเพราะหมดแรง"
+         }
+        ],
+        "2": [
+         {
+          "w": "แฮ่ก…ฮ่า",
+          "when": "หอบสลับหายใจ"
+         },
+         {
+          "w": "อืม",
+          "when": "ครางเบาเพราะหมดแรง"
+         },
+         {
+          "w": "อือ",
+          "when": "เสียงแหบในคอ",
+          "g": "f"
+         },
+         {
+          "w": "อืม~",
+          "when": "ครางเบา ๆ หลังหมดแรง",
+          "g": "f"
+         }
+        ],
+        "3": [
+         {
+          "w": "ฮ่า…ฮ่า",
+          "when": "หอบจนพูดไม่เป็นคำ"
+         },
+         {
+          "w": "แฮ่ก…อืม",
+          "when": "หอบแล้วครางเบา"
+         },
+         {
+          "w": "อือ",
+          "when": "เสียงแหบในคอ",
+          "g": "f"
+         },
+         {
+          "w": "แฮ่ก…อือ",
+          "when": "หอบแล้วครางต่ำ",
+          "g": "f"
+         }
+        ],
+        "fin": [
+         {
+          "w": "ฮ่า…อืม",
+          "when": "ถึงแล้วหอบจนเสียงแผ่ว"
+         },
+         {
+          "w": "แฮ่ก…อืม",
+          "when": "ถึงแล้วหอบสลับคราง"
+         },
+         {
+          "w": "ฮ่า…อือ",
+          "when": "ถึงแล้วหอบจนเสียงแผ่ว",
+          "g": "f"
+         }
+        ]
+       }
+      },
+      {
+       "id": "throat",
+       "name": "ในคอ · สำลัก",
+       "g": "fm",
+       "desc": "ปากไม่ว่าง โดยเฉพาะอมอวัยวะเพศชาย — เสียงในคอ/กลืน/สำลัก ใช้เฉพาะฉากออรัล ให้ระบบเลือกตาม ctx",
+       "stages": {
+        "0": [
+         {
+          "w": "อึก",
+          "when": "กลืนน้ำลายตอนอม",
+          "ctx": "oral"
+         },
+         {
+          "w": "อึกอึก",
+          "when": "กลืนติดกันตอนอม",
+          "ctx": "oral"
+         }
+        ],
+        "1": [
+         {
+          "w": "อุก",
+          "when": "อมลึกจนจุก",
+          "ctx": "oral"
+         },
+         {
+          "w": "อ๊อก",
+          "when": "สำลักตอนอมลึก",
+          "ctx": "throat"
+         },
+         {
+          "w": "อือก",
+          "when": "กลืนไม่ทัน",
+          "ctx": "throat"
+         },
+         {
+          "w": "อึกๆ",
+          "when": "ถูกกระแทกในปาก",
+          "ctx": "oral"
+         }
+        ],
+        "2": [
+         {
+          "w": "อึกๆ",
+          "when": "ถูกกระแทกในปากเป็นจังหวะ",
+          "ctx": "oral"
+         },
+         {
+          "w": "อือก",
+          "when": "คอตัน",
+          "ctx": "throat"
+         },
+         {
+          "w": "อ๊อกๆ",
+          "when": "สำลักติดกันตอนอมลึก",
+          "ctx": "throat"
+         },
+         {
+          "w": "อู้วว",
+          "when": "ครางทั้งที่ปากไม่ว่าง",
+          "ctx": "oral"
+         }
+        ],
+        "3": [
+         {
+          "w": "แค่ก",
+          "when": "ไอเบา ๆ เพราะคันคอ",
+          "ctx": "choke"
+         },
+         {
+          "w": "แค่กๆ",
+          "when": "ไอหลายครั้ง",
+          "ctx": "choke"
+         },
+         {
+          "w": "อือก…",
+          "when": "ถูกดันลึกในคอ",
+          "ctx": "throat"
+         },
+         {
+          "w": "อุก…อ๊อก",
+          "when": "อมจนสำลัก",
+          "ctx": "choke"
+         },
+         {
+          "w": "อึก…อือก",
+          "when": "กลืนสลับสำลัก",
+          "ctx": "throat"
+         }
+        ],
+        "fin": [
+         {
+          "w": "อือก…อ้า",
+          "when": "ถึงทั้งที่คอตัน",
+          "ctx": "throat"
+         },
+         {
+          "w": "แค่ก…อ้า",
+          "when": "สำลักแล้วถอนออกมาหายใจ",
+          "ctx": "pullout"
+         }
+        ]
+       }
+      },
+      {
+       "id": "oho",
+       "name": "หน้าหลุด · ปากอ้ากว้าง",
+       "g": "f",
+       "desc": "หน้าหลุด/ตาเหลือก/ปากอ้ากว้าง — ครอบนี้ถูกหยิบก่อนเมื่อการ์ดตั้ง face_style = oho",
+       "stages": {
+        "0": [
+         {
+          "w": "โอ่",
+          "when": "ปากอ้าเล็กน้อย"
+         },
+         {
+          "w": "โอ",
+          "when": "ถอนปากเปิด"
+         }
+        ],
+        "1": [
+         {
+          "w": "โอ๊ะ",
+          "when": "ปากอ้าสะดุ้ง"
+         },
+         {
+          "w": "โอ่…โอ้",
+          "when": "ปากอ้าแล้วคราง"
+         }
+        ],
+        "2": [
+         {
+          "w": "โอ้",
+          "when": "ปากอ้ากว้าง"
+         },
+         {
+          "w": "โอ๊",
+          "when": "เสียงหลุดจากคอ"
+         },
+         {
+          "w": "โอ้…โอ",
+          "when": "ปากอ้าไม่ปิด"
+         }
+        ],
+        "3": [
+         {
+          "w": "โอ๊…โอ๊ย",
+          "when": "หน้าหลุด"
+         },
+         {
+          "w": "อ๊า…โอ้",
+          "when": "ปากอ้า ตาเหลือก"
+         },
+         {
+          "w": "โอ๊ะ…โอ๊ะ",
+          "when": "หลุดเป็นจังหวะ"
+         }
+        ],
+        "fin": [
+         {
+          "w": "โอ๊ย…อ้า",
+          "when": "หน้าหลุดตอนถึง"
+         },
+         {
+          "w": "อ๊า…โอ้",
+          "when": "ถึงจุดทั้งหน้าทั้งคอ"
+         },
+         {
+          "w": "โอ๊…อ้า",
+          "when": "เสียงหลุดสุด"
+         }
+        ]
+       }
+      },
+      {
+       "id": "growl",
+       "name": "ชายครางต่ำ",
+       "g": "m",
+       "desc": "เสียงครางต่ำ/คำรามของผู้ชาย — ใช้ตอนชายกลั้นหรือปล่อยเสียงต่ำ ไม่ใช้เสียงสูงแบบหญิง",
+       "stages": {
+        "0": [
+         {
+          "w": "ฮึ่ม",
+          "when": "หายใจในคอ"
+         },
+         {
+          "w": "หึ",
+          "when": "เสียงในจมูก"
+         },
+         {
+          "w": "อึม",
+          "when": "ปากปิด"
+         },
+         {
+          "w": "ฟู่",
+          "when": "หายใจออกแรง"
+         }
+        ],
+        "1": [
+         {
+          "w": "ฮึ่ก",
+          "when": "เกร็งในคอ"
+         },
+         {
+          "w": "ฮึด",
+          "when": "ข่มเสียง"
+         },
+         {
+          "w": "อึ่ก",
+          "when": "กลั้น"
+         },
+         {
+          "w": "อู้ว",
+          "when": "ครางต่ำเริ่มหลุด"
+         }
+        ],
+        "2": [
+         {
+          "w": "ฮึ่ม…",
+          "when": "ครางต่ำต่อเนื่อง"
+         },
+         {
+          "w": "อ่า",
+          "when": "หลุดต่ำ"
+         },
+         {
+          "w": "อู้วว",
+          "when": "ครางต่ำยาว"
+         },
+         {
+          "w": "อู้วว~",
+          "when": "ครางต่ำยาว"
+         }
+        ],
+        "3": [
+         {
+          "w": "ฮึ่ม…อ่า",
+          "when": "ครางต่ำแล้วหลุด"
+         },
+         {
+          "w": "อ่าา",
+          "when": "ครางต่ำยาว"
+         },
+         {
+          "w": "อู้ววว!",
+          "when": "ครางต่ำสุดเสียง"
+         }
+        ],
+        "fin": [
+         {
+          "w": "ฮึ่ม…อ้า",
+          "when": "ถึงแล้วคำรามเบา"
+         },
+         {
+          "w": "อ่าาา",
+          "when": "ถึงจุดเสียงต่ำ"
+         },
+         {
+          "w": "อู้ววว!",
+          "when": "ถึงจุดครางต่ำยาว"
+         }
+        ]
+       }
+      },
+      {
+       "id": "hiss",
+       "name": "สูดปาก · ลมหายใจ",
+       "g": "fm",
+       "desc": "สูดลมผ่านฟันและลมหายใจ — ใช้ตอนเสียววาบ/ถูกแตะ/หายใจไม่ทัน ไม่ใช่เสียงครางเต็ม",
+       "stages": {
+        "0": [
+         {
+          "w": "ซี้ด",
+          "when": "สูดลมเพราะเสียว"
+         },
+         {
+          "w": "ฟู่",
+          "when": "หายใจออก"
+         },
+         {
+          "w": "ฮื่อ",
+          "when": "ลมหายใจยาว",
+          "g": "f"
+         }
+        ],
+        "1": [
+         {
+          "w": "ซี้ด",
+          "when": "สูดลมผ่านฟัน"
+         },
+         {
+          "w": "ฟู่…",
+          "when": "หายใจออกยาว"
+         },
+         {
+          "w": "ฮ่า",
+          "when": "หายใจแรง"
+         }
+        ],
+        "2": [
+         {
+          "w": "ซี้ด…",
+          "when": "สูดลมยาว"
+         },
+         {
+          "w": "ซี้ดด",
+          "when": "สูดลมแรง"
+         },
+         {
+          "w": "ฟู่…ฟู่",
+          "when": "หายใจออกถี่"
+         },
+         {
+          "w": "ฮ่าา",
+          "when": "หายใจแรงต่อเนื่อง"
+         }
+        ],
+        "3": [
+         {
+          "w": "ซี้ดดด!",
+          "when": "สูดลมสุด"
+         },
+         {
+          "w": "ฟู่…อ่า",
+          "when": "หายใจออกแล้วคราง"
+         },
+         {
+          "w": "ฮ่าาา",
+          "when": "หายใจแรงจนเสียงแตก"
+         }
+        ],
+        "fin": [
+         {
+          "w": "ซี้ดดด…อ่า",
+          "when": "ถึงแล้วสูดลมยาว"
+         },
+         {
+          "w": "ฟู่…อ้า",
+          "when": "ถึงแล้วปล่อยลม"
+         },
+         {
+          "w": "ฮ่า…อ้า",
+          "when": "ถึงแล้วหอบ"
+         }
+        ]
+       }
+      },
+      {
+       "id": "break",
+       "name": "แตกสลาย · หัวเราะหลุด",
+       "g": "f",
+       "desc": "สติเริ่มหลุด · หัวเราะหรือสะอื้นปนเสียงคราง · เสียงแปลกที่ใช้ผสมกับเสียงอื่นได้ — ใช้ตอนเริ่มแตกสลาย ไม่ใช่ทุกเทิร์น",
+       "stages": {
+        "0": [
+         {
+          "w": "ฮี่",
+          "when": "หัวเราะ/สะอื้นเบา ๆ เริ่มแตก"
+         },
+         {
+          "w": "แหะ",
+          "when": "หัวเราะหลุดสั้น ๆ"
+         },
+         {
+          "w": "อุ๊ก",
+          "when": "จุกจนเสียงขาด"
+         }
+        ],
+        "1": [
+         {
+          "w": "ฮี่ๆ",
+          "when": "หัวเราะหลุดถี่"
+         },
+         {
+          "w": "แหะๆ",
+          "when": "เริ่มหัวเราะไม่อยู่ในสถานการณ์"
+         },
+         {
+          "w": "อุ๊กก",
+          "when": "ถูกกระแทกจนจุก"
+         }
+        ],
+        "2": [
+         {
+          "w": "ฮี่…ฮี่",
+          "when": "หัวเราะสลับสะอื้น"
+         },
+         {
+          "w": "แหะๆๆ",
+          "when": "หัวเราะแตกสลาย"
+         },
+         {
+          "w": "โอ้วว",
+          "when": "อุทานหลุด"
+         },
+         {
+          "w": "ฮี่~",
+          "when": "หัวเราะ/สะอื้นยาว"
+         }
+        ],
+        "3": [
+         {
+          "w": "ฮี่…แหะ",
+          "when": "เสียงแตกสลับหัวเราะ"
+         },
+         {
+          "w": "แหะ…แหะ",
+          "when": "หัวเราะจนน้ำตา"
+         },
+         {
+          "w": "โอ้ววว",
+          "when": "อุทานสุดเสียง"
+         }
+        ],
+        "fin": [
+         {
+          "w": "ฮี่…อ้า",
+          "when": "แตกสลายตอนถึง"
+         },
+         {
+          "w": "แหะ…อ้า",
+          "when": "หัวเราะปนปล่อย"
+         },
+         {
+          "w": "โอ้วว~",
+          "when": "อุทานยาวตอนถึง"
+         }
+        ]
+       }
+      }
+     ],
+     "fold": {
+      "f": {
+       "0": [
+        {
+         "w": "งือ",
+         "when": "เสียงในจมูกตอนถูกแตะ"
+        },
+        {
+         "w": "อือ",
+         "when": "ครางเบาในคอ"
+        },
+        {
+         "w": "อืออ",
+         "when": "ครางต่อเนื่องเบา ๆ"
+        },
+        {
+         "w": "อื้",
+         "when": "ครางในลำคอ"
+        },
+        {
+         "w": "ฮึม",
+         "when": "หายใจในคอ"
+        },
+        {
+         "w": "ฮืม",
+         "when": "หายใจสั่น"
+        },
+        {
+         "w": "แฮ่ก",
+         "when": "หอบเบา ๆ"
+        }
+       ],
+       "1": [
+        {
+         "w": "งึ",
+         "when": "ปากปิดสนิท"
+        },
+        {
+         "w": "งืม",
+         "when": "ปากไม่ว่าง"
+        },
+        {
+         "w": "อึม",
+         "when": "ปากอู้อี้"
+        },
+        {
+         "w": "อึ่ก",
+         "when": "กลั้นตอนถูกกระแทกแรง"
+        },
+        {
+         "w": "อืม…งืม",
+         "when": "ปากถูกปิด"
+        },
+        {
+         "w": "ฮึกก",
+         "when": "กลั้นจนมือเกร็ง"
+        },
+        {
+         "w": "ฮึบ",
+         "when": "กลั้นตอนถูกจับ"
+        },
+        {
+         "w": "งื้อ",
+         "when": "ปากเต็ม พูดไม่ออก",
+         "ctx": "oral"
+        },
+        {
+         "w": "ฮืม",
+         "when": "ปากไม่ว่าง",
+         "ctx": "oral"
+        }
+       ],
+       "2": [
+        {
+         "w": "ฮ็อกๆ",
+         "when": "สะอึกถี่",
+         "ctx": "choke"
+        },
+        {
+         "w": "งืม…อ๊ะ",
+         "when": "ปากปิดแล้วหลุด"
+        },
+        {
+         "w": "ซี้ด",
+         "when": "สูดลมเพราะเสียว"
+        },
+        {
+         "w": "มึ",
+         "when": "จูบแล้วกลั้น"
+        },
+        {
+         "w": "อืม…งืม",
+         "when": "ถูกจูบปิดปาก"
+        },
+        {
+         "w": "อืม…อืม",
+         "when": "ครางเบา ๆ ต่อเนื่อง"
+        },
+        {
+         "w": "อืม…อ๊ะ",
+         "when": "ครางแล้วหลุด"
+        },
+        {
+         "w": "อือ…อ๊ะ",
+         "when": "ครางแล้วหลุด"
+        },
+        {
+         "w": "อื๊อ",
+         "when": "ครางสั่น"
+        },
+        {
+         "w": "อ่ะ…อ่ะ",
+         "when": "หลุดถี่ ๆ"
+        },
+        {
+         "w": "อ่า…อ่า",
+         "when": "หลุดเป็นห้วงติดกัน"
+        },
+        {
+         "w": "อ้า…อ๊ะ",
+         "when": "เสียงเริ่มยาวแล้วขาด"
+        },
+        {
+         "w": "อ๊ะ…อ๊ะ",
+         "when": "หลุดเป็นจังหวะ"
+        },
+        {
+         "w": "อ๊ะ…อืม",
+         "when": "หลุดแล้วครางต่อ"
+        },
+        {
+         "w": "อ๊ะ…อือ",
+         "when": "หลุดแล้วกลับไปคราง"
+        },
+        {
+         "w": "อ๊ะ…อ้า",
+         "when": "หลุดแล้วยาวขึ้น"
+        },
+        {
+         "w": "อ๊าย",
+         "when": "อุทานเสียงสูง"
+        },
+        {
+         "w": "โอ๊ย",
+         "when": "อุทานเพราะเสียว"
+        },
+        {
+         "w": "โอ๊ะ",
+         "when": "อุทานหลุด"
+        },
+        {
+         "w": "อื๊ก",
+         "when": "กลืนน้ำลายพร้อมของ",
+         "ctx": "oral"
+        }
+       ],
+       "3": [
+        {
+         "w": "อึก…แค่ก",
+         "when": "กลั้นแล้วสำลัก",
+         "ctx": "choke"
+        },
+        {
+         "w": "แค่ก…แค่ก",
+         "when": "สำลักจนน้ำตาไหล",
+         "ctx": "choke"
+        },
+        {
+         "w": "งืออ้า",
+         "when": "ปากปิดแล้วเปิด"
+        },
+        {
+         "w": "อืออือ",
+         "when": "ครางเบาแต่ไม่หยุด"
+        },
+        {
+         "w": "อือ…งือ",
+         "when": "ครางในคอสลับจมูก"
+        },
+        {
+         "w": "อือ…หืม",
+         "when": "ครางแล้วหายใจ"
+        },
+        {
+         "w": "อือ…อึก…อือ",
+         "when": "เสียงขาดเป็นห้วง"
+        },
+        {
+         "w": "อือ…อือ…อือ",
+         "when": "ครางต่อเนื่องเป็นห้วง"
+        },
+        {
+         "w": "อือออ",
+         "when": "ครางต่อเนื่อง"
+        },
+        {
+         "w": "อื๊อ…อ้า",
+         "when": "ครางสั่นแล้วยาว"
+        },
+        {
+         "w": "อู้ว",
+         "when": "เสียงต่ำในคอ"
+        },
+        {
+         "w": "อู้วว",
+         "when": "ครางต่ำยาว"
+        },
+        {
+         "w": "อ้า…อึก",
+         "when": "ครางแล้วกลั้น"
+        },
+        {
+         "w": "อ้า…อืม",
+         "when": "ครางแล้วกลืนเสียง"
+        },
+        {
+         "w": "อ้า…อือ",
+         "when": "ครางสลับ"
+        },
+        {
+         "w": "อ้า…อ้า",
+         "when": "ครางเป็นจังหวะตามแรง"
+        },
+        {
+         "w": "อ้า…อ้า…อ้า",
+         "when": "ครางสามจังหวะ"
+        },
+        {
+         "w": "อ้า…ฮ้า",
+         "when": "ครางสลับเสียง"
+        },
+        {
+         "w": "อ๊า",
+         "when": "เสียงสูง"
+        },
+        {
+         "w": "อ๊า…อ๊า",
+         "when": "ครางสูงถี่"
+        },
+        {
+         "w": "อ๊าาห์",
+         "when": "ครางสุดเสียง"
+        },
+        {
+         "w": "ฮืม…อ้า",
+         "when": "หายใจสั่นแล้วคราง"
+        },
+        {
+         "w": "ฮือ…ฮือ",
+         "when": "สะอื้นเป็นจังหวะ"
+        },
+        {
+         "w": "ฮ้า",
+         "when": "หายใจออกแรงติดเสียง"
+        },
+        {
+         "w": "ฮ้า…ฮ้า",
+         "when": "หายใจแรงเป็นจังหวะ"
+        },
+        {
+         "w": "โอ้ว",
+         "when": "อุทานหลุด ใช้น้อย"
+        },
+        {
+         "w": "โอ้ว…โอ้ว",
+         "when": "อุทานซ้ำ ๆ ใช้น้อย"
+        },
+        {
+         "w": "อึก…โอ้ว",
+         "when": "กลืนแล้วอุทาน",
+         "ctx": "oral"
+        },
+        {
+         "w": "อึก",
+         "when": "ถูกดันสุดครั้งแรก",
+         "ctx": "penetration"
+        },
+        {
+         "w": "อ้า…แค่ก",
+         "when": "ถอนแล้วไอ",
+         "ctx": "pullout"
+        },
+        {
+         "w": "แค่ก…อ้า",
+         "when": "สำลักแล้วถอนออกมาหายใจ",
+         "ctx": "pullout"
+        },
+        {
+         "w": "อือก",
+         "when": "กลืนไม่ทัน",
+         "ctx": "throat"
+        },
+        {
+         "w": "อือก…อือก",
+         "when": "ถูกดันลึกติดกัน",
+         "ctx": "throat"
+        },
+        {
+         "w": "อ๊อก",
+         "when": "สำลักตอนอมลึก",
+         "ctx": "throat"
+        },
+        {
+         "w": "อ๊อก…อือก",
+         "when": "สำลักสลับกลืน",
+         "ctx": "throat"
+        },
+        {
+         "w": "อืมมม",
+         "when": "ครางยาวตามจังหวะ"
+        },
+        {
+         "w": "อื๊ออ",
+         "when": "ครางสั่น"
+        },
+        {
+         "w": "อูยย",
+         "when": "เสียงสั่นในคอ"
+        },
+        {
+         "w": "อูวว",
+         "when": "เสียงต่ำในคอ"
+        },
+        {
+         "w": "อ้าาา",
+         "when": "ปล่อยเสียงยาวตอนทนไม่ไหว"
+        },
+        {
+         "w": "อ๊าา",
+         "when": "เสียงสูงขึ้น"
+        },
+        {
+         "w": "อือ…อึก",
+         "when": "เสียงขาดตามจังหวะ"
+        }
+       ],
+       "fin": [
+        {
+         "w": "อืออ",
+         "when": "ครางยาวตอนถึงจุด"
+        },
+        {
+         "w": "อู้ว…อ้า",
+         "when": "ครางต่ำแล้วยาว"
+        },
+        {
+         "w": "โอ้ว…โอ้ว",
+         "when": "อุทานหลุดตอนถึงจุด ใช้น้อย"
+        },
+        {
+         "w": "อืออออ",
+         "when": "ตอนปล่อยสุดตัว"
+        },
+        {
+         "w": "อื๊อออ",
+         "when": "ตอนตัวสั่น"
+        },
+        {
+         "w": "อูยยย",
+         "when": "ตอนเกร็งถึงจุด"
+        },
+        {
+         "w": "อ้าาาห์",
+         "when": "ตอนถึงจุด"
+        },
+        {
+         "w": "ฮือออ",
+         "when": "ตอนเสร็จแล้วยังสั่น"
+        },
+        {
+         "w": "ฮ้าาา",
+         "when": "ตอนปล่อยเสียงสุด"
+        }
+       ]
+      },
+      "m": {
+       "0": [
+        {
+         "w": "ฮึ่",
+         "when": "ลมหายใจในคอ"
+        }
+       ],
+       "1": [],
+       "2": [
+        {
+         "w": "อือ",
+         "when": "เล็ดลอด"
+        }
+       ],
+       "3": [
+        {
+         "w": "อ่าาา",
+         "when": "ครางยาว"
+        },
+        {
+         "w": "อ๊อกก",
+         "when": "สำลักตอนอมลึก",
+         "ctx": "oral"
+        },
+        {
+         "w": "ฮึ่มมม",
+         "when": "ครางต่ำ"
+        },
+        {
+         "w": "ฮ้าาา",
+         "when": "ปล่อยเสียงต่ำ"
+        },
+        {
+         "w": "เฮื้อออ",
+         "when": "ลมหายใจยาวปนเสียง"
+        },
+        {
+         "w": "อื้นนน",
+         "when": "ปากไม่ว่าง",
+         "ctx": "oral"
+        },
+        {
+         "w": "อึก…อึก",
+         "when": "เป็นจังหวะ"
+        },
+        {
+         "w": "อุ้ยย",
+         "when": "หลุดแรง",
+         "ctx": "oral"
+        },
+        {
+         "w": "อึก",
+         "when": "หลุดแบบไม่กลั้นแล้ว"
+        },
+        {
+         "w": "อ้า",
+         "when": "ใจเริ่มหลุด"
+        },
+        {
+         "w": "ฮึ่ก",
+         "when": "กระแทกและหลุดพร้อมกัน",
+         "ctx": "penetration"
+        },
+        {
+         "w": "อื้นน",
+         "when": "ปากไม่ว่างและหลุดแล้ว",
+         "ctx": "oral"
+        },
+        {
+         "w": "อื้อก",
+         "when": "คอตันจนไม่เป็นคำ",
+         "ctx": "throat"
+        }
+       ],
+       "fin": [
+        {
+         "w": "ซี้ดดด…ฮ่า",
+         "when": "ตอนสูดลมแล้วปล่อย"
+        },
+        {
+         "w": "อึ่กก…ฮ่าาา",
+         "when": "ตอนถึงจุด"
+        },
+        {
+         "w": "อ๊ากก",
+         "when": "ตอนปล่อยสุดตัว"
+        },
+        {
+         "w": "อ้าาา",
+         "when": "ถึงจุด"
+        },
+        {
+         "w": "อ้าา",
+         "when": "สุดเสียง"
+        },
+        {
+         "w": "อึกอึก",
+         "when": "ใจหลุด ไม่เป็นจังหวะแล้ว"
+        },
+        {
+         "w": "ซี้ด",
+         "when": "เสียวจนหลุดเสียง",
+         "ctx": "anal"
+        }
+       ]
+      }
+     }
+    },
+    "doujin": {
+     "jp": {
+      "0": [],
+      "1": [
+       {
+        "w": "อิไต",
+        "g": "fm",
+        "when": "เจ็บ/ฝืนอยู่ — ยังกลั้นไว้"
+       },
+       {
+        "w": "อิยะ",
+        "g": "f",
+        "when": "ไม่เอา แต่ตัวไม่ได้ถอย — ยังกลั้นไว้"
+       }
+      ],
+      "2": [
+       {
+        "w": "ดาเมะ",
+        "g": "fm",
+        "when": "เริ่มหลุด ห้ามไม่อยู่"
+       },
+       {
+        "w": "ยาดะ",
+        "g": "f",
+        "when": "เริ่มหลุด ปากบอกไม่เอา"
+       },
+       {
+        "w": "ยาเมเตะ",
+        "g": "f",
+        "when": "เริ่มหลุด ขอให้หยุดทั้งที่ไม่อยากหยุด"
+       }
+      ],
+      "3": [
+       {
+        "w": "คิโมจิ",
+        "g": "fm",
+        "when": "หลุดหมดแล้ว ดีจนพูดชัดไม่ได้"
+       },
+       {
+        "w": "โมตโตะ",
+        "g": "fm",
+        "when": "หลุดหมดแล้ว ขอเพิ่ม"
+       },
+       {
+        "w": "ซุโกย",
+        "g": "f",
+        "when": "หลุดหมดแล้ว ทึ่งกับความรู้สึก"
+       },
+       {
+        "w": "โอกุ",
+        "g": "f",
+        "when": "หลุดหมดแล้ว ลึกจนจุก"
+       }
+      ],
+      "fin": [
+       {
+        "w": "อิกุ",
+        "g": "fm",
+        "when": "ถึงจุด"
+       },
+       {
+        "w": "อิจจาว",
+        "g": "f",
+        "when": "ถึงจุด (กำลังจะไป)"
+       },
+       {
+        "w": "เดรุ",
+        "g": "m",
+        "when": "ถึงจุด — ของเขากำลังออก"
+       }
+      ]
+     }
+    }
+   }
   },
-  {
-   "id": "trail",
-   "th": "ลากหาง",
-   "example": "อึก…",
-   "min_lvl": 1
-  },
-  {
-   "id": "double",
-   "th": "สองครั้ง",
-   "example": "อึก…อึก",
-   "min_lvl": 1
-  },
-  {
-   "id": "stutter",
-   "th": "สะดุด",
-   "example": "อึก งึก",
-   "min_lvl": 1
-  },
-  {
-   "id": "long",
-   "th": "ยืดยาว",
-   "example": "อึก—อ้าา",
-   "min_lvl": 1
-  },
-  {
-   "id": "voiced",
-   "th": "แหบ·゛",
-   "example": "อึก゛",
-   "min_lvl": 3
+  "en": {
+   "lib": {
+    "normal": {},
+    "overdone": {},
+    "doujin": {}
+   }
   }
- ],
- "bank": {
-  "band": 24,
-  "n": 4,
-  "min_factor": 2,
-  "about": "band = how many of the top-ranked rows the offer may rotate over; n = entries per body per turn; min_factor = the band must hold at least n×this distinct base sounds or n drops."
  }
 }

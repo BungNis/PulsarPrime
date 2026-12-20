@@ -1,0 +1,87 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · ชุดวัฒนธรรมเมือง: เมืองเขาขั้นบันได · แรงบันดาลใจ: เมืองบนไหล่เขามีนาขั้นบันได · ไม่ลอกตรงและไม่ใช้ชื่อประเทศจริง (Q16) · ผู้เขียนผสม/แก้ได้",
+ "id": "terrace_highland",
+ "th": "เมืองเขาขั้นบันได",
+ "inspired_th": "เมืองบนไหล่เขามีนาขั้นบันได",
+ "name_set": "terrace_highland",
+ "street_pattern_weights": {
+  "terrace_zigzag": 0.7,
+  "organic_winding": 0.2,
+  "alley_maze": 0.1
+ },
+ "materials_weights": {
+  "early": {
+   "stone": 0.5,
+   "timber": 0.3,
+   "canvas_hide": 0.2
+  },
+  "classical": {
+   "stone": 0.55,
+   "timber": 0.3,
+   "adobe_mud": 0.1,
+   "plaster_tile": 0.05
+  },
+  "industrial": {
+   "stone": 0.3,
+   "concrete": 0.4,
+   "brick": 0.2,
+   "timber": 0.1
+  },
+  "space": {
+   "concrete": 0.35,
+   "alloy_composite": 0.35,
+   "stone": 0.3
+  }
+ },
+ "centre_weights": {
+  "hilltop_shrine": 0.55,
+  "fort_yard": 0.2,
+  "well_square": 0.25
+ },
+ "civic_types": [
+  "watch_post",
+  "granary",
+  "school_hall",
+  "clinic"
+ ],
+ "market_style": "terrace_market",
+ "district_splits": [
+  "by_altitude",
+  "by_religion",
+  "by_trade"
+ ],
+ "wall_weights": {
+  "single_wall": 0.3,
+  "none": 0.5,
+  "palisade": 0.2
+ },
+ "curfew_default": false,
+ "address_style": {
+  "numbering": "by_gate_order",
+  "soi": "numbered",
+  "house_number_format": "{n}",
+  "sub_number_format": "{n}/{m}",
+  "street_label_th": "ถนน",
+  "soi_label_th": "ซอย"
+ },
+ "lot_frontage_m": [
+  5,
+  14
+ ],
+ "people_per_ha_core": [
+  60,
+  200
+ ],
+ "house_weights": {
+  "hut": 0.3,
+  "courtyard_house": 0.2,
+  "row_house": 0.25,
+  "stilt_house": 0.05,
+  "temple": 0.05,
+  "farmhouse": 0.15
+ },
+ "reasons": [
+  "cult_hill_terrace"
+ ]
+}

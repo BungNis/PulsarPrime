@@ -1,0 +1,691 @@
+{
+ "schema": 1,
+ "about": "MAPGEN G0 · แม่แบบที่อยู่อาศัยกลุ่ม ใต้ดิน/ในโพรง (รายงานข้อ 20.4) · รูปเดียวทุกชนิด: floors → rooms → links + circulation + gravity · rooms[].n = จำนวน [min,max] · per_occupants = ห้องละกี่คน (จำนวนห้องมาจากผู้อยู่) · required=false = ใส่เมื่อขนาด/ฐานะ/ยุคเอื้อ",
+ "group": "underground",
+ "templates": [
+  {
+   "id": "cave_dwelling",
+   "th": "ถ้ำที่อยู่อาศัย",
+   "group": "underground",
+   "mobile": false,
+   "era_range": [
+    "stone_nomad",
+    "post_collapse"
+   ],
+   "occupants": [
+    2,
+    30
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "โถงถ้ำ",
+     "level": -1,
+     "rooms": [
+      {
+       "kind": "cavern",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "sleeping_nook",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "circulation": "tree",
+   "entry": "cavern",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "top_only",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "bunker",
+   "th": "บังเกอร์",
+   "group": "underground",
+   "mobile": false,
+   "era_range": [
+    "industrial",
+    "post_collapse"
+   ],
+   "occupants": [
+    4,
+    200
+   ],
+   "floors": [
+    {
+     "id": "f_b1",
+     "th": "ชั้นเข้า",
+     "level": -1,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "guard_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "airlock",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "corridor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_b2",
+     "th": "ชั้นลึก",
+     "level": -2,
+     "rooms": [
+      {
+       "kind": "dormitory",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "life_support",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "medbay",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "stairs",
+     "from": "f_b1",
+     "to": "f_b2"
+    },
+    {
+     "kind": "ladder",
+     "from": "f_b1",
+     "to": "f_b2"
+    }
+   ],
+   "circulation": "corridor_spine",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground",
+    "space"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "mine_complex",
+   "th": "เหมือง/ชุมชนใต้ดิน",
+   "group": "underground",
+   "mobile": false,
+   "era_range": [
+    "ancient",
+    "post_collapse"
+   ],
+   "occupants": [
+    20,
+    3000
+   ],
+   "floors": [
+    {
+     "id": "f_b1",
+     "th": "ชั้นปากเหมือง",
+     "level": -1,
+     "rooms": [
+      {
+       "kind": "entry_hall",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "tunnel",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "loading_dock",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "workshop",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_b2",
+     "th": "ชั้นกลาง",
+     "level": -2,
+     "rooms": [
+      {
+       "kind": "tunnel",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "dormitory",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "kitchen",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "ventilation_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_b3",
+     "th": "ชั้นลึก",
+     "level": -3,
+     "rooms": [
+      {
+       "kind": "tunnel",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "ventilation_room",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "lift",
+     "from": "f_b1",
+     "to": "f_b2"
+    },
+    {
+     "kind": "lift",
+     "from": "f_b2",
+     "to": "f_b3"
+    },
+    {
+     "kind": "ladder",
+     "from": "f_b1",
+     "to": "f_b2"
+    },
+    {
+     "kind": "ladder",
+     "from": "f_b2",
+     "to": "f_b3"
+    }
+   ],
+   "circulation": "tree",
+   "entry": "entry_hall",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "ground"
+   ],
+   "reasons": [
+    "dwell_shared_wall"
+   ]
+  },
+  {
+   "id": "dome_city",
+   "th": "เมืองโดม/อาณานิคมในโดม",
+   "group": "underground",
+   "mobile": false,
+   "era_range": [
+    "space_local",
+    "post_collapse"
+   ],
+   "occupants": [
+    200,
+    50000
+   ],
+   "floors": [
+    {
+     "id": "f0",
+     "th": "พื้นโดม",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "plaza",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "habitat_block",
+       "required": true,
+       "n": [
+        6,
+        6
+       ]
+      },
+      {
+       "kind": "market_deck",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "park_deck",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "life_support",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "hydroponics",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "airlock",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_b",
+     "th": "ชั้นใต้โดม",
+     "level": -1,
+     "rooms": [
+      {
+       "kind": "tunnel",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "reactor",
+       "required": false,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "water_tank",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "lift",
+     "from": "f0",
+     "to": "f_b"
+    },
+    {
+     "kind": "stairs",
+     "from": "f0",
+     "to": "f_b"
+    }
+   ],
+   "circulation": "hub",
+   "entry": "airlock",
+   "gravity": {
+    "mode": "planet_surface",
+    "g": "planet",
+    "down": "toward_planet"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "space"
+   ],
+   "reasons": [
+    "dwell_sealed_compartments",
+    "dwell_life_support_cap"
+   ],
+   "compartments": true,
+   "life_support": true
+  },
+  {
+   "id": "hollow_asteroid_base",
+   "th": "ดาวเคราะห์น้อยกลวง/โพรงดาว",
+   "group": "underground",
+   "mobile": false,
+   "era_range": [
+    "space_local",
+    "post_collapse"
+   ],
+   "occupants": [
+    10,
+    5000
+   ],
+   "floors": [
+    {
+     "id": "f_o",
+     "th": "ชั้นนอกใกล้ผิว",
+     "level": 2,
+     "rooms": [
+      {
+       "kind": "airlock",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "docking_port",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "hangar",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_m",
+     "th": "ชั้นกลาง",
+     "level": 1,
+     "rooms": [
+      {
+       "kind": "corridor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "habitat_block",
+       "required": true,
+       "n": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "mess",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "life_support",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "hydroponics",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f_c",
+     "th": "ชั้นลึก",
+     "level": 0,
+     "rooms": [
+      {
+       "kind": "reactor",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "water_tank",
+       "required": true,
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "storage",
+       "required": true,
+       "n": [
+        2,
+        2
+       ]
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "kind": "lift",
+     "from": "f_o",
+     "to": "f_m"
+    },
+    {
+     "kind": "lift",
+     "from": "f_m",
+     "to": "f_c"
+    },
+    {
+     "kind": "ladder",
+     "from": "f_o",
+     "to": "f_m"
+    },
+    {
+     "kind": "ladder",
+     "from": "f_m",
+     "to": "f_c"
+    }
+   ],
+   "circulation": "deck_stack",
+   "entry": "airlock",
+   "gravity": {
+    "mode": "low_g_body",
+    "g": null,
+    "down": "toward_body"
+   },
+   "view": "side_stack",
+   "adjacency_groups": [
+    "any",
+    "space"
+   ],
+   "reasons": [
+    "dwell_sealed_compartments",
+    "dwell_life_support_cap"
+   ],
+   "compartments": true,
+   "life_support": true
+  }
+ ]
+}

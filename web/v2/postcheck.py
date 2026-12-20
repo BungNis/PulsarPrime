@@ -59,6 +59,38 @@ def dress_repeat(save, prose: str, turn: int, ids) -> list:
     return out
 
 
+def dress_mismatch(save, prose: str, turn: int, ids) -> list:
+    """DRESS2 · [(who, slot, kind, sentence)] — prose that puts a garment back on while the state says off/open
+    (kind=on), or pulls one aside/up while the state says worn (kind=open). Recorded only: the ruler for the
+    "ถกขึ้น/ใส่กลับ" gap measured 12-14 (482 pull-up sentences with no label in 2,542 turns)."""
+    import re
+    from . import dress as DR
+    sents = [s.strip() for s in re.split(r"(?<=[.!?…。])\s+|\n+", str(prose or "")) if s and s.strip()]
+    out = []
+    for a in ids:
+        d = DR.load(save.db, a)
+        if int(d.get("turn") or 0) >= int(turn):        # the file moved this turn: the page may show it
+            continue
+        slots = d.get("slots") or {}
+        for s in sents:
+            dirs = DR.directions(s)
+            if not dirs:
+                continue
+            hit = None
+            for slot, v in slots.items():
+                ws = DR.SLOT_WORDS.get(slot) or ()
+                if not any(w in s for w in ws):
+                    continue
+                got = DR.resolve_direction(dirs, slots, (slot,))
+                if got == "on" and v in ("off", "open"):
+                    hit = (a, slot, "on", s[:80]); break
+                if got == "open" and v == "worn":
+                    hit = (a, slot, "open", s[:80]); break
+            if hit:
+                out.append(hit)
+    return out
+
+
 def closer(text: str) -> str:
     """The last paragraph that carries prose."""
     paras = [p.strip() for p in (text or "").strip().split("\n") if p.strip()]

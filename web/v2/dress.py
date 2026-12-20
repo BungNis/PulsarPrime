@@ -29,6 +29,67 @@ PARTS = {**{s: (s,) for s in SLOTS},
          "all": SLOTS, "outer": ("top", "bottom"), "under": UNDER, "upper": ("top", "top_under"),
          "lower": ("bottom", "bottom_under")}
 TO = {"on": "worn", "open": "open", "off": "off"}
+
+# DRESS2 12-14 · the words the prose uses for a clothes change, by DIRECTION. The old list only knew undressing,
+# so "ถกกระโปรงขึ้น" (pulled aside for access — still ON) was never recorded and the state stayed worn while the page
+# showed skin (measured 12-14: 482 such sentences in 2,542 turns). A sentence must name a garment too (turn.GARMENT_WORDS).
+DETECT_OFF = ("ถอด", "ปลด", "รูดลง", "ดึงลง", "หลุด", "เปลือย", "กระชาก", "ดึงออก", "ถอดออก")
+DETECT_OPEN = ("ถก", "รั้ง", "เลิก", "ชัน", "ช้อน", "ดึงขึ้น", "รูดขึ้น", "แหวก", "เปิดทาง", "เปิดออก")
+DETECT_ON = ("ใส่กลับ", "สวมกลับ", "ใส่", "สวม", "แต่งตัว", "ติดกระดุม", "รัดเข็มขัด", "ดึงกลับ", "รูดกลับ", "ปิด")
+
+import re as _re
+
+# DRESS2 · Thai puts the garment between the verb and its particle ("ดึง + กางเกงใน + ลง"), so a plain substring list
+# missed "ดึงกางเกงในลง" (off) and "ดึงกางเกงขึ้น" (raise). Patterns read the verb + particle with the garment between.
+_OFF_RE = _re.compile(r"ถอด|ปลด|หลุด|เปลือย|กระชาก|(?:ดึง|รูด|เลื่อน)[^.!?…\n]{0,14}ลง")
+_OPEN_RE = _re.compile(r"ถก|รั้ง|เลิก|ชัน(?!\S)|ช้อน|แหวก|เปิดทาง|เปิดออก")
+_ON_RE = _re.compile(r"ใส่กลับ|สวมกลับ|แต่งตัว|ติดกระดุม|รัดเข็มขัด|(?:ใส่|สวม)[^.!?…\n]{0,10}(?:เสื้อ|กางเกง|กระโปรง|ชุด|บรา|ซิป)|ปิด(?:กระดุม|ซิป)")
+_UP_RE = _re.compile(r"(?:ดึง|รูด|เลื่อน)[^.!?…\n]{0,14}ขึ้น")
+
+
+def directions(text) -> set:
+    """{"off"|"open"|"on"|"up"} — "up" = pulled up (open when worn · on when off/open: the state decides)."""
+    t = str(text or "")
+    out = set()
+    if _OFF_RE.search(t):
+        out.add("off")
+    if _OPEN_RE.search(t):
+        out.add("open")
+    if _ON_RE.search(t):
+        out.add("on")
+    if _UP_RE.search(t):
+        out.add("up")
+    return out
+
+
+def resolve_direction(dirs, slots: dict, named=()) -> str:
+    """One direction from the words + the state, or "" when it cannot be told (two real actions named, or the named
+    slots make the action a no-op: nothing to open/take off when they are already off, nothing to put on when worn)."""
+    d = set(dirs or ())
+    if "up" in d:
+        d.discard("up")
+        names = tuple(named) or tuple(slots)
+        d.add("on" if all(slots.get(s) in ("off", "open", "none") for s in names) else "open")
+    if len(d) != 1:
+        return ""
+    got = next(iter(d))
+    if named and got == "on" and all(slots.get(s) == "worn" for s in named):
+        return ""                                      # putting on what is already on — nothing to move
+    return got
+
+
+# which slot a garment word names — so "ถกกระโปรงขึ้น" does not fire when the skirt is already off but the shirt is on
+GARMENT_SLOT = {"เสื้อ": ("top",), "กระโปรง": ("bottom",), "กางเกงใน": ("bottom_under",), "กกน": ("bottom_under",),
+                "กางเกง": ("bottom",), "บรา": ("top_under",), "ชุดชั้นใน": ("top_under", "bottom_under"),
+                "ซิป": ("bottom",), "กระดุม": ("top", "bottom")}
+
+
+def slots_named(text) -> tuple:
+    out = []
+    for w, ss in GARMENT_SLOT.items():
+        if str(w) in str(text or ""):
+            out += [s for s in ss if s not in out]
+    return tuple(out)
 SLOT_TH = {"head": "หมวก/ของบนศีรษะ", "top": "เสื้อ", "top_under": "ชั้นในท่อนบน", "bottom": "กางเกง/กระโปรง",
            "bottom_under": "ชั้นในท่อนล่าง", "feet": "รองเท้า"}
 STATE_TH = {"worn": "สวมอยู่", "open": "เปิด/เลื่อนอยู่", "off": "ถอดแล้ว"}

@@ -4,6 +4,8 @@
  "severity": {
   "light": {
    "th": "เบา",
+   "hp_hit": 3,
+   "mind_hit": 2,
    "pain": 10,
    "bleed_h": 0,
    "heal_days": [
@@ -15,6 +17,8 @@
   },
   "moderate": {
    "th": "ปานกลาง",
+   "hp_hit": 10,
+   "mind_hit": 5,
    "pain": 25,
    "bleed_h": 1,
    "heal_days": [
@@ -26,6 +30,8 @@
   },
   "severe": {
    "th": "หนัก",
+   "hp_hit": 25,
+   "mind_hit": 10,
    "pain": 45,
    "bleed_h": 8,
    "heal_days": [
@@ -37,6 +43,8 @@
   },
   "critical": {
    "th": "วิกฤต",
+   "hp_hit": 45,
+   "mind_hit": 15,
    "pain": 70,
    "bleed_h": 20,
    "heal_days": [

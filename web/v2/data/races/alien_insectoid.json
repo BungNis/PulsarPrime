@@ -1,0 +1,354 @@
+{
+ "schema": "v2.race.1",
+ "id": "alien_insectoid",
+ "label": "เอเลี่ยนแมลง",
+ "src": "NPCGEN NR · ต่างดาวไม่ใช่มนุษย์ร่าง เปลือกแข็ง ปีก แขนหลายข้าง",
+ "has": {
+  "needs": [
+   "satiety",
+   "hydration",
+   "sleep",
+   "hygiene",
+   "excrete"
+  ],
+  "blood": true
+ },
+ "values": {
+  "need.satiety": {
+   "range": [
+    0,
+    100
+   ],
+   "init": 100
+  },
+  "need.hydration": {
+   "range": [
+    0,
+    100
+   ],
+   "init": 100
+  },
+  "need.sleep": {
+   "range": [
+    0,
+    100
+   ],
+   "init": 0
+  },
+  "need.hygiene": {
+   "range": [
+    0,
+    100
+   ],
+   "init": 100
+  },
+  "need.excrete": {
+   "range": [
+    0,
+    100
+   ],
+   "init": 0
+  },
+  "vital.hp": {
+   "range": [
+    0,
+    100
+   ],
+   "init": 100
+  },
+  "vital.stamina": {
+   "range": [
+    0,
+    100
+   ],
+   "init": 100
+  }
+ },
+ "life": {
+  "age_adult": 20,
+  "lifespan": [
+   30,
+   50
+  ],
+  "temp_normal": 33,
+  "temp_tolerate": [
+   18,
+   45
+  ],
+  "gestation_days": 120,
+  "day_hours": 24,
+  "base_mods": {
+   "str": 1,
+   "agi": 1,
+   "end": 0,
+   "int": 0,
+   "per": 0,
+   "cha": -1
+  }
+ },
+ "reserved": {
+  "body_map": null,
+  "wound_kinds": null,
+  "locomotion": null,
+  "reproductive": null
+ },
+ "vitals": {
+  "about": "เฟส 3 3.7 · ค่าที่เครื่องความตาย/สลบใช้ — ข้อมูลของเผ่า ไม่ใช่โค้ด (เทส H1)",
+  "hp": "vital.hp",
+  "crit": 10,
+  "wake": 15,
+  "asleep": "state.asleep",
+  "care_floor": {
+   "need.satiety": 40,
+   "need.hydration": 40
+  }
+ },
+ "screen": {
+  "about": "เฟส 3 3-g · ค่าที่แท็บ PC แสดง — ข้อมูลของเผ่า ไม่ใช่โค้ด (เทส H1) · bars = แถบสามเส้น · chips = ขึ้นเป็นชิปเมื่อมีคำ · pain = ค่าความเจ็บ",
+  "bars": [
+   "vital.hp",
+   "vital.stamina",
+   "mind.state"
+  ],
+  "chips": [
+   "need.satiety",
+   "need.hydration",
+   "need.sleep",
+   "need.hygiene",
+   "need.excrete",
+   "life.sleep_debt"
+  ],
+  "pain": "body.pain"
+ },
+ "skip_care": {
+  "about": "3-h · ช่องว่างที่เดินรวดเดียวยาว ≥ min_hours = ข้ามเวลา ⇒ ใช้ชีวิตปกติ: กินตามมื้อที่ผ่าน (event) · ห้องน้ำทุก N ชม. · อาบน้ำวันละครั้ง · นอนกลางคืนตาม coarse_sleep (SLEEPSKIP 11-08: เจ้านายลดกำแพง 12 → 5 ชม. และเพิ่มการนอน — ก่อนหน้านี้การข้ามคืน/ข้ามวันไม่ลดค่าง่วงเลย) แล้วปลดที่ปลายช่วง (end) · เวลามื้อ/คืนจาก TIME_ANCHORS ของนาฬิกา · ข้อมูลของเผ่า ไม่ใช่โค้ด (เทส H1) · relieve_every_hours: ระหว่างข้ามเวลาไปห้องน้ำทุก N ชม. (5C รอบ c/d 10-02: นอนข้ามคืน 21 ชม. น้ำเต็ม ⇒ ปวดฉี่ถึง 100 ราวตีสอง ⇒ เหตุการณ์บังคับ 'กลั้นไม่อยู่' ทุกคืนทั้งสองรอบ · ปลดที่ปลายช่วงอย่างเดียวช้าไป)",
+  "min_hours": 5,
+  "meals": [
+   "morning",
+   "noon",
+   "evening"
+  ],
+  "event": "ate.skip_meal",
+  "end": "relieve",
+  "relieve_every_hours": 4,
+  "wash": "bathe",
+  "wash_at": "evening",
+  "wash_about": "6C · ข้ามเวลาตั้งแต่ min_hours ขึ้นไป = ใช้ชีวิตปกติรวมอาบน้ำวันละครั้งที่ wash_at (SLEEPSKIP 11-08: ใช้กับการข้ามทุกเส้นทาง ไม่ใช่แค่ skipper — เล่นจริง 6C b: ข้ามหนึ่งปีแล้วความสะอาด 0 ผู้เล่าเล่าคราบเหงื่อแข็งเป็นแผ่น)",
+  "coarse_sleep": {
+   "about": "6C · เวลานอนของเผ่า: night (22:00) → morning (07:00) · SLEEPSKIP 11-08: ใช้กับช่วงข้าม ≥ min_hours ทุกเส้นทาง (เดิมใช้เฉพาะ walker coarse ของ skipper >14 วัน) · min_hours = ส่วนของคืนที่ทับช่วงข้ามขั้นต่ำก่อนนับว่า 'นอนต่อ' ตอนช่วงเริ่มกลางคืน · ถ้าเริ่มข้ามกลางคืนขณะยังตื่น ≥ min_hours จะเข้านอนทันที · จบกลางคืน = ยังหลับ",
+   "start": "night",
+   "end": "morning",
+   "on": "sleep.start",
+   "off": "sleep.end",
+   "min_hours": 2
+  }
+ },
+ "wear": {
+  "about": "เฟส 4 4.2 · ช่องสวมใส่ของเผ่า — needs_any = ส่วนร่างกายที่ต้องเหลืออย่างน้อยหนึ่งส่วน (มือขาด → ใส่ถุงมือข้างนั้นไม่ได้) · hands = ถือของ (ข้างละชิ้น · ของสองมือใช้ทั้งคู่) · grasp = ป้ายหน้าที่ที่มือข้างนั้นต้องเหลือ > 0 · ข้อมูลของเผ่า ไม่ใช่โค้ด (เทส H1)",
+  "slots": {
+   "head": {
+    "th": "ศีรษะ",
+    "needs_any": [
+     "head"
+    ]
+   },
+   "neck": {
+    "th": "คอ",
+    "needs_any": [
+     "neck"
+    ]
+   },
+   "body": {
+    "th": "เสื้อ",
+    "needs_any": [
+     "torso"
+    ]
+   },
+   "outer": {
+    "th": "ชั้นนอก",
+    "needs_any": [
+     "torso"
+    ]
+   },
+   "waist": {
+    "th": "เอว",
+    "needs_any": [
+     "torso"
+    ]
+   },
+   "back": {
+    "th": "หลัง",
+    "needs_any": [
+     "torso"
+    ]
+   },
+   "legs": {
+    "th": "ขา",
+    "needs_any": [
+     "thigh_l",
+     "thigh_r"
+    ]
+   },
+   "feet": {
+    "th": "เท้า",
+    "needs_any": [
+     "foot_l",
+     "foot_r"
+    ]
+   },
+   "hand_l": {
+    "th": "มือซ้าย",
+    "needs_any": [
+     "hand_l"
+    ]
+   },
+   "hand_r": {
+    "th": "มือขวา",
+    "needs_any": [
+     "hand_r"
+    ]
+   }
+  },
+  "hands": {
+   "L": {
+    "th": "มือซ้าย",
+    "grasp": "grasp_l"
+   },
+   "R": {
+    "th": "มือขวา",
+    "grasp": "grasp_r"
+   }
+  }
+ },
+ "carry": {
+  "about": "เฟส 4 · แบกไหว (กก.) = base + per_str × ค่าพื้นฐาน str หนีบ [min, max] · ร่างตัวเลข A \"20-40 กก. ตามแรงกาย\"",
+  "base": 30,
+  "per_str": 2,
+  "min": 20,
+  "max": 40
+ },
+ "gen": {
+  "about": "NPCGEN NR · ใบเผ่าสำหรับตัวสร้าง NPC (npcgen N1 อ่านส่วนนี้) · height = ช่วงส่วนสูง ซม. [ต่ำสุด, สูงสุด] ต่อเพศ · skin/hair/eyes = คลังคำสี · parts = ส่วนพิเศษ (id ตรง bodytraits ของ /เผ่า เมื่อมี · th ใช้เป็นข้อความจุดเด่น signature ได้) · life_stages.child_until = ปีที่ยังเป็นเด็กของเผ่า (ด่านอายุ intim.adult_card ใช้ค่ามากสุดของ 18 / life.age_adult / ค่านี้ — เข้มขึ้นได้อย่างเดียว) · persona = ค่าขยับ Big Five (+/− เป็นแต้ม) · names = พยางค์ต่อหน้า+ต่อท้าย · adult_body = ตัวชี้ไปคลังเดิม ไม่ใส่ตัวเลข · cross = การข้ามเผ่า (ลูกได้เผ่าแม่ · half_traits = ส่วนพิเศษที่ลูกครึ่งรับ)",
+  "height": {
+   "m": [
+    130,
+    190
+   ],
+   "f": [
+    140,
+    205
+   ]
+  },
+  "skin": [
+   "เปลือกดำเงา",
+   "เปลือกเขียวมรกตเหลือบ",
+   "เปลือกน้ำตาลแดง",
+   "เปลือกเหลืองลายดำ",
+   "เปลือกน้ำเงินเหลือบ"
+  ],
+  "hair": [
+   "ไร้ผม"
+  ],
+  "eyes": [
+   "ตาประกอบสีดำสนิท",
+   "ตาประกอบสีแดงเรือง",
+   "ตาประกอบสีเขียวทอง"
+  ],
+  "parts": [
+   {
+    "id": "extra_arms",
+    "th": "แขนคู่เล็กอีกหนึ่งคู่งอพับใต้หน้าอก"
+   },
+   {
+    "id": "wings",
+    "th": "ปีกใสบางพับแนบหลังสั่นพรึ่บเมื่อตื่นเต้น"
+   },
+   {
+    "th": "หนวดสองเส้นบนหน้าผากขยับรับกลิ่น"
+   },
+   {
+    "th": "ดวงตาประกอบสะท้อนแสงเป็นเหลี่ยม"
+   },
+   {
+    "th": "เปลือกแข็งเป็นแผ่นเหลื่อมกันตามไหล่และสีข้าง"
+   }
+  ],
+  "life_stages": {
+   "child_until": 20
+  },
+  "persona": {
+   "open": -1,
+   "consc": 6,
+   "extra": -2,
+   "agree": 1,
+   "neuro": -2
+  },
+  "names": {
+   "male": {
+    "pre": [
+     "ซิก",
+     "แซท",
+     "เคร",
+     "ซรี",
+     "ทึก",
+     "บัซ"
+    ],
+    "suf": [
+     "ซ์",
+     "ทิก",
+     "รี",
+     "แซก",
+     "ซึ",
+     "เคอร์"
+    ]
+   },
+   "female": {
+    "pre": [
+     "ซี",
+     "ซิ",
+     "เซ",
+     "ไอ",
+     "มี",
+     "ลี"
+    ],
+    "suf": [
+     "ซึ",
+     "ทา",
+     "สซ์",
+     "ริ",
+     "นี",
+     "เซ"
+    ]
+   },
+   "family": {
+    "pre": [
+     "รัง",
+     "ฝูง",
+     "รวง",
+     "ราชินี",
+     "ทรายแดง"
+    ],
+    "suf": [
+     "เหนือ",
+     "ใต้",
+     "กลาง",
+     "สาม",
+     "เก้า"
+    ]
+   }
+  },
+  "adult_body": {
+   "anatomy": "npc/anatomy.json#parts:human",
+   "bodyscale": "npc/bodyscale.json#bands",
+   "size_shift": 0,
+   "note": "ร่างไม่ใช่มนุษย์ — ใช้ตัวชี้ร่วม + bodytraits wings/extra_arms (ผู้เขียนเติมรายละเอียดเอง)"
+  },
+  "cross": {
+   "can_breed_with": [],
+   "child_race": "mother",
+   "half_traits": {
+    "note": "ไม่มีการข้ามเผ่า"
+   }
+  }
+ }
+}
