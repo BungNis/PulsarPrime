@@ -210,6 +210,12 @@ def note(save, recs, now_min: int) -> dict:
         for who, ev, to in events_of(r, actors):
             by.setdefault(who, []).append((ev, [to] if to else []))
     for who, evs in by.items():
+        for _ in range(sum(1 for ev, _t in evs if ev == "sex.peak")):    # VOICEPLAY V3 · the scene's own finish count
+            try:
+                from . import mess as MESS
+                MESS.note_peak(save, who, now_min)
+            except Exception:
+                pass
         c = load(save.db, who)
         for ev, tos in evs:
             for k in ["*"] + list(dict.fromkeys(tos)):

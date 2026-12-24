@@ -278,8 +278,9 @@ def pair(save, a, b, *, pose=None, postures=None, pose_row=None, act=None, place
         if (post.get(a) or post.get(b)) == "lying" and (post.get(a) == post.get(b)) and arr.get("axis") == "length":
             continue                                     # lying together: the vertical contact is the mattress, not a fact
         d = round(_cm(lg, gp) - _cm(lr, rp), 1)
+        hi_ = f"{_th_part(gp)}ของ{nm(giver)}" if d > 0 else f"{_th_part(rp)}ของ{nm(getter)}"       # SIZECARD · say WHOSE is higher
         facts.append(f"จุดสัมผัส: {_th_part(gp)}ของ{nm(giver)} {_cm(lg, gp)} ซม. กับ {_th_part(rp)}ของ{nm(getter)} {_cm(lr, rp)} ซม. "
-                     f"— {'ตรงระดับกัน' if abs(d) <= int(t['tol']) else ('สูงกว่า ' + str(abs(d)) + ' ซม.')}")
+                     f"— {'ตรงระดับกัน' if abs(d) <= int(t['tol']) else (hi_ + 'สูงกว่า ' + str(abs(d)) + ' ซม.')}")
         if abs(d) <= int(t["tol"]) and code in ("kneel_front_stand", "sit_receive_kneel", "kneel_side_lie"):
             lines[giver] = "คุกเข่าแล้วอยู่ระดับพอดี"
         elif abs(d) > int(t["tol"]):
@@ -296,6 +297,14 @@ def pair(save, a, b, *, pose=None, postures=None, pose_row=None, act=None, place
     if abs(tc - _cm(tall_land, "chin")) <= 18:
         facts.append(f"คางของ{nm(tall)}อยู่ระดับ{_th_part(tp)}ของ{nm(short)}")
         lines[short] = f"คางของ{nm(tall)}อยู่แค่ระดับ{_th_part(tp)}ของ{nm(short)}"
+    # SIZECARD 12-22 · where the shorter head and eyes come to on the taller body (any upright pair, any gap)
+    if all((post.get(x) or "standing") in ("standing", "sitting", "kneeling") for x in (a, b)):
+        for k, th in (("top", "หัว"), ("eyes", "สายตา")):
+            facts.append(f"{th}ของ{nm(short)}{level_word(tall_land, _cm(short_land, k), nm(tall))}")
+        lines.setdefault(short, f"หัวของ{nm(short)}{level_word(tall_land, _cm(short_land, 'top'), nm(tall))}")
+    text, fresh = written(save.db, a, b)
+    if text and fresh:
+        facts.append(f"ภาพเทียบของคู่นี้ตอนยืน (ผู้เขียนกำหนด ยึดตามนี้): {text}")
     # widths
     for k, th in (("shoulder", "ไหล่"), ("hip", "สะโพก")):
         d = round(wa.get(k, 0) - wb.get(k, 0), 1)
@@ -303,7 +312,7 @@ def pair(save, a, b, *, pose=None, postures=None, pose_row=None, act=None, place
             wide, narrow = (a, b) if d > 0 else (b, a)
             facts.append(f"ความกว้าง: {th}ของ{nm(wide)}กว้างกว่า{nm(narrow)} {abs(d)} ซม.")
             extra = (f"ไหล่ของ{nm(wide)}กว้างกว่าโอบตัวไว้ได้มิด" if k == "shoulder"
-                     else f"สะโพกของ{nm(wide)}กว้างกว่าจนประกบกันไม่สนิท")
+                     else f"สะโพกของ{nm(wide)}กว้างกว่า")
             lines[narrow] = (lines.get(narrow, "") + " · " + extra).strip(" ·")
     # lengths (lying arrangements)
     if any((post.get(x) or "") == "lying" for x in (a, b)):
@@ -316,7 +325,14 @@ def pair(save, a, b, *, pose=None, postures=None, pose_row=None, act=None, place
     # posture rules
     impossible = False
     if code in ("stand_face", "stand_side"):
-        if gap >= int(t["strong_gap"]):
+        if not _joined(act, pose):                       # SIZECARD · a hug, a kiss, a talk: nobody has to be carried for it
+            if gap >= int(t["strong_gap"]):
+                adjust[:] = [f"{nm(tall)}ก้มหรือย่อตัวลงหา หรือ{nm(short)}เงยหน้าขึ้น"]
+            else:
+                sb, tb = _stand_lines(gap)
+                lines[short] = (lines.get(short, "") + " · " + sb).strip(" ·")
+                lines[tall] = (lines.get(tall, "") + " · " + tb).strip(" ·")
+        elif gap >= int(t["strong_gap"]):
             impossible = True
             lines[short] = (lines.get(short, "") + " · ยืนปกติไม่ได้ — ถ้ายืนทำต้องถูกอุ้มทั้งตัว หรือเปลี่ยนท่า").strip(" ·")
             lines[tall] = (lines.get(tall, "") + " · ต้องอุ้มอีกฝ่ายทั้งตัว หรือก้มลงต่ำมาก").strip(" ·")
@@ -406,6 +422,17 @@ def _th(p):
     return _POST_TH.get(p, p or "ท่าไม่ชัด")
 
 
+def _joined(act, pose) -> bool:
+    """Do these bodies have to meet hip to hip? A held pose, or an act whose parts are genitals on both sides — else no."""
+    if pose:
+        return True
+    if not act:
+        return False
+    from . import intim as IN
+    sp, low = IN.act_spec(act), {"genitals", "genital", "buttocks", "anus", "vagina", "penis"}
+    return bool(low & set(sp.get("use") or []) and low & set(sp.get("on") or []))
+
+
 def _stand_lines(gap: int) -> tuple:
     """(short, tall) prose lines for two standing bodies — no numbers."""
     if gap >= 25:
@@ -430,23 +457,129 @@ def _raise_word(posture) -> str:
             "lying": "เงยหน้าหรือยกศีรษะ", "held": "ยืดตัวขึ้น"}.get(posture or "", "ปรับท่า")
 
 
-def card_line(save, a, b) -> dict:
-    """PCARD · one relationship row: the two heights, the gap, where the taller chin sits on the shorter body, and who is
-    wider. → {"v": numbers (author view), "word": the same as image} · None when a height is missing or under min_gap."""
-    t = table()
+# ── SIZECARD 12-22 · where the SHORTER body comes to on the taller one (เจ้านาย: 160 กับ 205 เทียบไม่สมจริง — the old line
+# only asked where the taller chin sits on the shorter body, and past the crown it said "หัว" for 180 and 300 alike) ─────────
+_LEVEL_PARTS = ("top", "eyes", "mouth", "chin", "shoulder", "chest", "navel", "groin", "mid_thigh", "knee")
+
+
+def level_word(land: dict, cm: float, name: str) -> str:
+    """Where a height falls on this body: เสมอ… · ต่ำกว่า/สูงกว่า…เล็กน้อย · ระหว่าง…กับ… — no number."""
+    rows = [(p, _cm(land, p)) for p in _LEVEL_PARTS]
+    part, at = min(rows, key=lambda x: abs(x[1] - cm))
+    if abs(at - cm) <= 3:
+        return f"เสมอ{_th_part(part)}ของ{name}"
+    if abs(at - cm) <= 8:
+        return f"{'สูงกว่า' if cm > at else 'ต่ำกว่า'}{_th_part(part)}ของ{name}เล็กน้อย"
+    up = [p for p, v in rows if v > cm]
+    dn = [p for p, v in rows if v <= cm]
+    if not up:
+        return f"พ้นหัวของ{name}"
+    if not dn:
+        return f"ต่ำกว่า{_th_part(up[-1])}ของ{name}"
+    return f"อยู่ระหว่าง{_th_part(up[-1])}กับ{_th_part(dn[0])}ของ{name}"
+
+
+def _grown(save, *who) -> bool:
+    """A stated age of 18 or more for everyone — an age that is missing or cannot be read is not one."""
+    from . import intim as IN
+    from .lifecycle import age_of
+    return all((age_of(c) or 0) >= 18 and IN.adult_card(c, None, save.db) for c in (save.actors.get(x) or {} for x in who))
+
+
+def levels(save, a, b) -> dict:
+    """Two people standing: {tall, short, gap, head, eyes, heads, wide: [...]} — words only, but gap. {} without two heights."""
+    from . import looks as LK
     ha, hb = height(save, a), height(save, b)
-    if not ha or not hb or abs(int(ha) - int(hb)) < int(t["min_gap"]):
-        return None
+    if not ha or not hb:
+        return {}
     (tall, ht), (short, hs) = sorted(((a, ha), (b, hb)), key=lambda x: -x[1])
-    gap = int(ht) - int(hs)
-    lt = landmarks(save, tall, "standing", 0)
-    ls_ = landmarks(save, short, "standing", 0)
-    tp, _ = _nearest(ls_, _cm(lt, "chin"))
-    wt, ws = widths(save, tall), widths(save, short)
-    wide = tall if wt.get("shoulder", 0) >= ws.get("shoulder", 0) else short
+    nm, lt, ls_ = save.name, landmarks(save, tall), landmarks(save, short)
+    at = lambda cm: level_word(lt, cm, nm(tall)) if _grown(save, a, b) else level_word(lt, cm, nm(tall)).replace("เป้า", "สะโพก")
+    wide = []
+    wa, wb = widths(save, a), widths(save, b)
+    for k in ("shoulder", "hip"):
+        big, small = (a, b) if wa[k] >= wb[k] else (b, a)
+        r = max(wa[k], wb[k]) / max(1.0, min(wa[k], wb[k]))
+        if r >= 1.08:
+            wide.append(f"{_th_part(k)}ของ{nm(big)}กว้างกว่า{'ชัด' if r >= 1.25 else 'เล็กน้อย'}")
+    return {"tall": tall, "short": short, "gap": int(ht) - int(hs),
+            "head": f"หัวของ{nm(short)}{at(ls_['top'])}",
+            "eyes": f"สายตาของ{nm(short)}{at(ls_['eyes'])}",
+            "heads": LK.heads_word(int(ht) - int(hs), LK.race_table("human")["head_cm"]), "wide": wide}
+
+
+def rel_file(db, a, b):
+    """(owner, other) of the relationship file that keeps this pair's written comparison — None when they have none yet.
+    PC → anyone is never kept, so a pair with the PC lives on the other person."""
+    for x, y in sorted(((a, b), (b, a))):
+        if x != PC and (Path(db) / "Actors" / x / "rel" / f"{y}.json").is_file():
+            return x, y
+    return None
+
+
+def heights_of(db, a, b) -> dict:
+    from . import looks as LK
+    out = {}
+    for x in (a, b):
+        h = (LK.load(db, x) or {}).get("height_cm")
+        if isinstance(h, (int, float)) and not isinstance(h, bool) and h > 0:
+            out[x] = int(h)
+    return out
+
+
+def written(db, a, b):
+    """The Wingman's words for this pair → (text, fresh) · fresh = both heights are still the ones it was written for."""
+    from .scene import read
+    for x, y in sorted(((a, b), (b, a))):
+        if x == PC:
+            continue
+        s = (read(Path(db) / "Actors" / x / "rel" / f"{y}.json") or {}).get("size")
+        if isinstance(s, dict) and isinstance(s.get("text"), str) and s["text"].strip():
+            return s["text"].strip(), s.get("h") == heights_of(db, a, b)
+    return None, False
+
+
+def measured(save, a, b) -> str:
+    """What the Wingman infers from (npc/size without text): numbers + levels + build, both people standing."""
+    from . import looks as LK
+    lv = levels(save, a, b)
+    if not lv:
+        return ""
+    rows = []
+    for x in (a, b):
+        lk, w = LK.load(save.db, x) or {}, widths(save, x)
+        rows.append(f"{save.name(x)} [{x}]: {height(save, x)} cm · {'male' if sex(save, x) == 'M' else 'female'} · race "
+                    f"{(save.actors.get(x) or {}).get('race') or 'human'} · build {lk.get('build') or '-'} · muscle "
+                    f"{lk.get('muscle') or '-'} · ~{w.get('_weight') or '?'} kg · shoulders {w['shoulder']} cm · hips {w['hip']} cm")
+    lt, ls_ = landmarks(save, lv["tall"]), landmarks(save, lv["short"])
     nm = save.name
-    return {"v": f"{nm(a)} {ha} ซม. · {nm(b)} {hb} ซม. · ต่าง {gap} ซม. · คางของ{nm(tall)}อยู่ระดับ{_th_part(tp)}ของ{nm(short)}",
-            "word": f"คางของ{nm(tall)}อยู่แค่ระดับ{_th_part(tp)}ของ{nm(short)} · ไหล่ของ{nm(wide)}กว้างกว่า"}
+    rows.append(f"gap {lv['gap']} cm = {lv['heads']}")
+    rows += [lv["head"], lv["eyes"]] + [f"{_th_part(p)}ของ{nm(lv['short'])}{level_word(lt, _cm(ls_, p), nm(lv['tall']))}"
+                                        for p in ("shoulder", "navel")] + lv["wide"]
+    out = "\n".join("- " + r for r in rows)
+    return out if _grown(save, a, b) else out.replace("เป้า", "สะโพก")
+
+
+def card_line(save, a, b) -> dict:
+    """PCARD + SIZECARD · one relationship row → {"v": numbers (author view), "word": the picture} · the Wingman's words when
+    they are written for these heights, else the measured line · None: a height missing, or under min_gap and nothing written."""
+    lv = levels(save, a, b)
+    if not lv:
+        return None
+    text, fresh = written(save.db, a, b)
+    if lv["gap"] < int(table()["min_gap"]) and not text:
+        return None
+    nm = save.name
+    v = f"{nm(a)} {height(save, a)} ซม. · {nm(b)} {height(save, b)} ซม. · ต่าง {lv['gap']} ซม."
+    if text and fresh:
+        return {"v": v, "word": text}
+    if lv["gap"] < int(table()["min_gap"]):
+        word = " · ".join(["สูงพอ ๆ กัน"] + lv["wide"])
+    else:
+        word = " · ".join([f"{nm(lv['tall'])}สูงกว่า{lv['heads']}", lv["head"], lv["eyes"]] + lv["wide"])
+    if text:
+        word += " · (คำเทียบของวิงแมนเก่าแล้วเพราะส่วนสูงเปลี่ยน สั่งวิงแมนเทียบใหม่ได้)"
+    return {"v": v, "word": word}
 
 
 BODY_SCALE_RULES = (

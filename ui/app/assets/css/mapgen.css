@@ -232,3 +232,6 @@ button.s4-lb.s4-exit:hover,button.s4-lb.s4-exit:focus-visible{background:#0f3a5c
 .s5-hint{display:block;margin-top:6px;color:var(--accent)}
 .s5-rt{margin-top:8px}
 .s5-travel{max-height:calc(100% - 90px);overflow:auto}
+
+/* MAPSAT 12-22 · the panels over the map scroll with a thin bar in the theme's own colours (it was a white slab on the dark theme) */
+.s3-panel, .s3-panel * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 35%, transparent) transparent; }

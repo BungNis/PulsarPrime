@@ -98,6 +98,7 @@ def walk_all(db, cards: dict, ids, to_min: int, seed: str, collector: Collector 
         changed = walk_state(st, bd, to_min, seed, _ctx(race, seed, collector, db, aid), care=care, mode=mode,
                              care_span=care_span, sleep_through=aid in sleep_through, no_sleep=aid in no_sleep,
                              night_sleep=True if night_sleep is None else (aid in night_sleep))
+        mess_after(db, st)
         if changed:
             for m in bd.pop("new_marks", []):
                 B.add_mark(db, aid, m)
@@ -158,6 +159,7 @@ def walk_state(st: dict, bd: dict, to_min: int, seed: str, ctx, care: bool = Fal
             apply_event(_link(cs.get("off") or "sleep.end"), st, ctx)
         if nxt in washes:
             apply_event(_link(care["wash"]), st, ctx)
+            st["_washed"] = True                   # VOICEPLAY V3 · the wash takes the mess off (mess_after, where the db is)
         if nxt in exert:
             apply_event(_link(_trains_event()), st, ctx)
         if nxt % 1440 == 0 and bd["wounds"]:
@@ -253,6 +255,7 @@ def live_days(st: dict, bd: dict, to_min: int, seed: str, ctx, exert=()) -> bool
                     apply_event(_link(ev), st, ctx)
         elif what == "wash":
             apply_event(_link(care["wash"]), st, ctx)
+            st["_washed"] = True
         elif what == "exert":
             apply_event(_link(_trains_event()), st, ctx)
         elif what == "day" and bd["wounds"]:
@@ -265,6 +268,17 @@ def live_days(st: dict, bd: dict, to_min: int, seed: str, ctx, exert=()) -> bool
     return changed
 
 
+def mess_after(db, st: dict):
+    """VOICEPLAY V3 · a walk that washed this person (a ≥5 h care skip's wash) → the mess on skin, inside and clothes is gone.
+    Place mess is not here: it wears off by its own 1440-minute life against the clock."""
+    if st.pop("_washed", None):
+        try:
+            from . import mess as MESS
+            MESS.wash(db, st["id"], cloth=True)
+        except Exception:
+            pass
+
+
 def jump_days(st: dict, bd: dict, to_min: int, seed: str, ctx) -> bool:
     """6C · a supporting person off screen through a long skip: no meter walk at all — they lived ordinary days (the race's
     meal event, the toilet, up in the morning) and land at to_min with what lasts unchanged; their wounds still tick by day.
@@ -272,6 +286,7 @@ def jump_days(st: dict, bd: dict, to_min: int, seed: str, ctx) -> bool:
     from . import body as B
     care = (rules().registry.races.get(_known(st.get("race"))) or {}).get("skip_care") or {}
     changed = False
+    old_t = int(st["t_min"])
     if bd["wounds"]:
         for day in range(int(st["t_min"]) // 1440 + 1, int(to_min) // 1440 + 1):
             for ev in B.day_tick(bd, day * 1440, seed, st["id"]):
@@ -282,6 +297,8 @@ def jump_days(st: dict, bd: dict, to_min: int, seed: str, ctx) -> bool:
     for ev in (((care.get("coarse_sleep") or {}).get("off")), care.get("event"), care.get("end")):
         if ev:
             apply_event(_link(ev), st, ctx)
+    if care.get("wash") and int(to_min) - int(old_t) >= 1440:
+        st["_washed"] = True                       # VOICEPLAY V3 · a supporting person lived whole days: they washed
     return changed
 
 

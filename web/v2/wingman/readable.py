@@ -25,7 +25,7 @@ LABEL = {   # the keys an author meets — everything else shows its own name
     "owner": "เจ้าของ", "actual": "ผู้ครองจริง", "mobile": "เคลื่อนที่ได้", "hours": "เวลาเปิด", "area": "บรรยากาศย่าน",
     "holds": "ข้างในมี", "unexplored": "ยังไม่สำรวจ", "tags": "ป้าย", "looks": "หน้าตา", "state": "สภาพ",
     "routes": "เส้นทาง", "a": "จาก", "b": "ถึง", "dist": "ระยะ", "way": "ทาง", "hidden": "ทางลับ", "km": "ระยะ (กม.)",
-    "minutes": "นาที", "by": "โดย",
+    "minutes": "นาที", "by": "โดย", "size": "ขนาดตัวเทียบกัน",
     "kind": "ประเภท", "ranks": "ยศ/ตำแหน่ง", "relations": "ความสัมพันธ์", "rank": "ยศ", "faction": "สังกัด",
     "tier": "ชั้น", "role": "บทบาท", "sex": "เพศ", "age": "อายุ", "race": "เผ่า", "home": "บ้าน", "job": "อาชีพ",
     "height_cm": "ส่วนสูง (ซม.)", "build": "รูปร่าง", "muscle": "กล้าม", "skin": "ผิว", "hair": "ผม", "color": "สี",
@@ -71,11 +71,11 @@ WORD["cat"] = WORD["skill_cats"]
 WORD["at"] = {"bag": "กระเป๋า", "hand": "ในมือ"}
 WORD["risk"] = WORD["status"] = {"low": "ต่ำ", "mid": "กลาง", "high": "สูง"}
 FILE_KIND = {"identity.json": "ตัวตน", "looks.json": "รูปลักษณ์", "persona.json": "นิสัย", "speech.json": "การพูด",
-             "goals.json": "เป้าหมาย", "intim.json": "เพศ", "skills.json": "ทักษะ", "items.json": "ของติดตัว",
+             "goals.json": "เป้าหมาย", "canon.json": "พลังตามช่วงเวลา", "intim.json": "เพศ", "skills.json": "ทักษะ", "items.json": "ของติดตัว",
              "where.json": "ที่อยู่ตอนนี้", "special_marks.json": "ป้ายพิเศษ", "unlocks.json": "ปลดล็อก",
              "wardrobe.json": "ตู้เสื้อผ้า", "ext.json": "ข้อมูลเพิ่ม", "routine.json": "กิจวัตร", "rel": "ความสัมพันธ์"}
 WORLD_KIND = {"Meta.json": "ข้อมูลเรื่อง", "World/lore.json": "สมุดโลก", "World/routes.json": "เส้นทาง",
-              "World/opening.json": "ฉากเปิด", "World/races.json": "เผ่าพันธุ์", "World/jobs.json": "อาชีพ",
+              "World/opening.json": "ฉากเปิด", "World/canon/source.json": "ต้นฉบับแฟนฟิค", "World/races.json": "เผ่าพันธุ์", "World/jobs.json": "อาชีพ",
               "World/currency.json": "เงิน", "World/calendar.json": "ปฏิทิน", "World/secrets.json": "ความลับ",
               "World/rules/world.json": "กฎโลก", "World/rules/travel.json": "การเดินทาง", "World/rules/law.json": "กฎหมาย",
               "World/plot/arcs.json": "ช่วงใหญ่ของเรื่อง", "World/ext.json": "ข้อมูลเพิ่มของโลก"}
@@ -226,6 +226,8 @@ def _inline(k, v, names) -> str:
             return " · ".join(f"{(ax.get(a) or {}).get('th', a)} {_band(n)}" for a, n in v.items())
         if k == "env" and set(v) <= {"outdoor"}:
             return {True: "กลางแจ้ง", False: "ในร่ม"}.get(v.get("outdoor"), "")
+        if k == "size" and "text" in v:                  # SIZECARD · the words only (h is the machine's)
+            return str(v.get("text") or "")
         if k == "relations":
             return " · ".join(f"{names.of(a)} {_inline('', b, names)}" for a, b in v.items())
         if k == "owner" and "actual" in v:
@@ -289,6 +291,19 @@ def _view(db, file, key, after, before, names):
     leaf = key.rsplit(".", 1)[-1] if key else ""
     pre = "".join(_label(x) + " › " for x in key.split(".")[:-1]) if key else ""   # hair.color → ผม › สี
     whole = after if key == "" else None
+    if file == "World/canon/timeline.json" and isinstance(whole, dict):       # FANFIC2 FF4 · the future is not spelt out
+        return {"title": "เส้นเวลาต้นฉบับ", "kind": "ต้นฉบับแฟนฟิค", "lines": [["ก่อนเริ่มเล่น", _cut(whole.get("so_far"))],
+                                                                  ["เตรียมไว้ถึงตอน", str(whole.get("upto"))]]}
+    if key.startswith("beats.c") and file.startswith("World/plot/beats/canon_") and isinstance(after, dict):
+        return {"title": f"เหตุการณ์ต้นฉบับ วันที่ {(after.get('when') or {}).get('day')}", "kind": "ซ่อนเนื้อหาไว้",
+                "lines": [["", "กด \"ดูแบบละเอียด\" ถ้าอยากเห็นก่อนเล่น"]]}
+    if file.startswith("Schedule/active/pb_c") and isinstance(whole, dict) and str((whole.get("plot") or {}).get("arc")).startswith("canon_"):
+        return {"title": "นัดหมายของเหตุการณ์ต้นฉบับ", "kind": "ซ่อนเนื้อหาไว้", "lines": [["", "เกิดเองตามวันในเกม"]]}
+    if re.fullmatch(r"Actors/[^/]+/canon\.json", file) and isinstance(whole, dict):      # FANFIC2 FF3 · nothing of the future is spelt out
+        nm = lambda k: ", ".join(str(x.get("name")) for x in whole.get(k) or [] if isinstance(x, dict))
+        rows = [("มีแล้ว ณ จุดเริ่ม", nm("have")), ("เคยมีแต่ใช้ไม่ได้แล้ว", nm("lost")), ("ไม่แน่ใจว่ามีหรือยัง (ถือว่ายังไม่มี)", nm("ask")),
+                ("ได้มาทีหลัง", f"{len(whole.get('later') or [])} อย่าง" if whole.get("later") else ""), ("ที่มา", str(whole.get("url") or ""))]
+        return {"title": names.of(parts[1]) + " · พลังตามช่วงเวลา", "kind": "ต้นฉบับแฟนฟิค", "lines": [[a, _cut(b)] for a, b in rows if b]}
     # ── a place ──
     m = re.fullmatch(r"World/places/([^/]+)/place\.json", file)
     if m:
@@ -353,6 +368,11 @@ def _view(db, file, key, after, before, names):
             return {"title": f"สมุดโลก {len(ents)} เรื่อง", "kind": "สมุดโลก",
                     "lines": [[(LORE.TOPICS.get(e.get("topic")) or ("",))[0], f"{e.get('title')}: {_cut(e.get('text') or '')}"]
                               for e in ents.values() if isinstance(e, dict)][:MAX_LINES]}
+    if file == "World/canon/source.json" and isinstance(whole, dict):      # FANFIC2 FF1
+        kn = {"none": "ไม่รู้", "reader": "เคยรู้มาก่อน"}.get(whole.get("pc_knows")) or whole.get("pc_knows_note")
+        ls = [["เรื่อง", whole.get("title")], ["เริ่มเล่นช่วง", whole.get("start")], ["ตัวเอกรู้เนื้อเรื่องเดิม", kn],
+              ["ที่ผู้เขียนเปลี่ยน", " · ".join(whole.get("au") or [])]]
+        return {"title": "จุดเริ่มของแฟนฟิค", "kind": "ต้นฉบับแฟนฟิค", "lines": [[a, _cut(b)] for a, b in ls if b]}
     # ── anything else ──
     kind = WORLD_KIND.get(file) or ("โครงเรื่อง" if file.startswith("World/plot/") else
                                     "กำหนดการ" if file.startswith("Schedule/") else

@@ -171,6 +171,16 @@ def evaluate(db) -> dict:
     items.append(item("lore_core", "yellow", f"ข้อหลักในสมุดโลกยาวเกิน ({_need}/{LORE_.CORE_CAP} ตัวอักษร) — ผู้เล่าจะไม่เห็นข้อท้ายๆ",
                       f"World-book core entries too long ({_need}/{LORE_.CORE_CAP} chars) — the narrator misses the last ones",
                       _need <= LORE_.CORE_CAP, "world/lore"))
+    # STARTPIN 12-22 · a save with a generated galaxy: the opening and the author's places have a spot in it (🟡 — a story still starts without)
+    from web.v2.cosmos import world as COSMOS_
+    if COSMOS_.enabled(db):
+        from web.v2.cosmos import pinaddr as PA_
+        loose = PA_.unpinned(db, places)
+        t_ = PA_.target(places, o_place) if o_place in places else None
+        items.append(item("start_addr", "yellow", "จุดเริ่มยังไม่มีที่อยู่ในจักรวาล", "The starting place has no spot in the galaxy", t_ not in loose, "world/cosmos"))
+        rest = [q for q in loose if q != t_]
+        if rest:
+            items.append(item("place_addr", "yellow", f"สถานที่ทำมือที่ยังไม่มีที่อยู่ในจักรวาล ({len(rest)})", f"Hand-made places with no spot in the galaxy ({len(rest)})", False, "world/cosmos"))
     # 8D · a skeleton from the PC room's /ความสัมพันธ์ plays (checked 8C-C4) but has no face, mind or home yet — 🟡 only:
     # a story with no NPCs at all still starts
     from . import npcs as NP_

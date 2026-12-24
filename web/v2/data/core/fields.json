@@ -29,7 +29,7 @@
    "born": "-derived",
    "sex_worker": "-system:intim.py (intim.sex_worker · paid = no ladder · the Wingman's intim card writes it)",
    "cycle_start": "-system:intim.py (the cycle day · the Wingman's intim card writes it)",
-   "life_stage": "-system:turn.py (an age event's stage · the author's word when there is no number)",
+   "life_stage": "-system:people.py (the author's word when there is no number)",
    "src": "-meta",
    "gen": "-meta",
    "turn": "-meta",
@@ -70,7 +70,8 @@
    "on_shock": "-words",
    "on_trust": "-words",
    "timbre": "-words",
-   "face_style": "-words"
+   "face_style": "-words",
+   "voice": "-words"
   },
   "goals.json": {
    "schema": "-meta",
@@ -126,6 +127,8 @@
    "cum_force": "-words",
    "cum_len": "-words",
    "cum_run": "-system:depth.py (CUMFX · a release still going over the next turns)",
+   "scene": "-system:mess.py (VOICEPLAY V3 · this scene's finish count + loads inside · ends after a 60-min gap or a move)",
+   "mess": "-system:mess.py (VOICEPLAY V3 · semen/fluids on the skin and the worn clothes · until washed/changed)",
    "peakcatch": "-system:peakcatch.py (PEAKCATCH 12-07 · a finish the prose wrote and the machine booked after · the next turn continues from it)",
    "face": "-system:intim.py (FB9 F3 · the held face level 0-3 + the minute the act last touched it · read as now.face)",
    "ahegao_n": "-system:intim.py (AHEGAO2 · how many times this body has been taken to ahegao · grows the habit)",
@@ -206,6 +209,7 @@
    "axes": "rel.{axis}",
    "label": "rel.label",
    "heart": "rel.heart",
+   "size": "-words",
    "open": "rel.open",
    "like_base": "-internal",
    "debts": "-system:rel.py",
@@ -246,6 +250,12 @@
    "engaged_until": "-system:life.py (ACTIONWINS · the plan's part with the PC holds the routine)",
    "pursue_until": "-system:shortplan.py (APPROACH · the player's stop buys six game hours of quiet)",
    "rt": "-system:routine.py (STABLE 3 · the part of the day's schedule they started)"
+  },
+  "dead.json": {
+   "schema": "-meta",
+   "t_min": "-record",
+   "cause": "-words",
+   "by": "-record"
   },
   "where.json": {
    "schema": "-meta",

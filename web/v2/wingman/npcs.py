@@ -54,8 +54,8 @@ def completeness(db, aid) -> dict:
         "looks": any(v not in (None, "", [], {}) for k, v in lk.items() if k != "schema"),
         "about": bool(str(idc.get("about") or "").strip()),
         "speech": bool(sp.get("base") or sp.get("register")),
-        "persona": bool(pe.get("axes") or pe.get("traits")),
-        "goals": bool((_j(a / "goals.json") or {}).get("goals")),
+        "persona": bool(pe.get("axes") or pe.get("traits") or pe.get("faces")),
+        "goals": any((_j(a / "goals.json") or {}).get(k) for k in ("goals", "short", "long")),
         "routine": bool((_j(a / "routine.json") or {}).get("places") or idc.get("home")),
         "job": bool(idc.get("job")),
         "gear": any(r.get("k") for r in items if isinstance(r, dict)),
@@ -87,7 +87,7 @@ def roster(db) -> list:
         out.append({"id": aid, "name": c.get("name") or aid, "role": c.get("role") or "",
                     "tier": c.get("tier_lock") or c.get("tier") or dt, "lock": bool(c.get("tier_lock")),
                     "pending": waiting(db, aid, c, comp),
-                    "skeleton": bool(c.get("pending")), "dead": bool(c.get("dead")),
+                    "skeleton": bool(c.get("pending")), "dead": bool(c.get("dead")) or (Path(db) / "Actors" / aid / "dead.json").is_file(),
                     "done": sum(comp.values()), "total": len(ROWS)})
     rank = {t: i for i, t in enumerate(TIERS)}
     return sorted(out, key=lambda r: (not r["pending"], rank.get(r["tier"], 9), r["name"]))

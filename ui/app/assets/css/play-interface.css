@@ -100,11 +100,11 @@ body.v2-play .play-app.has-branch-tabs .play-gate {
   top: calc(var(--play-header-height) + 42px);
 }
 
-body.v2-play .play-app :is(#pp-floats, #pp-sneak-chip) {
+body.v2-play .play-app :is(#pp-floats, #pp-sneak-chip, #pp-save-bar) {
   top: calc(var(--play-header-height) + 10px + env(safe-area-inset-top, 0px));
 }
 
-body.v2-play .play-app.has-branch-tabs :is(#pp-floats, #pp-sneak-chip) {
+body.v2-play .play-app.has-branch-tabs :is(#pp-floats, #pp-sneak-chip, #pp-save-bar) {
   top: calc(var(--play-header-height) + 52px + env(safe-area-inset-top, 0px));
 }
 

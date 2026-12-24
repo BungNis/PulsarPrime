@@ -730,6 +730,9 @@ def people_list(db) -> list:
                   for r in NP.roster(db)]
 
 
+DEAD_HIDES = ("body", "mind", "agenda", "routine", "intim", "unlocks", "smarks", "grow")
+
+
 def build(db, who: str, now_min: int, raw: bool = False, layout: str = "") -> dict:
     from web.v2 import screen, people, rel as REL, skills as SKL
     from web.v2.bodies import race_of
@@ -886,6 +889,11 @@ def build(db, who: str, now_min: int, raw: bool = False, layout: str = "") -> di
     if raw:
         secs += files(a)
     secs = [s for s in secs if s]
+    if not is_pc and (a / "dead.json").is_file():       # SAVEFIX 12-23 · the dead have no needs, mood, plans or day — who they were stays
+        secs = [s for s in secs if s.get("id") not in DEAD_HIDES]
+        for s in secs:
+            if s.get("id") == "special":
+                s["rows"] = s["rows"][:1]               # "เสียชีวิต (…)" only
     if layout == "v1":
         secs = v1_order(secs)
     # PCARD (10-23) · the card's head and its X-ray (the play window and the 📖 book draw the same card from this)

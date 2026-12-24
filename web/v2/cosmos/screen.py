@@ -51,16 +51,18 @@ def _sys_states(save, c, view):
     if author:
         st[:] = ST_KNOWN
     pins = W.pins(save.db)
+    from . import pinaddr as PA
+    secret = set() if author else {p for p, r in PA.rows(save.db).items() if r.get("secret") and PA.hidden(save, p)}
     ov = W.overrides(save.db)
     # places the PC knows (a pinned hand-made system counts through its pin; a generated one through its cs<i> id)
     for pid in (save.places if k is None else k["places"]):
-        if pid not in save.places:
+        if pid not in save.places or pid in secret:                       # STARTPIN · a secret place never lights its system up
             continue
         i = None
         r = W.ref_of_id(pid)
         if r and not r.get("body"):
             i = r["sys"]
-        elif pid in pins and pins[pid].get("sys") is not None and not pins[pid].get("body"):
+        elif pid in pins and pins[pid].get("sys") is not None and not pins[pid].get("body") and not pins[pid].get("at"):
             i = int(pins[pid]["sys"])
         elif (save.places[pid] or {}).get("cosmos", {}).get("sys") is not None:
             i = int(save.places[pid]["cosmos"]["sys"])
@@ -98,6 +100,16 @@ def _sys_states(save, c, view):
     return st, i_here
 
 
+def _pins_by(save, c, view) -> dict:
+    """c.pinned_by_sys() the way this viewer may see it: a system the author pinned secret keeps its generated name and id (STARTPIN)"""
+    from . import pinaddr as PA
+    return {i: p for i, p in c.pinned_by_sys().items() if view == "author" or not PA.hidden(save, p["place"])}
+
+
+def _sys_name(save, c, view, i) -> str:
+    return (_pins_by(save, c, view).get(int(i)) or {}).get("name") or c.g.name(int(i))
+
+
 def _star_th(c, kind):
     return (c.pack["catalog_kinds"].get(kind) or {}).get("th") if kind else None
 
@@ -124,11 +136,11 @@ def space(db, now_min=0, view="player", zoom=1.0, cx=None, cy=None, focus=None) 
     if len(named) > cap:                                      # the nearest to the view's centre stay named
         d = np.hypot(pos[named, 0] - cx, pos[named, 1] - cy)
         named = named[np.argsort(d)[:cap]]
-    pins_by = c.pinned_by_sys()
+    pins_by = _pins_by(save, c, view)
     sysl = []
     owners_known = {}
     for i in named.tolist():
-        gs = {"i": i, "id": W.sys_pid(i), "x": round(float(pos[i][0]), 2), "y": round(float(pos[i][1]), 2), "n": c.name_of(i), "s": STATE_WORD[int(st[i])]}
+        gs = {"i": i, "id": W.sys_pid(i), "x": round(float(pos[i][0]), 2), "y": round(float(pos[i][1]), 2), "n": (pins_by.get(i) or {}).get("name") or g.name(i), "s": STATE_WORD[int(st[i])]}
         if i in pins_by:
             gs["id"] = pins_by[i]["place"]
         if st[i] >= ST_KNOWN:
@@ -203,6 +215,23 @@ def _seed_int(seed) -> int:
     return int(hashlib.sha1(str(seed).encode("utf-8")).hexdigest()[:8], 16)
 
 
+GALAXY_LOOKS = ("spiral2", "spiral3", "spiral4", "barred", "flocculent", "ring", "barring", "lenticular", "elliptical", "irregular", "tidal", "polar")
+
+
+def _galaxy_look(bd: dict, rules: dict, seed) -> None:
+    """GALSHAPE 12-22 · which kind of galaxy the space map paints: rules.json `galaxy_look`, else this world's own (from its seed).
+    A picture only: no system moves, no distance changes. `shape` / `arms` / `bar` keep describing the same picture."""
+    import hashlib
+    look = str(rules.get("galaxy_look") or "")
+    if look not in GALAXY_LOOKS:
+        look = {"ellipse": "elliptical", "cluster": "irregular"}.get(str((rules.get("params") or {}).get("shape") or ""))
+    if not look:
+        look = GALAXY_LOOKS[int(hashlib.sha256(f"{seed}|galaxy_look".encode()).hexdigest()[:8], 16) % len(GALAXY_LOOKS)]
+    bd["look"] = look
+    bd["arms"] = {"spiral3": 3, "spiral4": 4}.get(look, 2)
+    bd["bar"] = 0.32 if look == "barred" else 0.0
+
+
 def space3d(db, now_min=0, view="player") -> dict:
     """SPACE3D S5a · the ONE-SHOT payload of the 3D galaxy screen: every system the PC knows as flat arrays (x/z in the galaxy's own frame - an armband world:
     x across the arm, z along it; y = a small deterministic thickness), names only for those, the unknown (frontier / unmapped) as anonymous x,z,y triples,
@@ -221,7 +250,7 @@ def space3d(db, now_min=0, view="player") -> dict:
     loc = np.full(g.n, -1, np.int64)
     loc[known] = np.arange(n)
     yy = np.round(nprng(g.seed, "space3d", "y").normal(0.0, 2.2, g.n), 1)
-    pins_by = c.pinned_by_sys()
+    pins_by = _pins_by(save, c, view)
     kinds, kind_ix = [], {}
     cols, owns, secs, fls, names, pins = [], [], [], [], [], []
     hub = getattr(g, "hub", None)
@@ -315,6 +344,7 @@ def space3d(db, now_min=0, view="player") -> dict:
     else:
         r0 = (_seed_int(g.seed) % 6283) / 1000.0
         bd = {"shape": "spiral2", "arms": 2, "twist": 3.6, "rot0": r0, "bar": 0.0, "seed": _seed_int(g.seed), "radius_ly": float(g.meta["radius_ly"]), "xmax": 0.0, "zmax": 0.0}
+    _galaxy_look(bd, c.rules if hasattr(c, "rules") else W.rules(db), g.seed)
     out["backdrop"] = bd
     out["tier_table"] = _tier_table(db)
     mk = _marks_payload(save, c, view, now_min, known.tolist(), held_maps, rich=True)
@@ -412,10 +442,10 @@ def system(db, now_min=0, view="player", sid=None) -> dict:
     day = float(now_min) / 1440.0
     sysd = c.system(i)
     star = sysd["star"]
-    pins_by = c.pinned_by_sys()
+    pins_by = _pins_by(save, c, view)
     pinned = i in pins_by
     root = pins_by[i]["place"] if pinned else W.sys_pid(i)
-    out = {"ok": True, "layer": "system", "id": root, "sys": i, "name": c.name_of(i), "state": STATE_WORD[state], "day": round(day, 2),
+    out = {"ok": True, "layer": "system", "id": root, "sys": i, "name": _sys_name(save, c, view, i), "state": STATE_WORD[state], "day": round(day, 2),
            "star": {"th": star.get("th"), "kind": star.get("kind"), "col": star.get("color") or STAR_COL.get(star.get("kind"), "#ffe9a8"), "lum": round(float(star.get("lum_now") or 1.0), 3)},
            "stage": sysd.get("stage"), "stage_th": sysd.get("stage_th"), "edge_au": round(float(sysd["edge_au"]), 3), "hand": pinned, "author": view == "author"}
     public = state < ST_BEEN and _public_sys(save, c, view, i)
@@ -425,7 +455,9 @@ def system(db, now_min=0, view="player", sid=None) -> dict:
     out["detail"] = True
     if public:
         out["public"] = True                                               # FIX1 · seen through the public map, not a visit (key absent otherwise: disc payload unchanged)
-    if pinned:
+    from . import pinaddr as PA
+    al = {k_: v for k_, v in PA.alias(db).items() if v in save.places and (view == "author" or not PA.hidden(save, v))}
+    if pinned and (pins_by[i].get("at") != "is"):
         # a hand-made system: its worlds are the hand-made places inside it; the generator's orbits are NOT shown (they would be a second truth)
         kids = [q for q in save.places if (save.places[q] or {}).get("parent") == root]
         k = atlas.known(save)
@@ -444,19 +476,21 @@ def system(db, now_min=0, view="player", sid=None) -> dict:
     pos = stellar.positions(sysd, day)
     k = atlas.known(save)
     chain_here = set(atlas.chain(save, save.here()))
+    here_on = {W.body_pid(i, cs_["body"]) for cs_ in ((save.places[q] or {}).get("cosmos") or {} for q in chain_here) if cs_.get("hand") and cs_.get("body") and cs_.get("sys") == i}
     bl = []
     for b in sysd["bodies"]:
         if b.get("type") != "planet" or b["id"] not in pos:
             continue
         pid = W.body_pid(i, b["id"])
+        hand = al.get(pid)                                                  # STARTPIN · this world is a place the author made
         have = pid in save.places
-        kn = (have and (k is None or pid in k["places"])) or public
+        kn = (have and (k is None or pid in k["places"])) or public or bool(hand and (k is None or hand in k["places"]))
         from . import materialize as M
         card = M.body_card(c, i, b["id"]) or {}
-        row = {"id": b["id"], "pid": pid, "name": (save.places[pid].get("name") if have else None) or card.get("name") or b["id"], "type": "planet", "kind": b.get("kind"),
+        row = {"id": b["id"], "pid": pid, "name": (save.place_name(hand) if hand else None) or (save.places[pid].get("name") if have else None) or card.get("name") or b["id"], "type": "planet", "kind": b.get("kind"),
                "th": b.get("kind"), "au": round(float(b["au"]), 4), "ecc": round(float(b.get("ecc", 0.0)), 3), "x": round(pos[b["id"]][0], 4), "y": round(pos[b["id"]][1], 4),
                "hab": bool(b.get("habitable")), "g": b.get("gravity_g"), "zone": b.get("zone"), "rings": bool(b.get("rings")), "known": bool(kn),
-               "here": pid in chain_here, "radius": b.get("radius_earth"), "surface": b.get("surface_kind"),
+               "here": pid in chain_here or hand in chain_here or pid in here_on, "radius": b.get("radius_earth"), "surface": b.get("surface_kind"),
                "moons": [{"id": m["id"], "n": len(b.get("moons") or [])} for m in (b.get("moons") or [])][:4]}
         bl.append(row)
     out["bodies"] = bl
@@ -941,6 +975,11 @@ def dwelling(db, now_min=0, view="player", pid=None) -> dict:
             "born": root in born, "author": view == "author", **face}
 
 
+def M_find(c, cs):
+    from . import materialize as M
+    return M._find_body(c.system(cs["sys"]), cs["body"])[0]
+
+
 # ── where is the PC ─────────────────────────────────────────────────────────────────────────────
 def here(db, now_min=0, view="player") -> dict:
     """which layer the 📍 opens + the stack of layers above it. Never raises: an old save answers {"cosmos": false}."""
@@ -964,6 +1003,10 @@ def here(db, now_min=0, view="player") -> dict:
                     stack.append({"layer": "surface", "id": q, "name": p.get("name") or q})
             except NoLayer:
                 pass
+    if h and not any(x["layer"] == "surface" for x in stack):              # STARTPIN · a pinned town whose planet has no place card yet
+        cs = next((x for x in ((save.places.get(q) or {}).get("cosmos") or {} for q in chain) if x.get("hand") and x.get("layer") == "site"), None)
+        if cs:
+            stack.append({"layer": "surface", "id": cs["pid"], "name": ((c.system(cs["sys"]) and M_find(c, cs)) or {}).get("name") or cs["pid"]})
     tr = _town_root(save, h) if h else None
     if tr:
         stack.append({"layer": "town", "id": tr, "name": (save.places.get(tr) or {}).get("name") or tr})

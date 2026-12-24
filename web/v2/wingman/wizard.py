@@ -564,6 +564,17 @@ def proposals(ans, who, mature=True) -> list:
     tv = {}
     voice = _g(ans, "speech.voice")
     vp = {k: voice.get(k) for k in ("timbre", "melodic") if voice.get(k) not in (None, "")}
+    vc = {}                                                    # VOICEPLAY V5 · the card's voice section (how they talk)
+    if not _blank(voice.get("stance")):
+        vc["stance"] = str(voice["stance"]).strip()
+    if not _blank(voice.get("example")):
+        vc["examples"] = [{"when": "normal", "line": str(voice["example"]).strip()}]
+    if not _blank(voice.get("tic")):
+        vc["tics"] = [str(voice["tic"]).strip()]
+    if not _blank(voice.get("never")):
+        vc["never"] = [str(voice["never"]).strip()]
+    if vc:
+        vp["voice"] = vc
     if vp:
         out.append(("voice", vp))
 
@@ -910,6 +921,16 @@ def prefill(db, who) -> dict:
         if isinstance(sp.get("call"), dict) and sp["call"]:
             ans["speech.call"] = dict(sp["call"])
         vv = {k: sp.get(k) for k in ("timbre", "melodic") if sp.get(k) is not None}
+        vc = sp.get("voice") if isinstance(sp.get("voice"), dict) else {}       # VOICEPLAY V5 · read back the first of each
+        if vc.get("stance"):
+            vv["stance"] = vc["stance"]
+        ex = next((e.get("line") for e in vc.get("examples") or [] if isinstance(e, dict) and e.get("when") == "normal" and e.get("line")), None)
+        if ex:
+            vv["example"] = ex
+        if vc.get("tics"):
+            vv["tic"] = vc["tics"][0]
+        if vc.get("never"):
+            vv["never"] = vc["never"][0]
         if vv:
             ans["speech.voice"] = vv
         if isinstance(sp.get("samples"), dict) and sp["samples"]:

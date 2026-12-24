@@ -136,6 +136,11 @@ def touch(save, ref, how: str = "been", turn: int = 0, by: str = "journey", t_mi
     if not 0 <= i < c.g.n:
         return None
     pid = W.pid_of_ref(ref)
+    from . import pinaddr as PA
+    hand = PA.alias(save.db).get(pid)                          # STARTPIN · this world IS a place the author made: no second card
+    if hand in save.places:
+        atlas.learn(save, place=hand, how=how, t_min=t_min)
+        return save.places[hand]
     if pid in save.places:
         if ref.get("body"):
             site_places(save, pid, turn, by, t_min)           # PLANET P7 · a body touched again (the PC is there / looks it up): sites a newly held map shows join once

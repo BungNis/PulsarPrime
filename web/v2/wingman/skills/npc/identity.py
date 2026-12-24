@@ -20,7 +20,7 @@ _S = lambda n: {"type": "string", "maxLength": n}
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["id", "name", "note"],
           "properties": {"id": {"type": "string", "pattern": "^[a-z0-9_]{1,40}$"}, "name": _S(60),
                          "sex": {"type": "string", "enum": SEXES}, "age": {"type": "integer", "minimum": 0, "maximum": 100000},
-                         "race": _S(40), "role": _S(120), "alias": _S(60), "short": _S(30), "note": _S(600)}}
+                         "race": _S(40), "role": _S(120), "alias": _S(60), "short": _S(30), "dead": _S(60), "alive": {"type": "boolean"}, "note": _S(600)}}
 EXAMPLE = {"id": "marta", "name": "มาร์ธา", "sex": "female", "age": 46, "race": "human", "role": "เจ้าของโรงเตี๊ยมม้าเทา",
            "alias": "หญิงร่างท้วมหลังเคาน์เตอร์", "note": "สร้างมาร์ธา เจ้าของโรงเตี๊ยม อายุ 46"}
 ADDR = {"id": ("รหัส", "Id"), "name": ("ชื่อ", "Name"), "sex": ("เพศของร่าง", "Body sex"), "age": ("อายุ", "Age"),
@@ -70,6 +70,14 @@ def to_writes(proposal: dict, ctx: dict) -> list:
         n = name or aid
         out.append({"file": fp, "key": k, "value": v, "big": False,
                     "address": {"th": f"NPC › {n} › {th}", "en": f"NPC › {n} › {en}"}})
+    # SAVEFIX 12-23 · dead = the game's own mark (Actors/<id>/dead.json), not words in `about`: no place, no needs, no walk
+    cause, n = str(proposal.get("dead") or "").strip(), name or aid
+    where = {"file": f"Actors/{aid}/dead.json", "key": "", "big": False}
+    if cause:
+        out.append({**where, "value": {"schema": "v2.0", "t_min": 0, "cause": cause, "by": None},
+                    "address": {"th": f"NPC › {n} › เสียชีวิตแล้ว", "en": f"NPC › {n} › Dead"}})
+    elif proposal.get("alive") is True:
+        out.append({**where, "value": None, "address": {"th": f"NPC › {n} › ยกเลิกสถานะเสียชีวิต", "en": f"NPC › {n} › Alive again"}})
     pows = proposal.get("powers")                      # WIZARD W1 12-14 · identity.json powers = the power ids the author chose
     if isinstance(pows, list):
         vals = [re.sub(r"[^a-z0-9_]+", "_", str(x).strip().lower()).strip("_")[:40] for x in pows]

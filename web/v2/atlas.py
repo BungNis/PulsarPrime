@@ -98,8 +98,14 @@ def place_fp(db, pid: str) -> Path:
 
 
 def save_place(save, p: dict):
+    pinned = "_pin" in p                                  # STARTPIN · the address lives in pins.json, never in the author's card
+    if pinned:
+        from .cosmos import pinaddr
+        p = pinaddr.strip(p)
     write(place_fp(save.db, p["id"]), p)
     save.places[p["id"]] = read(place_fp(save.db, p["id"]))
+    if pinned:
+        pinaddr.attach(save, only=p["id"])
     _GRAPH.pop(str(save.db), None)
 
 

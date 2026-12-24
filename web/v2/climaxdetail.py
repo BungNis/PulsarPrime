@@ -23,9 +23,9 @@ import hashlib
 from .scene import PC
 
 MAX_BODIES = 4                                  # Q6a · every male who finishes gets a passage; 5+ = one sentence each
-LEN_BAND = {1: (600, 1000), 2: (600, 1000), 3: (550, 850), 4: (500, 700)}   # DETAIL3 11-13 (Q8a): one male keeps the
+LEN_BAND = {1: (250, 450), 2: (220, 380), 3: (180, 320), 4: (150, 260)}   # VOICEPLAY V4 12-22 (เจ้านาย: ฉากเสร็จยาวไป) · was 600-1000   # DETAIL3 11-13 (Q8a): one male keeps the
 #                                                 full band, and a second no longer shrinks it; 3-4 taper only slightly
-TOTAL_CAP = 3400                                # DETAIL3 · the turn's whole climax section (Q8a: was 2,400)
+TOTAL_CAP = 1400                                # DETAIL3 · the turn's whole climax section (Q8a: was 2,400)
 MOANS_TAKER = 1                                 # VOICEFIX · one taker moan at his climax; the cap is 1 normally, 2 at a peak
 MOAN_MALE = 1                                   # Q4a/Q9 · the male's own voice is small at a climax
 
@@ -66,44 +66,14 @@ CONDOM_TEXT = {
 DIRECTIVE = (
     "[CLIMAX_DETAIL — governs THIS turn on a male climax]\n"
     "{rows}\n"
-    "THIS TURN ENDS WITH THE BODIES STILL TOGETHER — no withdrawal, no standing up, no dressing, no cleaning up, no one "
-    "leaving. Any planned beat after the climax (a withdrawal, dressing, cleaning up, someone leaving) is DROPPED this "
-    "turn and moves to the next one.\n"
-    "{n} male bod{s} finish this turn. Each gets a passage of its own — a scene inside the turn, not a clause in the "
-    "paragraph that was already running. {length}, in 3-5 short paragraphs, and the passages together stay under {cap} "
-    "characters. The rhythm breaks at the climax: short sentences, then breathe.\n"
-    "① THE EDGE — the last seconds before it: his posture, what his hands hold, his breath, the muscles that lock.\n"
-    "② THE PULSES — the release itself, {pulses}; each pulse on its own short line, and the sound word the budget gave "
-    "repeated at each one (2-5 times, its own line), the body jerking with each, the grip tightening.\n"
-    "③ THE LOAD — the amount, the force and the road in the row, written as a picture, not an adjective: how much, how far it "
-    "goes, what swells, what leaks, what is caught. Outside: the TRAJECTORY — each spurt's flight and where it lands, "
-    "from the row's reach list (the first farthest), the weight and heat of it on skin, hair, sheets; a big load is many "
-    "ropes and a puddle, never a few drops. Inside past what the place holds: it spills while he is still pulsing.\n"
-    "④ THE X-RAY — one or two sentences, and the prose sees THROUGH the body: where the seed travels and settles, the wall it "
-    "reaches, the shape it makes under the skin — or, when a condom is on, the condom itself (full, heavy, still where "
-    "it is) and the place the seed does NOT reach. It is seen through HER body, and what it does to her is in the same "
-    "breath.\n"
-    "⑤ THE TAKER'S VOICE — the body receiving it and its voice carry the climax: {voice}. Each transcribed moan is its "
-    "own short line, one per line, with the body's answer in the narration between them — the words are given, use them "
-    "as written. Her breath breaks, her hips, her hands, her belly, what tightens and gives, what runs. She is not a prop. His own voice: at most one short line, "
-    "and at most one moan of his own — her voice is the loudest thing on the page. When the taker is male, his voice is "
-    "the small one and the row says so. A row that says alone has no ⑤ of that kind: his body and one short line are all.\n"
-    "⑥ STILL JOINED — while the row says it lands inside, he stays joined through the whole passage: never pull him "
-    "out, never take the condom off, never tidy the scene. The condom stays on him or inside her exactly where it is. "
-    "If the row says outside, write the landing where it happened — not a withdrawal scene. The passage ends at ⑦ and "
-    "the turn ends there: no withdrawal, no dressing, no cleaning up, no one leaving before the turn ends — even when the "
-    "plan moves someone, that belongs to a later turn.\n"
-    "⑦ THE AFTER — both bodies after it: trembling at the degree the row gives (ตัวหลังเสร็จ), breath, what leaks or drips, how they stay.\n"
-    "BOTH BODIES ARE ON THE PAGE in every beat — the one finishing and the one taking it: what his body does, and what "
-    "hers does and receives. This passage MAY TAKE THE WHOLE TURN: the length above is a floor, not a ceiling — never "
-    "hurry it to leave room for something else.\n"
-    "END THE TURN WITH THE BODIES STILL TOGETHER: no withdrawal, no one standing up, dressing, cleaning up or leaving — "
-    "even when the plan says so; that happens next turn. "
-    "When she also finishes this turn, give her one short paragraph after his passage. When more than one male "
-    "finishes, each gets his own passage and each keeps the body receiving him in it. When one male finishes into more "
-    "than one body, it is one passage with the receivers in the row's order. Watchers get one sentence of reaction "
-    "each, never more. The engine's amount, destination, condom and depth are binding and are written as given, never "
-    "contradicted; a small load means less happens on the page, not a shorter passage. The player-character's body is "
+    "{n} male bod{s} finish this turn. VOICEPLAY V4: SHORT and DIRECT — {length} each, the passages together under "
+    "{cap} characters, plain words, no long build-up. In order: the edge in one sentence · the release itself, {pulses} short "
+    "pulses with the sound word the budget gave · the load as a picture from the row (how much, where it goes; inside past "
+    "what the place holds = it spills while he is still in; a long or heavy release = more of it, said through its result, "
+    "finished in THIS turn) · the taker's body and voice: {voice} · one line of the after (trembling at the degree the row gives). Both bodies on the page; his own "
+    "voice small. While the row says it lands inside he stays joined: no withdrawal, no condom off, no tidying, nobody "
+    "leaving before the turn ends — that belongs to a later turn. When she also finishes, one short line for her. Watchers: "
+    "one sentence each. The engine's amount, destination, condom and depth are binding. The player-character's body is "
     "told, never their decision about it.")
 
 
@@ -211,6 +181,9 @@ def _fx(e) -> str:
                    "her thighs, dripping onto what is under them")
     if e.get("swell"):
         out.append(f"the condom fills and swells heavy with it ({e['swell']}) — still on, still where it is")
+    if e.get("long"):                                     # VOICEPLAY V4 · a long release lands in this turn, as more of it
+        out.append("a LONG release: it keeps pulsing longer than usual and there is much more of it — finished THIS turn; "
+                   "infer what that does (fills, warmth spreading, spills while still in, the belly tight if a lot)")
     if e.get("run"):
         out.append(f"it does NOT stop this turn: it keeps coming for {e['run']} more turn(s) — end this turn still pulsing")
     return (" · " + " · ".join(out)) if out else ""

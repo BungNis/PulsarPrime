@@ -413,7 +413,7 @@ def heart_check(save_, a, b, hid, day: int, why: str = "") -> tuple:
                 f"{', '.join(road) or 'none'})"), None
     if row.get("mature"):
         from . import intim as IN
-        if not IN.mature(save_) or not all(x == PC or IN.adult(save_, x, int(day) * 1440) for x in (a, b)):
+        if not IN.mature(save_) or not all(IN.adult(save_, x, int(day) * 1440) for x in (a, b)):
             return f"{hid} needs the mature layer and two adults", None
     gap = 0
     ax = (rec or {}).get("axes") or {}

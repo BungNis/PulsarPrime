@@ -50,6 +50,21 @@ def write(fp: Path, obj: dict):
     _atomic_write_path(fp, lambda f: f.write(data))
 
 
+def flat_fills(slots) -> dict:
+    """SAVEFIX 12-23 · {"<owner>.<slot>": {v, turn, by}} whatever shape is on disk. The Wingman once wrote "slots.pc.clothes"
+    as nested tables {"pc": {"clothes": {…}}}; the key without a dot killed every turn (IndexError in locked_details).
+    A nested row is the later, hand-made one, so it wins; a row that is not a fill is left out."""
+    out, nested = {}, {}
+    for k, v in (slots.items() if isinstance(slots, dict) else ()):
+        if not isinstance(v, dict):
+            continue
+        if "." in k:
+            out[k] = v
+        else:
+            nested.update({f"{k}.{s}": x for s, x in v.items() if isinstance(x, dict) and "v" in x})
+    return {**out, **nested}
+
+
 class Save:
     """One v2 campaign folder. Cheap to build (a handful of small files) — one per turn."""
 
@@ -60,6 +75,9 @@ class Save:
         self.town = read(w / "town.json", {}) or {}
         from . import atlas                        # 6A · both card forms (flat <id>.json · folder <id>/place.json)
         self.places = atlas.load_places(self.db)
+        if (w / "cosmos" / "pins.json").is_file():        # STARTPIN 12-22 · a hand-made place carries its address in the universe (in memory only)
+            from .cosmos import pinaddr
+            pinaddr.attach(self)
         self.secrets = (read(w / "secrets.json", {}) or {}).get("secrets") or []
         self.opening = read(w / "opening.json", {}) or {}
         self.actors = {}
@@ -100,6 +118,8 @@ class Save:
         return self._where[aid]
 
     def _where_disk(self, aid: str) -> str:
+        if aid != PC and (self.db / "Actors" / aid / "dead.json").is_file():
+            return ""                              # SAVEFIX 12-23 · the dead stand nowhere, also when only the author's card says so
         return self._resolve(aid, read(self._where_fp(aid)))
 
     def _resolve(self, aid: str, d) -> str:
@@ -173,7 +193,7 @@ class Save:
         return self.db / "World" / "fills.json"
 
     def fills(self) -> dict:
-        return dict((read(self._fills_fp(), {}) or {}).get("slots") or {})
+        return flat_fills((read(self._fills_fp(), {}) or {}).get("slots"))
 
     def slot_value(self, owner: str, slot: str):
         """owner = actor id, or 'place:<id>'. Authored looks win; then a locked fill; else None."""
@@ -219,7 +239,7 @@ class Save:
 
     def set_fill(self, owner: str, slot: str, value: str, turn: int, by: str):
         cur = read(self._fills_fp(), {}) or {}
-        slots = dict(cur.get("slots") or {})
+        slots = flat_fills(cur.get("slots"))
         slots[f"{owner}.{slot}"] = {"v": value, "turn": turn, "by": by}
         write(self._fills_fp(), {"slots": slots})
 

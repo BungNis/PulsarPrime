@@ -29,6 +29,7 @@ WORLD = (
     ("World/places/*/place.json", "สถานที่ (ต้นไม้ห้องผ่าน parent)", "load_places"),
     ("World/routes.json", "เส้นทางระหว่างที่ a↔b", "routes.json"),
     ("World/opening.json", "ฉากเปิดเรื่อง", "opening.json"),
+    ("World/canon/source.json", "แฟนฟิค: ต้นฉบับ จุดเริ่ม ตัวเอกรู้เนื้อเรื่องไหม (title start pc_knows=none|reader|own pc_knows_note au[])", "canon/source.json"),
     ("World/calendar.json", "ปฏิทิน สัปดาห์ เดือน วันเริ่ม", "calendar.json"),
     ("World/lore.json", "สมุดโลก (entries)", "lore.json"),
     ("World/secrets.json", "ความลับ + ใครรู้", "secrets.json"),

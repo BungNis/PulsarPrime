@@ -119,6 +119,24 @@ def _cum(cx, who, key):
     return ((act[-1] or {}).get(key) or "") if act else ""
 
 
+def _scene(cx, who, key):
+    """VOICEPLAY V3 · this person's counter in the scene they are in now (0 once the scene is over)."""
+    from . import mess as MESS
+    return int(MESS.scene_of(_body(cx, who), cx.now_min, _where_of(cx, who)).get(key) or 0)
+
+
+def _where_of(cx, who):
+    try:
+        return cx.save.where(who)
+    except Exception:
+        return None
+
+
+def _mess_kind(cx, who):
+    from . import mess as MESS
+    return MESS.kinds(cx.save.db, who, cx.now_min, _where_of(cx, who))
+
+
 def _condom(cx, who):
     """ANATOMY · the condom this body is wearing (or just wore): on / off / used / broke · '' none."""
     st = (_body(cx, who).get("condom") or {})
@@ -1155,6 +1173,15 @@ PROVIDERS = [
        lambda cx, w, t, k: _cum(cx, w, "where"), adult=True,
        words=lambda cx: ["vagina", "uterus", "rectum", "colon", "mouth", "throat", "stomach", "outside", "condom"],
        note="vagina · uterus · rectum · colon · mouth · throat · stomach · outside · condom · '' none"),
+    _P("now.scene_peaks", "เสร็จกี่ครั้งในฉากนี้", "times they finished in this scene", "number", "self",
+       lambda cx, w, t, k: _scene(cx, w, "peaks"), adult=True, rng=None,
+       note="VOICEPLAY V3 · นับแยกจาก count.sex.peak (ตลอดชีวิต) · ฉากจบเมื่อไม่มีท่า ≥60 นาที หรือย้ายที่ → กลับเป็น 0"),
+    _P("now.scene_inside", "ถูกหลั่งข้างในกี่รอบในฉากนี้", "loads put inside them in this scene", "number", "self",
+       lambda cx, w, t, k: _scene(cx, w, "inside"), adult=True, rng=None,
+       note="VOICEPLAY V3 · รอบที่หลั่งเข้าในตัวในฉากนี้ (ที่ยังค้างอยู่ดู now.cum) · เริ่มนับใหม่เมื่อฉากเปลี่ยน"),
+    _P("now.mess", "มีของเลอะอยู่ไหม", "what is messy now", "word", "self",
+       lambda cx, w, t, k: _mess_kind(cx, w), adult=True, words=lambda cx: ["body", "cloth", "place"],
+       note="VOICEPLAY V3 · body = เลอะบนตัว · cloth = เลอะเสื้อผ้า · place = เลอะที่ที่อยู่ (ผ้าปู/พื้น/โซฟา) · '' none · เก็บที่ intim body.mess + World/mess.json"),
     _P("now.condom", "ถุงยาง (เทิร์นนี้)", "the condom state this turn", "word", "self",
        lambda cx, w, t, k: _condom(cx, w), adult=True, words=lambda cx: ["on", "off", "used", "broke"],
        note="on = protected, nothing goes inside · used = finished in it, not taken off yet · broke · '' none"),

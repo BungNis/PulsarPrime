@@ -1276,9 +1276,10 @@ def _vctx(db, pid, view):
     author = view == "author"
     if not author:
         SC._fog_body(save, c, view, pid, bu["i"])
-    vs = visible_sites(save, pid, view)
+    from . import pinaddr as PA
+    vs = visible_sites(save, pid, view) + PA.hand_sites(save, pid, view)              # STARTPIN · the author's own towns stand beside the generated ones
     dep_ok = author or bool({m.get("tier") for m in MT.held(save, view)} & {"corporate", "government", "military"})
-    key = (str(c.db), c.seed, json.dumps(c.rules, sort_keys=True, default=str), pid, author, tuple(x["id"] for x in vs), dep_ok)
+    key = (str(c.db), c.seed, json.dumps(c.rules, sort_keys=True, default=str), pid, author, tuple((x["id"], tuple(x["cell"]), x["t"], x["th"]) if x["src"] == "hand" else x["id"] for x in vs), dep_ok)
     return c, bu, vs, dep_ok, key, save
 
 
@@ -1555,7 +1556,7 @@ def _core(c, bu, vs, dep_ok, key, view):
     for x in vs:
         gx_, gy_ = _gx(*x["cell"])
         row = {"id": x["id"], "t": x["t"], "th": x["th"], "icon": x["icon"], "tiers": x["tiers"], "restricted": x["restricted"], "region": id2i[x["region"]], "cell": x["cell"], "x": gx_, "y": gy_,
-               "faction": x["faction"], "rank": rank.get(x["t"], 1), "urban": x["t"] in urb, "road": x["t"] in roadt and x["t"] not in seat, "seat": x["t"] in seat, "place_id": site_place_id(pid, x["id"])}
+               "faction": x["faction"], "rank": rank.get(x["t"], 1), "urban": x["t"] in urb, "road": x["t"] in roadt and x["t"] not in seat, "seat": x["t"] in seat, "place_id": x.get("place_id") or site_place_id(pid, x["id"])}
         if author:
             row["hook"] = x["hook"]
             row["src"] = x["src"]
@@ -1615,8 +1616,17 @@ def regional(db, pid, view="player") -> dict:
     deposits[{k th v region cell x y taken}] (only with a corporate/government/military map, or author) · hazards[{region kind th why x y}] · rivers[{w pts}] · roads[{a b cls minor pts km}] ·
     planet{form form_th variant climate life resources gravity_g radius_km} · situations[{id th why tone offer region (hook: author only)}].
     The dict is cached and shared: never mutate it. Raises NotArmband (disc world) / screen.NoLayer (no_planet | unknown_place)."""
-    c, bu, vs, dep_ok, key, _ = _vctx(db, pid, view)
-    return _core(c, bu, vs, dep_ok, key, view)["out"]
+    c, bu, vs, dep_ok, key, save = _vctx(db, pid, view)
+    out = _core(c, bu, vs, dep_ok, key, view)["out"]
+    from . import pinaddr as PA
+    hand = PA.alias(save.db).get(pid)
+    if hand in save.places and (view == "author" or not PA.hidden(save, hand)):       # STARTPIN · the author's name for this world
+        out = dict(out, name=save.place_name(hand))
+    if any(x["src"] == "hand" for x in vs):                                          # a room inside the town: the screen's 📍 stands on the town
+        from .. import atlas
+        ch = set(atlas.chain(save, save.here()))
+        out = dict(out, sites=[dict(x, here=True) if x["place_id"] in ch else x for x in out["sites"]])
+    return out
 
 
 # ── local ground map of one hex ───────────────────────────────────────────────────────────────────────────────
@@ -2246,6 +2256,15 @@ def route(db, pid, frm_cell, to_cell, vehicle, view="player") -> dict:
     return out
 
 
+def hand_cell(save, place_id):
+    """STARTPIN 12-22 · the cell of the pinned hand-made place that `place_id` is inside of (or is), or None"""
+    from .. import atlas
+    for q in atlas.chain(save, place_id):
+        if ((save.places.get(q) or {}).get("cosmos") or {}).get("hand"):
+            return place_cell(save, q)
+    return None
+
+
 def place_cell(save, place_id):
     """(body pid, [col, row]) of a place on an armband ground, or None. A site place `srf_<pid>_<site>` -> its site's cell; a place card with cosmos.cell (+ a cosmos.body) -> that cell."""
     if not isinstance(place_id, str):
@@ -2386,6 +2405,9 @@ def _ground_of(save, here):
         r = parse_pid(q)
         if r is not None and r["kind"] in ("planet", "moon", "asteroid") and q == W.body_pid(r["sys"], r["body"]):
             return q, None
+        cs = (save.places.get(q) or {}).get("cosmos") or {}
+        if cs.get("hand") and cs.get("layer") in ("body", "moon"):       # STARTPIN · a hand-made planet
+            return W.body_pid(cs["sys"], cs["body"]), None
     return None
 
 

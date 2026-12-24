@@ -128,14 +128,45 @@
     const geo = new T.SphereGeometry(RAD, 128, 80);
     if (form === 'asteroid') { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const v = new T.Vector3().fromBufferAttribute(p, i).normalize(); p.setXYZ(i, ...v.multiplyScalar(RAD * shapeAt(v.x, v.y, v.z)).toArray()); } geo.computeVertexNormals(); }
     const tex = new T.CanvasTexture(base.canvas); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
-    const globe = new T.Mesh(geo, new T.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0 })); spin.add(globe);
+    // SATLOOK · height / water / ice of the painter light the ground: relief, sun glint on water, haze, a night side you can still read
+    const dtex = new T.CanvasTexture(base.data); dtex.wrapS = T.RepeatWrapping; dtex.anisotropy = 4;
+    const airC = ({ breathable: '#7fb8ff', thin: '#c89a7a', thick_hot: '#ffcf8a', methane: '#e0a050' })[air];
+    const cloudy = !!airC && air !== 'thin' && /เมฆ|หมอก/.test(wxTxt);
+    const NOISE = 'float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);} float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);} float fbm(vec3 p){float a=.5,v=0.;for(int i=0;i<7;i++){v+=a*vn(p);p=p*2.03+vec3(17.1,9.2,4.7);a*=.5;}return v;}';
+    let cloudRT = null;
+    if (cloudy) {                                              // painted once on the graphics card, then it is only a picture
+      cloudRT = new T.WebGLRenderTarget(2048, 1024, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); cloudRT.texture.wrapS = T.RepeatWrapping;
+      const sd = (L.hashStr(D.id) % 997) / 7, qs = new T.Scene(), qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      const qm = new T.ShaderMaterial({ uniforms: { sd: { value: sd }, lo: { value: air === 'breathable' ? 0.49 : 0.52 } }, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+        fragmentShader: 'varying vec2 vUv; uniform float sd,lo; ' + NOISE + ` void main(){ float ph=vUv.x*6.2831853, th=(1.-vUv.y)*3.14159265; vec3 d=vec3(-cos(ph)*sin(th),cos(th),sin(ph)*sin(th));
+          for(int i=0;i<7;i++){ float k=float(i); vec3 c=normalize(vec3(h31(vec3(k,sd,1.))-.5,(h31(vec3(k,sd,2.))-.5)*1.1,h31(vec3(k,sd,3.))-.5)); float q=distance(d,c), a=2.6*exp(-q*q*26.)*(c.y>0.?1.:-1.); d=d*cos(a)+cross(c,d)*sin(a)+c*dot(c,d)*(1.-cos(a)); }
+          vec3 p=d*vec3(2.1,3.4,2.1)+sd; vec3 w=vec3(fbm(p+3.1),fbm(p+7.7),fbm(p+12.9))-.5; float n=fbm(p*1.25+w*1.9), big=vn(d*1.6+sd*2.);
+          float belt=.05*cos(d.y*9.)-.03; float a=smoothstep(lo-.02,lo+.24,n+(big-.5)*.24+belt); float fine=fbm(p*6.+w*4.); a*=.35+.65*smoothstep(.28,.66,fine); a*=.82+.18*fbm(p*14.); gl_FragColor=vec4(vec3(clamp(a,0.,1.)),1.); }` });
+      const qg = new T.PlaneGeometry(2, 2); qs.add(new T.Mesh(qg, qm)); renderer.setRenderTarget(cloudRT); renderer.render(qs, qc); renderer.setRenderTarget(null); qg.dispose(); qm.dispose();
+    }
+    const cu = { value: 0 }, VS = 'varying vec2 vUv; varying vec3 vO,vN,vW; void main(){ vUv=uv; vO=normalize(normal); vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }';
+    const globe = new T.Mesh(geo, new T.ShaderMaterial({ uniforms: { map: { value: tex }, dat: { value: dtex }, cl: { value: cloudRT ? cloudRT.texture : dtex }, hasC: { value: cloudRT ? 1 : 0 }, cu, sun: { value: SUN }, px: { value: new T.Vector2(1 / W, 1 / H) }, air: { value: new T.Color(airC || '#000000') }, hz: { value: airC ? (air === 'thin' ? 0.10 : air === 'breathable' ? 0.30 : 0.42) : 0 } }, vertexShader: VS,
+      fragmentShader: `uniform sampler2D map,dat,cl; uniform vec3 sun,air; uniform vec2 px; uniform float hasC,hz,cu; varying vec2 vUv; varying vec3 vO,vN,vW;
+        void main(){ vec3 V=normalize(cameraPosition-vW), G=normalize(vN); vec4 q=texture2D(dat,vUv); float water=q.g;
+          float hl=texture2D(dat,vUv-vec2(px.x,0.)).r, hr=texture2D(dat,vUv+vec2(px.x,0.)).r, hd=texture2D(dat,vUv-vec2(0.,px.y)).r, hu=texture2D(dat,vUv+vec2(0.,px.y)).r;
+          vec3 O=normalize(vO), E=normalize(vec3(O.z,0.,-O.x)+vec3(1e-5)), Nn=normalize(vec3(0.,1.,0.)-O*O.y+vec3(0.,1e-5,0.)); float bump=(1.-water)*2.2; vec2 g=clamp(vec2(hr-hl,hu-hd)*bump,-.6,.6);
+          vec3 n=normalize(O-E*g.x-Nn*g.y); mat3 R=mat3(viewMatrix); vec3 N=normalize(G+(n-O)); 
+          float d0=dot(G,sun), d=dot(N,sun), day=smoothstep(-.12,.22,d0), lit=max(d,0.)*day; vec3 c=texture2D(map,vUv).rgb;
+          float sh=hasC>0.5?texture2D(cl,vUv-vec2(cu/6.2831853,0.)+vec2(.0035,.002)).r:0.; lit*=1.-.55*sh;
+          vec3 warm=mix(vec3(1.35,.72,.42),vec3(1.),smoothstep(0.,.35,d0)); vec3 col=c*(lit*1.55*warm+day*.075*vec3(.8,.9,1.1));
+          col+=c*(1.-day)*vec3(.105,.135,.21)+(1.-day)*vec3(.0012,.0022,.005);
+          vec3 Hh=normalize(sun+V); float gl=max(dot(G,Hh),0.); float sp=pow(gl,500.)*.38+pow(gl,70.)*.08+pow(gl,10.)*.03; col+=vec3(1.,.93,.8)*sp*water*day*(1.-.8*sh);
+          float rim=1.-max(dot(G,V),0.); col=mix(col,air*(.06+.95*day)*.85,hz*(.22+.78*pow(rim,2.4))*(.12+.88*day)); col+=air*hz*.02*(1.-day)*rim;
+          gl_FragColor=vec4(col,1.); gl_FragColor.rgb=gl_FragColor.rgb/(1.+max(vec3(0.),gl_FragColor.rgb-.65)*.55);
+          #include <colorspace_fragment>
+        }` })); spin.add(globe);
 
     // overlay: region borders, hazard hatch, territory tint (optional), hover / selected region
     const reg = base.reg, border = new Uint8Array(W * H);
     for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) { const i = py * W + px, k = reg[i]; if (reg[py * W + ((px + 1) % W)] !== k || (py < H - 1 && reg[i + W] !== k)) border[i] = 1; }
     const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const ox = oc.getContext('2d');
     const stat = document.createElement('canvas'); stat.width = W; stat.height = H; (function () {
-      const x = stat.getContext('2d'), im = x.createImageData(W, H), o = im.data; for (let i = 0; i < W * H; i++) if (border[i]) { const q = i * 4; o[q] = 220; o[q + 1] = 235; o[q + 2] = 255; o[q + 3] = 62; }
+      const x = stat.getContext('2d'), im = x.createImageData(W, H), o = im.data; for (let i = 0; i < W * H; i++) if (border[i]) { const q = i * 4; o[q] = 220; o[q + 1] = 235; o[q + 2] = 255; o[q + 3] = 26; }
       x.putImageData(im, 0, 0);
       const pat = (() => { const c = document.createElement('canvas'); c.width = c.height = 10; const y = c.getContext('2d'); y.strokeStyle = 'rgba(255,80,66,.9)'; y.lineWidth = 2; y.beginPath(); y.moveTo(-1, 11); y.lineTo(11, -1); y.moveTo(-1, 1); y.lineTo(1, -1); y.moveTo(9, 11); y.lineTo(11, 9); y.stroke(); return x.createPattern(c, 'repeat'); })();
       hazards.forEach(h => { const cx = h.x / cols * W, cy = h.y / rows * H, lat = (0.5 - h.y / rows) * Math.PI, ry = 3.2 / rows * H * 1.0, rx = Math.min(W / 4, ry / Math.max(0.12, Math.cos(lat)) * 1.0);
@@ -156,26 +187,29 @@
 
     // night lights (only on the dark side)
     (function () {
-      const lw = 512, lh = 256, lc = document.createElement('canvas'); lc.width = lw; lc.height = lh; const lx = lc.getContext('2d'); lx.fillStyle = '#000'; lx.fillRect(0, 0, lw, lh);
-      const SZ = { capital: 10, city: 7, native: 5, town: 4, dome: 5, undercity: 3, floating: 4, spaceport: 4, outpost: 3, village: 3 }; let any = false;
-      sites.forEach(s => { const sz = SZ[s.t]; if (!sz || s.restricted) return; any = true; const u = s.x / cols * lw, v = s.y / rows * lh; const gg = lx.createRadialGradient(u, v, 0, u, v, sz); gg.addColorStop(0, s.t === 'native' || s.t === 'village' ? 'rgba(160,255,200,0.9)' : 'rgba(255,214,140,0.95)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = gg; lx.beginPath(); lx.arc(u, v, sz, 0, 7); lx.fill(); });
+      const lw = 2048, lh = 1024, lc = document.createElement('canvas'); lc.width = lw; lc.height = lh; const lx = lc.getContext('2d'); lx.fillStyle = '#000'; lx.fillRect(0, 0, lw, lh); lx.globalCompositeOperation = 'lighter';
+      const SZ = { capital: 26, city: 18, native: 11, town: 9, dome: 9, undercity: 5, floating: 7, spaceport: 8, outpost: 5, village: 5 }; let any = false;
+      sites.forEach(s => { const sz = SZ[s.t]; if (!sz || s.restricted) return; any = true; const u = s.x / cols * lw, v = s.y / rows * lh, col = s.t === 'native' || s.t === 'village' ? '190,255,205' : '255,205,130', st = 1 / Math.max(0.25, Math.sin(Math.PI * s.y / rows));
+        let q = L.hashStr(D.id + s.id); const rn = () => ((q = (Math.imul(q, 1664525) + 1013904223) >>> 0) / 4294967296), dot = (x, y, r, a) => { const gg = lx.createRadialGradient(x, y, 0, x, y, r); gg.addColorStop(0, 'rgba(' + col + ',' + a + ')'); gg.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = gg; lx.fillRect(x - r, y - r, r * 2, r * 2); };
+        dot(u, v, sz * 1.5, 0.6); dot(u, v, sz * 0.7, 0.9); dot(u, v, sz * 0.4, 1); const arms = 3 + Math.floor(rn() * 3), a0 = rn() * 6.3;                     // a bright core, streets running out of it, loose suburbs
+        for (let k = 0; k < sz * 7; k++) { const arm = rn() < 0.6, t = Math.pow(rn(), 1.6) * sz * (arm ? 1.5 : 1), an = arm ? a0 + Math.floor(rn() * arms) * 6.283 / arms + (rn() - 0.5) * 0.28 : rn() * 6.283; dot(u + Math.cos(an) * t * st, v + Math.sin(an) * t, 0.9 + rn() * 1.1, 0.25 + rn() * 0.6); } });
       if (!any) return; const lt = new T.CanvasTexture(lc);
       spin.add(new T.Mesh(geo.clone().scale(1.002, 1.002, 1.002), new T.ShaderMaterial({ uniforms: { map: { value: lt }, sun: { value: SUN } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
         vertexShader: 'varying vec2 vUv; varying vec3 vN; void main(){ vUv=uv; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-        fragmentShader: 'uniform sampler2D map; uniform vec3 sun; varying vec2 vUv; varying vec3 vN; void main(){ float n=smoothstep(0.1,-0.25,dot(normalize(vN),sun)); gl_FragColor=vec4(texture2D(map,vUv).rgb*n*1.3,1.0); }' })));
+        fragmentShader: 'uniform sampler2D map; uniform vec3 sun; varying vec2 vUv; varying vec3 vN; void main(){ float n=smoothstep(0.12,-0.16,dot(normalize(vN),sun)); gl_FragColor=vec4(texture2D(map,vUv).rgb*n*1.7,1.0); }' })));
     })();
     // air glow + clouds (read from the sky / weather lines of the climate card)
-    const airC = ({ breathable: '#7fb8ff', thin: '#c89a7a', thick_hot: '#ffcf8a', methane: '#e0a050' })[air];
     if (airC) {
-      scene.add(new T.Mesh(new T.SphereGeometry(RAD * 1.045, 64, 48), new T.ShaderMaterial({ uniforms: { c: { value: new T.Color(airC) }, sun: { value: SUN } }, transparent: true, depthWrite: false, side: T.BackSide, blending: T.AdditiveBlending,
+      scene.add(new T.Mesh(new T.SphereGeometry(RAD * 1.055, 96, 64), new T.ShaderMaterial({ uniforms: { c: { value: new T.Color(airC) }, sun: { value: SUN } }, transparent: true, depthWrite: false, side: T.BackSide, blending: T.AdditiveBlending,
         vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.0); vV=normalize(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }',
-        fragmentShader: 'uniform vec3 c; uniform vec3 sun; varying vec3 vN; varying vec3 vV; void main(){ float f=pow(1.0-abs(dot(vN,vV)),2.2); float d=clamp(dot(-vN,sun)*0.8+0.35,0.05,1.0); gl_FragColor=vec4(c*f*d*' + (air === 'thin' ? '0.9' : '1.6') + ',1.0); }' })));
-      if (air !== 'thin' && /เมฆ|หมอก/.test(wxTxt)) {
-        const cw = 384, ch = 192, cc = document.createElement('canvas'); cc.width = cw; cc.height = ch; const cx = cc.getContext('2d'), im = cx.createImageData(cw, ch), s = 77;
-        const col = air === 'breathable' ? [255, 255, 255] : air === 'methane' ? [235, 190, 130] : [240, 215, 160];
-        for (let py = 0; py < ch; py++) for (let px = 0; px < cw; px++) { const q = dirOf((px + 0.5) / cw, 1 - (py + 0.5) / ch); const n = fbm3(q[0] * 1.3, q[1] * 2.6, q[2] * 1.3, s, 4, 1.8); const a = clamp((n - (air === 'breathable' ? 0.56 : 0.6)) * 3.5); const o = (py * cw + px) * 4; im.data[o] = col[0]; im.data[o + 1] = col[1]; im.data[o + 2] = col[2]; im.data[o + 3] = a * 200; }
-        cx.putImageData(im, 0, 0); const ct = new T.CanvasTexture(cc); ct.colorSpace = T.SRGBColorSpace;
-        const clouds = new T.Mesh(new T.SphereGeometry(RAD * 1.012, 64, 48), new T.MeshStandardMaterial({ map: ct, transparent: true, depthWrite: false, roughness: 1 })); spin.add(clouds); anim.push(t => { clouds.rotation.y = t / 160000; });
+        fragmentShader: 'uniform vec3 c; uniform vec3 sun; varying vec3 vN; varying vec3 vV; void main(){ float k=abs(dot(normalize(vN),normalize(vV))); float f=pow(smoothstep(0.0,0.32,k),1.6); float s=dot(-normalize(vN),-sun); float d=smoothstep(-0.35,0.45,s); vec3 t=mix(vec3(1.0,0.5,0.25),vec3(1.0),smoothstep(-0.05,0.4,s)); gl_FragColor=vec4(c*t*f*(0.03+d)*' + (air === 'thin' ? '0.55' : '1.15') + ',1.0); }' })));
+      if (cloudRT) {
+        const col = air === 'breathable' ? [1, 1, 1] : air === 'methane' ? [0.85, 0.55, 0.28] : [0.9, 0.72, 0.42];
+        const clouds = new T.Mesh(new T.SphereGeometry(RAD * 1.012, 96, 64), new T.ShaderMaterial({ uniforms: { cl: { value: cloudRT.texture }, sun: { value: SUN }, col: { value: new T.Vector3(...col) }, near: { value: 1 } }, transparent: true, depthWrite: false, vertexShader: VS,
+          fragmentShader: `uniform sampler2D cl; uniform vec3 sun,col; uniform float near; varying vec2 vUv; varying vec3 vO,vN,vW; void main(){ vec3 V=normalize(cameraPosition-vW), G=normalize(vN); float a=texture2D(cl,vUv).r, b=texture2D(cl,vUv+vec2(.004,.003)).r; float d0=dot(G,sun), day=smoothstep(-.14,.25,d0);
+            float sd=clamp(1.+(a-b)*1.8,.62,1.25); vec3 warm=mix(vec3(1.3,.62,.38),vec3(1.),smoothstep(-.02,.34,d0)); vec3 c=col*(max(d0,0.)*.92*sd*warm+day*.10+(1.-day)*vec3(.012,.016,.028)); float e=max(dot(G,V),0.); gl_FragColor=vec4(c,a*.94*near*(.25+.75*day)*smoothstep(0.,.22,e));
+            #include <colorspace_fragment>
+          }` })); spin.add(clouds); anim.push(t => { clouds.rotation.y = t / 160000; cu.value = clouds.rotation.y; clouds.material.uniforms.near.value = clamp((rig.dist - RAD * 1.5) / (RAD * 1.5), 0.12, 1); });       // thins out when you come close
       }
     }
 
@@ -185,13 +219,19 @@
       const el = document.createElement(o.onClick ? 'button' : 'div'); el.className = 's4-lb ' + o.cls; if (o.onClick) { el.type = 'button'; el.addEventListener('click', e => { e.stopPropagation(); o.onClick(); }); }
       el.innerHTML = o.full; labEl.appendChild(el); const rec = Object.assign({ el, mode: 'f', on: false, sx: 0, sy: 0, w: 0, h: 0 }, o); labels.push(rec); return rec;
     }
-    const sitePins = [];
+    const sitePins = [], towns = [];
     sites.forEach(s => {
-      const P_ = pos(s.x, s.y, 1.008), tier = tierOf(s), nm = s.restricted ? '\u26d4' : s.th, ic = s.restricted ? '\u26d4' : (s.icon || '\u2022');
-      const pin = new T.Mesh(new T.SphereGeometry(0.09, 8, 6), new T.MeshBasicMaterial({ color: new T.Color(TIERCOL[tier]) })); pin.position.copy(P_.p); spin.add(pin);
-      const lb = addLabel({ kind: 'site', cls: 's4-mk k-' + tier, full: '<span class="k-' + tier + '">' + esc(ic) + ' ' + esc(nm) + '</span>', short: '<span class="k-' + tier + '">' + esc(ic) + '</span>', near: 26, dir: P_.dir, obj: pin, pri: 3 + (s.rank || 0) * 0.1, site: s });
+      const P_ = pos(s.x, s.y, 1.008), tier = tierOf(s), nm = s.restricted ? '\u26d4' : (s.here ? '\ud83d\udccd ' : '') + s.th, ic = s.restricted ? '\u26d4' : (s.icon || '\u2022');
+      const pin = new T.Mesh(new T.SphereGeometry(G.models ? 0.035 : 0.09, 8, 6), new T.MeshBasicMaterial({ color: new T.Color(TIERCOL[tier]) })); pin.position.copy(P_.p); spin.add(pin);
+      if (G.models) {                                              // MAPMODEL · a little town / port / mine standing on the ground; a hidden place shows only that it is closed
+        const m = new T.Matrix4(), gap = Math.min(...sites.map(o => (o === s ? 9 : pos(o.x, o.y, 1.001).p.distanceTo(P_.p)))), k = Math.max(0.075, Math.min(0.2 + Math.min(10, s.rank || 2) * 0.012, gap * 0.55));        // neighbours share the ground instead of standing in each other
+        m.compose(P_.dir.clone().multiplyScalar(RAD * 1.001), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), P_.dir), new T.Vector3(k, k, k));
+        towns.push({ kind: s.restricted ? 'masked' : G.models.SITE[s.t] || 'camp', col: new T.Color(TIERCOL[tier]).getHex(), seed: L.hashStr(String(s.id)), m });
+      }
+      const lb = addLabel({ kind: 'site', cls: 's4-mk k-' + tier, full: '<span class="k-' + tier + '">' + esc(ic) + ' ' + esc(nm) + '</span>', short: '<span class="k-' + tier + '">' + esc(ic) + '</span>', near: s.here ? 99 : 26, dir: P_.dir, obj: pin, pri: s.here ? 9 : 3 + (s.rank || 0) * 0.1, site: s });
       sitePins.push({ s, pin, lb });
     });
+    if (towns.length) spin.add(G.models.bake(towns, { hull: G.models.hullMat({ dir: SUN, fill: 0.42 }), lamp: G.models.lampMat(), halo: G.models.haloMat(0.09) }));
     hazards.forEach(h => {
       const P_ = pos(h.x, h.y, 1.006); const ring = new T.Mesh(new T.RingGeometry(0.3, 0.44, 40), new T.MeshBasicMaterial({ color: 0xff5a4a, side: T.DoubleSide, transparent: true, opacity: 0.9, depthWrite: false })); ring.position.copy(P_.p); spin.add(ring); ring.lookAt(P_.p.clone().multiplyScalar(2));
       addLabel({ kind: 'haz', cls: 's4-mk k-mil', full: '\u26a0 ' + esc(h.th), short: '\u26a0', near: 22, dir: P_.dir, obj: ring, pri: 2, haz: h });
@@ -248,8 +288,9 @@
       tween(850, q => { const e = ease(q); rig.theta = t0 + dth * e; rig.phi = p0 + (ph1 - p0) * e; rig.dist = d0 + (dd - d0) * e; });
     }
     function homeView(animate) {
-      const th = Math.atan2(SUN.x, SUN.z) - (form === 'eyeball' ? 1.3 : 0.6), d0 = rig.dist, t0 = rig.theta, p0 = rig.phi; let dth = th - t0; dth = Math.atan2(Math.sin(dth), Math.cos(dth)); tweens.length = 0;
-      const set = q => { const e = ease(q); rig.theta = t0 + dth * e; rig.phi = p0 + (1.22 - p0) * e; rig.dist = d0 + (38 - d0) * e; };
+      const me = sites.find(s => s.here), md = me ? pos(me.x, me.y, 1).dir.clone().applyEuler(spin.rotation).normalize() : null;   // STARTPIN · open facing the character
+      const th = md ? Math.atan2(md.x, md.z) : Math.atan2(SUN.x, SUN.z) - (form === 'eyeball' ? 1.3 : 0.6), ph = md ? clamp(Math.acos(clamp(md.y, -1, 1)), 0.35, 2.6) : 1.22, d0 = rig.dist, t0 = rig.theta, p0 = rig.phi; let dth = th - t0; dth = Math.atan2(Math.sin(dth), Math.cos(dth)); tweens.length = 0;
+      const set = q => { const e = ease(q); rig.theta = t0 + dth * e; rig.phi = p0 + (ph - p0) * e; rig.dist = d0 + (38 - d0) * e; };
       if (animate) tween(700, set); else set(1);
     }
     function pickRegion(i, fly) { const r = regs[i]; if (!r) return; showRegion(i); const xy = gridXY(r), P_ = pos(xy[0], xy[1], 1); if (fly !== false) faceDir(P_.dir, RAD * 2.2); }
@@ -375,7 +416,7 @@
       const seen = new Set();
       const dt = m => { for (const k in m) { const v = m[k]; if (v && v.isTexture && !seen.has(v)) { seen.add(v); v.dispose(); } else if (v && v.value && v.value.isTexture && !seen.has(v.value)) { seen.add(v.value); v.value.dispose(); } } if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k].value; if (v && v.isTexture && !seen.has(v)) { seen.add(v); v.dispose(); } } };
       scene.traverse(o => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { dt(m); m.dispose(); }); });
-      geo.dispose(); scene.clear(); labels.length = 0; anim.length = 0; tweens.length = 0;
+      geo.dispose(); if (cloudRT) cloudRT.dispose(); scene.clear(); labels.length = 0; anim.length = 0; tweens.length = 0;
     }
     // a handle for the render probe (tools/probes/planet_p5_shots.py)
     G.planet3d = { data: D, rig, regions: regs, sites: sitePins, firstMs: () => firstMs, timing: { build_ms: Math.round(performance.now() - T0), paint_ms: base.paintMs }, idle: () => !tweens.length, alive: () => alive,

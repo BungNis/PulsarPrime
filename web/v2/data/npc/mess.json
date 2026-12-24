@@ -1,0 +1,22 @@
+{
+ "_doc": "VOICEPLAY V3 12-22 · the MESS: semen/fluids left on a body (spots) · on clothes (worn slots) · on the place (a surface), and the scene counter's gap. Lifetimes: body → until washed/bathed · cloth → until changed/washed · place → until cleaned (or by itself after life_min game minutes). The words are Thai facts for the prose, never commands.",
+ "scene_gap_min": 60,
+ "place_life_min": 1440,
+ "spots": {
+  "thigh": "ต้นขา", "belly": "ท้อง", "chest": "หน้าอก", "face": "ใบหน้า", "back": "แผ่นหลัง", "buttock": "ก้น",
+  "hair": "ผม", "neck": "คอ", "mouth": "ริมฝีปาก", "pubic": "หัวหน่าว", "hand": "มือ"
+ },
+ "label_to_spot": [
+  ["ต้นขา", "thigh"], ["หน้าท้อง", "belly"], ["สะดือ", "belly"], ["อก", "chest"], ["ร่องอก", "chest"], ["ใบหน้า", "face"], ["หน้า", "face"],
+  ["แก้ม", "face"], ["แผ่นหลัง", "back"], ["หลัง", "back"], ["ก้น", "buttock"], ["ผม", "hair"], ["ท้ายทอย", "hair"], ["หน้าผาก", "hair"],
+  ["คอ", "neck"], ["คาง", "neck"], ["ริมฝีปาก", "mouth"], ["ปากทาง", "pubic"], ["หัวหน่าว", "pubic"], ["นิ้ว", "hand"], ["ข้อมือ", "hand"]
+ ],
+ "cover": {"thigh": ["bottom", "bottom_under"], "belly": ["top", "top_under"], "chest": ["top", "top_under"], "back": ["top"],
+           "buttock": ["bottom", "bottom_under"], "pubic": ["bottom_under", "bottom"], "neck": [], "face": [], "hair": [], "mouth": [], "hand": []},
+ "cloth_th": {"top": "เสื้อ", "top_under": "ชั้นในท่อนบน", "bottom": "กางเกง/กระโปรง", "bottom_under": "กางเกงใน"},
+ "surface_by_place": [["bed", "ผ้าปูเตียง"], ["room", "ผ้าปูเตียง"], ["sofa", "โซฟา"], ["living", "โซฟา"], ["bath", "พื้นห้องน้ำ"], ["shower", "พื้นห้องน้ำ"]],
+ "surface_default": "พื้น",
+ "place_word": "เปียกเป็นวง",
+ "place_word_many": "เปียกเป็นวงหลายจุด",
+ "leak_wheres": ["vagina", "uterus", "rectum", "colon"]
+}

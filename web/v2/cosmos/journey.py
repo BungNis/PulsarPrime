@@ -293,7 +293,12 @@ def _ground_leg(save, frm: str, to: str, method: str):
         if not PL.enabled(c):
             return None
         a, b = PL.place_cell(save, frm), PL.place_cell(save, to)
-        if a is None or b is None or a[0] != b[0]:
+        if a is None or b is None:                        # STARTPIN · a room / street inside a pinned town stands where the town stands
+            ca, cb = a or PL.hand_cell(save, frm), b or PL.hand_cell(save, to)
+            if ca is None or cb is None or ca == cb:
+                return None
+            a, b = ca, cb
+        if a[0] != b[0]:
             return None
         pid = a[0]
         ids = PL.avail(save.db, pid)

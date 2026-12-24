@@ -347,6 +347,8 @@ def adult_card(card: dict, now_min=None, db=None, height_cm=None) -> bool:
     A card without `height_cm` may give its id + db, and the looks.json height is read."""
     from .lifecycle import age_of
     card = card or {}
+    if card.get("canon_minor"):      # FANFIC2 · under 18 in the original at the start point: a new number does not open this
+        return False
     h = height_cm if height_cm is not None else card.get("height_cm")
     if h is None and db is not None and card.get("id"):
         from . import looks as LK

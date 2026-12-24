@@ -6,7 +6,7 @@ is none yet) and GET /skills lists the skill menu, which does not depend on any 
 web.app is imported lazily inside each view: this module is imported BY web.app (register_blueprint), so a top-level
 import would be circular.
 """
-import json, re
+import json, re, secrets
 
 from flask import Blueprint, Response, jsonify, request
 
@@ -371,6 +371,71 @@ def offers():
     if bad:
         return bad
     return jsonify({"ok": True, "offers": {k: v for k, v in CH._offers(db).items() if not room or v.get("room") == room}})
+
+
+@bp.route("/source", methods=["GET", "POST"])
+def source():
+    """FANFIC2 · GET = the step a fanfic save's set-up is at (nothing for oc). POST {answers} = one popup; the start is the
+    author's own click, so it is saved at once. POST {accept: {drop, on, edit}} = the summary page's one press."""
+    from web.v2.canon import setup as SET, source as SRC_
+    from . import cards as C
+    db, bad = _db()
+    if bad:
+        return bad
+    if request.method == "GET":
+        lang = request.args.get("lang") or "th"
+        st = SRC_.step(db)
+        if st.get("step") == "find" and request.args.get("find"):     # FF2 · the search itself (a few seconds)
+            from web.v2.canon import wiki as W
+            found = W.find(SRC_.load(db)["title"])
+            SRC_.state_put(db, found=found)
+            return jsonify({"ok": True, "step": "ask", "questions": [SRC_.wiki_question(db, found, lang)]})
+        out = {"ok": True, "source": SRC_.load(db), "waiting": False, **st, "questions": SRC_.questions(db, lang) if st.get("step") == "ask" else []}
+        if st.get("step") == "review":
+            from web.v2.canon import pack as PK
+            out["pack"] = PK.view(db, SET.draft(db))
+        return jsonify(out)
+    if not SRC_.load(db):
+        return _err("not_fanfic", "this campaign is not a fanfic")
+    b = _body()
+    try:
+        if isinstance(b.get("accept"), dict):
+            return jsonify(SET.accept(db, b["accept"]))
+        ans = b.get("answers")
+        if not isinstance(ans, dict) or not ans:
+            return _err("bad_answers", "answers: a non-empty object")
+        if "wiki" in ans:
+            if not SRC_.take_wiki(db, ans["wiki"]):
+                return _err("bad_wiki", "อ่านวิกินี้ไม่ได้ ใช้ได้เฉพาะที่อยู่ *.fandom.com")
+            return jsonify({"ok": True, "next": True})
+        if "pc" in ans or "mend" in ans:
+            if not SRC_.load(db).get("wiki"):
+                return _err("no_wiki", "no wiki was chosen")
+            SET.answer(db, ans)
+            return jsonify({"ok": True, "next": True})
+        C.drop(db, [c["id"] for c in C.pending(db) if c.get("file") == SRC_.FILE])       # an older version left one waiting
+        res = SET.land(db, [{"file": SRC_.FILE, "key": "", "value": SRC_.from_answers(db, ans), "big": False,
+                             "address": {"th": "ต้นฉบับแฟนฟิค", "en": "Fan fiction source"}}], "author")
+        if res["failed"]:
+            return _err("not_saved", res["failed"][0]["error"])
+        SET.place_start(db)
+        return jsonify({"ok": True, "next": True})
+    except ValueError as e:
+        return _err("bad_answers", str(e))
+    except Exception as e:
+        if type(e).__name__ == "AuthorTurnInFlight":
+            return _err("turn_in_flight", "a turn is running", 409)
+        raise
+
+
+@bp.route("/timeline", methods=["GET"])
+def canon_timeline():
+    """FANFIC2 FF4 · the original's line in this save ({} = none); `ahead` is sent, the page keeps it folded (G6)."""
+    from web.v2.canon import source as SRC_, timeline as TL
+    db, bad = _db()
+    if bad:
+        return bad
+    return jsonify({"ok": True, "fanfic": bool(SRC_.load(db)), "timeline": TL.panel(db)})
 
 
 @bp.route("/pending", methods=["GET"])

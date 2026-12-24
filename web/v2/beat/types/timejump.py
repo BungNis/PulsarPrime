@@ -35,7 +35,9 @@ def validate(ev, bc):
     if not getattr(bc, "time_est", False) and parse_player_timeskip_ex(bc.player_input, {}, now_clock=bc.now_min % 1440)[2]:
         return "the engine already read the player's words as a time skip this turn"
     q = _squash(ev["quote"])
-    if len(q) < 2 or q not in _squash(bc.player_input):
+    # VOICEPLAY V1 (12-22) · /เล่นต่อ hands the PC to the Auditor: the player wrote no words, so a skip the PC takes by
+    # their own nature carries no player quote — the receipt rule is for a skip the PLAYER typed
+    if not getattr(bc, "carry_on", False) and (len(q) < 2 or q not in _squash(bc.player_input)):
         return "quote is not the player's own words"
     to = ev.get("to")
     if not to and not ev.get("min"):

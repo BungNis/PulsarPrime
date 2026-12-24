@@ -409,6 +409,21 @@ def _speech(R, T, sex, adult, registers, twist_apply, tpl_speech):
     return sp
 
 
+_VOICE_GEN = {}
+
+
+def _voice(R) -> dict:
+    """VOICEPLAY V5 · the voice section of a generated person: one tic, one stance, a length — from data/npc/voice_gen.json, drawn
+    from the seed (the same person makes the same bytes). No example lines: an extra never has them."""
+    if not _VOICE_GEN:
+        import json
+        from pathlib import Path
+        _VOICE_GEN.update(json.loads((Path(__file__).resolve().parent / "data" / "npc" / "voice_gen.json").read_text(encoding="utf-8")))
+    V = _VOICE_GEN
+    return {"tics": [R.one("voice.tic", V["tics"])], "stance": R.one("voice.stance", V["stances"]),
+            "length": R.pick("voice.length", V["length"])}
+
+
 def _name(R, info, sex):
     nm = info["gen"].get("names") or {}
     human = (RACES._sheet(RACES.FALLBACK).get("gen") or {}).get("names") or {}
@@ -534,6 +549,7 @@ def make(db, seed_key, ctx=None) -> dict:
 
     # 6 · speech · goals · name
     speech = _speech(R, T, sex, adult, None, tapply, tpl["speech"])
+    speech["voice"] = _voice(R)                                           # VOICEPLAY V5
     goal = R.one("goal", tpl["goals"])
     goals = {"short": goal["short"], "long": goal["long"]}
     given, full = _name(R, info, sex)

@@ -70,14 +70,49 @@ def _ship_profile_ids(pack_id=None):
         return ["stock"]
 
 
-def precheck(proposal: dict, db, reads: dict) -> dict:
+def _deep_pins(proposal, db, view, errs, notes):
+    """STARTPIN 12-22 · pins rows with `at` = the address of a hand-made place: checked against the real galaxy, all rows as one batch"""
+    from web.v2 import atlas
+    from web.v2.cosmos import pinaddr as PA, world as W
+    pins = proposal["pins"]
+    deep = {k: v for k, v in pins.items() if isinstance(v, dict) and v.get("at")}
+    if not deep:
+        return
+    if not W.enabled(db):
+        errs.append("pins ที่มี at: ต้องเปิดจักรวาลและกดยืนยันก่อน จึงมีระบบดาวจริงให้เลือก")
+        return
+    places, have, rows = atlas.load_places(view or db), W.pins(view or db), {}
+    def depth(k):
+        return (0 if deep[k].get("at") == "is" else 1, k)
+    for k in sorted(deep, key=depth):
+        old = have.get(k) or {}
+        if old.get("at") and not deep[k].get("move"):
+            errs.append(f"{k}: มีที่อยู่แล้ว {old} — ย้ายได้เมื่อเจ้าของสั่ง ให้ส่ง move:true")
+            continue
+        if old.get("at"):
+            notes.append(f"⚠️ ย้าย {k}: ระยะทางและเวลาเดินทางจะเปลี่ยน")
+        got, e = PA.plan(db, k, deep[k], places, {**have, **rows})
+        if e:
+            errs.append(e)
+        elif k not in got:
+            errs.append(f"{k}: it is inside {next(iter(got))} — give that one the address, what is inside follows")
+        else:
+            rows.update(got)
+            r = got[k]
+            notes.append(f"📍 {r.get('name') or k}: {W.pid_of_ref(r)}" + (f" {r['cell']}" if r.get("cell") else "") + (" 🔒 ความลับ" if r["secret"] else " สาธารณะ")
+                         + (" · " + " · ".join(r["diff"]) if r.get("diff") else ""))
+    if not errs:
+        proposal["pins"] = {**{k: v for k, v in pins.items() if k not in deep}, **rows}
+
+
+def precheck(proposal: dict, db, reads: dict, view=None) -> dict:
     """Validated before cards exist. -> {error: str, notes: [str]} (clamped numbers / rule-change warning go in notes)."""
     reads = reads or {}
     notes, errs = [], []
     existing = reads.get("file:World/cosmos/rules.json")
     places = reads.get("places") or []
-    if not isinstance(existing, dict) and places:
-        errs.append("แผนที่นี้มีสถานที่ทำมืออยู่แล้ว — เปิด cosmos ได้เฉพาะเซฟใหม่/แผนที่ว่าง (ย้ายแผนที่เดิมด้วยเครื่องมือย้ายบนสำเนา)")
+    if not isinstance(existing, dict) and places:            # STARTPIN 12-22 (G3) · was refused; the author's places get an address instead
+        notes.append(f"ℹ️ มีสถานที่ทำมืออยู่แล้ว {len(places)} แห่ง — หลังกดยืนยันเปิดจักรวาล ให้หาที่อยู่จริงให้จุดเริ่มก่อน แล้วเสนอที่อยู่ของที่เหลือเป็นชุดเดียว")
     if proposal.get("pack") and proposal["pack"] not in _pack_ids():
         errs.append(f"pack {proposal['pack']!r} ไม่มี (มี: {' · '.join(_pack_ids())})")
     if proposal.get("tech") and proposal["tech"] not in _eras():
@@ -127,8 +162,13 @@ def precheck(proposal: dict, db, reads: dict) -> dict:
             errs.append("pins ต้องเป็น object")
         else:
             for k, v in pins.items():
+                if isinstance(v, dict) and isinstance(v.get("address"), dict):      # DP6 · the opening's shape {address:{at…}} — same address, one level down
+                    v = pins[k] = {**{q: x for q, x in v.items() if q != "address"}, **v["address"]}
                 if not isinstance(v, dict):
                     errs.append(f"pins.{k} ต้องเป็น object")
+                    continue
+                if not any(v.get(q) is not None for q in ("at", "sys", "anchor", "name")) or (not v.get("at") and (v.get("body") or v.get("cell"))):
+                    errs.append(f"pins.{k}: ที่อยู่ไม่ครบ ต้องเป็น {{at: ground|orbit|space|is, sys, body, cell}} (body/cell ใช้ได้เมื่อมี at)")
                     continue
                 if "sys" in v and (not isinstance(v["sys"], int) or isinstance(v["sys"], bool) or v["sys"] < 0):
                     errs.append(f"pins.{k}.sys ต้องเป็นจำนวนเต็ม ≥ 0")
@@ -141,6 +181,8 @@ def precheck(proposal: dict, db, reads: dict) -> dict:
                             errs.append(f"pins.{k}.anchor.au ต้องเป็นตัวเลข ≥ 0")
                         if "angle_deg" in a and not _num(a.get("angle_deg")):
                             errs.append(f"pins.{k}.anchor.angle_deg ต้องเป็นตัวเลข")
+            if not errs:
+                _deep_pins(proposal, db, view, errs, notes)
     # anchor gates
     gates = proposal.get("anchor_gate")
     if gates is not None:
@@ -196,9 +238,6 @@ def to_writes(proposal: dict, ctx: dict) -> list:
     bad = list(res["errors"])
     existing_rules = reads.get("file:World/cosmos/rules.json")
     has_rules = isinstance(existing_rules, dict)
-    places = reads.get("places") or []
-    if not has_rules and places:
-        bad.append("แผนที่นี้มีสถานที่ทำมืออยู่แล้ว — เปิด cosmos ได้เฉพาะเซฟใหม่/แผนที่ว่าง")
     if bad:
         proposal["note"] = (str(proposal.get("note") or "") + "\n🔴 " + " · ".join(bad)).strip()
         return []
@@ -279,6 +318,9 @@ def to_writes(proposal: dict, ctx: dict) -> list:
         pins_obj = dict((old_pins or {}).get("pins") or {}) if isinstance(old_pins, dict) else {}
         for k, v in proposal["pins"].items():
             row = dict(pins_obj.get(k) or {})
+            if v.get("at"):                                  # STARTPIN · a whole address (precheck made and checked it)
+                pins_obj[k] = {**({"anchor": row["anchor"]} if row.get("anchor") else {}), **v}
+                continue
             if "sys" in v:
                 row["sys"] = int(v["sys"])
             if isinstance(v.get("anchor"), dict):

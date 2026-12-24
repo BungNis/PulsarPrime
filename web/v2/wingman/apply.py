@@ -51,11 +51,30 @@ def read_back(db, file: str, key: str) -> dict:
         node = json.loads(txt)
     except Exception:
         return dict(out, value=txt, exists=True) if key == "" else out
-    for part in key.split(".") if key else []:
+    for part in key_parts(file, key, node):
         if not isinstance(node, dict) or part not in node:
             return out
         node = node[part]
     return dict(out, value=node, exists=True)
+
+
+def key_parts(file: str, key: str, obj=None) -> list:
+    """SAVEFIX 12-23 · the ONE way a dot path is cut. Some tables have a dot INSIDE their keys (World/fills.json slots
+    "pc.clothes" · state.json values "body.hp" · tally.json c …): a plain split wrote them as nested tables no reader knows.
+    A key that is there is taken whole (the longest match); a new fill is always one key "<owner>.<slot>"."""
+    ps = key.split(".") if key else []
+    if file == "World/fills.json" and len(ps) >= 3 and ps[0] == "slots":
+        return ["slots", ".".join(ps[1:3])] + ps[3:]
+    out, node, i = [], obj, 0
+    while i < len(ps):
+        n = 1
+        if isinstance(node, dict) and ps[i] not in node:
+            n = next((j for j in range(len(ps) - i, 1, -1) if ".".join(ps[i:i + j]) in node), 1)
+        p = ".".join(ps[i:i + n])
+        out.append(p)
+        node = node.get(p) if isinstance(node, dict) else None
+        i += n
+    return out
 
 
 def _write_one(root, file: str, key: str, value, *, by: str) -> bool:
@@ -83,7 +102,7 @@ def _write_one(root, file: str, key: str, value, *, by: str) -> bool:
         return True
     else:
         obj = {"schema": V2_SCHEMA}               # v2 rule ⑥: a new file carries its schema (scene.read refuses one without)
-    parts = key.split(".")
+    parts = key_parts(file, key, obj)
     node = obj
     for p in parts[:-1]:
         if p not in node:
@@ -140,6 +159,11 @@ def confirm(db, ids, *, by: str = "author", edits=None) -> list:
     db = Path(db)
     edits = dict(edits or {})
     store = {c["id"]: c for c in CARDS.pending(db)}
+    badge = [cid for cid in ids or [] if (store.get(cid) or {}).get("pcswap")]
+    if badge:                               # PCSWAP 12-24 · the badge moves last and alone: it renames ids in the whole save
+        from .. import pcswap as PS
+        rest = [cid for cid in ids if cid not in badge]
+        return (confirm(db, rest, by=by, edits=edits) if rest else []) + [PS.confirm(db, store[badge[-1]])]
     results, groups, order = {}, {}, []
     for cid in ids or []:
         c = store.get(cid)
@@ -181,6 +205,26 @@ def confirm(db, ids, *, by: str = "author", edits=None) -> list:
             groups[g] = []
             order.append(g)
         groups[g].append(c)
+
+    if order:                               # SAVEGUARD S3 · the last door: cards that would stop the game are not written
+        try:                                # (every skill's cards and an author-edited value alike)
+            from . import rehearse as RH
+            stop, _ = RH.sift(db, {c["id"]: [{"file": c["file"], "key": c["key"],
+                                              "value": _jsonish(edits[c["id"]]) if c["id"] in edits else c["after"]}]
+                                   for g in order for c in groups[g]})
+        except Exception as e:
+            from web.engine.storage import _swallow
+            _swallow("wingman.rehearse", e)
+            stop = {}
+        if stop:
+            for g in list(order):
+                for c in [c for c in groups[g] if c["id"] in stop]:
+                    results[c["id"]] = {"id": c["id"], "ok": False, "read_back_ok": False, "actual": None, "seq": None,
+                                        "at": _hms(), "error": stop[c["id"]]}
+                    CARDS.update(db, [dict(c, status="failed", error=stop[c["id"]])])
+                groups[g] = [c for c in groups[g] if c["id"] not in stop]
+                if not groups[g]:
+                    order.remove(g)
 
     if order:                               # WINGCLAUDE W4 · snapshot before a confirmed write (restore = ย้อนกลับ)
         try:
@@ -330,6 +374,11 @@ def undo(db, seq) -> dict:
         return fail("not_wingman")
     if any(r.get("undo_of") == seq for r in rows):
         return fail("already_undone")
+    from .. import pcswap as PS
+    if PS.ids_moved(rows, seq):                 # PCSWAP 12-24 · its ids name other people now
+        return fail("ย้ายป้าย PC ไปแล้วหลังงานนี้ ย้อนการย้ายป้ายก่อน")
+    if isinstance(row.get("pcswap"), dict):
+        return PS.undo(db, row)
     extra = {"skill": row.get("skill"), "room": row.get("room"), "confirmed_by": "author", "undo_of": seq,
              "read_back_ok": False, "cards": list(row.get("cards") or []), "before": []}
     res = []

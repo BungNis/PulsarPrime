@@ -218,7 +218,9 @@ def to_writes(proposal: dict, ctx: dict) -> list:
     # ③ the adult wall: mature mode AND an adult copy (intim.adult_card — no age = an adult) ─────────────────
     age = (cp.get("identity") or {}).get("age", (tgt_card or {}).get("age"))
     height = (cp.get("looks") or {}).get("height_cm")
-    adult = mature and IN.adult_card({**({"age": age} if isinstance(age, int) else {}), **({"height_cm": height} if height is not None else {})})
+    lock = {"canon_minor": True} if (tgt_card or {}).get("canon_minor") or (cp.get("identity") or {}).get("canon_minor") or (
+        db is not None and src and (CL._j(_P(db) / "Actors" / str(src) / "identity.json") or {}).get("canon_minor")) else {}
+    adult = mature and IN.adult_card({**lock, **({"age": age} if isinstance(age, int) else {}), **({"height_cm": height} if height is not None else {})})
     if not adult:
         if "intim" in cp:
             cp.pop("intim")
@@ -234,6 +236,8 @@ def to_writes(proposal: dict, ctx: dict) -> list:
         W("identity", "id", who, "รหัส", "id")
         W("identity", "name", tname, "ชื่อ", "name")
         W("identity", "short", names[-1][1] if names else tname, "ชื่อที่ใช้ในบทบรรยาย", "short")
+    if lock:
+        (cp.setdefault("identity", {}))["canon_minor"] = True        # FANFIC2 · the copy keeps the original's lock
     for k, v in (cp.get("identity") or {}).items():
         W("identity", k, v, f"ตัวตน › {k}", f"identity › {k}", big=k in ADULT_ID)
     for f in ("looks", "persona", "speech", "routine", "intim"):
@@ -368,6 +372,7 @@ def to_writes(proposal: dict, ctx: dict) -> list:
         if isinstance(r.get("like"), int):
             rec["like_base"] = r["like"]
         rec["axes"] = ax
+        rec.pop("size", None)                            # SIZECARD 12-22 · words about the source's own body
         bn = "คุณ" if b == PC else (cards.get(b) or {}).get("name") or b
         for k, v in rec.items():
             out.append({"file": f"Actors/{who}/rel/{b}.json", "key": k, "value": v, "big": False,
@@ -376,7 +381,7 @@ def to_writes(proposal: dict, ctx: dict) -> list:
             Fb = CL.author_files(db, b)
             back = (Fb.get("rel") or {}).get(src)
             if isinstance(back, dict):
-                back = {k: v for k, v in sw(back).items() if k not in ("schema", "heart")}
+                back = {k: v for k, v in sw(back).items() if k not in ("schema", "heart", "size")}
                 for k, v in back.items():
                     out.append({"file": f"Actors/{b}/rel/{who}.json", "key": k, "value": v, "big": False,
                                 "address": addr(ctx, f"โคลน › {bn} รู้สึกกลับ › {k}", f"clone › {b} back › {k}", {"name": n})})

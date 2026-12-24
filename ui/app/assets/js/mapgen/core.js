@@ -259,6 +259,16 @@ window.PPMapGen = (function () {
   }
   function setInfo(html) { const el = S.host && S.host.querySelector('.mg-info'); if (el) el.innerHTML = html || ''; }
 
+  // STARTPIN · a world opens on its globe (towns, the author's places, 📍), like a click in the system view; no globe (old galaxy / no WebGL) = the old surface picture
+  async function enter(layer, id, opts) {
+    if (layer === 'surface' && layers.planet) {
+      const before = (opts.stack || S.stack).slice(), at = before.findIndex(c => c.layer === 'surface');
+      if (await open('planet', id, { stack: at >= 0 ? before.slice(0, at) : before })) return true;
+      return open(layer, id, { stack: before });
+    }
+    return open(layer, id, opts);
+  }
+
   // mount into a pane: info = the answer of ?layer=here (cosmos on), opts.legacy(focus) draws the old place tree
   async function mount(el, info, opts) {
     opts = opts || {};
@@ -275,13 +285,13 @@ window.PPMapGen = (function () {
         return;
       }
       const cr = e.target.closest('.mg-crumb[data-i]');
-      if (cr) { const c = S.stack[+cr.dataset.i]; if (c) open(c.layer, c.id, {}); return; }
+      if (cr) { const c = S.stack[+cr.dataset.i]; if (c) enter(c.layer, c.id, {}); return; }
       const go = e.target.closest('[data-open]');
       if (go) { open(go.dataset.open, go.dataset.id, { lane: go.dataset.lane }); return; }
       if (S.layerObj && S.layerObj.click) S.layerObj.click(e);
     };
     const start = opts.at || (info && info.layer ? { layer: info.layer, id: info.id, stack: info.stack } : { layer: 'space', id: '' });
-    return open(start.layer, start.id, { stack: start.stack || [] });
+    return enter(start.layer, start.id, { stack: start.stack || [] });
   }
   function reset() { cache.clear(); }
 

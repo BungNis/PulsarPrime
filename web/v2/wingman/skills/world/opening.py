@@ -20,7 +20,7 @@ NAME = {"th": "จุดเริ่มเรื่อง", "en": "opening"}
 GROUP = {"th": "เริ่มเรื่อง", "en": "Start"}
 DESC = {"th": "ที่ไหน · เมื่อไร · ฉากเปิด", "en": "where · when · opening scene"}
 READS = ["meta", "draft:world", "draft:plot", "opening", "places", "actors", "file:World/calendar.json",
-         "people", "book", "actor:pc:identity", "actor:pc:looks", "days"]     # W8 · v1's drafter saw the book + the PC + everyone
+         "people", "book", "file:World/cosmos/pins.json", "actor:pc:identity", "actor:pc:looks", "days"]     # W8 · v1's drafter saw the book + the PC + everyone
 PROMPT = "world/opening.txt"
 GATE = "red"
 
@@ -35,6 +35,12 @@ SCHEMA = {
                   "properties": {"id": _S(40), "new": {"type": "boolean"}, "name": _S(80),
                                  "parent": {"type": ["string", "null"], "maxLength": 40},
                                  "layer_name": _S(30), "about": _S(400)}},
+        # STARTPIN 12-22 · where the opening stands in the generated galaxy (only a save whose cosmos is on)
+        "address": {"type": "object", "additionalProperties": False, "required": ["at", "sys"],
+                    "properties": {"at": {"type": "string", "enum": ["is", "ground", "orbit", "space"]}, "sys": {"type": "integer"},
+                                   "body": _S(20), "cell": {"type": "array", "maxItems": 2, "items": {"type": "integer"}}, "t": _S(20),
+                                   "secret": {"type": "boolean"}, "move": {"type": "boolean"},
+                                   "diff": {"type": "array", "maxItems": 6, "items": _S(200)}}},
         "text": _S(12000),          # 11-20 · a scene the Wingman already wrote is stored whole, however long it is
                                     # (the old 2000 cut a detailed scene with dialogue down to a summary)
         "when": {"type": "object", "additionalProperties": False, "required": ["time"],
@@ -83,6 +89,44 @@ def _when_ok(when: dict) -> dict:
     return {"time": t} if t and opening_when({"when": {"time": t}})["time_min"] is not None else {}
 
 
+def _start_places(proposal, places) -> tuple:
+    """(id of the opening place, the map with that place in it even when this proposal is what makes it)"""
+    pl = proposal.get("place") or {}
+    pid = slug(pl.get("id"))
+    if pid and pid not in places:
+        par = slug(pl.get("parent")) or None
+        places = dict(places, **{pid: {"id": pid, "name": str(pl.get("name") or pid), "layer_name": pl.get("layer_name"),
+                                       "parent": par if par in places else None}})
+    return pid, places
+
+
+def precheck(proposal: dict, db, reads: dict, view=None) -> dict:
+    """STARTPIN 12-22 · a save with a generated galaxy: the opening needs a REAL address there. Invalid -> refused with why, never guessed."""
+    from web.v2 import atlas
+    from web.v2.cosmos import pinaddr as PA, world as W
+    v = proposal.get("address")
+    if not W.enabled(db):
+        return {"error": "address: this campaign has no generated galaxy — leave address out"} if v else {}
+    pid, places = _start_places(proposal, atlas.load_places(view or db))
+    if not pid or (places.get(pid) or {}).get("src") == "cosmos":
+        return {}
+    have = W.pins(view or db)
+    t = PA.target(places, pid)
+    old = have.get(t) or {}
+    if not v:
+        return {} if old.get("sys") is not None or ((places.get(t) or {}).get("cosmos") or {}).get("sys") is not None else {
+            "error": f"the campaign has a generated galaxy and the opening ({t}) has no address in it: look with Read(file=\"galaxy:\") for a system, body and free "
+                     "cell that fit the lore, then send address {at, sys, body, cell, diff} with this data"}
+    if old.get("at") and not v.get("move"):
+        return {"error": f"{t} already has an address {old} — leave address out, or send move:true only when the author asked to move it (distances and travel times change)"}
+    rows, err = PA.plan(db, pid, v, places, have)
+    if err:
+        return {"error": "address: " + err}
+    proposal["_pins"] = rows
+    return {"notes": [f"📍 {places[k].get('name') or k}: {W.pid_of_ref(r)}" + (f" {r['cell']}" if r.get("cell") else "")
+                      + (" · " + " · ".join(r["diff"]) if r.get("diff") else "") for k, r in rows.items()]}
+
+
 def to_writes(proposal: dict, ctx: dict) -> list:
     reads = (ctx or {}).get("reads") or {}
     known = {str(p.get("id")) for p in reads.get("places") or [] if isinstance(p, dict)}
@@ -106,6 +150,9 @@ def to_writes(proposal: dict, ctx: dict) -> list:
                             "address": {"th": f"แผนที่ › {name} › {th}", "en": f"Map › {name} › {en}"}})
         out.append({"file": "World/opening.json", "key": "place", "value": pid, "address": dict(ADDRESS["place"]),
                     "big": False})
+    for k, r in (proposal.get("_pins") or {}).items():       # STARTPIN · made by precheck only
+        out.append({"file": "World/cosmos/pins.json", "key": f"pins.{k}", "value": r, "big": False,
+                    "address": {"th": f"ที่อยู่ในจักรวาล › {r.get('name') or k}", "en": f"Place in the galaxy › {r.get('name') or k}"}})
     text = str(proposal.get("text") or "").strip()
     if text:
         out.append({"file": "World/opening.json", "key": "text", "value": text, "address": dict(ADDRESS["text"]),

@@ -138,6 +138,17 @@ def permanent_words(card: dict, lk: dict, now_min: int, race: str = "human") -> 
     return out
 
 
+FAR_CM = 60          # owner 12-24: past two and a half heads nobody counts heads — "มาก", and where the shorter head comes to
+
+
+def heads_word(gap, head_cm) -> str:
+    """SIZECARD 12-22 · a height gap in heads, to the nearest half (12 cm is half a head, 45 cm is two)."""
+    if gap > FAR_CM:
+        return "มาก"
+    n = round(float(gap) / float(head_cm) * 2)
+    return ("ราวครึ่งหัว" if n <= 1 else {2: "ราวหนึ่งหัว", 3: "ราวหัวครึ่ง", 4: "ราวสองหัว"}.get(n, "ราวสองหัวครึ่ง"))
+
+
 def compare(save, ids, race: str = "human") -> list:
     """'เอเรนสูงกว่ามาร์ธาราวหนึ่งหัว' — only for pairs in the scene that differ by at least compare_min_cm."""
     t = race_table(race)
@@ -151,9 +162,12 @@ def compare(save, ids, race: str = "human") -> list:
             if d < int(t["compare_min_cm"]):
                 continue
             tall, short = (a, b) if ha > hb else (b, a)
-            heads = Fraction(d, int(t["head_cm"]))
-            amount = "ราวหนึ่งหัว" if heads < Fraction(3, 2) else "เกือบสองหัว" if heads < 2 else "กว่าสองหัว"
-            out.append(f"{save.name(tall)}สูงกว่า{save.name(short)}{amount}")
+            amount = heads_word(d, t["head_cm"])
+            where = ""
+            if d > FAR_CM:
+                from . import bodyscale as BS
+                where = " " + BS.levels(save, tall, short).get("head", "")
+            out.append(f"{save.name(tall)}สูงกว่า{save.name(short)}{amount}{where}".rstrip())
     return out
 
 

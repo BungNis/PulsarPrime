@@ -102,11 +102,10 @@
   // ---------------------------------------------------------------- noise (periodic in x so the globe has no seam)
   function h2(i, j, s) { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s | 0, 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
   function noiseP(cols, fq, seed) {
-    const P = Math.max(2, Math.round(cols * fq)), f = P / cols;
+    const P = Math.max(2, Math.round(cols * fq)), f = P / cols; let kx = 1e9, ky = 1e9, a = 0, b = 0, c = 0, d = 0;        // neighbouring pixels share a noise cell: hash its corners once
     return (gx, gy) => {
       const x = gx * f, y = gy * f, xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
-      const x0 = ((xi % P) + P) % P, x1 = (x0 + 1) % P;
-      const a = h2(x0, yi, seed), b = h2(x1, yi, seed), c = h2(x0, yi + 1, seed), d = h2(x1, yi + 1, seed);
+      if (xi !== kx || yi !== ky) { kx = xi; ky = yi; const x0 = ((xi % P) + P) % P, x1 = (x0 + 1) % P; a = h2(x0, yi, seed); b = h2(x1, yi, seed); c = h2(x0, yi + 1, seed); d = h2(x1, yi + 1, seed); }
       return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
     };
   }
@@ -133,80 +132,116 @@
   }
   function b64bytes(s) { const bin = atob(s); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; }
 
-  // ---------------------------------------------------------------- painting the hex field smoothly: terrain canvas (+ region id per pixel)
-  // v = {x0,y0,x1,y1} in grid coords (x = col + .5 + .5*(row&1), y = row + .5); o.fine = extra detail octave (grain / relief) for zoomed views
+  // ---------------------------------------------------------------- SATLOOK · painting the hex field like a satellite picture
+  // The data is the same (elevation, ground kind, region per hex); only the colouring changed: ground kinds melt into each other, ice has a ragged edge, the sea has depth,
+  // mountains have ridges. v = {x0,y0,x1,y1} in grid coords (x = col + .5 + .5*(row&1), y = row + .5).
+  const ICECAP = new Set(['ice', 'snow', 'glacier', 'nightfrost']), ROUGH = { mountain: 1, highland: 0.7, volcanic: 0.8, rift: 0.8, canyon: 0.8, crater: 0.6, rockpit: 0.6, basin: 0.5, chaos: 0.7, lunarhigh: 0.5, snow: 0.8, melt: 0.3, metal: 0.5 };
+  function boxW(F, w, h, r) {                  // one box pass each way, wrapping in x (the globe has no seam)
+    const Tm = new Float32Array(w * h), n = 2 * r + 1;
+    for (let j = 0; j < h; j++) { const o = j * w; let s = 0; for (let i = -r; i <= r; i++) s += F[o + ((i % w) + w) % w]; for (let i = 0; i < w; i++) { Tm[o + i] = s / n; s += F[o + (i + r + 1) % w] - F[o + (i - r + w) % w]; } }
+    for (let i = 0; i < w; i++) { let s = 0; for (let j = -r; j <= r; j++) s += Tm[clamp(j, 0, h - 1) * w + i]; for (let j = 0; j < h; j++) { F[j * w + i] = s / n; s += Tm[Math.min(h - 1, j + r + 1) * w + i] - Tm[Math.max(0, j - r) * w + i]; } }
+    return F;
+  }
+  function fieldsOf(D) {
+    if (D.sat) return D.sat;
+    const { rows, cols, elev, bio, lut, sea, labels } = D, N = rows * cols, sl = D.seaLevel;
+    const hasSea = sea.some(Boolean), iceL = labels.map(l => ICECAP.has(l)); let nIce = 0; for (let i = 0; i < N; i++) if (iceL[bio[i]]) nIce++;
+    const capOn = nIce > 0 && nIce < N * 0.8, S = new Uint8Array(N), I = new Float32Array(N), R = new Float32Array(N), E = new Float32Array(N), Ls = new Float32Array(N);
+    const Z = new Float32Array(N), DP = { shelf: 0.05, sea: 0.5, deep: 0.95, trench: 1.1, reef: 0 }, bare = !labels.some(l => VEG.has(l)) && !hasSea, C = [new Float32Array(N), new Float32Array(N), new Float32Array(N)], K = new Float32Array(N), iceC = [0, 0, 0]; let ni = 0;
+    for (let i = 0; i < N; i++) {
+      const l = bio[i], ic = capOn && iceL[l]; E[i] = elev[i] / 255; S[i] = sea[l] || (ic && hasSea && E[i] < sl) ? 1 : 0; I[i] = ic ? 1 : 0; Ls[i] = S[i] ? 0 : 1; R[i] = ROUGH[labels[l]] || 0.12; Z[i] = S[i] ? (DP[labels[l]] != null ? DP[labels[l]] : 0.4) : 0;
+      if (ic) { iceC[0] += lut[l][0]; iceC[1] += lut[l][1]; iceC[2] += lut[l][2]; ni++; }
+      if (!S[i] && !ic) { K[i] = 1; C[0][i] = lut[l][0]; C[1][i] = lut[l][1]; C[2][i] = lut[l][2]; }
+    }
+    // the ground colour everywhere (also under ice and water): the nearest known ground, softly blended
+    const out = [new Float32Array(N), new Float32Array(N), new Float32Array(N)], done = new Uint8Array(N);
+    [bare ? 0 : 1, 1, 4, 12, 40].forEach(r => { if (r * 2 + 1 > rows) return; const k = boxW(K.slice(), cols, rows, r), cc = C.map(c => boxW(c.slice(), cols, rows, r)); for (let i = 0; i < N; i++) if (!done[i] && k[i] > 1e-4) { done[i] = 1; for (let q = 0; q < 3; q++) out[q][i] = cc[q][i] / k[i]; } });
+    const ti = labels.indexOf('tundra'), fb = ti >= 0 ? lut[ti] : [120, 112, 100]; for (let i = 0; i < N; i++) if (!done[i]) for (let q = 0; q < 3; q++) out[q][i] = fb[q];
+    if (!bare) out.forEach(f => boxW(f, cols, rows, 1));
+    // craters on airless ground: a bowl, a bright rim, a few rays (fixed by the body, drawn in proportion to the latitude)
+    let craters = null; if (labels.some(l => l === 'mare' || l === 'lunarhigh' || l === 'crater' || l === 'regolith' || l === 'rockpit')) { craters = []; for (let k = 0; k < 420; k++) { const y = Math.acos(1 - 2 * h2(k, 1, 901)) / Math.PI * rows; craters.push([h2(k, 2, 901) * cols, y, 1.1 + 11 * Math.pow(h2(k, 3, 901), 7), h2(k, 4, 901) < 0.12 ? 1 : 0]); } }
+    const lc = n => { const j = labels.indexOf(n); return j >= 0 ? lut[j] : biomeColor(D.V, D.methane, n); };
+    D.sat = { hasSea, capOn, craters, warp: bare ? 0.1 : 1, S, Z: boxW(boxW(Z, cols, rows, 3), cols, rows, 3), I: boxW(I, cols, rows, 2), R: boxW(R, cols, rows, 1), E: boxW(E, cols, rows, 1), Ls: boxW(boxW(Ls, cols, rows, 2), cols, rows, 2), C: out, ice: ni ? mix(iceC.map(x => x / ni), [240, 246, 252], 0.35) : [240, 246, 252], shelf: mix(lc('shelf'), D.methane ? [150, 110, 60] : [70, 168, 178], 0.45), sea: mix(lc('sea'), [10, 40, 84], D.methane ? 0 : 0.45), deep: mix(lc('deep'), [5, 18, 48], D.methane ? 0 : 0.5) };
+    return D.sat;
+  }
   function paintField(D, v, Wp, Hp, o) {
     o = o || {};
-    const { rows, cols, elev, bio, reg, lut, sea } = D;
-    const dx = (v.x1 - v.x0) / Wp, dy = (v.y1 - v.y0) / Hp, pxc = Math.max(dx, dy);       // cells per pixel
-    const UL = new Uint8Array(4), UW = new Float32Array(4), CI = new Int32Array(4), CW = new Float32Array(4), CR = new Float32Array(Wp * Hp * 3), seaA = new Uint8Array(Wp * Hp), hgt = new Float32Array(Wp * Hp), lab = new Uint8Array(Wp * Hp), regA = o.reg ? new Uint16Array(Wp * Hp) : null;
-    const nwx = noiseP(cols, 0.55, 11), nwy = noiseP(cols, 0.55, 12), nw2x = noiseP(cols, 1.9, 13), nw2y = noiseP(cols, 1.9, 14);
-    const fd1 = 1 / (8 * pxc), HO = [[0.9, noiseP(cols, 0.9, 15)], [2.5, noiseP(cols, 2.5, 16)]];       // relief octaves: slope stays about the same at every octave (amp ~ 0.04 / freq)
-    if (fd1 > 3) { HO.push([Math.min(fd1, 60), noiseP(cols, Math.min(fd1, 60), 17)]); HO.push([Math.min(fd1 * 2.4, 140), noiseP(cols, Math.min(fd1 * 2.4, 140), 20)]); }
-    const wrapC = c => ((c % cols) + cols) % cols;
+    const { rows, cols, bio, reg, sea } = D, F = fieldsOf(D), sl = D.seaLevel;
+    const dx = (v.x1 - v.x0) / Wp, dy = (v.y1 - v.y0) / Hp, pxc = Math.max(dx, dy), top = 1 / (2.6 * pxc);        // top = the finest wave a pixel can show
+    const N = Wp * Hp, hgt = new Float32Array(N), kind = new Float32Array(N), icA = new Float32Array(N), CR = new Float32Array(N * 3), regA = o.reg ? new Uint16Array(N) : null;
+    const n = (f, s) => noiseP(cols, f, s);
+    // slow waves are read from a coarse net (one knot every 4 pixels) - same picture, a fraction of the work
+    const CW = (Wp >> 2) + 2, CH = (Hp >> 2) + 2, coarse = f => { const A = new Float32Array(CW * CH); for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) A[j * CW + i] = f(v.x0 + (i * 4 + 0.5) * dx, v.y0 + (j * 4 + 0.5) * dy);
+      return (x, y) => { const X = ((x - v.x0) / dx - 0.5) / 4, Y = ((y - v.y0) / dy - 0.5) / 4, i = X | 0, j = Y | 0, a = X - i, b = Y - j, o = j * CW + i; return (A[o] * (1 - a) + A[o + 1] * a) * (1 - b) + (A[o + CW] * (1 - a) + A[o + CW + 1] * a) * b; }; };
+    const wA = coarse(n(0.045, 31)), wB = coarse(n(0.045, 32)), wC = coarse(n(0.14, 33)), wD = coarse(n(0.14, 34)), wE = n(0.45, 35), wF = n(0.45, 36), wG = n(1.4, 37);
+    const nwx = n(0.55, 11), nwy = n(0.55, 12), nw2x = n(1.9, 13), nw2y = n(1.9, 14);
+    const RO = []; for (let f = 0.35, a = 0.085, s = 50; f < Math.min(top, 60) && RO.length < 7; f *= 2.05, a *= 0.52, s++) RO.push([n(f, s), a, 0, 0.5 / f]);
+    const rot = n(1.1, 71), mot = coarse(n(0.22, 61)), mot2 = n(0.9, 62), mot3 = n(Math.min(top, 3.6), 63), mot4 = n(Math.min(top, 14), 64);
+    const wrapC = c => ((c % cols) + cols) % cols, cR = r => r < 0 ? 0 : r >= rows ? rows - 1 : r;
+    let i0 = 0, i1 = 0, i2 = 0, i3 = 0, w0 = 0, w1 = 0, w2 = 0, w3 = 0;
+    const at = (x, y) => { const fx = x - 0.75, fy = y - 0.5, xi = Math.floor(fx), yi = Math.floor(fy), tx_ = fx - xi, ty_ = fy - yi, ya = cR(yi) * cols, yb = cR(yi + 1) * cols, xa = wrapC(xi), xb = wrapC(xi + 1);
+      i0 = ya + xa; i1 = ya + xb; i2 = yb + xa; i3 = yb + xb; w0 = (1 - tx_) * (1 - ty_); w1 = tx_ * (1 - ty_); w2 = (1 - tx_) * ty_; w3 = tx_ * ty_; };
+    const smp = A => A[i0] * w0 + A[i1] * w1 + A[i2] * w2 + A[i3] * w3;
+    const c0 = F.C[0], c1 = F.C[1], c2 = F.C[2];
     for (let py = 0; py < Hp; py++) {
       const gy = v.y0 + (py + 0.5) * dy;
       for (let px = 0; px < Wp; px++) {
         const gx = v.x0 + (px + 0.5) * dx, i = py * Wp + px;
-        const wx = gx + (nwx(gx, gy) - 0.5) * 1.1 + (nw2x(gx, gy) - 0.5) * 0.7, wy = gy + (nwy(gx, gy) - 0.5) * 1.1 + (nw2y(gx, gy) - 0.5) * 0.7;
-        // smooth labels: bilinear weights of the 4 cells around the warped point (hex grid stays internal), sharpened, argmax decides label/region
-        const lfx = wx - 0.75, lfy = wy - 0.5, lx0 = Math.floor(lfx), ly0 = Math.floor(lfy), ltx = lfx - lx0, lty = lfy - ly0;
-        const lya = ly0 < 0 ? 0 : ly0 >= rows ? rows - 1 : ly0, lyb = ly0 + 1 < 0 ? 0 : ly0 + 1 >= rows ? rows - 1 : ly0 + 1, lxa = wrapC(lx0), lxb = wrapC(lx0 + 1);
-        CI[0] = lya * cols + lxa; CI[1] = lya * cols + lxb; CI[2] = lyb * cols + lxa; CI[3] = lyb * cols + lxb;
-        CW[0] = (1 - ltx) * (1 - lty); CW[1] = ltx * (1 - lty); CW[2] = (1 - ltx) * lty; CW[3] = ltx * lty;
-        // relief: bilinear of the cell elevations (the half-row offset is averaged out)
-        let fx = gx - 0.75, fy = gy - 0.5; let x0 = Math.floor(fx), y0 = Math.floor(fy); const tx_ = fx - x0, ty_ = fy - y0;
-        let ya = y0 < 0 ? 0 : y0 >= rows ? rows - 1 : y0, yb = y0 + 1 < 0 ? 0 : y0 + 1 >= rows ? rows - 1 : y0 + 1; const xa = wrapC(x0), xb = wrapC(x0 + 1);
-        const e = ((elev[ya * cols + xa] * (1 - tx_) + elev[ya * cols + xb] * tx_) * (1 - ty_) + (elev[yb * cols + xa] * (1 - tx_) + elev[yb * cols + xb] * tx_) * ty_) / 255;
-        let h = e; for (let q = 0; q < HO.length; q++) h += (HO[q][1](gx, gy) - 0.5) * 0.04 / HO[q][0];
-        hgt[i] = h;
-        let bw = -1, bi = 0, nu = 0, wS = 0, wL = 0;
-        for (let q = 0; q < 4; q++) { const l = bio[CI[q]]; if (CW[q] > bw) { bw = CW[q]; bi = CI[q]; } let u = 0; for (; u < nu; u++) if (UL[u] === l) break; if (u === nu) { UL[nu++] = l; UW[u] = 0; } if (sea[l]) wS += CW[q]; else wL += CW[q]; }
-        const isS = wS < 1e-6 ? false : wL < 1e-6 ? true : h < D.seaLevel;
-        let tot = 0, cr = 0, cg = 0, cb = 0, kb = -1, kl = bio[bi];
-        for (let u = 0; u < nu; u++) {
-          const l = UL[u]; if (sea[l] !== isS) continue; const M = memOf(D, l);
-          const w = (M[CI[0]] * (1 - ltx) + M[CI[1]] * ltx) * (1 - lty) + (M[CI[2]] * (1 - ltx) + M[CI[3]] * ltx) * lty, w3 = w * w * w; const cc = lut[l];
-          tot += w3; cr += cc[0] * w3; cg += cc[1] * w3; cb += cc[2] * w3; if (w > kb) { kb = w; kl = l; }
+        const lx = gx + (nwx(gx, gy) - 0.5) * 1.1 + (nw2x(gx, gy) - 0.5) * 0.7, ly = gy + (nwy(gx, gy) - 0.5) * 1.1 + (nw2y(gx, gy) - 0.5) * 0.7;
+        at(lx, ly);
+        if (regA) { let b = i0, bw = w0; if (w1 > bw) { b = i1; bw = w1; } if (w2 > bw) { b = i2; bw = w2; } if (w3 > bw) b = i3; regA[i] = reg[b]; }        // regions keep exactly their old outline
+        const wS = F.S[i0] * w0 + F.S[i1] * w1 + F.S[i2] * w2 + F.S[i3] * w3;
+        at(gx, gy);
+        const rough = smp(F.R); let h = smp(F.E), rel = 0; const nO = wS > 0.999 && rough < 0.3 ? Math.min(2, RO.length) : RO.length;        // open water needs no ridges
+        const jx = (lx - gx) * 2 + (rot(gy * 1.7, gx * 1.3) - 0.5), jy = (ly - gy) * 2 - (rot(gx * 1.9, gy * 1.1) - 0.5);
+        for (let q = 0; q < nO; q++) { const z = RO[q], u = z[0](gx + jx * 2.4 * z[3], gy + jy * 2.4 * z[3]), rd = 1 - Math.abs(2 * u - 1); rel += (rd * rd * rough * 0.75 + (u - 0.5) * (1 - rough) * 0.42) * z[1]; }
+        const isS = wS < 1e-6 ? false : wS > 1 - 1e-6 ? true : h + rel * 0.25 < sl;
+        // colour comes from a point pushed around by slow noise: no ruler-straight climate bands
+        const ax = (wA(gx, gy) - 0.5) * 12 + (wC(gx, gy) - 0.5) * 6 + (wE(gx, gy) - 0.5) * 3, ay = (wB(gx, gy) - 0.5) * 15 + (wD(gx, gy) - 0.5) * 7 + (wF(gx, gy) - 0.5) * 3 + (wG(gx, gy) - 0.5);
+        at(gx + ax * F.warp, gy + ay * F.warp);
+        const m1 = mot(gx, gy) - 0.5, m2 = mot2(gx, gy) - 0.5, m3 = mot3(gx, gy) - 0.5, m4 = mot4(gx, gy) - 0.5;
+        let r, g, b, ic = 0;
+        if (F.capOn) { const t = clamp((smp(F.I) - 0.42 + m2 * 0.35 + m3 * 0.22) / (isS ? 0.10 : 0.26)); ic = t * t * (3 - 2 * t); if (isS && ic > 0) { const solid = clamp((smp(F.I) - 0.6) / 0.3); ic *= 0.72 + 0.28 * Math.max(solid, clamp((m2 * 1.4 + m3 * 0.7 + 0.35) * 1.6)); } }
+        if (isS) {
+          const near = smp(F.Ls), z = smp(F.Z), t = clamp(z * 1.05 - near * 0.75 + m1 * 0.16 + m2 * 0.06);         // shallow = close to land and not deep
+          const A = F.shelf, B = F.sea, Q = F.deep, k = t < 0.45 ? t / 0.45 : (t - 0.45) / 0.55, e = k * k * (3 - 2 * k), U = t < 0.45 ? A : B, V2 = t < 0.45 ? B : Q, f = 1 + m2 * 0.06 + rel * 0.6;
+          r = (U[0] + (V2[0] - U[0]) * e) * f; g = (U[1] + (V2[1] - U[1]) * e) * f; b = (U[2] + (V2[2] - U[2]) * e) * f;
+        } else {
+          r = smp(c0); g = smp(c1); b = smp(c2);
+          const f = 1 + m1 * 0.16 + m2 * 0.18 + m3 * 0.16 + m4 * 0.12, dry = m1 * 16 + m2 * 12; r = r * f + dry; g = g * f + dry * 0.45; b = b * f - dry * 0.3;
+          if (rough > 0.3) { const t = clamp((rough - 0.3) * 0.9) * clamp(0.35 + rel * 5); r += (134 - r) * t * 0.45; g += (122 - g) * t * 0.45; b += (108 - b) * t * 0.45; }        // bare rock along the ridges
         }
-        if (tot < 1e-12) { const cc = lut[bio[bi]]; cr = cc[0]; cg = cc[1]; cb = cc[2]; tot = 1; kl = bio[bi]; }
-        lab[i] = kl; seaA[i] = isS ? 1 : 0; if (regA) regA[i] = reg[bi];
-        CR[i * 3] = cr / tot; CR[i * 3 + 1] = cg / tot; CR[i * 3 + 2] = cb / tot;
+        if (ic > 0) { const Q = F.ice, f = isS ? 0.93 : 1; r += (Q[0] * f - r) * ic; g += (Q[1] * f - g) * ic; b += (Q[2] * f - b) * ic; }
+        hgt[i] = isS ? sl * 0.6 + rel * 0.10 + (h - sl) * 0.35 : h * 0.9 + rel; kind[i] = isS ? 1 - ic : 0; icA[i] = ic;
+        CR[i * 3] = r; CR[i * 3 + 1] = g; CR[i * 3 + 2] = b;
       }
     }
-    const c = document.createElement('canvas'); c.width = Wp; c.height = Hp; const x = c.getContext('2d'); const im = x.createImageData(Wp, Hp); const dd = im.data;
-    const grain = noiseP(cols, Math.min(60, 1 / (7 * pxc)), 18), grain2 = noiseP(cols, Math.min(160, 1 / (3 * pxc)), 19);
-    const sea0 = D.seaLevel, dark = [4, 16, 42];
-    for (let py = 0; py < Hp; py++) {
-      const gy = v.y0 + (py + 0.5) * dy;
-      for (let px = 0; px < Wp; px++) {
-        const i = py * Wp + px, gx = v.x0 + (px + 0.5) * dx;
-        const isSea = seaA[i] === 1;
-        const hl = hgt[py * Wp + (px > 0 ? px - 1 : px)], hr = hgt[py * Wp + (px < Wp - 1 ? px + 1 : px)], hu = hgt[(py > 0 ? py - 1 : py) * Wp + px], hd = hgt[(py < Hp - 1 ? py + 1 : py) * Wp + px];
-        const slope = ((hl - hr) * 0.75 + (hu - hd) * 0.55) / (2 * pxc);       // light from the north-west
-        let sh = clamp(1 + slope * (isSea ? 0.5 : 2.2), 0.62, 1.38);
-        const n = (grain(gx, gy) - 0.5) * 0.13 + (grain2(gx, gy) - 0.5) * 0.05;
-        const k2 = sh + n;
-        let R = CR[i * 3] * k2, Gc = CR[i * 3 + 1] * k2, B = CR[i * 3 + 2] * k2;
-        if (isSea) { const t = clamp((sea0 - hgt[i]) * 1.4, 0, 0.5); R += (dark[0] - R) * t; Gc += (dark[1] - Gc) * t; B += (dark[2] - B) * t; }
-        const o4 = i * 4; dd[o4] = R < 0 ? 0 : R > 255 ? 255 : R; dd[o4 + 1] = Gc < 0 ? 0 : Gc > 255 ? 255 : Gc; dd[o4 + 2] = B < 0 ? 0 : B > 255 ? 255 : B; dd[o4 + 3] = 255;
+    if (F.craters) F.craters.forEach(([qx, qy, qr, ray]) => {
+      const sq = 1 / Math.max(0.3, Math.sin(Math.PI * qy / rows)), R2 = qr * (ray ? 4.5 : 1.7);
+      for (let sh = -cols; sh <= cols; sh += cols) {
+        const X0 = Math.max(0, Math.floor((qx + sh - R2 * sq - v.x0) / dx)), X1 = Math.min(Wp - 1, Math.ceil((qx + sh + R2 * sq - v.x0) / dx)), Y0 = Math.max(0, Math.floor((qy - R2 - v.y0) / dy)), Y1 = Math.min(Hp - 1, Math.ceil((qy + R2 - v.y0) / dy)); if (X1 < X0) continue;
+        for (let py = Y0; py <= Y1; py++) for (let px = X0; px <= X1; px++) {
+          const ux = (v.x0 + (px + 0.5) * dx - qx - sh) / sq, uy = v.y0 + (py + 0.5) * dy - qy, wob = 1 + (mot2(ux + qx, uy + qy) - 0.5) * 0.25, q = Math.hypot(ux, uy) / qr * wob, i = py * Wp + px; if (kind[i]) continue;
+          if (q < 1.7) { const hh = q < 1 ? (q * q - 0.75) * 0.05 : 0.0125 * Math.exp(-(q - 1) * 5); hgt[i] += hh * Math.min(2.4, qr) * 0.9; const f = q < 0.85 ? 0.88 : q < 1.15 ? 1.08 : 1; CR[i * 3] *= f; CR[i * 3 + 1] *= f; CR[i * 3 + 2] *= f; }
+          if (ray && q > 0.9 && q < 4.5) { const an = Math.atan2(uy, ux), k = clamp(vn2(Math.cos(an) * 5 + qx, Math.sin(an) * 5 + qy, 77) * 1.7 - 0.75) * Math.pow(1 - (q - 0.9) / 3.6, 1.6) * 30; CR[i * 3] += k; CR[i * 3 + 1] += k; CR[i * 3 + 2] += k; }
+        }
       }
+    });
+    const c = document.createElement('canvas'); c.width = Wp; c.height = Hp; const x = c.getContext('2d'), im = x.createImageData(Wp, Hp), dd = im.data;
+    let c2d = null, dat = null; if (o.reg) { c2d = document.createElement('canvas'); c2d.width = Wp; c2d.height = Hp; dat = c2d.getContext('2d').createImageData(Wp, Hp); }
+    const ks = 1 / (2 * Math.max(pxc, 0.05)), wrapX = v.x1 - v.x0 >= cols - 1e-6;
+    for (let py = 0; py < Hp; py++) for (let px = 0; px < Wp; px++) {
+      const i = py * Wp + px, xl = px > 0 ? i - 1 : wrapX ? i + Wp - 1 : i, xr = px < Wp - 1 ? i + 1 : wrapX ? i - Wp + 1 : i;
+      const coast = kind[xl] !== kind[xr] && (kind[xl] === 0 || kind[xr] === 0);
+      const sx = coast ? 0 : (hgt[xl] - hgt[xr]) * ks, sy = (hgt[py > 0 ? i - Wp : i] - hgt[py < Hp - 1 ? i + Wp : i]) * ks, s = (sx * 0.8 + sy * 0.6) * (kind[i] > 0.5 ? 1.2 : icA[i] > 0.5 ? 2.2 : 3.4);        // light from the north-west
+      const sh = 1 + (s > 0 ? s / (1 + s) * 0.62 : s / (1 - s * 1.1) * 0.95), o4 = i * 4, cold = sh < 1 ? (1 - sh) * 14 : 0, warm = sh > 1 ? (sh - 1) * 12 : 0;
+      dd[o4] = CR[i * 3] * sh + warm; dd[o4 + 1] = CR[i * 3 + 1] * sh + warm * 0.7; dd[o4 + 2] = CR[i * 3 + 2] * sh + cold; dd[o4 + 3] = 255;
+      if (dat) { dat.data[o4] = clamp(hgt[i]) * 255; dat.data[o4 + 1] = kind[i] * 255; dat.data[o4 + 2] = icA[i] * 255; dat.data[o4 + 3] = 255; }
     }
-    x.putImageData(im, 0, 0);
-    return { canvas: c, reg: regA, W: Wp, H: Hp };
+    x.putImageData(im, 0, 0); if (dat) c2d.getContext('2d').putImageData(dat, 0, 0);
+    return { canvas: c, data: c2d, reg: regA, W: Wp, H: Hp };
   }
 
-  // soft membership of one biome label over the hex grid (blurred one-hot, cached): lets boundaries curve instead of stepping
-  function memOf(D, l) {
-    const m = D.mem || (D.mem = {}); if (m[l]) return m[l];
-    const { rows, cols, bio } = D, F = new Float32Array(rows * cols), T = new Float32Array(rows * cols);
-    for (let i = 0; i < F.length; i++) F[i] = bio[i] === l ? 1 : 0;
-    for (let pass = 0; pass < 2; pass++) {
-      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) T[r * cols + c] = (F[r * cols + (c + cols - 1) % cols] + F[r * cols + c] * 2 + F[r * cols + (c + 1) % cols]) * 0.25;
-      for (let r = 0; r < rows; r++) { const ra = r > 0 ? r - 1 : 0, rb = r < rows - 1 ? r + 1 : r; for (let c = 0; c < cols; c++) F[r * cols + c] = (T[ra * cols + c] + T[r * cols + c] * 2 + T[rb * cols + c]) * 0.25; }
-    }
-    return (m[l] = F);
-  }
   // marching squares on a Float32 field -> flat segment list in field coords (i, j)
   const MS = [null, [[3, 0]], [[0, 1]], [[3, 1]], [[1, 2]], [[3, 0], [1, 2]], [[0, 2]], [[3, 2]], [[2, 3]], [[0, 2]], [[0, 1], [2, 3]], [[1, 2]], [[1, 3]], [[0, 1]], [[0, 3]], null];
   function marching(F, w, h, thr, out, tf) {
@@ -238,7 +273,7 @@
       let any = false; for (let i = 0; i < W * H; i++) { const m = regFac[reg[i]] === k ? 1 : 0; M[i] = m; if (m) any = true; }
       if (!any) { segs.push([]); return; }
       blurF(M, W, H, 2);
-      for (let i = 0; i < W * H; i++) { const a = clamp((M[i] - 0.35) / 0.3); const sm = a * a * (3 - 2 * a) * 0.30; if (sm > alpha[i]) { alpha[i] = sm; const o = i * 4; dd[o] = t.c[0]; dd[o + 1] = t.c[1]; dd[o + 2] = t.c[2]; dd[o + 3] = sm * 255; } }
+      for (let i = 0; i < W * H; i++) { const a = clamp((M[i] - 0.35) / 0.3); const sm = a * a * (3 - 2 * a) * 0.13; if (sm > alpha[i]) { alpha[i] = sm; const o = i * 4; dd[o] = t.c[0]; dd[o + 1] = t.c[1]; dd[o + 2] = t.c[2]; dd[o + 3] = sm * 255; } }
       const sg = []; marching(M, W, H, 0.5, sg); const sx = cols / W, sy = rows / H;
       for (let i = 0; i < sg.length; i += 2) { sg[i] = (sg[i] + 0.5) * sx; sg[i + 1] = (sg[i + 1] + 0.5) * sy; }
       segs.push(sg);
@@ -254,7 +289,7 @@
     const sig = sigOf(d); let hit = BASE.find(b => b.sig === sig);
     if (hit) return hit.base;
     const D = await decodePlanet(d);
-    const Wp = Math.round(clamp(D.cols * 2.5, 1024, 1500)), Hp = Math.round(Wp * D.rows / D.cols);
+    const Wp = Math.round(clamp(D.cols * 2.5, 1024, 1280)), Hp = Math.round(Wp * D.rows / D.cols);
     const t0 = performance.now();
     const base = paintField(D, { x0: 0, y0: 0, x1: D.cols, y1: D.rows }, Wp, Hp, { reg: true });
     base.D = D; base.paintMs = Math.round(performance.now() - t0);
@@ -306,6 +341,7 @@
   function putL(lab, s, x, y, o) { lab.g.textAlign = 'left'; lab.g.textBaseline = 'alphabetic'; return lab.put(s, x, y, o); }
   function pcSite(d) {
     const hi = G.state.hereInfo, here = hi && (hi.here || hi.place || hi.id); if (!here || !d.sites) return null;
+    const own = d.sites.find(s => s.here); if (own) return own;   // STARTPIN · the author's town the character is somewhere inside of
     return d.sites.find(s => s.place_id && (here === s.place_id || String(here).indexOf(s.place_id + '_') === 0)) || null;
   }
   function pcIcon(g, x, y, P) {
@@ -529,6 +565,12 @@
           marks.push({ s, x, y, r, tier });
         });
       });
+      marks.forEach(m => {                                         // SATLOOK · a settlement has a footprint: streets and blocks around the mark, as wide as the place is big
+        const s = m.s, ext = s.restricted ? 0 : ({ capital: 1.5, city: 1.05, town: 0.7, dome: 0.6, native: 0.7, floating: 0.5, spaceport: 0.6, village: 0.4, factory: 0.5, outpost: 0.3 })[s.t]; if (!ext) return;
+        const R = Math.min(90, Math.max(m.r + 3, ext * st.k * 0.55)); let q = hashStr(String(s.id)); const rn = () => ((q = (Math.imul(q, 1664525) + 1013904223) >>> 0) / 4294967296), nb = Math.round(ext * 90), px = Math.max(1.3, R * 0.05);
+        const arms = 4 + Math.floor(rn() * 3), a0 = rn() * 6.28; g.strokeStyle = 'rgba(214,206,188,.55)'; g.lineWidth = Math.max(0.8, px * 0.35); g.beginPath(); for (let i = 0; i < arms; i++) { const a = a0 + i / arms * 6.283; g.moveTo(m.x, m.y); g.lineTo(m.x + Math.cos(a) * R, m.y + Math.sin(a) * R); } g.stroke();
+        for (let i = 0; i < nb; i++) { const on = rn() < 0.6, d = Math.pow(rn(), on ? 0.9 : 0.65) * R * (on ? 1 : 0.72), a = on ? a0 + Math.floor(rn() * arms) / arms * 6.283 + (rn() - 0.5) * 0.4 : rn() * 6.283, w = px * (0.8 + rn() * 1.1); g.fillStyle = ['rgba(222,218,208,.85)', 'rgba(168,164,158,.85)', 'rgba(120,120,126,.8)', 'rgba(196,170,140,.8)'][i & 3]; g.fillRect(m.x + Math.cos(a) * d - w / 2, m.y + Math.sin(a) * d - w / 2, w, w * (0.7 + rn() * 0.5)); }
+      });
       marks.forEach(m => lab.block(m.x, m.y, m.r + 2));
       marks.forEach(m => {
         const { s, x, y, r, tier } = m; const sel = selected && selected.t === 'site' && selected.s === s;
@@ -555,7 +597,7 @@
       terrList.forEach((t, k) => {
         const sg = terr.segs[k]; if (!sg || !sg.length) return; const c = t.c;
         g.beginPath(); for (let i = 0; i < sg.length; i += 4) { const [px, py] = st.toScreen(sg[i], sg[i + 1]), [qx, qy] = st.toScreen(sg[i + 2], sg[i + 3]); if (Math.max(px, qx) < -5 || Math.min(px, qx) > st.w + 5 || Math.max(py, qy) < -5 || Math.min(py, qy) > st.h + 5) continue; g.moveTo(px, py); g.lineTo(qx, qy); }
-        g.lineCap = 'round'; g.strokeStyle = 'rgba(14,16,28,.5)'; g.lineWidth = 4.2; g.stroke(); g.strokeStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',.28)'; g.lineWidth = 9; g.stroke(); g.strokeStyle = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; g.lineWidth = 1.8; g.stroke();
+        g.lineCap = 'round'; g.strokeStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',.16)'; g.lineWidth = 7; g.stroke(); g.strokeStyle = 'rgba(8,12,24,.45)'; g.lineWidth = 2.8; g.stroke(); g.strokeStyle = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; g.lineWidth = 1.2; g.stroke();
       });
     }
     function terrLabels(g, st, P, lab, z) {

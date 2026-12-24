@@ -8,7 +8,7 @@
 
 Runs entirely on your own machine · Bring your own AI provider · No account, no hosted backend
 
-### [⬇ Download PulsarPrime 2.23](https://github.com/BungNis/PulsarPrime/releases/latest)
+### [⬇ Download PulsarPrime 2.26](https://github.com/BungNis/PulsarPrime/releases/latest)
 
 Windows (double-click the `.exe`, no Python needed) · Linux (AppImage) · or the `.py` package · plus a sample world
 
@@ -225,5 +225,5 @@ Note: this license is not OSI-approved, so GitHub does not show a standard licen
 ---
 
 <div align="center">
-<sub>PulsarPrime 2.23 · a personal project, for people who want the world in their story to still be there tomorrow</sub>
+<sub>PulsarPrime 2.26 · a personal project, for people who want the world in their story to still be there tomorrow</sub>
 </div>

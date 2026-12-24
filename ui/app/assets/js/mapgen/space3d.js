@@ -21,7 +21,7 @@
       route_to: 'เส้นทางไป', jumps: 'ทอด', see_dest: 'ดูปลายทาง', clear: 'ยกเลิก', no_route: 'ไปไม่ได้ด้วยแผนที่ที่ถืออยู่', dest: 'ปลายทาง', secret_lanes: 'ใช้เส้นลับ {n} เส้น',
       rumour: 'ข่าวลือ', known: 'รู้จัก', been: 'เคยไป', range: 'ระยะกระโดด', fuel: 'เชื้อเพลิง', unlimited: 'ไม่จำกัด', help: 'ลาก = เลื่อน · คลิกขวาลากหรือ Q / E = หมุน · ล้อเมาส์หรือ + / − = ซูม · คลิกดาว = ข้อมูล · Esc = ปิดการ์ด',
       tier_note: 'ติ๊กออก = ซ่อนชั้นแผนที่ใบนั้นจากจอ (ใช้ดูว่าใบไหนเห็นอะไร) · เส้นที่ไม่มีในแผนที่ที่ถือจะไม่ถูกวาดและใช้วางเส้นทางไม่ได้',
-      lane_frontier: 'เส้นทางแนวชายแดน', lane_smuggle: 'เส้นทางลักลอบ', lane_secret_military: 'เส้นทางลับของทหาร', fcl: 'ผลสำรวจชายแดน {n} กระจุก', arm: 'เขตอารยธรรมอยู่บนแขนกังหัน', shapes: { spiral2: 'กังหัน 2 แขน', spiral3: 'กังหัน 3 แขน', spiral4: 'กังหัน 4 แขน', barred: 'กังหันมีคาน' },
+      lane_frontier: 'เส้นทางแนวชายแดน', lane_smuggle: 'เส้นทางลักลอบ', lane_secret_military: 'เส้นทางลับของทหาร', fcl: 'ผลสำรวจชายแดน {n} กระจุก', arm: 'เขตอารยธรรมอยู่บนแขนกังหัน', shapes: { spiral2: 'กังหัน 2 แขน', spiral3: 'กังหัน 3 แขน', spiral4: 'กังหัน 4 แขน', barred: 'กังหันมีคาน', flocculent: 'กังหันปุย', ring: 'วงแหวน', barring: 'วงแหวนมีคาน', lenticular: 'เลนส์', elliptical: 'ทรงรี', irregular: 'ไร้รูปทรง', tidal: 'คู่ดึงดูดกัน', polar: 'วงแหวนตั้งฉาก' },
       lg_halo: 'แสงฟ้ารอบนอก = เขตมนุษย์', lg_fill: 'สีพื้น+ขอบหนา = ฝ่าย', lg_sec: 'เส้นขาวบาง = ขอบเซกเตอร์ (ซูมเข้าถึงเห็น)', lg_dim: 'จุดจาง = ยังไม่สำรวจ', lg_lane: 'เส้นทางสาธารณะ', lg_choke: '◆ คอขวด = เส้นทางเดียวที่เชื่อมสองฝั่ง', shape: 'รูปทรง', fromseed: 'สุ่มจาก seed',
       view: 'มุมมอง 3 มิติของแผนที่อวกาศ', canvas_l: 'แผนที่กาแล็กซี 3 มิติ — ลากเพื่อเลื่อน ล้อเมาส์เพื่อซูม', ship: 'ยาน', sector_l: 'เซกเตอร์' },
     en: { here: 'Our ship', galaxy: 'Whole galaxy', search: 'Find a system…', search_l: 'Find a system', none_found: 'Not on the maps you hold', maps: 'Maps held', pub: 'Civilian / public (everyone has it)',
@@ -32,7 +32,7 @@
       route_to: 'Route to', jumps: 'jumps', see_dest: 'See destination', clear: 'Clear', no_route: 'cannot be reached with the maps you hold', dest: 'Destination', secret_lanes: 'uses {n} secret lanes',
       rumour: 'Rumour', known: 'Known', been: 'Been', range: 'Jump range', fuel: 'Fuel', unlimited: 'unlimited', help: 'Drag = pan · right-drag or Q / E = turn · wheel or + / − = zoom · click a star = info · Esc = close the card',
       tier_note: 'Untick = hide that map layer from the screen (to see what each one adds) · lanes not on a held map are not drawn and cannot be routed',
-      lane_frontier: 'Frontier lanes', lane_smuggle: 'Smuggler lanes', lane_secret_military: 'Secret military lanes', fcl: 'Frontier survey: {n} clusters', arm: 'Civilised space lies on a spiral arm', shapes: { spiral2: '2-arm spiral', spiral3: '3-arm spiral', spiral4: '4-arm spiral', barred: 'Barred spiral' },
+      lane_frontier: 'Frontier lanes', lane_smuggle: 'Smuggler lanes', lane_secret_military: 'Secret military lanes', fcl: 'Frontier survey: {n} clusters', arm: 'Civilised space lies on a spiral arm', shapes: { spiral2: '2-arm spiral', spiral3: '3-arm spiral', spiral4: '4-arm spiral', barred: 'Barred spiral', flocculent: 'Flocculent spiral', ring: 'Ring galaxy', barring: 'Barred ring', lenticular: 'Lenticular', elliptical: 'Elliptical', irregular: 'Irregular', tidal: 'Interacting pair', polar: 'Polar-ring galaxy' },
       lg_halo: 'Blue glow = human space', lg_fill: 'Fill + thick edge = faction', lg_sec: 'Thin white line = sector edge (zoom in)', lg_dim: 'Dim dot = unexplored', lg_lane: 'Public lane', lg_choke: '◆ Chokepoint = the only lane between two sides', shape: 'Shape', fromseed: 'from the seed',
       view: '3D view of the space map', canvas_l: '3D galaxy map - drag to pan, wheel to zoom', ship: 'Ship', sector_l: 'Sector' }
   };
@@ -122,9 +122,15 @@
   function build(stage, D, X) {
     const gl = stage.gl, cv = stage.canvas, UI = stage.ui, G_ = G;
     const n = D.n_known, nu = D.unk.length / 3, N = n + nu, arm = D.layout === 'armband', BD = D.backdrop;
-    const R_BG = arm ? 1650 : Math.max(120, BD.radius_ly * 1.15), SC = R_BG / 1650;
+    // GALSHAPE 12-22 · the shape is this world's own (server: backdrop.look). The surveyed region is a patch of that galaxy in BOTH layouts: an old round world keeps every distance
+    // and only sits at a place on the disc instead of pretending to be the whole galaxy
+    const LOOK = BD.look || BD.shape, SPIRAL = LOOK === 'barred' || LOOK === 'tidal' || LOOK === 'flocculent' || /^spiral/.test(LOOK);
+    // the surveyed region always lies INSIDE the star band it belongs to (owner 12-22): the galaxy is as big as it takes for the band to be wider than the region, F0 = where on the disc
+    const HALF = (() => { let m = 60; const w = a => { for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i])); }; w(D.x); for (let u = 0; u < D.unk.length; u += 3) m = Math.max(m, Math.abs(D.unk[u])); return m; })();
+    const F0 = { ring: 0.58, barring: 0.55, elliptical: 0.24, lenticular: 0.27, irregular: 0.28, polar: 0.2, flocculent: 0.45 }[LOOK] || 0.5;
+    const R_BG = Math.max(1650, HALF / 0.045), SC = R_BG / 1650;
     const ZMIN = 5, ZMAX = R_BG * 3.15, D_GAL = R_BG * 2.06;
-    const key = D.layout + '|' + N + '|' + BD.seed;
+    const key = D.layout + '|' + N + '|' + BD.seed + '|' + LOOK;
 
     // ---- the data in one index space: 0..n-1 = systems the PC knows, n.. = anonymous positions
     const RX = new Float32Array(N), RZ = new Float32Array(N), YS = new Float32Array(N);
@@ -182,8 +188,8 @@
     const ARM = { rot0: BD.rot0, twist: BD.twist, bar: BD.bar };
     const armAt = f => { const a = ARM.rot0 + f * ARM.twist + (ARM.bar ? 0.5 : 0), rr = f * R_BG + ARM.bar * R_BG * 0.6 * (1 - f); return [Math.cos(a) * rr, Math.sin(a) * rr]; };
     function placeRegion() {
-      if (!arm) { for (let i = 0; i < N; i++) { WP[3 * i] = RX[i]; WP[3 * i + 1] = YS[i]; WP[3 * i + 2] = RZ[i]; } return; }
-      const f0 = 0.55, h = 1e-3, A = armAt(f0 + h), B = armAt(f0 - h), L = Math.hypot(A[0] - B[0], A[1] - B[1]) / (2 * h);
+      if (!arm) { const c = armAt(F0); for (let i = 0; i < N; i++) { WP[3 * i] = c[0] + RX[i]; WP[3 * i + 1] = YS[i]; WP[3 * i + 2] = c[1] + RZ[i]; } return; }
+      const f0 = F0, h = 1e-3, A = armAt(f0 + h), B = armAt(f0 - h), L = Math.hypot(A[0] - B[0], A[1] - B[1]) / (2 * h);
       for (let i = 0; i < N; i++) {
         const along = RZ[i], across = RX[i], f = f0 + along / L;
         const c = armAt(f), c2 = armAt(f + h), tx_ = c2[0] - c[0], tz = c2[1] - c[1], tl = Math.hypot(tx_, tz);
@@ -193,32 +199,70 @@
     function makeBackground() {
       const r = rng(BD.seed), arms = BD.arms, bar = BD.bar;
       placeRegion();
-      const occ = new Set(); for (let i = 0; i < N; i++) occ.add(Math.floor(WP[3 * i] / 12) + ',' + Math.floor(WP[3 * i + 2] / 12));
+      // painted stars keep out of the surveyed ground only (dense cells of real systems); the thin frontier around it melts into the band, so no dark moat
+      const occ = new Set(), DC = new Map(), dk = i => Math.floor(WP[3 * i] / 36) + ',' + Math.floor(WP[3 * i + 2] / 36); for (let i = 0; i < N; i++) { const k = dk(i); DC.set(k, (DC.get(k) || 0) + 1); }
+      const cnt = [...DC.values()].sort((a, b) => a - b), dense = (cnt[Math.floor(cnt.length * 0.6)] || 0) * 0.45; for (let i = 0; i < N; i++) if (DC.get(dk(i)) >= dense) occ.add(Math.floor(WP[3 * i] / 12) + ',' + Math.floor(WP[3 * i + 2] / 12));
       const TEMP = [[.66, .76, 1], [.86, .9, 1], [1, .97, .9], [1, .9, .72], [1, .78, .58]];
       const pos = [], col = [], siz = [], alp = [], haze = [];
+      const q0 = [0, 0, 0, 0, 0], TAU = 6.2831853, R = R_BG;                                     // q0 = x, y, z, warmth, dimness of the star being placed
+      const put = (x, y, z, w, d) => { q0[0] = x; q0[1] = y; q0[2] = z; q0[3] = w; q0[4] = d; };
+      const bulge = (k, flat) => { const rr = Math.abs(gauss(r)) * R * k, a = r() * TAU; put(Math.cos(a) * rr, gauss(r) * R * k * flat, Math.sin(a) * rr * 0.85, 2, 1); };
+      const disc = (scale, thick, w, d) => { const rr = Math.min(R * 1.08, -Math.log(1 - r() * 0.985) * R * scale), a = r() * TAU; put(Math.cos(a) * rr, gauss(r) * thick * SC, Math.sin(a) * rr, w, d); };
+      const armStar = (n, tw, wide) => { const k = Math.floor(r() * n), d = Math.pow(r(), 0.8) * R, f = d / R, a = ARM.rot0 + k * TAU / n + f * tw + gauss(r) * (0.2 * (1 - f) + 0.06) * wide + (bar ? 0.5 : 0), rr = d + bar * R * 0.6 * (1 - f); put(Math.cos(a) * rr, gauss(r) * (10 + 34 * (1 - f)) * SC, Math.sin(a) * rr, 0, 1); if (r() < 0.012) haze.push([q0[0], q0[1], q0[2], 0]); };
+      const ringStar = (at, w, warm) => { const a = r() * TAU, rr = R * (at + gauss(r) * w); put(Math.cos(a) * rr, gauss(r) * 14 * SC, Math.sin(a) * rr, warm, 1); if (r() < 0.008) haze.push([q0[0], q0[1], q0[2], 0]); };
+      const barStar = (len, wide) => { const u = (r() * 2 - 1) * R * len; put(u, gauss(r) * 16 * SC, gauss(r) * R * wide, 1.5, 1); };
+      const spots = Array.from({ length: LOOK === 'irregular' ? 26 : 150 }, () => { const a = r() * TAU, d = Math.sqrt(r()) * (LOOK === 'irregular' ? 0.75 : 0.95) * R; return [Math.cos(a) * d, Math.sin(a) * d, a, (0.35 + r()) * R, d]; });
+      const c0 = armAt(F0), side = Math.atan2(c0[1], c0[0]);
+      const twin = [Math.cos(side + 2.7) * R * 1.32, R * 0.12, Math.sin(side + 2.7) * R * 1.32];                             // the companion of a pair stands on the far side from the PC
+      const home = () => { const f = F0 + gauss(r) * 0.085, c = armAt(f); put(c[0] + gauss(r) * R * 0.036, gauss(r) * 16 * SC, c[1] + gauss(r) * R * 0.036, 0, 1); if (r() < 0.01) haze.push([q0[0], q0[1], q0[2], 0]); };      // the piece of star band the PC's region lives in, for shapes made of loose patches
+      const SHAPES = {
+        spiral(t) { if (t < 0.15) bulge(0.11, 0.36); else if (bar && t < 0.23) barStar(bar, 0.035); else if (t < 0.7) armStar(arms, ARM.twist, 1); else disc(0.3, 22, 1, 0.55); },
+        flocculent(t) {                                          // many short torn pieces of arm, no grand design
+          if (t < 0.1) bulge(0.07, 0.4); else if (t < 0.18) home(); else if (t < 0.66) { const k = spots[Math.floor(Math.pow(r(), 1.2) * spots.length)], u = gauss(r) * 0.2 * (0.5 + 200 * SC / Math.max(150 * SC, k[4])), rr = k[4] * (1 + u * 0.34) + gauss(r) * 20 * SC, a = k[2] + u; put(Math.cos(a) * rr, gauss(r) * 16 * SC, Math.sin(a) * rr, 0, 1); if (r() < 0.01) haze.push([q0[0], q0[1], q0[2], r() < 0.3 ? 1 : 0]); } else disc(0.32, 24, 1, 0.6); },
+        ring(t) { if (t < 0.24) bulge(0.085, 0.75); else if (t < 0.86) ringStar(0.58, 0.075, 0); else disc(0.4, 20, 1, 0.35); },
+        barring(t) { if (t < 0.12) bulge(0.08, 0.4); else if (t < 0.28) barStar(0.5, 0.04); else if (t < 0.68) ringStar(0.55, 0.045, 0.3); else if (t < 0.84) { const u = r(), a = Math.floor(r() * 2) * Math.PI + u * 2.4 + gauss(r) * 0.1, rr = R * (0.55 + 0.45 * u); put(Math.cos(a) * rr, gauss(r) * 14 * SC, Math.sin(a) * rr, 0, 0.8); if (r() < 0.006) haze.push([q0[0], q0[1], q0[2], 0]); } else disc(0.3, 20, 1, 0.4); },
+        lenticular(t) { if (t < 0.34) bulge(0.15, 0.55); else if (t < 0.92) disc(0.26, 16, 1.7, 0.85); else ringStar(0.72, 0.04, 1.4); },
+        elliptical() { const u = Math.min(0.96, r()), rr = R * 0.21 * Math.pow(1 / (Math.pow(u, -0.5) - 0.98), 0.62), a = r() * TAU, v = r() * 2 - 1, w = Math.sqrt(1 - v * v), k = rr > R * 1.15 ? R * 0.3 * r() : rr; put(Math.cos(a) * w * k, v * k * 0.5, Math.sin(a) * w * k * 0.74, 2.4, 0.8); },
+        irregular(t) {                                           // no centre to speak of: patches and star-forming clouds, thrown to one side
+          if (t < 0.09) home(); else if (t < 0.62) { const k = spots[Math.floor(Math.pow(r(), 1.5) * spots.length)], w = k[3] * 0.1; put(k[0] + gauss(r) * w * 1.5 + R * 0.1, gauss(r) * 40 * SC, k[1] + gauss(r) * w, 0, 1); if (r() < 0.012) haze.push([q0[0], q0[1], q0[2], r() < 0.55 ? 1 : 0]); } else if (t < 0.72) { const u = gauss(r); put(u * R * 0.3 + R * 0.08, gauss(r) * 30 * SC, u * R * 0.12 + gauss(r) * R * 0.06, 1, 0.9); } else { const rr = Math.abs(gauss(r)) * R * 0.5, a = r() * TAU; put(Math.cos(a) * rr * 1.2, gauss(r) * 46 * SC, Math.sin(a) * rr * 0.85, 0.8, 0.6); } },
+        tidal(t) {                                               // two galaxies passing: a bridge between them and a long tail thrown out behind
+          if (t < 0.13) bulge(0.1, 0.4); else if (t < 0.48) armStar(2, ARM.twist, 1.15); else if (t < 0.64) disc(0.28, 22, 1, 0.55);
+          else if (t < 0.78) { const rr = Math.abs(gauss(r)) * R * 0.13, a = r() * TAU, y = gauss(r) * R * 0.03; put(twin[0] + Math.cos(a) * rr, twin[1] + Math.sin(a) * rr * 0.6 + y, twin[2] + Math.sin(a) * rr * 0.7, 1.6, 1); }
+          else if (t < 0.89) { const u = r(), b = side + 2.7 - 0.5 * Math.sin(u * Math.PI), rr = R * (0.35 + 0.97 * u); put(Math.cos(b) * rr + gauss(r) * 34 * SC, twin[1] * u + gauss(r) * 20 * SC, Math.sin(b) * rr + gauss(r) * 34 * SC, 0.2, 0.7); if (r() < 0.01) haze.push([q0[0], q0[1], q0[2], 0]); }
+          else { const u = Math.pow(r(), 0.8), b = side - 1.1 - u * 1.5, rr = R * (0.8 + 0.85 * u); put(Math.cos(b) * rr + gauss(r) * (24 + 70 * u) * SC, R * 0.18 * u * u + gauss(r) * 24 * SC, Math.sin(b) * rr + gauss(r) * (24 + 70 * u) * SC, 0, 0.7); } },
+        polar(t) {                                               // a disc wearing a second ring of stars that stands upright
+          if (t < 0.2) bulge(0.09, 0.7); else if (t < 0.7) disc(0.2, 15, 1.5, 0.8); else { const a = r() * TAU, rr = R * (0.74 + gauss(r) * 0.05), h = Math.cos(a) * rr, o = gauss(r) * 18 * SC, b = side + Math.PI / 2; put(Math.cos(b) * h - Math.sin(b) * o, Math.sin(a) * rr, Math.sin(b) * h + Math.cos(b) * o, 0, 0.95); if (r() < 0.007) haze.push([q0[0], q0[1], q0[2], r() < 0.2 ? 1 : 0]); } }
+      };
+      const GC_ = R * 0.03, BANDH = new Map();                     // where the galaxy's own stars are, counted before the surveyed ground is cleared (read by the probe inBand)
+      const shape = SHAPES[LOOK] || SHAPES.spiral;
       for (let i = 0; i < 260000; i++) {
-        let x, z, y, t = r(), warm = 0, dim = 1;
-        if (t < 0.15) { const rr = Math.abs(gauss(r)) * R_BG * 0.11, a = r() * 6.283; x = Math.cos(a) * rr; z = Math.sin(a) * rr * 0.85; y = gauss(r) * R_BG * 0.04; warm = 2; }
-        else if (bar && t < 0.23) { const u = (r() * 2 - 1) * R_BG * bar; x = u; z = gauss(r) * R_BG * 0.035; y = gauss(r) * 16 * SC; warm = 1.5; }
-        else if (t < 0.7) {
-          const k = Math.floor(r() * arms), d = Math.pow(r(), 0.8) * R_BG, f = d / R_BG;
-          const a = ARM.rot0 + k * 6.283 / arms + f * ARM.twist + gauss(r) * (0.2 * (1 - f) + 0.06) + (bar ? 0.5 : 0);
-          const rr = d + bar * R_BG * 0.6 * (1 - f); x = Math.cos(a) * rr; z = Math.sin(a) * rr; y = gauss(r) * (10 + 34 * (1 - f)) * SC;
-          if (r() < 0.012) haze.push([x, y, z]);
-        } else {
-          const rr = Math.min(R_BG * 1.08, -Math.log(1 - r() * 0.985) * R_BG * 0.3), a = r() * 6.283; x = Math.cos(a) * rr; z = Math.sin(a) * rr; y = gauss(r) * 22 * SC; warm = 1; dim = 0.55;
-        }
-        if (occ.has(Math.floor(x / 12) + ',' + Math.floor(z / 12))) continue;
+        shape(r()); const x = q0[0], y = q0[1], z = q0[2], warm = q0[3]; if (Math.abs(y) < R * 0.15) { const k = Math.floor(x / GC_) + ',' + Math.floor(z / GC_); BANDH.set(k, (BANDH.get(k) || 0) + 1); }
+        if (Math.abs(y) < 60 && occ.has(Math.floor(x / 12) + ',' + Math.floor(z / 12))) continue;
         const ti = Math.min(4, Math.floor(r() * 3.2 + warm * r()));
-        pos.push(x, y, z); col.push(...TEMP[ti]); siz.push((0.9 + Math.pow(r(), 3) * 1.8) * Math.min(1, SC)); alp.push((0.35 + r() * 0.6) * dim);
+        pos.push(x, y, z); col.push(...TEMP[ti]); siz.push((0.9 + Math.pow(r(), 3) * 1.8) * Math.min(1, SC)); alp.push((0.35 + r() * 0.6) * q0[4]);
+      }
+      const nBand = siz.length;
+      if (N) for (let i = 0; i < 24000; i++) {                   // the band goes on right up to the edge of the region: neighbours nobody has surveyed
+        const k = Math.floor(r() * N), w = HALF * (0.12 + 0.75 * r() * r()), x = WP[3 * k] + gauss(r) * w, z = WP[3 * k + 2] + gauss(r) * w; if (occ.has(Math.floor(x / 12) + ',' + Math.floor(z / 12))) continue;
+        pos.push(x, gauss(r) * 14, z); col.push(...TEMP[Math.min(4, Math.floor(r() * 3.4))]); siz.push(0.9 + Math.pow(r(), 3) * 1.6); alp.push(0.3 + r() * 0.5);
       }
       const gp = [], gc = [], gs = [], ga = [];
-      const glow = (p, c, s, a) => { gp.push(...p); gc.push(...c); gs.push(s); ga.push(a); };
-      glow([0, 0, 0], [1, .8, .55], R_BG * 0.2, 0.6); glow([0, 0, 0], [1, .92, .8], R_BG * 0.06, 0.9); glow([0, 0, 0], [.32, .4, .7], R_BG * 1.15, 0.16);
-      for (const h of haze) glow(h, r() < 0.12 ? [.9, .45, .7] : [.42, .52, .95], (90 + r() * 120) * SC, 0.022);
+      const glow = (p, c, s, a) => { gp.push(p[0], p[1], p[2]); gc.push(...c); gs.push(s); ga.push(a); };
+      const CORE = { elliptical: [0.5, 0.75], lenticular: [0.34, 0.75], ring: [0.2, 0.85], irregular: [0.24, 0.22], flocculent: [0.14, 0.5], polar: [0.22, 0.8] }[LOOK] || [0.2, 0.6];
+      glow([0, 0, 0], [1, .8, .55], R_BG * CORE[0], CORE[1]); if (LOOK !== 'irregular') glow([0, 0, 0], [1, .92, .8], R_BG * 0.06, 0.9);
+      glow([0, 0, 0], LOOK === 'elliptical' || LOOK === 'lenticular' ? [.62, .5, .36] : [.32, .4, .7], R_BG * 1.15, LOOK === 'ring' ? 0.07 : 0.16);
+      if (LOOK === 'tidal') { glow(twin, [1, .8, .55], R_BG * 0.16, 0.6); glow(twin, [1, .92, .8], R_BG * 0.05, 0.8); }
+      for (const h of haze) glow(h, h[3] || r() < 0.12 ? [.9, .45, .7] : [.42, .52, .95], (90 + r() * 120) * SC, 0.022);
       const sp = [], sc = [], ss = [], sa = [];
-      for (let i = 0; i < 9000; i++) { const u = r() * 2 - 1, a = r() * 6.283, q = Math.sqrt(1 - u * u); sp.push(q * Math.cos(a) * 15000, u * 15000, q * Math.sin(a) * 15000); sc.push(...TEMP[Math.floor(r() * 5)]); ss.push(1); sa.push(0.25 + r() * 0.6); }
-      return { bp: new Float32Array(pos), b: { n: siz.length, p: buf(pos), c: buf(col), s: buf(siz), a: buf(alp) }, g: { n: gs.length, p: buf(gp), c: buf(gc), s: buf(gs), a: buf(ga) }, sky: { n: 9000, p: buf(sp), c: buf(sc), s: buf(ss), a: buf(sa) } };
+      for (let i = 0; i < 9000; i++) { const u = r() * 2 - 1, a = r() * 6.283, q = Math.sqrt(1 - u * u); { const D1 = 15000 * Math.max(1, SC); sp.push(q * Math.cos(a) * D1, u * D1, q * Math.sin(a) * D1); } sc.push(...TEMP[Math.floor(r() * 5)]); ss.push(1); sa.push(0.25 + r() * 0.6); }
+      // far galaxies in the sky, every one a kind of its own (disc / edge-on / ball / ring / pair), so the dark is not just dots
+      for (let g = 0; g < 34; g++) {
+        const u = r() * 2 - 1, a0 = r() * TAU, w = Math.sqrt(1 - u * u), D0 = 14000 * Math.max(1, SC), c = [w * Math.cos(a0) * D0, u * D0, w * Math.sin(a0) * D0], kind = g % 6, big = (90 + Math.pow(r(), 2) * 420) * Math.max(1, SC), warmG = kind === 2 || r() < 0.3;
+        let ax = [r() - 0.5, r() - 0.5, r() - 0.5], ay = [r() - 0.5, r() - 0.5, r() - 0.5]; const nrm = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }; ax = nrm(ax); const dt = ax[0] * ay[0] + ax[1] * ay[1] + ax[2] * ay[2]; ay = nrm(ay.map((q, i) => q - ax[i] * dt)); const sq = kind === 1 ? 0.12 : kind === 2 ? 0.7 : 0.35 + r() * 0.6, tw = 4 + r() * 3;
+        const n0 = Math.round(120 + big * 0.55 / Math.max(1, SC)); for (let i = 0; i < n0; i++) { let d = Math.pow(r(), 1.4), a = r() * TAU, ox = 0; if (kind === 0 || kind === 3) a = Math.floor(r() * 2) * Math.PI + d * tw + gauss(r) * 0.25; if (kind === 4) d = r() < 0.25 ? r() * 0.18 : 0.8 + gauss(r) * 0.07; if (kind === 5 && r() < 0.4) { d *= 0.45; ox = 1.1; } const px = (Math.cos(a) * d + ox) * big, py = Math.sin(a) * d * big * sq; sp.push(c[0] + ax[0] * px + ay[0] * py, c[1] + ax[1] * px + ay[1] * py, c[2] + ax[2] * px + ay[2] * py); sc.push(...(warmG || d < 0.25 ? [1, .86, .66] : [.72, .82, 1])); ss.push(1); sa.push(0.16 + 0.3 * (1 - d)); }
+        glow(c, warmG ? [1, .82, .6] : [.7, .78, 1], big * 0.9, 0.2);
+      }
+      return { nBand, band: { h: BANDH, c: GC_ }, bp: new Float32Array(pos), b: { n: siz.length, p: buf(pos), c: buf(col), s: buf(siz), a: buf(alp) }, g: { n: gs.length, p: buf(gp), c: buf(gc), s: buf(gs), a: buf(ga) }, sky: { n: ss.length, p: buf(sp), c: buf(sc), s: buf(ss), a: buf(sa) } };
     }
 
     // ---- territory: ONE texture on the galactic plane (armband only - a disc world has no sectors, so none is painted)
@@ -504,11 +548,11 @@
       const near = smooth(1400, 350, cam.d), close = smooth(160, 25, cam.d);
       drawPoints(G0.sky, true, 0.9, 1, 1.6);
       drawPoints(G0.g, true, 0.75 * (1 - 0.5 * close), 1, 4096);
-      drawPoints(G0.b, true, 1.0, 1, 2.3 + 4 * close);
+      drawPoints(G0.b, true, LOOK === 'irregular' || LOOK === 'flocculent' ? 1.35 : 1.0, 1, 2.3 + 4 * close);
       if (TER) { drawTerritory(TER.texF, 1 - 0.3 * close); drawTerritory(TER.texS, smooth(1500, 650, cam.d)); }
-      drawLines(LB, (0.08 + 0.92 * near + 0.8 * close) * (RB ? 0.35 : 1) * (arm ? 1 : 3));
+      drawLines(LB, (0.08 + 0.92 * near + 0.8 * close) * (RB ? 0.35 : 1) * (arm ? 1 : 0.6 + 2 * near));
       drawLines(WB, 0.55 + 0.6 * near); drawLines(RB, 3); drawLines(HB, 2.5); if (RP) drawPoints(RP, true, 1.4, 3, 7 + 8 * close);
-      drawPoints(PB, true, 0.35 + 0.75 * near + (arm ? 0 : 0.5), 1.2, 9 + 11 * close);
+      drawPoints(PB, true, 0.35 * Math.min(1, 0.25 + 1.2 / SC) + 0.75 * near + (arm ? 0 : 0.45 * near), 1.2, 9 + 11 * close);
       cv.dataset.painted = (+cv.dataset.painted || 0) + 1;
       // hover pick
       if (mouse && !drag && cam.d < 900) { const h = nearest(mouse[0], mouse[1], 16); if (h !== hover) { hover = h; free(HB); HB = h < 0 ? null : lineBuf(lanesOf(h), () => [1, 1, 1, 1]); needs = true; } mouse = null; }
@@ -518,9 +562,9 @@
       for (const el of UI.querySelectorAll('.s3-ui, .s3-qres')) if (!el.hidden && getComputedStyle(el).display !== 'none') { const r = el.getBoundingClientRect(); if (r.width) boxes.push([r.left - sr.left - 4, r.top - sr.top - 4, r.right - sr.left + 4, r.bottom - sr.top + 4]); }
       const fr = (x, y, w, h) => { for (const b of boxes) if (x < b[2] && x + w > b[0] && y < b[3] && y + h > b[1]) return false; boxes.push([x, y, x + w, y + h]); return true; };
       const tw = s => s.length * 6.6 + 10;
-      const regionN = arm ? D.fl.reduce((m, f) => m + ((f & 16) ? 0 : 1), 0) : 0;
-      if (arm && hereK >= 0 && near < 0.3) { const s = project(hereW()); if (s) label(li++, tx('human') + ' ' + regionN.toLocaleString() + ' ' + tx('systems'), 's3-big', s[0], s[1] - 60, 1 - near / 0.3); }
-      if (arm && near < 0.5) { const s = project([0, 0, 0]); if (s) label(li++, tx('core'), 's3-core', s[0], s[1] + 34, 1 - near / 0.5); }
+      const regionN = arm ? D.fl.reduce((m, f) => m + ((f & 16) ? 0 : 1), 0) : D.n_total || N;
+      if (hereK >= 0 && near < 0.3) { const s = project(hereW()); if (s) label(li++, tx('human') + ' ' + regionN.toLocaleString() + ' ' + tx('systems'), 's3-big', s[0], s[1] - 60, 1 - near / 0.3); }
+      if (LOOK !== 'irregular' && near < 0.5) { const s = project([0, 0, 0]); if (s) label(li++, tx('core'), 's3-core', s[0], s[1] + 34, 1 - near / 0.5); }
       if (hover >= 0) { const s = project(W(hover)); if (s) { label(li++, hover < n ? NAME[hover] : tx('unexplored'), 's3-hov', s[0], s[1], 1); fr(s[0], s[1] - 26, tw(hover < n ? NAME[hover] : tx('unexplored')), 20); } }
       const fo = smooth(300, 700, cam.d) * smooth(2400, 1300, cam.d);
       if (fo > 0.02) for (const o in FAC_C) { const a = FAC_C[o], s = project([a[0] / a[2], 0, a[1] / a[2]]); if (s) { label(li++, FACN[o] || '', 's3-fac', s[0], s[1], fo); fr(s[0] - 60, s[1] - 12, 120, 24); } }
@@ -607,8 +651,8 @@
     const api = {
       data: () => D,
       legend() {
-        const sh = (tx('shapes') || {})[BD.shape] || BD.shape;
-        return '<span class="mg-key"><i class="mg-dot"></i>' + esc(arm ? tx('shape') + ': ' + sh + ' (' + tx('fromseed') + ') · ' + tx('arm') : tx('shape') + ': ' + sh + ' (' + tx('fromseed') + ')') + '</span>' +
+        const sh = (tx('shapes') || {})[LOOK] || LOOK;
+        return '<span class="mg-key"><i class="mg-dot"></i>' + esc(arm ? tx('shape') + ': ' + sh + ' (' + tx('fromseed') + ')' + (SPIRAL ? ' · ' + tx('arm') : '') : tx('shape') + ': ' + sh + ' (' + tx('fromseed') + ')') + '</span>' +
           (arm ? '<span class="mg-key">' + esc(tx('lg_halo')) + '</span><span class="mg-key">' + esc(tx('lg_fill')) + '</span><span class="mg-key">' + esc(tx('lg_sec')) + '</span>' : '') +
           '<span class="mg-key"><i class="mg-dot mg-unk"></i>' + esc(tx('lg_dim')) + '</span><span class="mg-key">' + esc(tx('lg_lane')) + '</span>' + (arm ? '<span class="mg-key">' + esc(tx('lg_choke')) + '</span>' : '') +
           '<span class="mg-key mg-fine">' + esc(tx('help')) + '</span>';
@@ -628,7 +672,10 @@
     if (lastCam && lastKey === key) { cam.t = lastCam.t.slice(); cam.d = lastCam.d; cam.yaw = lastCam.yaw; }
     else { cam.t = [0, 0, 0]; cam.d = D_GAL; setTimeout(() => { if (alive && hereK >= 0) flyTo(hereW(), 110); }, 700); }
     // a handle for the render probe (tools/probes/space3d_s5_shots.py) - read-only helpers
-    G.space3d = { timing: { background_ms: Math.round(T1 - T0), region_ms: Math.round(T2 - T1) }, cam, flyTo, W, project: k => project(W(k)), planTo, clearRoute, showCard, hide: hideCard, data: D, N, n, hereK, nearestTo: (x, y) => nearest(x, y, 16), toggle: (ix, on) => { held[ix].on = on; mapsPanel(); buildStars(); buildLanes(); if (route) planTo(route.dest); dirty(); }, dirty, painted: () => +cv.dataset.painted || 0, goal: () => cam.goal };
+    G.space3d = { inBand: () => {                                    // probe: how many region systems have the galaxy's OWN stars around them (the filler above is not counted)
+      const c = G0.band.c, H = G0.band.h, need = 260000 / (Math.PI * R_BG * R_BG) * c * c; let ok = 0, far = 0;      // need = the density of a galaxy spread evenly over its disc
+      for (let i = 0; i < N; i++) { const x = WP[3 * i], z = WP[3 * i + 2]; if ((H.get(Math.floor(x / c) + ',' + Math.floor(z / c)) || 0) >= need) ok++; far = Math.max(far, Math.hypot(x, z) / R_BG); }
+      return { share: +(ok / N).toFixed(3), reach: +far.toFixed(2), half: Math.round(HALF), R: Math.round(R_BG) }; }, timing: { background_ms: Math.round(T1 - T0), region_ms: Math.round(T2 - T1) }, cam, flyTo, W, project: k => project(W(k)), planTo, clearRoute, showCard, hide: hideCard, data: D, N, n, hereK, nearestTo: (x, y) => nearest(x, y, 16), toggle: (ix, on) => { held[ix].on = on; mapsPanel(); buildStars(); buildLanes(); if (route) planTo(route.dest); dirty(); }, dirty, painted: () => +cv.dataset.painted || 0, goal: () => cam.goal };
     return api;
   }
 })();

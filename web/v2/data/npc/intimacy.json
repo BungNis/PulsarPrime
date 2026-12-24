@@ -2174,12 +2174,12 @@
    "max": 2,
    "from": "near",
    "len": [
-    400,
-    600
+    200,
+    350
    ],
    "lead": "FINISH PASSAGE (only if {who} finishes this turn, otherwise write none of it): ",
-   "male": "write it as a passage of its own, {lo}-{hi} characters (4-6 sentences), five beats in order: ① the edge: posture, breath, the muscles that lock · ② the pulses: {pulses} short pulses, each on its own line, with the release sound {sound} at each one (in asterisks, no throat made it) · ③ the load: amount, force and road as a picture, never an adjective · ④ the X-RAY: one or two sentences seen THROUGH the body, where the seed travels and settles (a condom: the condom itself, still where it is) · ⑤ the taker: the body receiving it, its voice and the after · both bodies stay on the page and stay together: no withdrawal, no tidying this turn · row (binding): {facts}",
-   "female": "write it as a passage of its own, {lo}-{hi} characters (4-6 sentences), five beats in order: ① before: the build, held breath, what the hands and thighs do · ② the moment: the body clamps and spasms (inner walls, hips, belly, legs), in the order they go · ③ the fluids: wet running or squirting, with the release sound {sound} (in asterisks, no throat made it) · ④ face and voice at the peak: the face and the throat sound this receipt gives, written as given{facevoice} · ⑤ after: the trembling and the strength this receipt gives, then how the body stays · the bodies stay together: no tidying this turn",
+   "male": "write it as a passage of its own, {lo}-{hi} characters (2-4 sentences, plain and direct), in order: ① the edge: posture, breath, the muscles that lock · ② the pulses: {pulses} short pulses, each on its own line, with the release sound {sound} at each one (in asterisks, no throat made it) · ③ the load: amount, force and road as a picture, never an adjective · ④ the X-RAY: one or two sentences seen THROUGH the body, where the seed travels and settles (a condom: the condom itself, still where it is) · ⑤ the taker: the body receiving it, its voice and the after · both bodies stay on the page and stay together: no withdrawal, no tidying this turn · row (binding): {facts}",
+   "female": "write it as a passage of its own, {lo}-{hi} characters (2-4 sentences, plain and direct), in order: ① before: the build, held breath, what the hands and thighs do · ② the moment: the body clamps and spasms (inner walls, hips, belly, legs), in the order they go · ③ the fluids: wet running or squirting, with the release sound {sound} (in asterisks, no throat made it) · ④ face and voice at the peak: the face and the throat sound this receipt gives, written as given{facevoice} · ⑤ after: the trembling and the strength this receipt gives, then how the body stays · the bodies stay together: no tidying this turn",
    "sound": "*{w}*",
    "sound_when": "*{w}* ({when})",
    "sound_none": "the scene gives it",

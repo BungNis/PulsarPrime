@@ -311,7 +311,7 @@
     if (!pin || !('ResizeObserver' in window)) return;
     new ResizeObserver(() => document.documentElement.style.setProperty('--pi-h', (pin.hidden ? 0 : pin.offsetHeight) + 'px')).observe(pin);
   })();
-  window.PPFloats = { push: floatLine, sneakChip: (d) => sneakChip(d) };   // the page tests drive both (floats_ui_live · want_ui_live)
+  window.PPFloats = { push: floatLine, sneakChip: (d) => sneakChip(d), saveBar: (d) => saveBar(d) };   // the page tests drive both (floats_ui_live · want_ui_live)
   /* WANT W5 (10-25 · เจ้านาย 'PC ไม่อยู่ในฉากให้ขึ้นป้ายเตือน กรณีผู้เล่นอยากสลับมุมมองไปดู') · a sneak on an NPC away from
      the PC: the float says it, and a chip stays on the chat's top corner until tapped (→ the cutaway command) or closed.
      It goes stale on its own: the server lets it happen off the page when its time is up. */
@@ -330,6 +330,29 @@
   function closeSneakChip(id) {                         // the sneak is done (written or off-page): its chip goes
     const el = document.getElementById('pp-sneak-chip');
     if (el && (!id || el.dataset.sneakId === id)) el.remove();
+  }
+  // SAVEGUARD S5 · a field the game cannot read was set aside (or, where that would not be safe, the turn did not run): one small
+  // bar that stays until it is closed, with the door to the Wingman — its box is filled in, the author presses send.
+  function saveBar(d) {
+    const old = document.getElementById('pp-save-bar'); if (old) old.remove();
+    const rows = d.rows || [], r0 = rows[0] || null;
+    const name = r => (r.name || r.file) + ' › ' + r.key;
+    const list = rows.slice(0, 2).map(name).join(', ') + (rows.length > 2 ? I18N.t('play.save_more', { n: rows.length - 2 }) : '');
+    const el = document.createElement('div'); el.id = 'pp-save-bar'; el.setAttribute('role', 'status');
+    const txt = document.createElement('span');
+    txt.textContent = !d.stop ? I18N.t('play.save_skipped', { list }) : r0 ? I18N.t('play.save_stop', { list }) : I18N.t('play.save_broken');
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'btn primary'; go.textContent = '🛠 ' + I18N.t('play.save_mend');
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'btn'; x.textContent = '✕'; x.setAttribute('aria-label', I18N.t('play.save_close'));
+    go.addEventListener('click', () => {
+      const say = r0 ? I18N.t('play.save_say', { rows: rows.slice(0, 6).map(r => r.file + ' › ' + r.key + ' = ' + r.was).join('\n') })
+                     : I18N.t('play.save_say_at', { at: (d.error || '') + ' · ' + (d.at || '') });
+      window.open('wingman.html?id=' + encodeURIComponent(id) + '&room=npc' + (r0 && r0.who ? '&who=' + encodeURIComponent(r0.who) : '') +
+        '&say=' + encodeURIComponent(say.slice(0, 1500)), '_blank', 'noopener');
+      el.remove();
+    });
+    x.addEventListener('click', () => el.remove());
+    el.append(txt, go, x);
+    (document.querySelector('.play-app') || document.body).appendChild(el);
   }
   const FLOAT_KIND = { roll: d => d.grade || '', skill_up: () => 'up', money: d => 'm-' + (d.grade || 'in'), item: () => 'item', unlock: () => 'unlock', clock: () => 'clock', cut: () => 'clock', peak: () => 'peak' };   // CUTAWAY 🎬 where the camera went   // UNLK · 🔓 an unlock set to show (toast) · TSKIP ⏩ where a jump landed · PCPEAK2 ⚠️ the PC's near-finish warning
 
@@ -361,6 +384,7 @@
     let deathAsk    = null;                                 // v2 3.7: the turn stopped before ⑤ to ask
     let skipAsk     = null;                                 // v2 6C.3: the turn stopped before ① to ask how the time is spent
     let sneakAsk    = null;                                 // 10-18 SNEAK: the PC fell asleep — watch / skip, after the prose
+    let saveStop    = null;                                 // SAVEGUARD S5: a damaged save stopped the turn
     const notes = [];                              // the Narrator streams; surface both its passes so it isn't invisible
 
     // Until the first narrator chunk lands there is nothing on screen but a spinner — and a stalled
@@ -416,6 +440,11 @@
           if (narrStarted) { live.set(''); live.flow(full); } else paintPhase();
         }
         else if (d.type === 'sneak_prompt') { sneakAsk = d; }
+        else if (d.type === 'canon_news') {                                               // FANFIC2 H5 · counts only, no names
+          const n = (d.people || 0) + (d.places || 0);
+          floatLine(n ? I18N.t('play.canon_news', { n }) : I18N.t('play.canon_news_line'), 'clock');
+        }
+        else if (d.type === 'save_trouble') { saveBar(d); if (d.stop) saveStop = d; }     // SAVEGUARD S5
         // v2 phase 4 · 13.3 / 13.4: a roll's result and a skill's new word float up and fade — the server sends
         // them after the first words of prose, so the outcome is never on screen before the story tells it.
         else if (d.type === 'sneak_npc') { floatLine(d.text, 'clock'); sneakChip(d); }     // WANT W5
@@ -464,6 +493,14 @@
     } finally { stopTicker(); }
     PPUI.aiOnline();                                        // a turn streamed back → AI is reachable
     await live.drain();                                     // the paced prose finishes on screen before the turn settles
+    if (saveStop && !full) {                                // nothing was told: the player's line goes back to the box
+      live.remove();
+      thread.pop();
+      if (overrideText == null) { field.value = text; K.autosize(field); }
+      render();
+      busy = false; setBusy(false);
+      return;
+    }
     if (deathAsk) {                                         // nothing was narrated: the turn waits on the server
       live.remove();
       busy = false; setBusy(false);

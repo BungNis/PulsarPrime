@@ -166,9 +166,36 @@ def stage_of(w: dict, now_min: int) -> str:
     for st, _th, at in wound_table()["stages"]:
         if frac >= Fraction(str(at)):
             name = st
+    if name == "fresh" and tended(w):               # VOICEPLAY V2 · first aid that holds = past fresh at once
+        name = "healing"
     if int(w.get("infect") or 0) >= 2 and name in ("closing", "healed"):
         name = "healing"                          # an infected wound does not close (found by the sim, 3.9)
     return name
+
+
+# VOICEPLAY V2 (12-22) · เจ้านาย: "บาดเจ็บ แล้วเริ่มทำแผลทั้งทำเองหรือตัวละครอื่นช่วยทำ มันไม่หาย" — live repro: the treat
+# label landed (pressure) but stage_of moves only by elapsed time (fresh for 25% of 10–14 days on a moderate cut), so the
+# wound kept bleeding HP and full pain. Tended first aid now lifts the wound out of `fresh` at once: bleeding stops
+# (bleed_rate counts fresh only) and pain drops to the healing rate; the full heal still takes its days.
+INTERNAL = ("internal_bleed", "organ_tear", "lung_collapse")
+INTERNAL_FIX = ("surgery", "field_care")
+
+
+def tended(w: dict) -> bool:
+    """A treatment that controls the bleeding was applied: light/moderate — any first aid (bleed_x ≤ 0.5 or a dressing) ·
+    severe/critical — one that stops it (bleed_x ≤ 0.25: a bandage, stitch, cautery, tourniquet…) · internal — surgery."""
+    ms = list(w.get("treat") or [])
+    if not ms:
+        return False
+    if w.get("type") in INTERNAL:
+        return any(m in INTERNAL_FIX for m in ms)
+    tr = {t["id"]: t for t in treatment_table()["treatments"]}
+    cap = Fraction(1, 2) if w.get("sev") in ("light", "moderate") else Fraction(1, 4)
+    for m in ms:
+        eff = (tr.get(m) or {}).get("effect") or {}
+        if eff.get("bandage") or ("bleed_x" in eff and Fraction(str(eff["bleed_x"])) <= cap):
+            return True
+    return False
 
 
 def _treat_effect(w, key, default=Fraction(1)):

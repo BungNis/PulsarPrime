@@ -136,6 +136,9 @@
     let alive = true, hover = null, selected = null, busy = false, mouse = new T.Vector2(-9, -9), mouseMoved = false, drag = null, moved = 0, cardUnder = null;
     const rig = { target: new T.Vector3(), theta: 0.5, phi: 1.12, dist: 200, min: 3, max: 900 };
 
+    // ---- the shared models (MAPMODEL): one hull and one lamp material for the whole scene
+    const MD = G.models, HULLM = MD.hullMat({ star: new T.Vector3(0, 14, 0) }), LAMPM = MD.lampMat(), HALOM = MD.haloMat(0.42);
+    const model = (kind, o) => MD.make(kind, Object.assign({ hull: HULLM, lamp: LAMPM, halo: HALOM }, o));
     // ---- gl pieces
     let DOT = null;
     const dotTex = () => { if (DOT) return DOT; const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); DOT = new T.CanvasTexture(c); return DOT; };
@@ -384,7 +387,7 @@
       else { const d = new T.Mesh(new T.OctahedronGeometry(0.6), new T.MeshBasicMaterial({ color: 0x9fb4dd, wireframe: true })); d.position.copy(p); scene.add(d); anim.push(t => { d.rotation.y = t / 800; }); A.lagr[o.of] = p; }
       const lo = new T.Object3D(); lo.position.copy(p); scene.add(lo); label(lo, tx(o.lag ? 'lagr' : 'trojan'), 's4-obj', { dy: 1.2, pri: 6 });
     });
-    if (A.derelict) { const g = new T.Group(), r = rng(7); for (let i = 0; i < 5; i++) { const bx = new T.Mesh(new T.BoxGeometry(0.2 + r() * 0.5, 0.15, 0.3 + r() * 0.6), new T.MeshStandardMaterial({ color: 0x6a6a70, metalness: 0.55, roughness: 0.4 })); bx.position.set((r() - 0.5) * 1.6, (r() - 0.5) * 0.6, (r() - 0.5) * 1.6); bx.rotation.set(r() * 3, r() * 3, 0); g.add(bx); } g.position.copy(A.derelict); scene.add(g);
+    if (A.derelict) { const dm = model('derelict', { col: 0x8a8f9a, seed: hashStr(sysName), scale: 1.25 }); dm.group.position.copy(A.derelict); dm.group.rotation.set(0.35, 0, 0.2); scene.add(dm.group); anim.push(t => { dm.group.rotation.y = t / 26000; dm.tick(t); });
       const h = addHit(A.derelict, 1.6, { kind: 'derelict', size: 1.2, name: tx('derelict') }); label(h, '\u2715 ' + tx('derelict'), 's4-obj', { dy: 1.6, pri: 4, near: 80 }); }
 
     // ---- in-system marks (smarks): the server already filtered them by the held maps; here they only get a place
@@ -414,12 +417,8 @@
       if (look === 'line' && at && at.from && at.to) { const a = resolve(at.from, tid, ix), b = resolve(at.to, tid, ix); if (a && b) lineMarks.push({ a, b, col, tid, ix, ti, grp, row }); return; }
       const p = resolve(at, tid, ix); if (!p) return;
       const g = new T.Group(); g.position.copy(p); scene.add(g); const mat = c => new T.MeshStandardMaterial({ color: c, metalness: 0.55, roughness: 0.4, emissive: c, emissiveIntensity: 0.18 });
-      if (look === 'ring') { g.add(new T.Mesh(new T.TorusGeometry(0.7, 0.16, 8, 24), mat(0xc8d4e8))); const hub = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 1.2, 8), mat(col)); hub.rotation.x = Math.PI / 2; g.add(hub); anim.push(t => { g.rotation.y = t / 1800; }); }
-      else if (look === 'rig') { for (let i = 0; i < 3; i++) { const b2 = new T.Mesh(new T.BoxGeometry(0.5, 0.35, 0.8), mat(i ? 0x9a8a70 : col)); b2.position.set((i - 1) * 0.55, (i % 2) * 0.25, 0); b2.rotation.y = i * 0.5; g.add(b2); } }
-      else if (look === 'lab') { g.add(new T.Mesh(new T.SphereGeometry(0.5, 16, 12), mat(0xe8eef8))); const rr2 = new T.Mesh(new T.TorusGeometry(0.85, 0.05, 6, 32), mat(col)); rr2.rotation.x = 1.2; g.add(rr2); }
-      else if (look === 'mil') g.add(new T.Mesh(new T.OctahedronGeometry(0.65), new T.MeshStandardMaterial({ color: col, flatShading: true, emissive: col, emissiveIntensity: 0.25 })));
-      else if (look === 'wreck') { const r = rng(ix + 3); for (let i = 0; i < 4; i++) { const b2 = new T.Mesh(new T.BoxGeometry(0.2 + r() * 0.5, 0.15, 0.3 + r() * 0.6), mat(0x6a6a70)); b2.position.set((r() - 0.5) * 1.6, (r() - 0.5) * 0.6, (r() - 0.5) * 1.6); b2.rotation.set(r() * 3, r() * 3, 0); g.add(b2); } }
-      else if (look === 'hide') { g.add(new T.Mesh(new T.BoxGeometry(0.6, 0.4, 0.6), new T.MeshStandardMaterial({ color: 0x1a2a24, emissive: col, emissiveIntensity: 0.12 }))); g.add(new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(0.6, 0.4, 0.6)), new T.LineBasicMaterial({ color: col }))); }
+      const mk3 = look !== 'zone' && look !== 'line' && MD && MD.MARK[tid];
+      if (mk3) { const m3 = model(mk3, { col, seed: hashStr(tid + ix), scale: CHILD.has(tid) ? 0.72 : tid === 's_port' ? 1.15 : 0.92 }); m3.group.rotation.y = hAng(tid + ix); g.add(m3.group); anim.push(m3.tick); }
       else if (look === 'zone' && at.zone && at.au_to > at.au_from) { g.position.set(0, 0, 0); const rg = new T.Mesh(new T.RingGeometry(R(at.au_from), Math.max(R(at.au_to), R(at.au_from) + 0.8), 128), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: tid === 's_flare' ? 0.07 : 0.1, side: T.DoubleSide, depthWrite: false })); rg.rotation.x = -Math.PI / 2; g.add(rg); }
       else if (look === 'zone') g.add(new T.Mesh(new T.SphereGeometry(2.6, 20, 14), new T.MeshBasicMaterial({ color: col, wireframe: true, transparent: true, opacity: 0.22 })));
       else { const d = glowSprite('#' + col.toString(16).padStart(6, '0'), 2.2, 0.4); g.add(d); }
@@ -455,12 +454,10 @@
         const path = new T.Line(new T.BufferGeometry().setFromPoints([ep, dock]), new T.LineDashedMaterial({ color: 0x7fd3ff, dashSize: 1.4, gapSize: 1, transparent: true, opacity: 0.8 })); path.computeLineDistances(); scene.add(path);
         const mid = ep.clone().lerp(dock, 0.5); const lo = new T.Object3D(); lo.position.copy(mid); scene.add(lo); label(lo, tx('flyin') + ' ' + D.flyin.days + ' ' + tx('days'), 's4-edge', { pri: 6, dy: 1 }); }
     }
-    if (hereBody && A.planet[hereBody.id]) { const pl = A.planet[hereBody.id], sp = pl.p.clone().add(new T.Vector3(pl.sz * 2.2, 1.2, 0)); const ship = makeShip(1.25); ship.position.copy(sp); scene.add(ship); label(ship, tx('ship'), 's4-ship', { pri: 0, dy: 1.6 }); anim.push(t => { ship.children[2].material.opacity = 0.4 + 0.25 * Math.sin(t / 300); }); }
+    if (hereBody && A.planet[hereBody.id]) { const pl = A.planet[hereBody.id], sp = pl.p.clone().add(new T.Vector3(pl.sz * 2.2, 1.2, 0)); const ship = makeShip(1.25); ship.position.copy(sp); scene.add(ship); label(ship, tx('ship'), 's4-ship', { pri: 0, dy: 1.6 }); anim.push(t => { ship.userData.halo.material.opacity = 0.4 + 0.25 * Math.sin(t / 300); }); }
     function makeShip(scale) {
-      const g = new T.BufferGeometry(), P = [[0, 0, -1.4], [-0.95, 0, 0.9], [0.95, 0, 0.9], [0, 0.42, 0.35], [0, -0.26, 0.35]], F = [[0, 3, 1], [0, 2, 3], [1, 3, 2], [0, 1, 4], [0, 4, 2], [1, 2, 4]];
-      const pos = []; F.forEach(f => f.forEach(i => pos.push(...P[i]))); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-      const grp = new T.Group(); grp.add(new T.Mesh(g, new T.MeshStandardMaterial({ color: 0x39b4ff, emissive: 0x0d4a80, roughness: 0.35, metalness: 0.3, flatShading: true })), new T.LineSegments(new T.EdgesGeometry(g), new T.LineBasicMaterial({ color: 0xe9f7ff })));
-      const halo = glowSprite('#39b4ff', 5, 0.45); halo.material.opacity = 0.55; grp.add(halo); grp.scale.setScalar(scale); return grp;
+      const grp = new T.Group(), m3 = model('ourship', { scale: 1.05 }); grp.add(m3.group); anim.push(m3.tick);
+      const halo = glowSprite('#39b4ff', 5, 0.45); halo.material.opacity = 0.4; grp.add(halo); grp.userData.halo = halo; grp.scale.setScalar(scale); return grp;
     }
     labels.sort((a, b) => a.pri - b.pri);
 

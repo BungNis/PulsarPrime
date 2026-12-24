@@ -126,7 +126,7 @@ class Ctx:
     def pinned_by_sys(self) -> dict:
         out = {}
         for pid, p in pins(self.db).items():
-            if isinstance(p, dict) and p.get("sys") is not None and not p.get("body"):
+            if isinstance(p, dict) and p.get("sys") is not None and not p.get("body") and p.get("at", "is") == "is":      # STARTPIN · a ship in open space is not the system
                 out[int(p["sys"])] = dict(p, place=pid)
         return out
 
@@ -221,6 +221,6 @@ def sys_of(save, pid: str):
         c = (save.places.get(q) or {}).get("cosmos") or {}
         if c.get("sys") is not None:
             return int(c["sys"])
-        if q in pn and pn[q].get("sys") is not None:
+        if q in pn and pn[q].get("sys") is not None and not pn[q].get("at"):      # STARTPIN · a deep pin speaks through the card (pinaddr.attach): a ship that left it is free
             return int(pn[q]["sys"])
     return None

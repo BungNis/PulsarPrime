@@ -38750,6 +38750,36 @@
    ]
   },
   {
+   "id": "galaxy_look",
+   "path": "galaxy_look",
+   "file": "rules",
+   "group": "galaxy",
+   "kind": "enum",
+   "default": "",
+   "min": null,
+   "max": null,
+   "th": "รูปทรงกาแล็กซีบนแผนที่อวกาศ (ภาพอย่างเดียว ตำแหน่งดาวไม่ขยับ)",
+   "unit": "",
+   "guide": true,
+   "readers": [
+    "cosmos/screen.py:space3d"
+   ],
+   "options": [
+    "spiral2",
+    "spiral3",
+    "spiral4",
+    "barred",
+    "flocculent",
+    "ring",
+    "barring",
+    "lenticular",
+    "elliptical",
+    "irregular",
+    "tidal",
+    "polar"
+   ]
+  },
+  {
    "id": "params.range_ly",
    "path": "params.range_ly",
    "file": "rules",

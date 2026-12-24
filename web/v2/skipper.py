@@ -223,6 +223,7 @@ def _long_chunk(save, a: int, b: int, seed: str, turn: int, stats: dict):
             bodies.live_days(st, bd, b, seed, ctx)
         else:
             bodies.jump_days(st, bd, b, seed, ctx)
+        bodies.mess_after(save.db, st)               # VOICEPLAY V3 · a washed person's mess is gone
         for mk in bd.pop("new_marks", []):
             BODY.add_mark(save.db, aid, mk)
         BODY.save(save.db, aid, bd)
@@ -269,6 +270,7 @@ def _pc_span(save, a: int, b: int, seed: str, size: str, choice: dict, out: dict
     else:
         bodies.walk_state(st, bd, b, seed, ctx, care=True, wash=True, exert=exert, care_span=care_span,
                           sleep_through=sleep_through, no_sleep=no_sleep)
+    bodies.mess_after(save.db, st)                   # VOICEPLAY V3 · the wash of a care skip takes the PC's mess off
     for mk in bd.pop("new_marks", []):
         BODY.add_mark(save.db, PC, mk)
     BODY.save(save.db, PC, bd)

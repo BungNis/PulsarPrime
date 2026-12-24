@@ -503,7 +503,8 @@ def voice_ceiling(save, extra: dict = None) -> str:
 def place_material(save, here: str) -> str:
     """wood · bed · tile · water — off the place's floor/furniture fills; bed wins if a bed is in the room."""
     try:
-        fills = json.loads((Path(save.db) / "World" / "fills.json").read_text(encoding="utf-8")).get("slots") or {}
+        from .scene import flat_fills
+        fills = flat_fills(json.loads((Path(save.db) / "World" / "fills.json").read_text(encoding="utf-8")).get("slots"))
     except Exception:
         fills = {}
     fur = str((fills.get(f"place:{here}.furniture") or {}).get("v") or "").lower()

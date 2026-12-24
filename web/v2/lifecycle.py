@@ -74,8 +74,8 @@ def die(save, aid: str, cause: str, now_min: int, turn: int, by=None, record=Non
     if aid == PC or is_dead(save.db, aid):
         return {}
     t = table()
+    here = save.where(aid)                          # before dead.json: the dead stand nowhere
     write(Path(save.db) / "Actors" / aid / "dead.json", {"t_min": int(now_min), "cause": str(cause)[:60], "by": by})
-    here = save.where(aid)
     save.set_where(aid, "")
     day = int(now_min) // 1440
     mourners = []

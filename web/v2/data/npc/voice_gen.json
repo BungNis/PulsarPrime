@@ -1,0 +1,20 @@
+{
+ "schema": "v2.voice_gen.1",
+ "about": "VOICEPLAY V5 (12-22) · the voice section a generated person (npcgen · a crowd extra made real) is born with: ONE verbal tic + ONE default stance + how much they say. Drawn deterministically from the seed by npcgen._voice; neutral words only — no adult content, no examples (an extra never gets sample lines; when a person is promoted the Wingman offers to write the full section). Add a row = one more possible tic/stance.",
+ "tics": ["เอาเถอะ", "ว่าไปนั่น", "อืม...", "ก็นะ", "จริงดิ", "ช่างมันเถอะ", "เดี๋ยวก่อนนะ", "ยังไงก็ได้", "อย่างงั้นแหละ", "ฟังนะ", "โธ่เอ๊ย", "ว่ากันตามจริง"],
+ "stances": [
+  "สุภาพ ระวังคำพูด ไม่ก้าวก่ายเรื่องคนอื่น",
+  "พูดตรง ไม่อ้อม ไม่ชอบเสียเวลา",
+  "ขี้เล่น ชอบแซวคนที่คุ้นเคย",
+  "ระแวงคนแปลกหน้า เปิดใจช้า",
+  "ใจดี ชอบช่วย แต่ไม่ถนัดปฏิเสธ",
+  "เหนื่อยหน่าย พูดห้วน ๆ ไม่ค่อยสนใจ",
+  "ช่างพูด ชอบเล่าเรื่องเกินจริง",
+  "เงียบขรึม พูดเมื่อจำเป็นเท่านั้น",
+  "ขี้อาย เสียงเบา พูดไม่จบประโยคเวลาประหม่า",
+  "ภูมิใจในงานของตัว ชอบสอนคนอื่น",
+  "ขี้สงสัย ถามต่อเสมอ",
+  "ใจร้อน หงุดหงิดง่ายเมื่อถูกขัด"
+ ],
+ "length": {"short": 5, "medium": 4, "long": 1}
+}

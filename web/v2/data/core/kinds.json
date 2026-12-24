@@ -1,0 +1,1089 @@
+{
+ "schema": "v2.0",
+ "about": "SAVEGUARD S2 - JSON type each field holds across the saves (tools/probes/field_kinds.py); a field not listed is not judged",
+ "files": {
+  "Actors/*/body.json": {
+   "lost": [
+    "list"
+   ],
+   "wounds": [
+    "list"
+   ]
+  },
+  "Actors/*/brain.json": {
+   "doing": [
+    "table"
+   ],
+   "engaged_until": [
+    "num"
+   ],
+   "rt": [
+    "table"
+   ],
+   "seen_turn": [
+    "num"
+   ]
+  },
+  "Actors/*/dress.json": {
+   "left": [
+    "text"
+   ],
+   "look": [
+    "text"
+   ],
+   "since": [
+    "num"
+   ],
+   "slots": [
+    "table"
+   ],
+   "t_min": [
+    "num"
+   ],
+   "turn": [
+    "num"
+   ],
+   "wear": [
+    "text"
+   ]
+  },
+  "Actors/*/emo.json": {
+   "held": [
+    "list"
+   ]
+  },
+  "Actors/*/goals.json": {
+   "long": [
+    "text"
+   ],
+   "short": [
+    "text"
+   ]
+  },
+  "Actors/*/grow.json": {
+   "fields": [
+    "table"
+   ],
+   "packs": [
+    "table"
+   ],
+   "sheet": [
+    "table"
+   ],
+   "turns": [
+    "num"
+   ]
+  },
+  "Actors/*/identity.json": {
+   "about": [
+    "text"
+   ],
+   "age": [
+    "num"
+   ],
+   "alias": [
+    "text"
+   ],
+   "bag": [
+    "list"
+   ],
+   "ending": [
+    "text"
+   ],
+   "faction": [
+    "text"
+   ],
+   "home": [
+    "text"
+   ],
+   "id": [
+    "text"
+   ],
+   "job": [
+    "text"
+   ],
+   "looks": [
+    "table"
+   ],
+   "money": [
+    "table"
+   ],
+   "name": [
+    "text"
+   ],
+   "notes": [
+    "text"
+   ],
+   "pending": [
+    "bool"
+   ],
+   "powers": [
+    "list"
+   ],
+   "race": [
+    "text"
+   ],
+   "rank": [
+    "text"
+   ],
+   "role": [
+    "text"
+   ],
+   "self": [
+    "text"
+   ],
+   "sex": [
+    "text"
+   ],
+   "short": [
+    "text"
+   ],
+   "src": [
+    "text"
+   ],
+   "tier": [
+    "text"
+   ],
+   "tier_lock": [
+    "text"
+   ],
+   "turn": [
+    "num"
+   ]
+  },
+  "Actors/*/intim.json": {
+   "aff": [
+    "table"
+   ],
+   "ahegao_at": [
+    "num"
+   ],
+   "ahegao_by": [
+    "text"
+   ],
+   "ahegao_n": [
+    "num"
+   ],
+   "ar": [
+    "num"
+   ],
+   "attract": [
+    "text"
+   ],
+   "broken": [
+    "num"
+   ],
+   "chain": [
+    "num"
+   ],
+   "cl": [
+    "num"
+   ],
+   "cl_at": [
+    "num"
+   ],
+   "cl_base": [
+    "num"
+   ],
+   "condom": [
+    "table"
+   ],
+   "contra": [
+    "bool"
+   ],
+   "corrupt": [
+    "num"
+   ],
+   "cum": [
+    "list"
+   ],
+   "cum_band": [
+    "text"
+   ],
+   "cum_force": [
+    "text"
+   ],
+   "cum_len": [
+    "text"
+   ],
+   "cum_ml": [
+    "num"
+   ],
+   "cum_t": [
+    "num"
+   ],
+   "cum_vol": [
+    "text"
+   ],
+   "cum_where": [
+    "text"
+   ],
+   "cycle_start": [
+    "num"
+   ],
+   "depth_exp_t": [
+    "num"
+   ],
+   "depth_life": [
+    "table"
+   ],
+   "drive": [
+    "text"
+   ],
+   "edge_t": [
+    "num"
+   ],
+   "edge_turns": [
+    "num"
+   ],
+   "exert_until": [
+    "num"
+   ],
+   "exp": [
+    "num"
+   ],
+   "exp_carry": [
+    "num"
+   ],
+   "face": [
+    "table"
+   ],
+   "form": [
+    "text"
+   ],
+   "joined": [
+    "table"
+   ],
+   "known_size": [
+    "table"
+   ],
+   "last_act_at": [
+    "num"
+   ],
+   "last_act_with": [
+    "text"
+   ],
+   "last_channels": [
+    "table"
+   ],
+   "lead_turn": [
+    "num"
+   ],
+   "lead_with": [
+    "text"
+   ],
+   "likes": [
+    "table"
+   ],
+   "loyal": [
+    "text"
+   ],
+   "notes": [
+    "text"
+   ],
+   "offs": [
+    "list",
+    "table"
+   ],
+   "pace": [
+    "table"
+   ],
+   "pain": [
+    "num"
+   ],
+   "peak_at": [
+    "num"
+   ],
+   "peakcatch": [
+    "table"
+   ],
+   "pent": [
+    "text"
+   ],
+   "pent_days": [
+    "num"
+   ],
+   "refractory_min": [
+    "num"
+   ],
+   "refusal": [
+    "text"
+   ],
+   "restraint": [
+    "text"
+   ],
+   "rs": [
+    "table"
+   ],
+   "safe_since": [
+    "num"
+   ],
+   "scale_last": [
+    "table"
+   ],
+   "sex_worker": [
+    "bool"
+   ],
+   "shame": [
+    "num"
+   ],
+   "sign": [
+    "table"
+   ],
+   "sign_tags": [
+    "list"
+   ],
+   "size": [
+    "text"
+   ],
+   "size_life": [
+    "table"
+   ],
+   "sneak": [
+    "text"
+   ],
+   "sti": [
+    "bool"
+   ],
+   "stim_at": [
+    "num"
+   ],
+   "t_min": [
+    "num"
+   ],
+   "tremor": [
+    "table"
+   ]
+  },
+  "Actors/*/intim/pc.json": {
+   "act_turn": [
+    "num"
+   ],
+   "depth": [
+    "table"
+   ],
+   "desire": [
+    "num"
+   ],
+   "lock": [
+    "bool"
+   ],
+   "pool": [
+    "num"
+   ],
+   "seen": [
+    "bool"
+   ],
+   "shown": [
+    "bool"
+   ],
+   "stage": [
+    "num"
+   ],
+   "submit": [
+    "num"
+   ]
+  },
+  "Actors/*/items.json": {
+   "rows": [
+    "list"
+   ],
+   "shop": [
+    "table"
+   ]
+  },
+  "Actors/*/known_by_pc.json": {
+   "fields": [
+    "table"
+   ]
+  },
+  "Actors/*/lewd.json": {
+   "word": [
+    "text"
+   ]
+  },
+  "Actors/*/lewd_state.json": {
+   "bed": [
+    "text"
+   ],
+   "t": [
+    "num"
+   ],
+   "traces": [
+    "list"
+   ]
+  },
+  "Actors/*/looks.json": {
+   "beard": [
+    "text"
+   ],
+   "build": [
+    "text"
+   ],
+   "eyes": [
+    "table"
+   ],
+   "face": [
+    "text"
+   ],
+   "hair": [
+    "table"
+   ],
+   "height_cm": [
+    "num"
+   ],
+   "muscle": [
+    "text"
+   ],
+   "note": [
+    "text"
+   ],
+   "signature": [
+    "list"
+   ],
+   "skin": [
+    "text"
+   ]
+  },
+  "Actors/*/map_known.json": {
+   "places": [
+    "table"
+   ],
+   "routes": [
+    "list"
+   ]
+  },
+  "Actors/*/marks.json": {
+   "marks": [
+    "list"
+   ]
+  },
+  "Actors/*/persona.json": {
+   "axes": [
+    "table"
+   ],
+   "faces": [
+    "table"
+   ],
+   "lines": [
+    "list"
+   ],
+   "shifted": [
+    "table"
+   ],
+   "traits": [
+    "list"
+   ]
+  },
+  "Actors/*/plan_play.json": {
+   "plan": [
+    "table"
+   ]
+  },
+  "Actors/*/plans.json": {
+   "plans": [
+    "table"
+   ]
+  },
+  "Actors/*/pose_state.json": {
+   "now": [
+    "table"
+   ],
+   "seen": [
+    "table"
+   ]
+  },
+  "Actors/*/rel/*.json": {
+   "axes": [
+    "table"
+   ],
+   "day": [
+    "table"
+   ],
+   "debts": [
+    "list"
+   ],
+   "label": [
+    "text"
+   ],
+   "last": [
+    "table"
+   ],
+   "like_base": [
+    "num"
+   ],
+   "open": [
+    "bool"
+   ],
+   "since": [
+    "num"
+   ],
+   "t_day": [
+    "num"
+   ],
+   "together": [
+    "num"
+   ]
+  },
+  "Actors/*/routine.json": {
+   "places": [
+    "table"
+   ],
+   "week": [
+    "list"
+   ]
+  },
+  "Actors/*/skills.json": {
+   "cats": [
+    "table"
+   ],
+   "skills": [
+    "table"
+   ]
+  },
+  "Actors/*/special_mark_state.json": {
+   "m": [
+    "table"
+   ]
+  },
+  "Actors/*/special_marks.json": {
+   "marks": [
+    "table"
+   ]
+  },
+  "Actors/*/speech.json": {
+   "alt": [
+    "table"
+   ],
+   "alt_share": [
+    "num"
+   ],
+   "base": [
+    "table"
+   ],
+   "call": [
+    "table"
+   ],
+   "identity": [
+    "text"
+   ],
+   "lang_gender": [
+    "text"
+   ],
+   "narr": [
+    "text"
+   ],
+   "on_shock": [
+    "table",
+    "text"
+   ],
+   "on_trust": [
+    "table",
+    "text"
+   ],
+   "register": [
+    "text"
+   ],
+   "timbre": [
+    "text"
+   ]
+  },
+  "Actors/*/state.json": {
+   "armed": [
+    "table"
+   ],
+   "cell": [
+    "table"
+   ],
+   "day": [
+    "table"
+   ],
+   "emitted": [
+    "list"
+   ],
+   "id": [
+    "text"
+   ],
+   "owner": [
+    "text"
+   ],
+   "queue": [
+    "list"
+   ],
+   "race": [
+    "text"
+   ],
+   "said": [
+    "table"
+   ],
+   "t_min": [
+    "num"
+   ],
+   "values": [
+    "table"
+   ]
+  },
+  "Actors/*/stats.json": {
+   "values": [
+    "table"
+   ],
+   "why": [
+    "table"
+   ]
+  },
+  "Actors/*/tally.json": {
+   "c": [
+    "table"
+   ],
+   "v": [
+    "num"
+   ]
+  },
+  "Actors/*/wardrobe.json": {
+   "looks": [
+    "table"
+   ]
+  },
+  "Actors/*/where.json": {
+   "place": [
+    "text"
+   ]
+  },
+  "Schedule/schedule.json": {
+   "events": [
+    "list"
+   ]
+  },
+  "World/born_during_play.json": {
+   "born": [
+    "list"
+   ]
+  },
+  "World/calendar.json": {
+   "months": [
+    "list"
+   ],
+   "recurring": [
+    "list"
+   ],
+   "start": [
+    "table"
+   ],
+   "week": [
+    "list"
+   ],
+   "week_start": [
+    "num"
+   ],
+   "year": [
+    "table"
+   ]
+  },
+  "World/catalog/armor.json": {
+   "items": [
+    "list"
+   ]
+  },
+  "World/catalog/clothes.json": {
+   "items": [
+    "list"
+   ]
+  },
+  "World/catalog/container.json": {
+   "items": [
+    "list"
+   ]
+  },
+  "World/catalog/document.json": {
+   "items": [
+    "list"
+   ]
+  },
+  "World/catalog/drink.json": {
+   "items": [
+    "list"
+   ]
+  },
+  "World/catalog/food.json": {
+   "items": [
+    "list"
+   ]
+  },
+  "World/catalog/material.json": {
+   "items": [
+    "list"
+   ]
+  },
+  "World/catalog/medical.json": {
+   "items": [
+    "list"
+   ]
+  },
+  "World/catalog/misc.json": {
+   "items": [
+    "list"
+   ]
+  },
+  "World/catalog/service.json": {
+   "items": [
+    "list"
+   ]
+  },
+  "World/catalog/tool.json": {
+   "items": [
+    "list"
+   ]
+  },
+  "World/catalog/valuable.json": {
+   "items": [
+    "list"
+   ]
+  },
+  "World/catalog/weapon.json": {
+   "items": [
+    "list"
+   ]
+  },
+  "World/cosmos/rules.json": {
+   "n_systems": [
+    "num"
+   ],
+   "override": [
+    "table"
+   ],
+   "pack": [
+    "text"
+   ],
+   "params": [
+    "table"
+   ],
+   "seed": [
+    "text"
+   ],
+   "tech": [
+    "text"
+   ]
+  },
+  "World/currency.json": {
+   "economy": [
+    "num"
+   ],
+   "note": [
+    "text"
+   ],
+   "units": [
+    "list"
+   ]
+  },
+  "World/factions/*/faction.json": {
+   "about": [
+    "text"
+   ],
+   "id": [
+    "text"
+   ],
+   "kind": [
+    "text"
+   ],
+   "name": [
+    "text"
+   ],
+   "note": [
+    "text"
+   ],
+   "ranks": [
+    "list"
+   ],
+   "relations": [
+    "table"
+   ]
+  },
+  "World/factions/*/standing.json": {
+   "bounty": [
+    "table"
+   ],
+   "rep": [
+    "table"
+   ]
+  },
+  "World/factions/*/state.json": {
+   "armed": [
+    "table"
+   ],
+   "day": [
+    "table"
+   ],
+   "emitted": [
+    "list"
+   ],
+   "id": [
+    "text"
+   ],
+   "owner": [
+    "text"
+   ],
+   "queue": [
+    "list"
+   ],
+   "t_min": [
+    "num"
+   ],
+   "values": [
+    "table"
+   ]
+  },
+  "World/fills.json": {
+   "slots": [
+    "table"
+   ]
+  },
+  "World/jobs.json": {
+   "jobs": [
+    "list"
+   ]
+  },
+  "World/law/crimes.json": {
+   "crimes": [
+    "list"
+   ]
+  },
+  "World/lewd_acts.json": {
+   "acts": [
+    "table"
+   ]
+  },
+  "World/lore.json": {
+   "entries": [
+    "table"
+   ]
+  },
+  "World/opening.json": {
+   "place": [
+    "text"
+   ],
+   "text": [
+    "text"
+   ],
+   "when": [
+    "table",
+    "text"
+   ],
+   "who": [
+    "list"
+   ]
+  },
+  "World/places/*.json": {
+   "about": [
+    "text"
+   ],
+   "alias": [
+    "list"
+   ],
+   "can": [
+    "list"
+   ],
+   "id": [
+    "text"
+   ],
+   "looks": [
+    "table"
+   ],
+   "name": [
+    "text"
+   ],
+   "near": [
+    "list"
+   ],
+   "tags": [
+    "list"
+   ]
+  },
+  "World/places/*/items.json": {
+   "rows": [
+    "list"
+   ],
+   "shop": [
+    "table"
+   ]
+  },
+  "World/places/*/place.json": {
+   "about": [
+    "text"
+   ],
+   "alias": [
+    "list"
+   ],
+   "area": [
+    "text"
+   ],
+   "born_turn": [
+    "num"
+   ],
+   "can": [
+    "list"
+   ],
+   "env": [
+    "table"
+   ],
+   "holds": [
+    "list"
+   ],
+   "id": [
+    "text"
+   ],
+   "layer_name": [
+    "text"
+   ],
+   "links": [
+    "text"
+   ],
+   "looks": [
+    "table"
+   ],
+   "mobile": [
+    "bool"
+   ],
+   "name": [
+    "text"
+   ],
+   "owner": [
+    "table"
+   ],
+   "parent": [
+    "text"
+   ],
+   "src": [
+    "text"
+   ],
+   "tags": [
+    "list"
+   ],
+   "unexplored": [
+    "bool"
+   ]
+  },
+  "World/places/*/pop.json": {
+   "age": [
+    "table"
+   ],
+   "carry": [
+    "table"
+   ],
+   "last": [
+    "table"
+   ],
+   "shares": [
+    "table"
+   ],
+   "template": [
+    "text"
+   ]
+  },
+  "World/places/*/state.json": {
+   "armed": [
+    "table"
+   ],
+   "day": [
+    "table"
+   ],
+   "emitted": [
+    "list"
+   ],
+   "id": [
+    "text"
+   ],
+   "owner": [
+    "text"
+   ],
+   "queue": [
+    "list"
+   ],
+   "t_min": [
+    "num"
+   ],
+   "values": [
+    "table"
+   ]
+  },
+  "World/plot/arcs.json": {
+   "premise": [
+    "text"
+   ],
+   "tempo": [
+    "text"
+   ]
+  },
+  "World/plot/state.json": {
+   "beats": [
+    "table"
+   ]
+  },
+  "World/poses.json": {
+   "poses": [
+    "table"
+   ]
+  },
+  "World/props.json": {
+   "props": [
+    "table"
+   ]
+  },
+  "World/races.json": {
+   "races": [
+    "table"
+   ]
+  },
+  "World/realm/clock.json": {
+   "t_min": [
+    "num"
+   ]
+  },
+  "World/routes.json": {
+   "routes": [
+    "list"
+   ]
+  },
+  "World/secrets.json": {
+   "secrets": [
+    "list"
+   ]
+  },
+  "World/town.json": {
+   "about": [
+    "text"
+   ],
+   "id": [
+    "text"
+   ],
+   "name": [
+    "text"
+   ]
+  },
+  "World/world/state.json": {
+   "armed": [
+    "table"
+   ],
+   "day": [
+    "table"
+   ],
+   "emitted": [
+    "list"
+   ],
+   "id": [
+    "text"
+   ],
+   "owner": [
+    "text"
+   ],
+   "queue": [
+    "list"
+   ],
+   "t_min": [
+    "num"
+   ],
+   "values": [
+    "table"
+   ]
+  }
+ }
+}

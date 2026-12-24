@@ -138,6 +138,7 @@ def _far_off_range(save, here):
         v = save.places.get(q) or {}
         s = (v.get("cosmos") or {}).get("sys")
         pin = W.pins(save.db).get(q) or {}
+        pin = {} if pin.get("at") else pin                # STARTPIN · a deep pin is already on the card
         s = pin.get("sys") if s is None and not pin.get("body") else s
         if s is None or J.range_of(save, q) == r0 or (W.sys_of(save, q) == me and _kind(save, q) == "system"):
             continue

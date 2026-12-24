@@ -1177,8 +1177,8 @@
       "cat": "speech",
       "type": "group",
       "q": {
-        "th": "น้ำเสียง",
-        "en": "Voice"
+        "th": "น้ำเสียงและวิธีพูด",
+        "en": "Voice and way of talking"
       },
       "fields": [
         {
@@ -1224,6 +1224,66 @@
           "map": {
             "file": "Actors/<who>/speech.json",
             "key": "melodic"
+          }
+        },
+        {
+          "key": "stance",
+          "type": "text",
+          "max": 140,
+          "q": {
+            "th": "ปกติเขาพูดกับคนอื่นด้วยท่าทีแบบไหน (ประโยคสั้น ๆ)",
+            "en": "How do they usually talk to others? (one short sentence)"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "voice.stance"
+          }
+        },
+        {
+          "key": "example",
+          "type": "text",
+          "max": 160,
+          "q": {
+            "th": "ตัวอย่างบทพูดตอนปกติ 1 ประโยค (ใส่ท่าทางสั้น ๆ ใน *…* ได้)",
+            "en": "One sample line, normal mood (a short *action* is fine)"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "voice.example"
+          }
+        },
+        {
+          "key": "tic",
+          "type": "text",
+          "max": 40,
+          "q": {
+            "th": "คำติดปาก (ถ้ามี)",
+            "en": "A verbal tic (if any)"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "voice.tic"
+          }
+        },
+        {
+          "key": "never",
+          "type": "text",
+          "max": 40,
+          "q": {
+            "th": "คำที่เขาไม่มีวันพูด (ถ้ามี)",
+            "en": "A word they never say (if any)"
+          },
+          "skip": true,
+          "allow_ai": true,
+          "map": {
+            "file": "Actors/<who>/speech.json",
+            "key": "voice.never"
           }
         }
       ],

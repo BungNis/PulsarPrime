@@ -8,7 +8,7 @@
 
 ทำงานในเครื่องล้วน · ใช้คีย์ AI ของคุณเอง · ไม่มีระบบสมัครสมาชิก ไม่มีเซิร์ฟเวอร์ของเรา
 
-### [⬇ โหลด PulsarPrime 2.23](https://github.com/BungNis/PulsarPrime/releases/latest)
+### [⬇ โหลด PulsarPrime 2.26](https://github.com/BungNis/PulsarPrime/releases/latest)
 
 Windows (ดับเบิลคลิก `.exe` ไม่ต้องมี Python) · Linux (AppImage) · หรือไฟล์ `.py` · พร้อมโลกตัวอย่าง
 
@@ -223,5 +223,5 @@ vendor/              ไลบรารีที่แถมมา เพื่�
 ---
 
 <div align="center">
-<sub>PulsarPrime 2.23 · โปรเจคส่วนตัว ทำให้คนที่อยากให้โลกในเรื่องยังอยู่ตรงนั้นในวันพรุ่งนี้</sub>
+<sub>PulsarPrime 2.26 · โปรเจคส่วนตัว ทำให้คนที่อยากให้โลกในเรื่องยังอยู่ตรงนั้นในวันพรุ่งนี้</sub>
 </div>

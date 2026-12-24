@@ -219,6 +219,8 @@ def write_errors(w) -> list:
         errs.append(f"write: unexpected {extra}")
     f, key = w.get("file"), w.get("key")
     errs += scope_errors(f)
+    if key == "canon_minor" and w.get("value") is not True:
+        errs.append("canon_minor: set from the original, not removable")
     if not isinstance(key, str):
         errs.append("key: not a string")
     elif key and any(not p for p in key.split(".")):

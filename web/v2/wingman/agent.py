@@ -49,6 +49,7 @@ from pathlib import Path
 
 MAX_ROUNDS = 40                  # CC (12-03 · เจ้านาย "รอบการทำงานทำไมต้องจำกัด"): work until done — the caps are a
 MAX_CALLS = 240                  # money/runaway guard only (W2c had 8/32: big asks stopped half way, "ทำต่อ" ×3)
+PLAY_FIX_MAX = 2                  # SAVEGUARD S3 · the author's rule 12-23: the Wingman mends an unplayable card itself, twice at most
 VERIFY_MAX = 3                   # CC · fix-and-answer-again rounds after a failed check
 SAME_CALL_MAX = 3
 FILE_READ_MAX = 3                # CC2 · one file read a 4th time in a turn (any key) = "you have it" (live: 238 reads)
@@ -134,6 +135,13 @@ TOOLS = [{"type": "function", "function": {"name": n, "description": d, "paramet
                "raw file removal for a place/person/faction others use. Becomes a card the author confirms.",
      _p("", file=_s("path from the save root (not with thing)", True), key=_s("dot path; empty = the whole file", True),
         thing=_s("kind:id, e.g. place:star_eagle — removes it and cleans every pointer at it", True))),
+    ("SwapPC", "Move the PC badge: the person `who` becomes the player character and the current one becomes an NPC. Use it "
+               "ONLY when the author asks to play as somebody else / swap the PC; never move the badge with Set, Make or "
+               "Remove. One card the author confirms. Works only on a save that was reset to its start — otherwise the "
+               "answer says to reset first; pass that on. Everything stays with the person it belongs to, so the opening "
+               "scene is still the old one's: say it must be rewritten, and draft it only when the author asks.",
+     _p("", who=_s("the person id (or name) who becomes the PC"),
+        old_id=_s("a short ASCII id for the current PC as an NPC: their name romanised, e.g. mira", True))),
     ("Check", "The save's completeness map: start gate (red = the game cannot start, yellow = thin), what is filled "
               "and missing per group, map gaps. Use it when unsure what is still missing; it is a map, not an order.",
      _p("")),
@@ -500,8 +508,9 @@ def _cut(s: str, n: int) -> str:
 
 
 def _at(obj, key):
+    from .apply import key_parts
     node = obj
-    for p in key.split(".") if key else []:
+    for p in key_parts("", key, obj):                # SAVEFIX 12-23 · keys with a dot inside are found too
         if isinstance(node, list) and p.isdigit() and int(p) < len(node):     # W2c · a list row by number (routes.85)
             node = node[int(p)]
             continue
@@ -610,6 +619,9 @@ def spec_note(db, file, key, v) -> str:
             probs.append("campaign_type is oc/fanfic, not the genre — the genre goes to genre")
         if "mature" in kv and not isinstance(kv["mature"], bool):
             probs.append("mature is true/false")
+    elif file == "World/canon/source.json":           # FANFIC2 FF1
+        from web.v2.canon import source as CSRC
+        probs += CSRC.shape_problems(kv)
     elif file == "World/rules/world.json":
         spec = "world/overview"
         if "pace" in kv and kv["pace"] not in PACES:
@@ -1176,6 +1188,11 @@ def verify(loop, answer: str) -> list:
             probs.append("save health: " + str(e))
     except Exception:
         pass
+    if loop.play_tries < PLAY_FIX_MAX:                     # SAVEGUARD S3 · one rehearsed turn: a card that stops play goes back
+        bad = loop.unplayable()                            # to the model (≤ 2 rounds) before the author ever sees it
+        if bad:
+            loop.play_tries += 1
+            probs += list(dict.fromkeys(bad.values()))[:4]
     if loop.todo is not None and not loop.todo_warned:     # once a turn: a task left open ON PURPOSE (waiting for
         left = [t["text"] for t in loop.todo if not t["done"]]    # the author) is fine once it is said (live: ×3)
         loop.todo_warned = True
@@ -1343,6 +1360,7 @@ class Loop:
         self.mature = bool(_meta(db).get("mature"))
         self.writes = []                 # the writes this loop proposed (the guard checks each new one with these)
         self.cards = []
+        self.play_tries, self._play = 0, (None, {})
         self.asked = None                # W3 · Ask ends the loop: {"questions": [...], "slot", "purpose"?}
         self.ask_retries = 0             # WINGTALK T1 · [CHECK] rewrites when the reply after Ask is a bare pointer
         self.web_consent = None          # WINGSEARCH S2 · True/False from an Ask(purpose="web") answer · None = not asked
@@ -1386,6 +1404,27 @@ class Loop:
         self._view = sh
         return sh
 
+    def unplayable(self) -> dict:
+        """SAVEGUARD S3 · {card id: why} of this run's cards that would stop the game (rehearse.py) · {} = all play."""
+        from . import cards as CARDS, rehearse as RH
+        mine = {c["id"]: c for c in self.cards if c.get("status") != "noop"}
+        if not mine:
+            return {}
+        mark = json.dumps([[i, c["file"], c["key"], c.get("after")] for i, c in mine.items()], ensure_ascii=False, sort_keys=True, default=str)
+        if self._play[0] == mark:
+            return self._play[1]
+        bad = {}
+        try:
+            wait = [c for c in CARDS.pending(self.db) if c["id"] not in mine and c.get("status") in ("pending", None)
+                    and CARDS.freshness(self.db, c) == "fresh"]
+            row = lambda c: {"file": c["file"], "key": c["key"], "value": c.get("after")}
+            bad, _ = RH.sift(self.db, {i: [row(c)] for i, c in mine.items()}, [row(c) for c in wait])
+        except Exception as e:
+            from web.engine.storage import _swallow
+            _swallow("wingman.rehearse", e)
+        self._play = (mark, bad)
+        return bad
+
     def dirty(self):
         if self._view is not None:
             shutil.rmtree(self._view, ignore_errors=True)
@@ -1407,7 +1446,7 @@ class Loop:
                     "text in your own words and stop")
         if name in ("Read", "Glob", "Grep", "Check", "Sim", "Diff", "Health", "Slots", "Recall"):
             self.read_streak += 1
-        elif name in ("Set", "Edit", "Remove", "Make", "Todo", "Ask", "Brief", "Wizard"):
+        elif name in ("Set", "Edit", "Remove", "SwapPC", "Make", "Todo", "Ask", "Brief", "Wizard"):
             self.read_streak = 0
         if name == "Read" and not str((args or {}).get("file", "")).startswith("spec:"):
             for f in [x.strip() for x in str((args or {}).get("file", "")).split(",") if x.strip()]:
@@ -1431,6 +1470,9 @@ class Loop:
             return f"error: {type(e).__name__}: {str(e)[:200]}"
 
     def t_Read(self, file="", key="", offset="", limit=""):
+        if str(file).strip().startswith("galaxy:"):      # STARTPIN 12-22 · look around the generated galaxy (read-only)
+            from web.v2.cosmos import pinaddr as PA
+            return _cut(PA.galaxy_text(self.db, str(file).strip()[7:]), READ_MAX)
         if str(file).strip().startswith("shadow:"):      # LIVINGWORLD W1 · /คนในโลก · read-only: the place's regulars + the layer map
             from ..scene import Save
             from .. import shadow as SH
@@ -1549,6 +1591,14 @@ class Loop:
                     if njson + ntext >= GREP_MAX:
                         return "\n".join(out) + f"\n…stopped at {GREP_MAX} — narrow the scope"
         return "\n".join(out) or "no match"
+    @staticmethod
+    def _held(card, new) -> bool:
+        """DP6 · a waiting pins.<place> card whose value is already inside a new whole pins.json card: one card, one confirm"""
+        if card["file"] != "World/cosmos/pins.json" or not card["key"].startswith("pins."):
+            return False
+        pid = card["key"][5:]
+        return any(c["file"] == card["file"] and c["key"] == "" and ((c.get("after") or {}).get("pins") or {}).get(pid) == card.get("after") for c in new)
+
     def _propose(self, writes, *, room=None) -> str:
         from . import cards as CARDS, guard as G
         fkv = lambda ws: [{k: w[k] for k in ("file", "key", "value")} for w in ws]
@@ -1562,11 +1612,12 @@ class Loop:
         new = [c for c in built if c["status"] != "noop"]
         keys = {(c["file"], c["key"]) for c in new}
         old = [c for c in CARDS.pending(self.db) if c.get("skill") == "agent" and not c.get("bundle")
-               and (c["file"], c["key"]) in keys]                      # W2c · one waiting agent card per field (live B: ×3)
+               and ((c["file"], c["key"]) in keys or self._held(c, new))]   # W2c · one waiting agent card per field (live B: ×3)
         if old and not any(c.get("bundle") for c in new):
             CARDS.drop(self.db, [c["id"] for c in old])
             gone = {c["id"] for c in old}
             self.cards = [c for c in self.cards if c["id"] not in gone]
+            keys |= {(c["file"], c["key"]) for c in old}
             self.writes = [w for w in self.writes if (w["file"], w["key"]) not in keys]
         CARDS.add(self.db, new)
         self.dirty()                                                   # CC · the view now carries these cards
@@ -1753,6 +1804,16 @@ class Loop:
                     "the author rejects that card")
         return self._propose([{"file": file, "key": key or "", "value": None, "address": _address(file, key or ""), "big": False}])
 
+    def t_SwapPC(self, who="", old_id=""):
+        """PCSWAP 12-24 · one card that moves the PC badge (web/v2/pcswap.py)."""
+        from .. import pcswap as PS
+        card, said = PS.propose(self.db, who, old_id, self.run)
+        if not card:
+            return "refused: " + said
+        self.cards = [c for c in self.cards if not c.get("pcswap")] + [card]
+        self.dirty()
+        return f"proposed 1 card ({card['id']}), nothing is written until the author presses the card's own button «ย้ายป้าย PC» (there is no confirm-all for it) · {said}"
+
     def t_Slots(self, room="", who=""):
         """WINGCLAUDE W5 · every fillable slot from the registry (fields.json card groups + kinds/[KINDS]), marked
         ✓ filled · ☐ empty, grouped by room; adult only on a mature save."""
@@ -1872,6 +1933,23 @@ class Loop:
             return f"error: the data has Chinese characters ({''.join(bad)}) — write it in the story's language"
         room = kind.split("/")[0]
         w = str(who or "").strip() or (None if room != "pc" else "pc")
+        if kind == "npc/size":                           # SIZECARD 12-22 · measured first, then the Wingman's words
+            from web.v2 import bodyscale as BS
+            from web.v2.scene import Save
+            b = str(prop.get("with") or "").strip()
+            if w == "pc":                                # the PC's own feelings have no file: the pair lives on the other one
+                w, b = b, "pc"
+                prop["with"] = b
+            if not w or not b or w == b:
+                return "error: who = one person's id · with = the other's id (\"pc\" = the player character)"
+            if not BS.rel_file(self.db, w, b):
+                return (f"error: {w} and {b} have no saved relationship yet, and the comparison is kept on it — propose "
+                        "npc/relations first (the author confirms it), then this")
+            if not str(prop.get("text") or "").strip() and prop.get("clear") is not True:
+                facts = BS.measured(Save(self.db), w, b)
+                return ("measured (nothing proposed yet) — infer the picture from this, then send Make(npc/size) again with "
+                        "text:\n" + facts) if facts else ("error: a height is missing — set height_cm of both people "
+                                                          "(npc/looks · pc/looks) and have it confirmed first")
         if room == "npc" and (w == "pc" or (kind == "npc/identity" and str(prop.get("id") or "").strip() == "pc")):
             alt = "pc/" + kind.split("/")[1]                 # CC3 · live: the player character made as Actors/npc_pc
             if alt not in kinds(self.mature):
@@ -1918,6 +1996,7 @@ class Loop:
                             "message is the go.")
             prop.pop("plan_total", None)
             self.map_new += len(fresh)
+        pin_notes = []
         errs = R.schema_errors(sk.schema or {}, prop)
         if errs:
             return "error: shape — " + " · ".join(errs[:6]) + f" (Read spec:{kind} — fix THESE fields, do not resend the same data)"
@@ -1925,11 +2004,21 @@ class Loop:
             reads = R.gather(self.db, list(sk.reads or []), who=w, run=self.run)
             if kind == "world/cosmos":                    # COSMOSVAR A2 · registry validation, clamps, empty-map gate
                 from .skills.world import cosmos as CZ
-                pc = CZ.precheck(prop, self.db, reads)
+                fp = self.view() / CZ.PINS_FILE            # DP6 · the pins card is the whole file: start from the waiting pins too
+                if fp.is_file():
+                    reads["file:" + CZ.PINS_FILE] = json.loads(fp.read_text(encoding="utf-8"))
+                pc = CZ.precheck(prop, self.db, reads, self.view())
                 if pc.get("error"):
                     return "error: " + pc["error"]
                 if pc.get("notes"):
+                    pin_notes = pc["notes"]
                     prop["note"] = (str(prop.get("note") or "") + "\n" + " · ".join(pc["notes"])).strip()
+            elif kind == "world/opening":                 # STARTPIN 12-22 · the opening's address in the generated galaxy
+                from .skills.world import opening as OP
+                pc = OP.precheck(prop, self.db, reads, self.view())
+                if pc.get("error"):
+                    return "error: " + pc["error"]
+                pin_notes = pc.get("notes") or []
             prep = sk.prep
             if callable(prep):
                 prop.update({k: v for k, v in (prep(self.db, self.message, w, reads) or {}).items() if k not in prop})
@@ -1952,6 +2041,13 @@ class Loop:
         writes = self._bundle_new(list(writes))
         r = self._propose(writes, room=room)
         notes = [str(prop.get("_need") or "")] if prop.get("_need") else []
+        if pin_notes:
+            notes.append("tell the author in your reply: " + " · ".join(pin_notes)[:1500])
+        if kind in ("world/map", "npc/place", "world/opening", "world/cosmos") and not r.startswith(("error", "refused")):
+            from web.v2.cosmos import pinaddr as PA
+            nn = PA.missing_note(self.db, self.view())
+            if nn:
+                notes.append(nn)
         if trimmed:
             notes.append("note: cut to fit — " + " · ".join(trimmed[:6]) + " — send the rest in another Make")
         return r + ("\n" + " · ".join(notes) if notes else "")
@@ -1959,7 +2055,7 @@ class Loop:
     def _bundle_new(self, writes) -> list:
         """CC2 · a file that does not exist yet becomes ONE card (the whole file) instead of a card per field — live:
         526 cards for one bigger map. Files already on disk keep a card per field (the author sees each change)."""
-        from .apply import _write_one
+        from .apply import _write_one, key_parts as _KP
         from web.v2.scene import SCHEMA
         out, groups = [], {}
         for w in writes:
@@ -1977,7 +2073,7 @@ class Loop:
             try:
                 for w in ws:
                     node = obj
-                    parts = w["key"].split(".")
+                    parts = _KP(f, w["key"], obj)
                     for p in parts[:-1]:
                         node = node.setdefault(p, {})
                     node[parts[-1]] = w["value"]
@@ -2379,7 +2475,7 @@ def rewind_plan(db, frm) -> dict:
     rows = _rw_rows(db, frm)
     if not rows:
         return {"ok": False, "error": "not_found"}
-    if any(r.get("kind") == "reset" for r in rows):     # R1 · a menu reset is not taken back here (its backup is)
+    if any(r.get("kind") == "reset" and not r.get("swap") for r in rows):     # R1 · a menu reset is not taken back here (its backup is)
         return {"ok": False, "error": "reset_between"}
     cids = {c for r in rows for c in r.get("cards") or [] if c}
     return {"ok": True, "from": frm, "rounds": len(rows), "message": rows[0].get("message") or "",
@@ -2748,7 +2844,15 @@ def cosmos_guide_text() -> str:
             "the author confirm the card. Headline variables:\n" + "\n".join(ls) +
             "\n(Any numeric key of the generator tables can also be set by its path, e.g. extra.stellar_gen.<...>, "
             "tables.travel.<...>, extra.surface_kinds.<...>, extra.settle_gen.<...>, extra.dwellings_common.<...>; "
-            "ship_profile = stock or a profile id from the pack (transport · warship …); Read(spec:world/cosmos) for the shape. Characters: npc/gen · world/cast · world/races · npc/population.)\n")
+            "ship_profile = stock or a profile id from the pack (transport · warship …); Read(spec:world/cosmos) for the shape.\n"
+            "[ADDRESS] When the galaxy is on, every place the author made stands at a REAL spot in it. Look with Read(file=\"galaxy:\") (help), "
+            "galaxy:kind=habitable;planet=ocean · galaxy:sys=<i> · galaxy:body=<cs7_p3>;land=<biome> — never invent an index. YOU choose the spot closest to the lore, "
+            "keep the author's name, and the lore wins: list what differs from the real body (climate, moons, gravity) in `diff` and in your reply before they confirm. "
+            "address = {at: is (the place IS that system/body) · ground (body + a free cell) · orbit (body) · space (open system), sys, body, cell:[c,r], t:<site type town/city/outpost…>, "
+            "secret:true for a place the character should not know yet, diff:[…]}. The opening's goes in Make(world/opening).address; every other place as ONE batch: "
+            "Make(world/cosmos, {pins:{<place id>:{address}}}) with the public/secret list in your reply for the author to correct. Only the topmost place of a branch gets one (rooms and "
+            "districts follow it); a hand-made planet or system is at=is. A new place the lore does not locate: ask where. An existing address moves only when the author asks (move:true). "
+            "After the cosmos is opened on a map with places, propose the opening's address next.\nCharacters: npc/gen · world/cast · world/races · npc/population.)\n")
 
 
 def system_text(db, lang="th") -> str:
@@ -2873,6 +2977,9 @@ def run(db, room, message, *, who=None, lang="th", llm=None, deep=True):
         (("\n" + shelf_text(db)) if shelf_read(db) else "") + \
         (("\n[OPEN TASKS] from earlier turns — background only: work on them only when the author asks you to go on "
           "with them; otherwise just answer (update with Todo if the author drops them): " + " · ".join(open_t[:10])) if open_t else "")
+    from web.v2.canon import source as CSRC        # FANFIC2 FF1 · "" on an oc save
+    if CSRC.agent_line(db):
+        user += "\n" + CSRC.agent_line(db)
     try:                                           # W3 · Q15 · the waiting cards are carried into a new session too
         from . import cards as CARDS_
         wait = [c for c in CARDS_.pending(db) if c.get("skill") == "agent"]
@@ -2993,6 +3100,16 @@ def run(db, room, message, *, who=None, lang="th", llm=None, deep=True):
                          "reply in your own words now and stop (no more tool calls)."})
             yield ev({"type": "tool", "name": "check", "args": {}, "result": "error: " + ap[:400]})
             continue
+    bad = loop.unplayable()                        # SAVEGUARD S3 · what the model could not mend never reaches the author
+    if bad:
+        from . import cards as CARDS
+        CARDS.drop(db, list(bad))
+        gone = [c for c in loop.cards if c["id"] in bad]
+        loop.cards = [c for c in loop.cards if c["id"] not in bad]
+        loop.dirty()
+        what = ", ".join(dict.fromkeys(f"{c['file']} › {c['key'] or 'ทั้งไฟล์'}" for c in gone[:4]))
+        answer = (str(answer or "").rstrip() + "\n\n" + (f"ลงไม่ได้ {len(gone)} การ์ด เพราะซ้อมเล่นแล้วเกมหยุด: {what}" if lang == "th"
+                  else f"Left out {len(gone)} card(s) that would stop the game: {what}")).strip()
     cards = [c for c in loop.cards if c["status"] != "noop"]
     b = brief_open(db)                             # FIX5 · every author message while the order is talked about is
     if b and b["status"] in ("talk", "confirm"):   # kept word for word (live: the model said "จดไว้ครบ" and kept none)

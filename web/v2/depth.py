@@ -629,6 +629,20 @@ def spray(save, ev: dict, out: dict, player_text: str, turn: int, now_min=None, 
         for t, e in mine:
             e["force"], e["reach"] = card["force"], card["cm"]
             where = e.get("where") or ""
+            # VOICEPLAY V4 12-22 (เจ้านาย: "หลั่งนานมักพ่วงมากับปริมาณที่มากขึ้นขณะที่อยู่ข้างใน") · a long release no longer runs
+            # over the next turns (cum_run): its extra pulses are added to THIS load now, and the prose infers the result
+            # (it fills, spills while still in). The extra counts as the same load (run=True) for the scene counter.
+            if card["more"]:
+                xs = c.get("run_x") or [0.5]
+                base = float(e.get("ml") or 0)
+                extra = round(sum(base * float(xs[min(k, len(xs) - 1)]) for k in range(int(card["more"]))), 1)
+                if extra > 0:
+                    e["ml"] = round(base + extra, 1)
+                    e["band"] = cum_band(e["ml"])
+                    e["long"] = True
+                    if write and t and where not in ("outside", "condom", ""):
+                        _cum_add(save, t, {"ml": extra, "by": who, "where": where, "band": e["band"], "at": nm,
+                                           "t": int(turn), "run": True}, nm)
             if where == "condom":
                 size = IN.size_of(IN.body(save.db, who), (save.actors.get(who) or {}).get("sex"))
                 ml = cum_ml_card(size, nm, (out.get("_prev_peak") or {}).get(who), (out.get("chain") or {}).get(who) or 1, card)
@@ -637,10 +651,16 @@ def spray(save, ev: dict, out: dict, player_text: str, turn: int, now_min=None, 
                 sp = spots_for(act, card["cm"])
                 e["spots"] = [f"{a} ({'เขาเอง' if o == 'self' else 'รอบตัว' if o == 'place' else 'อีกฝ่าย'})" for a, o, _cm in sp]
                 e["strong"] = int(card["cm"]) >= int(c.get("strong_cm") or 60)
+                if write:                                    # VOICEPLAY V3 · where it landed stays on the body / clothes / place
+                    try:
+                        from . import mess as MESS
+                        MESS.note_outside(save, who, t, e, act, nm)
+                    except Exception:
+                        pass
             else:
                 cap = float((c.get("cap_ml") or {}).get(where, 0) or 0)
                 e["over"] = bool(cap) and float(e.get("ml") or 0) > cap
-            if card["more"]:
+            if False and card["more"]:                       # VOICEPLAY V4 · cum_run retired: the long release lands in one turn (above)
                 e["run"] = card["more"]
                 if write:
                     bd = IN.body(save.db, who)
@@ -684,7 +704,7 @@ def cum_run_turn(save, tc, write: bool = True) -> list:
         if write and to and where not in ("outside", "condom"):
             tb = IN.body(save.db, to)
             have = sum(float(x.get("ml") or 0) for x in cum_active(tb, now) if x.get("where") == where)
-            _cum_add(save, to, {"ml": add, "by": a, "where": where, "band": run.get("band") or "", "at": now, "t": turn}, now)
+            _cum_add(save, to, {"ml": add, "by": a, "where": where, "band": run.get("band") or "", "at": now, "t": turn, "run": True}, now)
             cap = float((c.get("cap_ml") or {}).get(where, 0) or 0)
             over = bool(cap) and have + add > cap
         left = int(run["left"]) - 1
@@ -710,6 +730,12 @@ def _cum_add(save, target: str, entry: dict, now_min) -> None:
     bd["cum_ml"] = entry.get("ml") or 0
     bd["cum_t"] = entry.get("t")
     IN.save_body(save.db, target, bd)
+    if not entry.get("run"):                              # VOICEPLAY V3 · one more load inside this person in this scene
+        try:
+            from . import mess as MESS
+            MESS.note_load(save, target, entry, now_min)
+        except Exception:
+            pass
 
 
 # ── the condom ──────────────────────────────────────────────────────────────────────────────────────────────────────

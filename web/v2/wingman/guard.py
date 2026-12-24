@@ -16,6 +16,9 @@ Refused (with a reason a person and the agent can read) only what makes a save n
                                       (a reader that walks a table gets a string → the turn dies) · a list of objects
                                       gets a non-object row · a key path runs through a non-object
 
+  K  a value of the wrong type        SAVEGUARD S2 · text where the game always holds a number, a table where it holds
+                                      text … (data/core/kinds.json)
+
 Not wired into apply.py in W1 (no behaviour change — W2 puts it in front of the tool layer). Read-only on the save:
 the batch is tried on a shadow copy (World/Actors/Plot/Schedule/Meta only) in a temp folder.
 
@@ -26,6 +29,7 @@ Ids refs.py does not know (race · job · catalog item · mark · unlock) are no
 (no race = human); see docs/reports/W1_coverage.md.
 """
 import json
+import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -80,6 +84,53 @@ def _shape(file: str, key: str, old, new) -> list:
     return []
 
 
+_KINDS = None
+_KIND_TH = {"num": "ตัวเลข", "text": "ข้อความ", "list": "รายการ", "table": "ตาราง", "bool": "จริง/เท็จ"}
+
+
+def _kind5(v):
+    return "bool" if isinstance(v, bool) else "num" if isinstance(v, (int, float)) else "text" if isinstance(v, str) \
+        else "list" if isinstance(v, list) else "table" if isinstance(v, dict) else None
+
+
+def _pattern(f: str) -> str:
+    f = re.sub(r"^Actors/[^/]+/rel/.*", "Actors/*/rel/*.json", f)
+    f = re.sub(r"^Actors/[^/]+/", "Actors/*/", f)
+    f = re.sub(r"^World/(places|factions)/[^/]+/", r"World/\1/*/", f)
+    return re.sub(r"^World/places/[^/]+\.json", "World/places/*.json", f)
+
+
+def kinds(file: str) -> dict:
+    global _KINDS
+    if _KINDS is None:
+        try:
+            _KINDS = json.loads((Path(__file__).resolve().parents[1] / "data" / "core" / "kinds.json")
+                                .read_text(encoding="utf-8")).get("files") or {}
+        except Exception:
+            _KINDS = {}
+    return _KINDS.get(_pattern(file)) or {}
+
+
+def _typed(file: str, key: str, value) -> list:
+    """SAVEGUARD S2 (12-23) · a field the game always holds as text gets text, a number a number (data/core/kinds.json,
+    read off the real saves). Only a kind never seen there is refused; a field not listed is not judged."""
+    want = kinds(file)
+    rows = (value or {}).items() if key == "" and isinstance(value, dict) else [(key, value)]
+    out = []
+    for k, v in rows:
+        ok, got = want.get(k), _kind5(v)
+        if not ok or got is None or got in ok:
+            continue
+        if "num" in ok and got == "text":
+            try:
+                float(v)
+                continue                            # "170" — the readers take it
+            except ValueError:
+                pass
+        out.append(f"{file} › {k}: ช่องนี้เป็น{'/'.join(_KIND_TH[x] for x in ok)} แต่ค่าใหม่เป็น{_KIND_TH[got]}")
+    return out
+
+
 def _one(db: Path, w) -> list:
     """J + T for one write, against the save as it is now (before the batch)."""
     from . import registry as REG, src as SRC
@@ -100,6 +151,9 @@ def _one(db: Path, w) -> list:
             [f"{f}: ไฟล์ข้อความเขียนได้ทั้งไฟล์เท่านั้น (key \"\" · ค่าเป็นข้อความหรือ None)"]
     if SRC.rules_kind(f) is not None:
         return []                                   # rulebook.lock owns World/rules/*.json (rank + its own file)
+    typed = _typed(f, key, value)
+    if typed:
+        return typed
     if key == "" and value is None:
         return []                                   # removing a whole file is never a broken file (a broken one goes)
     fp = db / f
@@ -112,7 +166,8 @@ def _one(db: Path, w) -> list:
         if not isinstance(value, dict) or "schema" not in value:
             return [f"{f}: เขียนทั้งไฟล์ต้องเป็น object ที่มี schema"]
         return _shape(f, "", old_file if old_file is not None else _MISSING, value)
-    parts = key.split(".")
+    from .apply import key_parts
+    parts = key_parts(f, key, old_file)
     if any(not p for p in parts):
         return [f"{f}: key {key!r} มีส่วนว่าง"]
     if parts[0] == "schema":
@@ -151,6 +206,45 @@ def _removes_something(w) -> bool:
     return v is None or isinstance(v, (dict, list))
 
 
+def _addresses(db: Path, writes, base) -> list:
+    """STARTPIN 12-22 · a NEW or changed pins.json row with `at` must name a real, free spot (every map layer and travel time stands on it)"""
+    PINS = "World/cosmos/pins.json"
+    if not any(w.get("file") == PINS and w.get("value") is not None for w in writes):
+        return []
+    from ..cosmos import pinaddr as PA, world as W
+    from .. import atlas
+    if not W.enabled(db):
+        return []
+    have = W.pins(db)
+    now, places = {k: v for k, v in have.items()}, dict(atlas.load_places(db))
+    for w in base + writes:
+        f, key, v = str(w.get("file") or ""), w.get("key") or "", w.get("value")
+        parts = f.split("/")
+        if f.startswith("World/places/") and len(parts) >= 3:
+            pid = parts[2].removesuffix(".json")
+            if key == "" and isinstance(v, dict):
+                places[pid] = v
+            elif key and "." not in key:
+                places[pid] = dict(places.get(pid) or {}, **{key: v})
+        if f == PINS:
+            ks = key.split(".")
+            if key == "" and isinstance(v, dict):
+                now = dict(v.get("pins") or {})
+            elif key == "pins" and isinstance(v, dict):
+                now = dict(v)
+            elif ks[0] == "pins" and len(ks) == 2:
+                now = {k: x for k, x in now.items() if k != ks[1]} if v is None else {**now, ks[1]: v}
+            elif ks[0] == "pins" and len(ks) == 3 and isinstance(now.get(ks[1]), dict):
+                now = {**now, ks[1]: {**now[ks[1]], ks[2]: v}}
+    out = []
+    for pid, r in now.items():
+        if isinstance(r, dict) and r.get("at") and r != have.get(pid):
+            e = PA.check(db, pid, r, places, now)
+            if e:
+                out.append("ที่อยู่ในจักรวาล " + e)
+    return out
+
+
 def check(db, writes, base=()) -> list:
     """[reason, …] for the batch `writes` — [] = safe to write. Nothing under `db` is touched.
     `base` (W2) = writes already proposed and not yet written (the agent's earlier Sets in the same loop): they are laid
@@ -161,6 +255,8 @@ def check(db, writes, base=()) -> list:
     errs = []
     for w in writes:
         errs += _one(db, w)
+    if not errs:
+        errs += _addresses(db, writes, base)
     if errs or not any(_removes_something(w) for w in writes):
         return errs
     from .apply import _write_one

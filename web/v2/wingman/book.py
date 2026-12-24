@@ -39,6 +39,29 @@ def _fix(fix_skill):
     return None, None
 
 
+def voice_hints(db) -> list:
+    """VOICEPLAY V5 · a SUGGESTION (gray — play is never blocked): the PC and every NPC that is not a passer-by (tier main/support) with no
+    voice section with sample lines in speech.json (a person npcgen made has only a tic + stance — promoted to main/support, they get the offer). A person still waiting to be filled gets their own rows first. The words name the command."""
+    from web.v2 import voicecard as VC
+    from . import npcs as NP
+    db = Path(db)
+    out = []
+
+    def hint(aid, name, room):
+        th = f"{name} — ยังไม่มีหมวดเสียง (ตัวอย่างบทพูด) — สั่ง เติมเสียงให้ {name} ได้"
+        en = f"{name} — no voice section yet (sample lines) — you can say: fill the voice for {name}"
+        return {"level": "gray", "label": {"th": th, "en": en}, "room": room, "skill": "voice",
+                **({"who": aid} if room == "npc" else {})}
+    pc = _j(db / "Actors" / "pc" / "identity.json", {}) or {}
+    if str(pc.get("name") or "").strip() and not VC.load_db(db, "pc").get("examples"):
+        out.append(hint("pc", str(pc["name"]).strip(), "pc"))
+    for p in NP.roster(db):
+        if p.get("dead") or p.get("pending") or p.get("tier") == "extra" or VC.load_db(db, p["id"]).get("examples"):
+            continue
+        out.append(hint(p["id"], p["name"], "npc"))
+    return out
+
+
 def missing(db, gate=None) -> list:
     """[{level red|yellow|gray, label{th,en}, room, skill?, who?}] — red first. The gate's "N people still waiting" row
     is replaced by one row per person (which rows they lack, the room's own fix skill for the first of them)."""
@@ -64,6 +87,7 @@ def missing(db, gate=None) -> list:
                     "label": {"th": f"{p['name']} — ขาด {len(rows)}: " + " · ".join(r["label"] for r in rows),
                               "en": f"{p['name']} — {len(en)} missing: " + " · ".join(r["label"] for r in en)},
                     "rows": [{"id": r["id"], "label": r["label"], "skill": r.get("fix")} for r in rows]})
+    out += voice_hints(db)                          # VOICEPLAY V5 · a suggestion, never blocking
     for grp in g.get("completeness") or []:
         if grp.get("id") in GRAY_SKIP:
             continue

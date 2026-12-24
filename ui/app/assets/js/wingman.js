@@ -383,6 +383,11 @@
     bar.textContent = '';
     if (run.done && !pend.length && run.agent) { paintTaskUndo(run); return; }
     if (!run.done || !pend.length) { bar.hidden = true; return; }
+    if (pend.some((c) => c.pcswap)) {            // PCSWAP 12-24 · the card itself stands there with its one button: no bar over it
+      bar.hidden = true;
+      if (run.root.classList.contains('folded')) setOpen(run, true);
+      return;
+    }
     bar.hidden = false;
     const small = pend.filter(pressAll);         // LOOPWING · a removal of one entry the author asked for goes with the rest
     const info = el('div', 'wm2-pinfo');
@@ -1054,10 +1059,10 @@
       const x = S.cards[k];
       det.appendChild(el('div', 'wm2-mono wm2-bundle-row', (x.op === 'remove' ? '− ' : '~ ') + (loc(x.address) || (x.file + (x.key ? ' › ' + x.key : '')))));
     });
-    box.appendChild(det);
+    if (!c.pcswap) box.appendChild(det);            // PCSWAP 12-24 · one card, no list of files
     const foot = el('div', 'wm2-card-f');
     if (st === 'pending') {
-      const ok = el('button', 'wm2-btn primary' + (edit ? '' : ' danger'), T(edit ? 'wm2.bundle_confirm_edit' : 'wm2.bundle_confirm', { n: ids.length })); ok.type = 'button';
+      const ok = el('button', 'wm2-btn primary' + (edit ? '' : ' danger'), T(c.pcswap ? 'wm2.pcswap_confirm' : edit ? 'wm2.bundle_confirm_edit' : 'wm2.bundle_confirm', { n: ids.length })); ok.type = 'button';
       // the ids are read at the press — the head is painted before the rest of its bundle has arrived
       ok.addEventListener('click', () => confirmCards(bundleIds(c), null, ok));
       const no = el('button', 'wm2-btn', T('wm2.reject')); no.type = 'button';
@@ -1667,6 +1672,8 @@
     $('#wm2-pane-done').hidden = b.dataset.ptab !== 'done';
     $('#wm2-pane-log').hidden = b.dataset.ptab !== 'log';
     $('#wm2-pane-sheet').hidden = b.dataset.ptab !== 'sheet';
+    $('#wm2-pane-canon').hidden = b.dataset.ptab !== 'canon';
+    if (b.dataset.ptab === 'canon') loadCanonTab();
     if (b.dataset.ptab === 'log') loadLog();
     if (b.dataset.ptab === 'sheet') loadSheetTab();
   }));
@@ -1686,6 +1693,36 @@
   // 10-10 (เจ้านาย: "ฉันต้องการเห็นค่าสถานะโดยละเอียด … ค่าความสัมพันธ์ … ร่างกาย … บุคลิกนิสัย") · the panel's third tab:
   // pick a person (the PC first, then the cast), their whole sheet right here — numbers, bars and words (sheetview.js
   // mount, the same reader the play screen's author view uses). Redrawn after every save while the tab is open.
+  // FANFIC2 FF4 · the original's timeline: opened by hand, a fanfic save only; what lies ahead stays folded (G6)
+  async function loadCanonTab() {
+    const host = $('#wm2-pane-canon');
+    const r = await call('/timeline' + q({ lang: I18N.lang }));
+    const t = (r.ok && r.data.timeline) || {};
+    host.textContent = '';
+    if (!t.arc && !t.so_far) { host.appendChild(el('p', 'wm2-dim', T('wm2.canon_none'))); return; }
+    const sec = (key, rows, note) => {
+      host.appendChild(el('b', 'wm2-canon-h', T(key)));
+      if (!rows.length) host.appendChild(el('p', 'wm2-dim', T('wm2.canon_empty')));
+      rows.forEach((x) => {
+        const d = el('div', 'wm2-canon-row');
+        d.append(el('small', 'wm2-dim', T('wm2.canon_day', { n: x.day })), el('span', '', x.what));
+        if (note && x.how) d.appendChild(el('small', 'wm2-dim', x.how));
+        host.appendChild(d);
+      });
+    };
+    host.appendChild(el('b', 'wm2-canon-h', T('wm2.canon_now', { arc: t.arc })));
+    if (t.so_far) host.appendChild(el('p', '', t.so_far));
+    sec('wm2.canon_done', t.done || []);
+    sec('wm2.canon_changed', t.changed || [], true);
+    const n = (t.ahead || []).length;
+    if (n) {
+      const b = el('button', 'wm2-btn ghost', T('wm2.canon_ahead', { n })); b.type = 'button';
+      b.addEventListener('click', () => { b.remove(); sec('wm2.canon_ahead_h', t.ahead);
+        if ((t.outline || []).length) { host.appendChild(el('b', 'wm2-canon-h', T('wm2.canon_outline'))); host.appendChild(el('p', 'wm2-dim', t.outline.join(' · '))); } });
+      host.appendChild(b);
+    }
+  }
+
   function showSheetTab(who) {
     if (who) S.sheetWho = who;
     const b = document.querySelector('.wm2-ptab[data-ptab="sheet"]');
@@ -2644,6 +2681,7 @@
     sendBtn.addEventListener('click', () => {
       if (S.busy) { toast(T('wm2.busy')); return; }
       if (!qs.every((_, i) => !!valueOf(i))) return;
+      if (ev.submit) { const vals = qs.map((_, i) => valueOf(i)); closeAsk(); ev.submit(vals); return; }   // FF1 · asked by the page, no model
       const msg = qs.length === 1
         ? valueOf(0)
         : qs.map((q, i) => (q.q || T('wm2.form_q', { n: i + 1 })) + ': ' + valueOf(i)).join('\n');
@@ -2670,6 +2708,190 @@
     const firstOpt = box.querySelector('.wm2-ask-opt');
     if (firstOpt) firstOpt.focus();
   }
+  // FANFIC2 · a fanfic save sets itself up, step by step: the wiki → (its arcs arrive) → where it starts and what the PC
+  // knows → one card. Closing a question stops here; the next visit goes on from the same step.
+  let srcRun = null;
+  async function askSource() {
+    if (!S.agent || askOpen || S.busy) return;
+    const line = (key, v) => {                     // one round holds the whole set-up; its line says what is going on
+      if (!srcRun) {
+        srcRun = newRun('agent', '', { replay: true });
+        srcRun.agent = true; srcRun.tags = ['world']; srcRun.root.dataset.tags = 'world';
+        srcRun.note = row(srcRun, null, 'warn', '');
+        finish(srcRun, { type: 'done', summary: { skills: 0, cards: 0, pending: 0, conflicts: 0 } });
+        setOpen(srcRun, true, true);
+      }
+      srcRun.note.querySelector('.wm2-rtext').textContent = T(key, v);
+    };
+    let r = await call('/source' + q({ lang: I18N.lang }));
+    $('#wm2-tab-canon').hidden = !(r.ok && r.data.source && r.data.source.title);
+    if (r.ok && r.data.step === 'find') { line('wm2.source_find'); r = await call('/source' + q({ lang: I18N.lang, find: 1 })); }
+    while (r.ok && r.data.step === 'wait') {
+      const w = r.data.wiki || {};
+      const key = { people: 1, world: 1, fill: 1, bonds: 1, timeline: 1 }[w.stage] ? 'wm2.source_' + w.stage : w.stage === 'arcs' ? 'wm2.source_wait' : 'wm2.source_pages';
+      line(key, { n: w.done || 0, m: w.total || 0 });
+      await new Promise((ok) => setTimeout(ok, 1500));
+      r = await call('/source' + q({ lang: I18N.lang }));
+    }
+    if (r.ok && r.data.step === 'error') { line('wm2.source_error', { e: r.data.error || '' }); return; }
+    if (r.ok && r.data.step === 'review') {
+      line('wm2.source_ready');
+      const again = el('button', 'wm2-btn primary', T('wm2.pack_open')); again.type = 'button';
+      again.addEventListener('click', () => openPack(r.data.pack));
+      srcButton(again);
+      if (!askOpen && !S.busy) openPack(r.data.pack);
+      return;
+    }
+    const qs = r.ok ? (r.data.questions || []) : [];
+    if (!qs.length || askOpen || S.busy) return;
+    line(qs[0].id === 'mend' ? 'wm2.source_mend' : qs[0].id === 'pc' ? 'wm2.source_next' : 'wm2.source_row');
+    openAsk(srcRun, { questions: qs, submit: (vals) => {
+      const answers = {};
+      qs.forEach((x, i) => { answers[x.id] = vals[i]; });
+      return answerSource(srcRun, answers);
+    } });
+  }
+  function srcButton(b) {                          // the set-up line's one button
+    srcRun.root.querySelectorAll('.wm2-srcbtn').forEach((x) => x.remove());
+    b.classList.add('wm2-srcbtn');
+    srcRun.note.after(b);
+  }
+  async function answerSource(run, answers) {
+    const p = await call('/source', { answers });
+    run.root.querySelectorAll('.wm2-asklog').forEach((x) => x.remove());
+    if (!p.ok) { toast((p.data && p.data.error) || T('wm2.source_failed')); return; }
+    refreshSide();
+    askSource();
+  }
+  // FANFIC2 H6 · everything the set-up made, on one page: names on one side, the person on the other, one press at the end.
+  function openPack(pk) {
+    const old = document.getElementById('wm2-pack'); if (old) old.remove();
+    const drop = new Set(), on = {}, edit = {};
+    const back = el('div', 'wm2-ask-back'); back.id = 'wm2-pack';
+    const box = el('div', 'wm2-ask wm2-pack'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'wm2-pack-title');
+    const from = document.activeElement;
+    const close = () => { back.remove(); document.removeEventListener('keydown', key); if (from && from.focus) from.focus(); };
+    const key = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key !== 'Tab') return;
+      const f = Array.from(box.querySelectorAll('button, input, textarea, summary')).filter((x) => !x.disabled && x.offsetParent);
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    };
+    const head = el('div', 'wm2-ask-h');
+    const h = el('b', 'wm2-ask-title', T('wm2.pack_title')); h.id = 'wm2-pack-title';
+    const x = el('button', 'wm2-btn ghost wm2-ask-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', T('wm2.ask_close')); x.addEventListener('click', close);
+    head.append(h, x);
+    const top = el('div', 'wm2-pack-top');
+    const fold = (label, rows) => {
+      const d = el('details', 'wm2-pack-fold'); d.appendChild(el('summary', '', label));
+      rows.forEach((r) => { const li = el('p', ''); li.append(el('b', '', r.name), el('span', '', r.about ? ' ' + r.about : '')); if (r.guess) li.append(el('small', 'wm2-dim', ' ' + T('wm2.pack_guess'))); d.appendChild(li); });
+      return d;
+    };
+    if (pk.places.length) top.appendChild(fold(T('wm2.pack_places', { n: pk.places.length }), pk.places));
+    if (pk.factions.length) top.appendChild(fold(T('wm2.pack_factions', { n: pk.factions.length }), pk.factions));
+    if (pk.events) top.appendChild(el('p', 'wm2-dim', T('wm2.pack_line', { n: pk.events, d: pk.days })));
+    if (pk.places_later) top.appendChild(el('p', 'wm2-dim', T('wm2.pack_later', { n: pk.places_later })));
+    if (pk.hidden.length) top.appendChild(el('p', 'wm2-dim', T('wm2.pack_hidden', { list: pk.hidden.join(', ') })));
+    if (pk.failed.length) top.appendChild(el('p', 'wm2-pack-bad', T('wm2.pack_failed', { list: pk.failed.join(', ') })));
+    const main = el('div', 'wm2-pack-main');
+    const side = el('div', 'wm2-pack-names'), one = el('div', 'wm2-pack-one');
+    const find = el('input', 'wm2-pack-find'); find.type = 'search'; find.placeholder = T('wm2.pack_find'); find.setAttribute('aria-label', T('wm2.pack_find'));
+    const list = el('div', 'wm2-pack-list');
+    side.append(el('b', '', T('wm2.pack_people', { n: pk.people.length }) + (pk.unsure ? ' · ' + T('wm2.pack_unsure', { n: pk.unsure }) : '')), find, list);
+    const btns = {};
+    const mark = (p) => { btns[p.id].classList.toggle('out', drop.has(p.id)); };
+    const show = (p) => {
+      Object.values(btns).forEach((b) => b.removeAttribute('aria-current')); btns[p.id].setAttribute('aria-current', 'true');
+      main.classList.add('one-open'); one.textContent = '';
+      const bk = el('button', 'wm2-btn ghost wm2-pack-back', T('wm2.pack_back')); bk.type = 'button';
+      bk.addEventListener('click', () => { main.classList.remove('one-open'); btns[p.id].focus(); });
+      one.appendChild(bk);
+      const g = (k) => (p.guess || []).indexOf(k) >= 0;
+      const inp = (k, area) => {
+        const lab = el('label', 'wm2-pack-f'); lab.appendChild(el('span', '', T('wm2.pack_' + k)));
+        const i = el(area ? 'textarea' : 'input', ''); if (area) i.rows = 3;
+        if (k === 'age') { i.type = 'number'; i.min = 1; }
+        const was = p[k] == null ? '' : String(p[k]); i.value = edit[p.id] && edit[p.id][k] != null ? edit[p.id][k] : was;
+        i.addEventListener('input', () => {
+          const v = i.value.trim(); edit[p.id] = edit[p.id] || {};
+          if (v === was || !v) delete edit[p.id][k]; else edit[p.id][k] = k === 'age' ? parseInt(v, 10) : v;
+        });
+        lab.appendChild(i); one.appendChild(lab);
+      };
+      inp('name'); inp('role'); inp('age'); inp('about', true);
+      one.appendChild(el('b', 'wm2-pack-h', T('wm2.pack_have')));
+      if (!p.have.length) one.appendChild(el('p', 'wm2-dim', T('wm2.pack_none')));
+      const ul = el('ul', 'wm2-pack-pow');
+      p.have.forEach((w) => { const li = el('li', ''); li.append(el('b', '', w.name), el('span', '', w.th ? ' ' + w.th : '')); if (w.guess) li.append(el('small', 'wm2-dim', ' ' + T('wm2.pack_guess'))); ul.appendChild(li); });
+      one.appendChild(ul);
+      if (p.unsure.length) {
+        one.appendChild(el('b', 'wm2-pack-h', T('wm2.pack_unsure_h')));
+        p.unsure.forEach((w) => {
+          const lab = el('label', 'wm2-pack-chk'); const c = el('input', ''); c.type = 'checkbox'; c.checked = (on[p.id] || []).indexOf(w.name) >= 0;
+          c.addEventListener('change', () => { on[p.id] = (on[p.id] || []).filter((n) => n !== w.name); if (c.checked) on[p.id].push(w.name); });
+          const t = el('span', ''); t.append(el('b', '', w.name), el('span', '', w.th ? ' ' + w.th : ''));
+          lab.append(c, t); one.appendChild(lab);
+        });
+      }
+      const dl = el('dl', 'wm2-pack-rows');
+      p.rows.forEach((r) => { dl.appendChild(el('dt', '', T('wm2.pack_r_' + r[0]) + (g(r[0]) ? ' (' + T('wm2.pack_guess') + ')' : ''))); dl.appendChild(el('dd', '', r[1])); });
+      one.appendChild(dl);
+      if (p.new) {
+        const out = el('button', 'wm2-btn ghost', T(drop.has(p.id) ? 'wm2.pack_in' : 'wm2.pack_out')); out.type = 'button';
+        out.addEventListener('click', () => { if (drop.has(p.id)) drop.delete(p.id); else drop.add(p.id); out.textContent = T(drop.has(p.id) ? 'wm2.pack_in' : 'wm2.pack_out'); mark(p); });
+        one.appendChild(out);
+      }
+      one.scrollTop = 0;
+    };
+    pk.people.forEach((p) => {
+      const b = el('button', 'wm2-pack-p'); b.type = 'button'; b.dataset.id = p.id;
+      const l = el('span', 'wm2-pack-pn'); l.appendChild(el('b', '', p.name));
+      if (p.new) l.appendChild(el('small', 'wm2-dim', ' ' + T('wm2.pack_new')));
+      if (p.unsure.length) l.appendChild(el('small', 'wm2-pack-q', ' ? ' + p.unsure.length));
+      b.append(l, el('span', 'wm2-pack-pr', p.role));
+      b.addEventListener('click', () => show(p)); btns[p.id] = b; list.appendChild(b);
+    });
+    find.addEventListener('input', () => { const v = find.value.trim().toLowerCase(); pk.people.forEach((p) => { btns[p.id].hidden = !!v && (p.name + ' ' + p.id.replace(/_/g, ' ')).toLowerCase().indexOf(v) < 0; }); });
+    one.appendChild(el('p', 'wm2-dim', T('wm2.pack_pick')));
+    main.append(side, one);
+    const foot = el('div', 'wm2-ask-foot');
+    foot.appendChild(el('span', 'wm2-ask-hint', T('wm2.pack_note')));
+    const later = el('button', 'wm2-btn ghost', T('wm2.ask_close')); later.type = 'button'; later.addEventListener('click', close);
+    const save = el('button', 'wm2-btn primary wm2-pack-save', T('wm2.pack_save')); save.type = 'button';
+    save.addEventListener('click', async () => {
+      PPUI.btnBusy(save, true);
+      const r = await call('/source', { accept: { drop: Array.from(drop), on, edit } });
+      PPUI.btnBusy(save, false);
+      if (!r.ok) { toast(r.status === 409 ? T('wm2.err_turn') : T('wm2.pack_badly', { e: (r.data && ((r.data.failed || [])[0] || {}).error) || r.error || '' })); return; }
+      close(); packSaved(r.data); refreshSide();
+      const np = await call('/npcs' + q({ who: '', lang: I18N.lang })); if (np.ok) S.people = np.data.people || [];
+    });
+    foot.append(later, save);
+    box.append(head, top, main, foot); back.appendChild(box); document.body.appendChild(back);
+    document.addEventListener('keydown', key);
+    const f0 = list.querySelector('button'); if (f0) f0.focus();
+  }
+  function packSaved(d) {
+    const bad = d.failed || [];
+    const t = bad.length ? T('wm2.pack_partial', { n: d.applied, m: bad.length, list: bad.slice(0, 4).map((x) => x.file).join(', ') }) : T('wm2.source_saved', { n: d.applied });
+    if (!srcRun) return;
+    srcRun.note.querySelector('.wm2-rtext').textContent = t;
+    srcRun.root.querySelectorAll('.wm2-srcbtn').forEach((x) => x.remove());
+    if (d.seq == null) return;
+    const b = el('button', 'wm2-btn ghost', T('wm2.undo_task')); b.type = 'button';
+    b.addEventListener('click', async () => {
+      if (!confirm(T('wm2.undo_task_ask'))) return;
+      PPUI.btnBusy(b, true);
+      const r = await call('/undo', { seq: d.seq });
+      PPUI.btnBusy(b, false);
+      if (!r.ok || r.data.ok === false) { toast(r.status === 409 ? T('wm2.err_turn') : T('wm2.undo_failed', { error: errText(r.code, r.data.error || r.error) })); return; }
+      b.remove(); toast(T('wm2.undone')); refreshSide(); askSource();
+    });
+    srcButton(b);
+  }
+  window.PPPack = { open: openPack };                          // UI live tests
   window.PPWingmanAsk = { open: openAsk, close: closeAsk };   // UI live tests drive the popup without a model
 
   // G9 · the run's cards were confirmed in one press = ONE author-log row: one button takes the whole task back
@@ -2724,9 +2946,11 @@
       await loadPrefs();
       await Promise.all([loadContext(), setRoom(first), loadGate(), loadLock()]);
       paintBookBtn();
+      const say = new URLSearchParams(location.search).get('say');      // SAVEGUARD S5 · the play page's "mend it" — filled in, never sent
+      if (say && !$('#wm2-field').value) { $('#wm2-field').value = say; $('#wm2-field').dispatchEvent(new Event('input', { bubbles: true })); $('#wm2-field').focus(); }
       if (new URLSearchParams(location.search).get('book')) PPStoryBook.open(new URLSearchParams(location.search).get('book'));
       const j = lsGet('pp.wm2.job.' + id); if (j) watchJob(j);
-      skillsFor(S.room);        // warm the / menu for the room on screen
+      if (!S.agent) skillsFor(S.room);        // warm the / menu for the room on screen
       try { PPV2Clock.start(true, { view: 'author' }); } catch (_e) { /* no clock on this page */ }   // UNLK2 U6
     } catch (e) {
       console.warn('[wingman] boot failed', e);
@@ -2734,6 +2958,7 @@
     } finally {
       PPUI.hideBoot();
       try { performance.mark('pp-wm2-ready'); } catch (_e) { /* old browser */ }
+      askSource().catch((e) => console.warn('[wingman] source question', e));
     }
   })();
 

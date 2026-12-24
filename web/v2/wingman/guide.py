@@ -45,7 +45,12 @@ def counts_lines() -> list:
              "lewd", "lewd.steal_under", "lewd_caught", "lewd_found",          # 10-19 LEWD
              "pose", "pose.doggy", "pose.first", "pose_cat.pen", "sex.finish_at", "sex.finish_at.inside",   # 10-19 POSES
              "cheat", "restrain_off"]                                            # 10-25 RESTRAIN · NTR
-    return [f"count.{n} = {V.count_th(n)}" for n in names]
+    out = [f"count.{n} = {V.count_th(n)}" for n in names]
+    # VOICEPLAY V3 · the scene's own counter (the lifetime count.* above is separate) and the mess
+    out += ["now.scene_peaks = เสร็จกี่ครั้งในฉากนี้ (ฉากจบเมื่อไม่มีท่า ≥60 นาทีหรือย้ายที่ → 0; ไม่ใช่ count.sex.peak ตลอดชีวิต)",
+            "now.scene_inside = ถูกหลั่งข้างในกี่รอบในฉากนี้ (ที่ยังค้างอยู่ ดู now.cum)",
+            "now.mess = body | cloth | place — มีของเลอะบนตัว / เสื้อผ้า / ที่ที่อยู่ ('' = ไม่มี)"]
+    return out
 
 
 def acts_line() -> str:
