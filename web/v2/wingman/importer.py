@@ -47,6 +47,8 @@ def _src(text, label, kind, **kw):
            "skipped": list(kw.pop("skipped", []) or [])}
     if full > TEXT_CAP:
         out["skipped"].append(f"ตัดเหลือ {TEXT_CAP:,} จาก {full:,} ตัวอักษร — ที่เหลือนำเข้ารอบหน้าได้")
+    if kind in ("st", "lorebook"):                       # STCARD 12-31 · the agent keeps the whole card, cut or not
+        out["full"] = text
     out.update({k: v for k, v in kw.items() if v is not None})
     return out
 
@@ -173,7 +175,11 @@ def st_card(obj: dict, user: str = "PC") -> dict:
     skipped = [f"ข้าม {k}: เป็นคำสั่งของแอปอื่น" for k in SKIP_FIELDS if str(d.get(k) or "").strip()]
     if d.get("alternate_greetings"):
         skipped.append(f"ข้ามข้อความเปิดสำรอง {len(d['alternate_greetings'])} แบบ")
-    return {"name": name, "text": "\n\n".join(parts), "skipped": skipped}
+    ext = d.get("extensions") if isinstance(d.get("extensions"), dict) else {}
+    if ext.get("regex_scripts") or ext.get("depth_prompt") or d.get("assets"):      # STCARD 12-31 · said, not run
+        skipped.append("ข้ามสคริปต์และส่วนเสริมเฉพาะของ SillyTavern")
+    return {"name": name, "text": "\n\n".join(parts), "skipped": skipped,
+            "greetings": [g for g in (_macro(x, name, user) for x in d.get("alternate_greetings") or []) if g]}
 
 
 def _json(name, data, user):
@@ -183,12 +189,12 @@ def _json(name, data, user):
         return _src(_decode(data), name, "file")
     if isinstance(obj, dict) and (str(obj.get("spec") or "").startswith("chara_card_v") or ("name" in obj and ("description" in obj or "first_mes" in obj))):
         c = st_card(obj, user)
-        return _src(c["text"], f"การ์ด SillyTavern · {c['name']}", "st", skipped=c["skipped"], who=c["name"])
+        return _src(c["text"], f"การ์ด SillyTavern · {c['name']}", "st", skipped=c["skipped"], who=c["name"], greetings=c["greetings"])
     if isinstance(obj, dict) and "entries" in obj:
         rows = lore_entries(obj)
         if not rows:
             raise ImportRefused("สมุดข้อมูลนี้ไม่มีรายการที่เปิดใช้")
-        text = "== สมุดข้อมูล (lorebook) ==\n" + "\n".join(f"- [{', '.join(e['keys'][:4]) or e['comment'] or '-'}] {e['content']}" for e in rows)
+        text = "== สมุดข้อมูล (lorebook) ==\n" + "\n".join(f"- [{', '.join(e['keys'][:4]) or e['comment'] or '-'}] {_macro(e['content'], '{char}', user)}" for e in rows)
         return _src(text, f"lorebook · {name}", "lorebook")
     return _src(json.dumps(obj, ensure_ascii=False, indent=1), name, "file")
 
@@ -210,7 +216,7 @@ def from_bytes(name: str, data: bytes, user: str = "PC") -> dict:
         except Exception:
             raise ImportRefused("การ์ดในรูป PNG อ่านไม่ออก (base64/JSON เสีย)")
         c = st_card(obj, user)
-        return _src(c["text"], f"การ์ด SillyTavern (PNG) · {c['name']}", "st", skipped=c["skipped"], who=c["name"])
+        return _src(c["text"], f"การ์ด SillyTavern (PNG) · {c['name']}", "st", skipped=c["skipped"], who=c["name"], greetings=c["greetings"])
     if low.endswith(".json"):
         return _json(name, data, user)
     if low.endswith(".docx"):

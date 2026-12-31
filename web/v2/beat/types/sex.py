@@ -38,14 +38,18 @@ _PROMPT_LINE = ("an intimate act between two ADULTS here THIS turn (mature layer
                "stage is what it reads. order_who / order_with (optional) = what the player's line ORDERS for that body this turn, "
                "by its meaning: hold (keep them from finishing) | finish (they are told to finish now); send nothing when the line "
                "orders neither. condom (optional) = on | off | broke: whether the penetrating male wears a condom right now, from the "
-               "story so far and this line (broke = it tore in the story); send nothing when it did not change")
-EXAMPLE = {"t": "sex", "who": "marta", "with": "pc", "act": "hand", "consent": "willing", "peak": "none", "lead": "marta",
+               "story so far and this line (broke = it tore in the story); send nothing when it did not change. "
+               "intent = what the moment is, by [SCENE_KIND]: affection (a hug, a hand held, a kiss of greeting, thanks or a vow, "
+               "comfort — nobody here means it sexually: no body moves) | sexual (someone began it meaning it sexually, "
+               "whether or not the other wants it). Send it on every flirt, hold, kiss and touch; unclear = affection")
+EXAMPLE = {"t": "sex", "who": "marta", "with": "pc", "act": "hand", "intent": "sexual", "consent": "willing", "peak": "none", "lead": "marta",
            "near_who": "rising", "near_with": "rising", "order_who": "hold", "condom": "on"}
 
 
 def schema():
     return {"who": ("actor",), "with": ("actor",), "act": ("enum", sorted(IN.acts())),
             "consent": ("enum", ["willing", "pressed", "forced", "resisted", "asleep"]), "peak": ("opt_enum", ["who", "with", "both", "none"]),
+            "intent": ("opt_enum", INTENT),               # TRUEHEART 12-27 · affection moves no body
             "cause": ("opt_enum", IN.trigger_ids()), "lead": ("opt_actor",), "into": ("opt_actor",),
             "pose": ("opt_text", 60), "mods": ("opt_text", 160), "on": ("opt_text", 40), "on_h": ("opt_int", 400),
             "at": ("opt_enum", PO.finish_ids()), "pose_by": ("opt_enum", ["player"]), "pose_free": ("opt_text", 160),
@@ -54,6 +58,7 @@ def schema():
             "condom": ("opt_enum", ["on", "off", "broke"])}
 
 
+INTENT = ["affection", "sexual"]
 NEAR = ["cold", "rising", "near", "edge"]
 ORDER = ["hold", "finish"]
 
@@ -99,6 +104,11 @@ def fix(ev):
                     ev[k] = v
                 else:
                     ev.pop(k)
+        if ev.get("intent") is not None:                     # an odd word is no intent, never a lost act
+            v = str(ev["intent"]).strip().lower()
+            ev["intent"] = v if v in INTENT else ev.pop("intent") and None
+            if ev["intent"] is None:
+                ev.pop("intent")
         if ev.get("pose_by") not in (None, "player"):
             ev.pop("pose_by")
         for k, n in (("pose", 60), ("mods", 160), ("on", 40), ("pose_free", 160)):
@@ -153,7 +163,7 @@ def claim(ev, bc):
 
 
 def apply(ev, bc):
-    return [("sex", ev)]
+    return [("sex" if IN.sexual(ev, bc.save, bc.now_min) else "tender", ev)]
 
 
 def narr(ev, bc):

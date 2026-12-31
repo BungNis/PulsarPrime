@@ -7,6 +7,7 @@
    "id": "-meta",
    "name": "-identity",
    "short": "-identity",
+   "called": "-identity",
    "sex": "-identity",
    "race": "-identity",
    "age": "age",
@@ -29,6 +30,7 @@
    "born": "-derived",
    "sex_worker": "-system:intim.py (intim.sex_worker · paid = no ladder · the Wingman's intim card writes it)",
    "cycle_start": "-system:intim.py (the cycle day · the Wingman's intim card writes it)",
+   "age_at": "-system:lifecycle.py age_of (the story minute the age was true)",
    "life_stage": "-system:people.py (the author's word when there is no number)",
    "src": "-meta",
    "gen": "-meta",
@@ -77,7 +79,8 @@
    "schema": "-meta",
    "goals": "-via:goal",
    "short": "-words",
-   "long": "-words"
+   "long": "-words",
+   "quests": "-words"
   },
   "skills.json": {
    "schema": "-meta",
@@ -389,6 +392,14 @@
       "depth": "normal",
       "when_empty": "ใช้คำแรกของชื่อเต็มในบทบรรยาย"
      },
+     "called": {
+      "used_by": [
+       "speech.py:call_word"
+      ],
+      "level": "optional",
+      "depth": "normal",
+      "when_empty": "เรียกตามการ์ดเสียงของผู้พูด (คุณ · แก · ท่าน)"
+     },
      "alias": {
       "used_by": [
        "reveal.py:alias"
@@ -408,11 +419,11 @@
      "age": {
       "used_by": [
        "prompt/build.py:card",
-       "intim.py:adult_card"
+       "lifecycle.py:age_of"
       ],
       "level": "optional",
       "depth": "normal",
-      "when_empty": "ไม่มีอายุ = ผู้ใหญ่ (AGEDEF)"
+      "when_empty": "ไม่มีอายุ = ปิดเนื้อหาผู้ใหญ่ โหมดปกติเล่นได้ (AGELOCK 12-25)"
      },
      "race": {
       "used_by": [

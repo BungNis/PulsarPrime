@@ -1047,17 +1047,18 @@ from web.engine.campaigns import (
 
 # SPLIT ⇢ web/engine/snapshots.py · Snapshots, epoch, play baseline, author scope
 from web.engine.snapshots import (
+    RUNNING, _hold, _recover_first, _recover_locked, _recovered, _running, take_recovered,
     AUTHOR_EXTS, AUTHOR_LOG, AUTHOR_SCOPE, AUTHOR_SCOPE_V2, CANON_LAYERS, DURABLE_ALLOWED, DURABLE_DIR, EPOCH_FILE,
     PLAY_BASELINE_DIR, SNAP_DERIVED, SNAP_DIR, SNAP_KEEP_OUT, SNAP_MAX, _AuthorWriteUnreadable, _CAMP_LOCKS,
     _CAMP_LOCKS_LOCK, _baseline_root, _restore_snapshot_locked, _snap_copy, _snap_ignore_tmp, _snap_root,
     _snap_skip_derived, _trim_recall, _v2_not_yet, author_scope, baseline_exists, bench_capture_path,
     bench_capture_write, bg_ticket, bg_write_guard, bump_epoch, campaign_lock, capture_play_baseline, is_v2_save,
-    list_snapshots, read_epoch, restore_snapshot, snapshot_turn,
+    list_snapshots, read_epoch, recover_turn, restore_snapshot, snapshot_turn, turn_close, turn_open,
 )
 
 # SPLIT ⇢ web/engine/v2host.py · V2Host: what web/v2 asks of the app; the v2 turn stream
 from web.engine.v2host import (
-    V2Host, V2_AUDITOR_BUDGET, V2_AUDITOR_TIMEOUT, V2_NARR_FIRST, V2_RECALL_CHARS, v2_blocked, v2_send, v2_stream,
+    _FAR_OUT, V2Host, V2_AUDITOR_BUDGET, V2_AUDITOR_TIMEOUT, V2_NARR_FIRST, V2_RECALL_CHARS, v2_blocked, v2_send, v2_stream,
 )
 
 
@@ -1065,7 +1066,7 @@ from web.engine.v2host import (
 from web.routes.v2 import (
     _wingman_v2_bp, api_v2_clock, api_v2_continue, api_v2_cosmos_raster, api_v2_cosmos_screen, api_v2_death_choice,
     api_v2_inner_voice, api_v2_inner_voice_get, api_v2_map, api_v2_mature, api_v2_modes, api_v2_news,
-    api_v2_news_seen, api_v2_npc, api_v2_npcs, api_v2_pc_body, api_v2_rail, api_v2_realm, api_v2_rules,
+    api_v2_news_seen, _WL_JOBS, api_v2_worldline, api_v2_worldline_act, api_v2_worldline_build, api_v2_npc, api_v2_npcs, api_v2_pc_body, api_v2_quests, api_v2_quests_act, api_v2_rail, api_v2_realm, api_v2_rules,
     api_v2_skip_choice, api_v2_sneak_choice, api_v2_sneak_held, api_v2_unreadable, api_v2_unreadable_fix,
     api_v2_voice_style,
 )

@@ -53,7 +53,8 @@ _DEFAULT_DOMAINS = {
 RESEARCH_RULES = (
     "[ROLE] You are the web researcher for a story-writing assistant. You answer ONLY the research question "
     "you are given. Write the summary in Thai unless the question asks for another language; keep names in "
-    "their original spelling.\n"
+    "their original spelling. Never include a person's age in the answer — leave it out even when a source "
+    "states it.\n"
     "[SOURCES] Use WebSearch first; open the pages you rely on with WebFetch (at most 3). Prefer official / "
     "publisher / database sources (official); fan wikis (fanwiki: Fandom, wiki.gg, ...) are allowed when "
     "official sources are thin — say which tier in your head, the JSON sources come from fetched URLs only. "
@@ -639,7 +640,7 @@ def cache_put(db, key: str, summary: str, sources: list):
 # ── researcher loop ─────────────────────────────────────────────────────────────────────────────────────────
 def _real_call(messages, tools):
     from . import agent as AG
-    return AG.real_call(messages, tools, deep=False, temperature=0.2)
+    return AG.steady(lambda: AG.real_call(messages, tools, deep=False, temperature=0.2))      # WINGKEEP W1 · tries again
 
 
 def _parse_json_obj(text: str):

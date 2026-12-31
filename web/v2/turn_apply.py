@@ -156,8 +156,9 @@ def s4_apply(host, tc, bc, collector):
     sl = BRAIN.table()["asleep"]
     if getattr(tc, "asleep_turn", False):            # SNEAK SN5 · no wake word: the PC's waking label is not the player's
         tc.ops = [op for op in tc.ops if not (op[0] == "event" and op[1] == PC and op[2] == sl["end_event"])]
-    tc.ops = tc.ops + H.gaze_net(host, tc)             # GAZE G2 · a look the plan wrote but no label carried
     H.together_hold(tc, carry=True)                    # GAZE G3 · together the whole turn (a skip too): nothing cooled
+    from . import circle as CIRCLE0
+    CIRCLE0.note_part(save, tc.ops, tc.turn)             # TRUEHEART 12-27 · who is in it of their own will, before anyone is hurt by seeing it
     for n, op in enumerate(tc.ops):
         if op[0] == "event":
             bodies.apply(save.db, states[op[1]], op[2], tc.seed, collector)
@@ -180,6 +181,13 @@ def s4_apply(host, tc, bc, collector):
             H.promote(host, tc, op[1])
         elif op[0] == "sex":                             # 5F.1 · the machine moves every meter and axis by the tables
             H.sex_op(host, tc, op[1], states)
+        elif op[0] == "circle":                          # TRUEHEART 12-27 · what they said about sharing (the roles are read at the end of the turn)
+            from . import circle as CIRCLE
+            if op[1]["ev"] in CIRCLE.table()["kinds"]:
+                CIRCLE.set_deal(save.db, op[1]["who"], op[1].get("about") if op[1].get("about") in save.actors else "*", op[1]["ev"], tc.now_after, tc.turn)
+                host.record({"tag": "v2_circle", "turn": tc.turn, **{k: op[1].get(k) for k in ("who", "ev", "about")}})
+        elif op[0] == "tender":                          # TRUEHEART 12-27 · a hug is a hug
+            H.tender_op(host, tc, op[1], states)
         elif op[0] == "arouse":                          # W22 · one adult's own meter (alone · watching · a thought)
             ev = op[1]
             out = INTIM.arouse(save, ev["who"], ev["level"], tc.now_after, cause=ev.get("cause"),
@@ -217,6 +225,10 @@ def s4_apply(host, tc, bc, collector):
                           by="ai", now_min=tc.now_after, turn=tc.turn)
             host.record({"tag": "v2_goal", "turn": tc.turn, "who": ev["who"], "kind": ev["kind"], "to": ev.get("to"),
                          "added": bool(g), "id": (g or {}).get("id")})
+        elif op[0] == "quest":                           # QUEST Q2 · the player's answer to a job on offer
+            from . import quest as QUEST
+            got = QUEST.act(save.db, op[1]["id"], op[1]["act"], now_min=tc.now_after, seed=save.seed(), turn=tc.turn, by="story")
+            host.record({"tag": "v2_quest", "turn": tc.turn, "op": op[1]["act"], "id": op[1]["id"], "by": "story", **got})
         elif op[0] == "look":                            # 5A.2 · a permanent change of look
             ev = op[1]
             w = LOOKS.apply_change(save.db, ev["who"], ev["change"], ev["v"], tc.now_after, ev.get("part"), ev.get("cm"))
@@ -256,7 +268,11 @@ def s4_apply(host, tc, bc, collector):
                 PLOT.cancel(tc.save, ev["id"], tc.now_after, tc.turn, ev.get("why") or "", by="auditor")
             host.record({"tag": "v2_plot_label", "turn": tc.turn, **{k: ev.get(k) for k in ("op", "id", "role", "to")}})
         elif op[0] == "place":                           # 6A.3-6A.4 · the map changes
-            r = ATLAS.apply_op(save, op[1], tc.now_after, tc.turn)
+            if op[1]["op"] == "far":                     # FARPLACE 12-29 · a real place the map lacks: queued, asked about after the turn
+                from . import farplace as FAR
+                r = FAR.want(save, op[1]["name"], tc.turn, tc.now_after)
+            else:
+                r = ATLAS.apply_op(save, op[1], tc.now_after, tc.turn)
             host.record({"tag": "v2_place", "turn": tc.turn, **r})
         elif op[0] == "faction":                         # 6D.2-6D.3 · the realm's catalog / the PC's standing
             H.faction_op(host, tc, op[1])
@@ -355,7 +371,8 @@ def s4_apply(host, tc, bc, collector):
     tc.frames = INTIM.frames_for(save, plan["cast"], tc.player_input, getattr(tc, "intim_out", None) or [], tc.first_sight,
                                  pose_out=getattr(tc, "pose_out", None), plan=plan, place=tc.here_after, turn=tc.turn,
                                  last=H.last_pos(host.recent_turns(3)) if hasattr(host, "recent_turns") else None,
-                                 close=H.close_pairs(tc, plan))
+                                 close=[p for p in H.close_pairs(tc, plan)          # SIAMFIX 12-29 · a talk with a child needs no body geometry
+                                        if all(INTIM.adult(save, a, tc.now_after) for a in p)])
     if tc.frames:
         from . import bodyscale as BSCALE
         log = host.story_log() if hasattr(host, "story_log") else []
@@ -383,12 +400,17 @@ def s4_apply(host, tc, bc, collector):
     # again) — then closed as 'forced' with its new time, and the next turns' "postpone"/"cancel" had no card left.
     # A card this turn's labels already handle is the plan's, not the machine's.
     touched = {op[1].get("id") or op[1].get("_same") for op in tc.ops if op[0] == "appt"} - {None}
-    tc.forced = [f for f in tc.forced if not (f[0].startswith("appt:") and f[0][5:] in touched)]
+    story = {c["id"] for c in (getattr(tc, "sched", None) or {}).get("force") or [] if c.get("plot")}   # PLOTFIX · live T10: "land" on a
+    tc.forced = [f for f in tc.forced if not (f[0].startswith("appt:") and f[0][5:] in touched - story)]   # plan that only tilted the plane
     H.forced_into_plan(host, tc)
     for c in (getattr(tc, "sched", None) or {}).get("force") or []:   # 6B.4 · placed by the machine this turn
         if c["id"] in touched:
             continue
-        if SCH.finish(save.db, c["id"], "done", tc.now_after, tc.turn, "forced"):
+        if c.get("plot"):                             # PLOTFIX · a story event closes when the page is seen to hold it
+            hit = SCH.place(save.db, c["id"], tc.now_after, tc.turn, "forced")
+        else:
+            hit = SCH.finish(save.db, c["id"], "done", tc.now_after, tc.turn, "forced")
+        if hit:
             host.record({"tag": "v2_appt", "turn": tc.turn, "op": "forced", "id": c["id"]})
     STAMINA.sync_states(save, states)                  # FB9 F3 · the strength the acts/walk-hold wrote (the file) is the one these states carry
     tc.words_after = {a: bodies.words(st) for a, st in states.items()}

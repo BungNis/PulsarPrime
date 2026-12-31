@@ -322,3 +322,32 @@
     border-inline-end: 1px solid var(--line);
   }
 }
+
+/* WORLDLINE 12-29 · the card over the composer + the side tab of world events (worldline.js) */
+.wl-card{flex:0 0 auto;max-height:52vh;overflow-y:auto;margin:0 0 10px;padding:14px 16px;border:1px solid var(--frame);border-radius:12px;background:var(--surface);font-size:14px;line-height:1.5}
+.wl-card[hidden]{display:none}
+.wl-card p{margin:4px 0}
+.wl-title{color:var(--text-strong);font-size:16px}
+.wl-dim{color:var(--muted);font-size:13px}
+.wl-date{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0}
+.wl-date input{padding:6px 10px;border:1px solid var(--card-line);border-radius:8px;background:var(--surface);color:var(--text-strong);font:inherit;max-width:180px}
+.wl-top{margin:6px 0;padding-left:20px}
+.wl-gaps{margin:10px 0 0;padding:8px 12px;border-radius:8px;background:var(--accent-soft);font-size:13px}
+.wl-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;position:sticky;bottom:-14px;padding:8px 0;background:var(--surface)}
+.wl-list{margin-top:6px}
+.wl-h{display:block;margin:12px 0 4px;font-size:13px}
+.wl-row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);font-size:13.5px}
+.wl-row input{margin-top:4px;flex:0 0 auto}
+.wl-when{flex:0 0 86px;color:var(--muted);font-size:12.5px;padding-top:1px}
+.wl-what{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.wl-new{color:var(--accent-hot)}
+.wl-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:5px;font-size:12.5px}
+.wl-st{padding:1px 9px;border-radius:99px;border:1px solid var(--card-line);color:var(--muted)}
+.wl-st.happened{border-color:var(--wm2-add,var(--accent));color:var(--wm2-add,var(--accent-hot))}
+.wl-st.stopped{border-color:var(--wm2-remove);color:var(--wm2-remove)}
+.wl-st.altered,.wl-st.unread{border-color:var(--accent);color:var(--accent-hot)}
+.wl-src{color:var(--accent-hot);font-size:12.5px}
+.wl-rm{padding:2px 8px;margin-left:auto}
+.wl-bar{height:4px;margin-top:8px;border-radius:99px;background:linear-gradient(90deg,var(--card-line),var(--accent),var(--card-line));background-size:200% 100%;animation:wl-run 1.8s linear infinite}
+@keyframes wl-run{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.wl-bar{animation:none}}

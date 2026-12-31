@@ -179,6 +179,23 @@
     return I18N.t('play.up_days').replace('{n}', String(Math.round(m / 1440)));
   }
 
-  window.PPUI = { btnBusy, hideBoot, setAiStatus, checkAiHealth, aiOnline, aiTrouble,
+  // a picture file → a JPEG data-URL, at most 1024 a side ('' = unreadable) · the Wingman's attach and the menu's card import
+  function shrinkPic(file) {
+    return new Promise((ok) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.88));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); ok(''); };
+      img.src = url;
+    });
+  }
+
+  window.PPUI = { shrinkPic, btnBusy, hideBoot, setAiStatus, checkAiHealth, aiOnline, aiTrouble,
                   nameReason, nameReasonText, dueText };
 })();

@@ -376,6 +376,7 @@ def _view(db, file, key, after, before, names):
     # ── anything else ──
     kind = WORLD_KIND.get(file) or ("โครงเรื่อง" if file.startswith("World/plot/") else
                                     "กำหนดการ" if file.startswith("Schedule/") else
+                                    "คำสั่งประจำแคมเปญ" if file == "PP_Page/wingman_rules.md" else
                                     "ร่างของผู้เขียน" if file.startswith("PP_Page/") else "")
     if isinstance(after, str) and (key == "" or len(after) > 80):
         return {"title": _label(leaf) if leaf else (kind or file), "kind": kind, "lines": [["", _cut(after)]]}

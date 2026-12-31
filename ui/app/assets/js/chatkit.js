@@ -31,7 +31,7 @@
   // skipping any trailing system notes (build modes append a harvest note after the AI reply).
   function lastRegenAiIndex(arr) {
     for (let i = arr.length - 1; i >= 0; i--) {
-      if (arr[i].role === 'note') continue;
+      if (arr[i].role === 'note' || arr[i].role === 'skip') continue;   // the time summary sits under the prose it belongs to
       if (arr[i].role === 'ai' && (arr[i].tid != null || arr[i].bt != null)) return i;
       return -1;                                    // a user turn came after the last AI → not regenerable
     }

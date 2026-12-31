@@ -292,15 +292,17 @@ def own_style(save, a, x, now_min: int) -> tuple:
     d = t["derive_style"]
     ps = _persona(save, a, x, now_min)
     b = IN.body(save.db, a)
-    corrupt = int(b.get("corrupt") or 0)
+    des = int(IN.pair(save.db, a, x)["desire"]) if x else 0
+    # TRUEHEART 12-27 ง2 · who they are decides (cold, or careless of right and wrong), a real motive and real power — corruption never turns
+    # a kind person into one who takes
+    cold, loose = ps["axes"]["agree"] <= int(d["cold_agree"]), ps["axes"]["consc"] <= int(d["loose_consc"])
     if "harm" in ps["lines"] or ps["axes"]["agree"] >= int(d["agree_hi"]):
         return "ถอย", "derived"
-    if x and corrupt >= int(d["corrupt_hi"]) and has_power(save, a, x, now_min):
+    if x and (cold or loose) and des >= int(d["motive_desire"]) and has_power(save, a, x, now_min):
         return "ใช้อำนาจ", "derived"
     sw = b.get("sneak")
-    if (sw and sw != "ไม่มีวัน") or corrupt >= int(d["corrupt_hi"]):
+    if (sw and sw != "ไม่มีวัน") or (cold and loose):
         return "ฉวยโอกาส", "derived"
-    des = int(IN.pair(save.db, a, x)["desire"]) if x else 0
     if ps["axes"]["extra"] >= int(d["extra_hi"]) or des >= int(d["desire_hi"]):
         return "ตื๊อ", "derived"
     return "ถอย", "derived"
@@ -490,6 +492,10 @@ def after_sex(save, ev: dict, now_min: int, turn: int, witnesses=(), record=None
         p = partner_of(save, me, day)
         if not p or p == other:
             continue
+        if me == b and (ev.get("consent") or "willing") in ("forced", "asleep", "resisted"):
+            continue                                       # TRUEHEART 12-27 ง4 · done to them: they betrayed nobody
+        from . import circle as CI
+        cx = Fraction(str(CI.table()["cheat_x"][CI.tie(save, me, other, day)]))
         bd = IN.body(save.db, me)
         mark = f"{int(turn)}:{int(now_min)}"              # one turn's labels count once · each hour off the page its own
         if bd.get("cheat_turn") == mark and other in (bd.get("cheat_with") or []):
@@ -500,7 +506,7 @@ def after_sex(save, ev: dict, now_min: int, turn: int, witnesses=(), record=None
         bd["worn"] = min(int(w["max"]), worn(save, me, now_min) + int(w["step"]))
         bd["worn_at"] = int(now_min)
         bd["shame"] = IN._clamp(int(bd.get("shame") or 0) + int(w["early_shame"] if n <= int(w["early_n"]) else w["shame"]))
-        bd["corrupt"] = IN._clamp(int(bd.get("corrupt") or 0) + int(w["corrupt"]))
+        IN.corrupt_up(bd, int(w["corrupt"]), now_min)
         IN.save_body(save.db, me, bd)
         pr = IN.desire_gain(IN.pair(save.db, me, other), w["desire_xp"])
         IN.save_pair(save.db, me, other, pr)
@@ -508,7 +514,7 @@ def after_sex(save, ev: dict, now_min: int, turn: int, witnesses=(), record=None
         if rec:
             REL.tick(rec, day)
             for axis, d in w["partner"].items():
-                rec["axes"][axis] = max(Fraction(0), min(Fraction(100), rec["axes"][axis] + int(d)))
+                rec["axes"][axis] = max(Fraction(0), min(Fraction(100), rec["axes"][axis] + int(d) * cx))
             REL.save(save.db, me, p, rec)
         f = KN.add_fact(save.db, "intimate", [me, other], f"{save.name(me)}มีอะไรกับ{save.name(other)} (นอกใจ{save.name(p)})",
                         "big", now_min, turn)
@@ -521,7 +527,7 @@ def after_sex(save, ev: dict, now_min: int, turn: int, witnesses=(), record=None
     if a != PC and applies(save, a, now_min) and consent in ("pressed", "forced"):   # asleep: took_sleeping already pays it
         bd = IN.body(save.db, a)
         mv = {"corrupt": int(d["corrupt_hard"])}
-        bd["corrupt"] = IN._clamp(int(bd.get("corrupt") or 0) + mv["corrupt"])
+        mv["corrupt"] = IN.corrupt_up(bd, mv["corrupt"], now_min)
         if "harm" in _persona(save, a)["lines"]:
             mv["shame"] = int(d["guilt_shame"])
             bd["shame"] = IN._clamp(int(bd.get("shame") or 0) + mv["shame"])
@@ -579,6 +585,13 @@ def offscreen(save, a, x, now_min: int, seed: str, turn: int, record=None) -> di
         return {"why": "wall"}
     if save.where(x) != save.where(a):
         return {"why": "apart"}
+    from . import circle as CI                             # TRUEHEART 12-27 ง3 · a story first, and signs the PC could have caught
+    no = CI.off_gate(save, a, x, now_min, turn, record)
+    if no:
+        bd = IN.body(save.db, a)
+        bd.setdefault("rs_off", {})[x] = int(now_min)
+        IN.save_body(save.db, a, bd)
+        return {"why": no}
     bd0 = IN.body(save.db, a)                              # whatever comes of it, the hour is used (off_due)
     bd0.setdefault("rs_off", {})[x] = int(now_min)
     IN.save_body(save.db, a, bd0)
@@ -598,11 +611,17 @@ def offscreen(save, a, x, now_min: int, seed: str, turn: int, record=None) -> di
                 bd["shame"] = IN._clamp(int(bd.get("shame") or 0) + int(t["doer"]["refused_shame"]))
                 IN.save_body(save.db, a, bd)
             return {"why": f"style:{s}"}
+    from . import affair as AF                             # AFFAIR 12-30 · someone the player marked begins with another: it waits for the player
+    acts = t["offscreen"]["act_by_stage"]
+    act = acts[min(len(acts) - 1, int(IN.pair(save.db, a, x)["stage"]))]
+    if IN.check_label({"t": "sex", "who": a, "with": x, "act": act, "consent": consent, "peak": "none", "lead": a}, save, int(now_min) // 1440) is None \
+            and AF.hold(save, a, x, consent, act, now_min, turn, record):
+        return {"act": act, "consent": consent, "why": "held"}
     return act_offpage(save, a, x, consent, now_min, seed, turn, record=record)
 
 
 def act_offpage(save, a, x, consent, now_min: int, seed: str, turn: int, record=None, tag: str = "v2_restrain_off",
-                act: str = None) -> dict:
+                act: str = None, place: str = None) -> dict:
     """One act off the page between two NPCs, by the tables (offscreen · the rung above their ladder unless `act`): the
     label applied · NTR/the doer's cost · a trace in the room · a secret fact (the sleeper does not see it) · the law
     through the awake who saw. Shared by RESTRAIN off the page and WANT W5 (a sneak on an NPC skipped by the player).
@@ -617,7 +636,7 @@ def act_offpage(save, a, x, consent, now_min: int, seed: str, turn: int, record=
         return {"why": "gate"}
     IN.apply_sex(save, ev, now_min, seed, turn, mins=int(t["offscreen"]["mins"]))
     after_sex(save, ev, now_min, turn, record=record)
-    place = save.where(a)
+    place = place or save.where(a)
     lst = LW.state(save.db, a)
     eid = LW._new_id(lst, now_min)
     tr = t["offscreen"]["trace"]

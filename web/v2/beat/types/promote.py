@@ -15,10 +15,10 @@ ID = re.compile(r"^[a-z][a-z0-9_]{2,30}$")
 
 
 def schema():
-    return {"id": ("text", 31), "name": ("text", 40), "role": ("text", 80), "sex": ("enum", ["male", "female"]),
+    return {"id": ("text", 31), "name": ("text", 80), "role": ("text", 80), "sex": ("enum", ["male", "female"]),
             "age": ("opt_int", 120), "stage": ("opt_enum", ["baby", "child", "teen", "adult", "elder"]),
             "signature": ("opt_text", 80), "told": ("opt_enum", [True, False]), "crowd": ("opt_text", 20),
-            "tmpl": ("opt_text", 20), "race": ("opt_text", 24)}
+            "tmpl": ("opt_text", 20), "race": ("opt_text", 24), "real": ("opt_enum", [True, False])}
 
 
 def fix(ev):

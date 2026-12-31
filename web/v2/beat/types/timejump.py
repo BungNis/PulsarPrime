@@ -15,11 +15,20 @@ PROMPT_LINE = ("ONLY when the player's line itself narrates time moving on, or o
                "talks about, never for the scene's own beats")
 EXAMPLE = {"t": "time", "to": "evening", "quote": "จนตะเกียงทั้งถนนถูกจุด"}
 SOFT_MAX_MIN = 960
+QUOTE_MAX = 80
 EST_MAX_MIN = 720            # PLAYAID T (12-16) · ceil on an Auditor-estimated elapsed length (12 h)
 
 
 def schema():
-    return {"to": ("opt_text", 12), "days": ("opt_int", 1), "min": ("opt_int", SOFT_MAX_MIN), "quote": ("text", 80)}
+    return {"to": ("opt_text", 12), "days": ("opt_int", 1), "min": ("opt_int", SOFT_MAX_MIN), "quote": ("text", QUOTE_MAX)}
+
+
+def fix(ev):
+    """PLOTFIX 12-26 · a long player line quoted whole lost the entire night (the label was refused for its length). The first
+    QUOTE_MAX characters are receipt enough: validate() still checks they are the player's own."""
+    q = ev.get("quote")
+    if isinstance(q, str) and len(q.strip()) > QUOTE_MAX:
+        ev["quote"] = q.strip()[:QUOTE_MAX]
 
 
 def _squash(t):

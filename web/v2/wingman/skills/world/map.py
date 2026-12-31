@@ -36,7 +36,7 @@ SCHEMA = {
         "places": {"type": "array", "maxItems": 40, "items": {
             "type": "object", "additionalProperties": False, "required": ["id", "name"],
             "properties": {"id": _S(40), "name": _S(80), "parent": {"type": ["string", "null"], "maxLength": 40},
-                           "layer_name": _S(30), "about": _S(400),
+                           "layer_name": _S(30), "about": _S(400), "area": _S(300),      # WINGCRAFT 12-25 · the narrator reads it; no builder wrote it (0 of 70 places)
                            "can": {"type": "array", "maxItems": 8, "items": _S(20)},
                            "outdoor": {"type": ["boolean", "null"]},
                            # WEATHERPLACE 12-07 · the sky of a top-level region (inherited by everything inside it)
@@ -90,7 +90,7 @@ EXAMPLE = {"places": [
     "conflicts": []}
 
 _F = {"name": ("ชื่อ", "Name"), "parent": ("อยู่ใน", "Inside"), "layer_name": ("ชั้น", "Layer"),
-      "about": ("คำบรรยาย", "About"), "can": ("ทำอะไรได้", "Can"), "id": ("รหัส", "Id"),
+      "about": ("คำบรรยาย", "About"), "area": ("บรรยากาศย่าน", "Daily life"), "can": ("ทำอะไรได้", "Can"), "id": ("รหัส", "Id"),
       "env.outdoor": ("กลางแจ้ง", "Outdoor"), "env.sky": ("ท้องฟ้า/อากาศ", "Sky"), "links": ("เชื่อมกันด้วยถนนเท่านั้น", "Joined by roads only"),
       "mobile": ("เคลื่อนที่ได้", "Moves"), "owner": ("เจ้าของ", "Owner"), "holds": ("ข้างในมี", "Holds"),
       "unexplored": ("ยังไม่สำรวจ", "Unexplored")}
@@ -124,7 +124,7 @@ def to_writes(proposal: dict, ctx: dict) -> list:
     for p in rows:
         pid, name = p["id"], str(p.get("name") or "").strip() or p["id"]
         fields = {"name": name, "layer_name": str(p.get("layer_name") or "").strip(),
-                  "about": str(p.get("about") or "").strip(),
+                  "about": str(p.get("about") or "").strip(), "area": str(p.get("area") or "").strip(),
                   "can": [w for w in (slug(x) for x in p.get("can") or []) if w]}
         par = slug(p.get("parent"))
         if par and par in ids and par != pid:              # a parent nobody has is dropped, never a dangling id

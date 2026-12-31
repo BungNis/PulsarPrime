@@ -6,8 +6,8 @@ T = "status"
 PROMPT_LINE = ("a pair's standing changes THIS turn in the story (a confession accepted · engaged · married · broke up · "
                "became enemies): who = the NPC (kept on their side) · to = the other (pc, or another NPC) · heart = an id "
                "from [HEARTS], or none to end it · role = a role word (ลูกน้อง · เพื่อน · ศัตรู …) when THAT changes · "
-               "words = how this pair calls it, optional · why = the story's reason when it moved faster than the feelings")
-EXAMPLE = {"t": "status", "who": "marta", "to": "pc", "heart": "คนรัก", "words": "คนรักที่ยังปิดเป็นความลับจากลูกค้า"}
+               "words = how this pair calls it, optional · why = what in the story brought them there, ALWAYS given")
+EXAMPLE = {"t": "status", "who": "marta", "to": "pc", "heart": "คนรัก", "words": "คนรักที่ยังปิดเป็นความลับจากลูกค้า", "why": "เธอตอบตกลงเองหลังเขาสารภาพ"}
 
 
 def schema():
@@ -26,12 +26,15 @@ def validate(ev, bc):
     heart, role = str(ev.get("heart") or "").strip(), str(ev.get("role") or "").strip()
     if not heart and not role:
         return "give heart, role, or both"
+    if role and not heart and REL.heart_row(bc.save.db, role):       # SHIPPLAY 12-27 · the right word in the other slot: live, both
+        ev["heart"], ev["role"], heart, role = role, "", role, ""    # yeses to a proposal were thrown away for it
     if role and REL.heart_row(bc.save.db, role):
         return f"{role} is a heart — put it in `heart`"
     if heart:
         why, _to = REL.heart_check(bc.save, ev["who"], ev["to"], heart, bc.now_min // 1440, ev.get("why") or "")
         if why:
             return why
+        ev["_heart"] = _to
     if bc.claimed("status", f"{ev['who']}>{ev['to']}"):
         return "already changed this turn"
     return None

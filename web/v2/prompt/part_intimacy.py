@@ -2,6 +2,7 @@
 
 Moved verbatim out of web/v2/prompt/build.py (docs/plans/SPLIT-1221), which re-imports every name in place, so callers and tests are
 unchanged. Names owned elsewhere — or replaced by tests — are read as `H.<name>` (web/engine/_host.py)."""
+from .. import circle as CIRCLE
 from .. import peakcatch as PEAKCATCH
 from web.engine._host import BUILD as H
 
@@ -43,6 +44,9 @@ def intimacy_block(tc) -> str:
             bits.append("เพิ่งถึง")
         elif IN.chain_live(b, tc.now_min):
             bits.append(chain_note(b))
+        tw = CIRCLE.tie_word(save, a, "pc", day)             # TRUEHEART 12-27 ง4 · body, person or love — a grudge may stand beside it
+        if tw:
+            bits.append(f"ต่อ PC: {tw}")
         ax = IN.axes_words(save.db, a, "pc")
         if ax:
             bits.append(ax)
@@ -78,7 +82,7 @@ def intimacy_block(tc) -> str:
         rows.append(f"{a}↔{b} (ระหว่างกัน · not the PC): {a}→{b} ขั้น {st[int(pa['stage'])]} · "
                     f"{b} ยอมรับ{a}: {IN.compliance(save.db, b, a, day)} · ปรารถนา {int(pa['desire'])} · "
                     f"{b}→{a} ขั้น {st[int(pb['stage'])]} · {a} ยอมรับ{b}: {IN.compliance(save.db, a, b, day)} · "
-                    f"ปรารถนา {int(pb['desire'])}")
+                    f"ปรารถนา {int(pb['desire'])}" + "".join(f" · {x}ต่อ{y}: {w}" for x, y in ((a, b), (b, a)) for w in [CIRCLE.tie_word(save, x, y, day)] if w))
     if any((getattr(tc, "restrain", None) or {}).values()):
         rows.append("ยับยั้ง: ยั้งได้ = keep it inside · สั่นคลอน = let it show (a long look, coming close, a double meaning, a light "
                     "touch — they do not start) · หลุด = they make the move · someone deliberately seducing a person: send arouse "

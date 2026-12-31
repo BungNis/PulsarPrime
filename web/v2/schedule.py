@@ -121,7 +121,7 @@ def to_min(now_min: int, n, unit: str, at=None, db=None) -> int:
 
 
 def create(db, *, kind: str, owner: str, what: str, now_min: int, turn: int, due_min=None, window=None, grace_min=None,
-           cond=None, knows=None, on_due=None, source: str = "machine", seed: str = "", cid: str = None) -> dict:
+           cond=None, knows=None, on_due=None, source: str = "machine", seed: str = "", cid: str = None, sort: str = None) -> dict:
     """A new card. No time and no condition = refused HERE (plan 6B.1 — not a warning later)."""
     t = table(db)
     if kind not in KINDS_STORED:
@@ -134,6 +134,8 @@ def create(db, *, kind: str, owner: str, what: str, now_min: int, turn: int, due
             "state": "set", "grace_min": int(t["kinds"][kind]["grace_min"] if grace_min is None else grace_min),
             "knows": {"pc": bool((knows or {}).get("pc")), "chars": sorted(set((knows or {}).get("chars") or []))},
             "on_due": dict(on_due or {}), "created": {"t_min": int(now_min), "turn": int(turn)}, "log": []}
+    if sort:
+        card["sort"] = sort                              # LORDFIX 12-29 · fate | duty | meet (beat/types/appt.py)
     if window:
         a, b = int(window[0]), int(window[1])
         if b < a:
@@ -212,6 +214,25 @@ def finish(db, cid: str, state: str, now_min: int, turn: int, note: str = ""):
     return c
 
 
+PLACED_MAX = 3          # turns a story beat may stand "placed" without a yes from the page
+
+
+def place(db, cid: str, now_min: int, turn: int, note: str = ""):
+    """PLOTFIX 12-26 · a story beat the plan put in this turn. The plan is not the page (live ติดเกาะ T11: "crash" was closed
+    while the plane only tilted), so the card stays open until the next turn's Auditor has read the prose. Placed
+    PLACED_MAX times = closed."""
+    c = get(db, cid)
+    if c is None or c.get("state") in DONE_STATES:
+        return None
+    n = int((c.get("placed") or {}).get("n") or 0) + 1
+    if n > PLACED_MAX:
+        return finish(db, cid, "done", now_min, turn, note or "placed")
+    c["placed"] = {"turn": int(turn), "n": n}
+    log(c, now_min, turn, "placed", note)
+    save_card(db, c)
+    return c
+
+
 def move(db, cid: str, due_min: int, now_min: int, turn: int, why: str = "", what: str = None):
     """A new time — and, when the same thing is said again, its new words (the card must not keep saying 'noon' at 15:00)."""
     c = get(db, cid)
@@ -236,6 +257,10 @@ def archive(db, now_min: int) -> list:
         end = max([int(x["t_min"]) for x in c.get("log") or [] if x.get("ev") in DONE_STATES] or [int(now_min)])
         if int(now_min) - end < keep:
             continue
+        if c["id"].startswith("pb_"):                        # SIAMFIX 12-29 · a long skip put a beat's card away before the plot had read it: "near" for good
+            from . import plot as PL
+            if PL.has_plot(db) and c["id"][3:] in PL.load_beats(db) and PL.state_of(PL.load_state(db), c["id"][3:]) not in PL.DECIDED:
+                continue
         bucket = Path(db) / "Schedule" / "archive" / f"d{(int(c.get('due_min') or end) // 1440) // 30 * 30:05d}.jsonl"
         bucket.parent.mkdir(parents=True, exist_ok=True)
         with open(bucket, "a", encoding="utf-8") as f:
@@ -356,10 +381,16 @@ def keywords(what: str) -> tuple:
 def tick(save, now_min: int, turn: int, record=None) -> dict:
     """What the turn must know: cards due now (the Auditor places them, or defers within grace) · cards past their grace
     (placed by the machine this turn — or, for a deadline, expired) · a card first seen near (logged once)."""
-    out = {"due": [], "force": [], "expired": [], "near": []}
+    out = {"due": [], "force": [], "expired": [], "near": [], "placed": []}
     for c in active(save.db).values():
         st = status(c, now_min, save.db)
         evs = {x.get("ev") for x in c.get("log") or []}
+        if c.get("placed") and st not in DONE_STATES:
+            if int(turn) - int(c["placed"]["turn"]) > PLACED_MAX:      # asked, never answered: the story moved on
+                finish(save.db, c["id"], "done", now_min, turn, "placed, not questioned")
+            else:
+                out["placed"].append(c)
+            continue
         if st == "near" and "near" not in evs:
             log(c, now_min, turn, "near")
             save_card(save.db, c)

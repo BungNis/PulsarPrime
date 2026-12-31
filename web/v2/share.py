@@ -45,6 +45,8 @@ SHIP = {"world": ("World", "Schedule", "PP_Page", "Meta.json"),
         "campaign": ("World", "Actors", "Schedule", "PP_Page", "Turn", "Meta.json",
                      "_Durable/WorldLock", "_Durable/worldlock.json")}
 WING = "_Durable/wingman"
+KEEPS = "wingman_keeps.json"     # WINGPICK 12-26 · what the author said to "remember this?": same reason as below
+ORDERS = "wingman_rules.md"      # never shipped, never taken in: it would steer the receiver's Wingman
 META_DROP = ("bench_capture", "imported", "shared_from")
 
 
@@ -73,6 +75,8 @@ def _temp_copy(db: Path) -> Path:
             shutil.copytree(src, tmp / "_Durable" / name, ignore=_skip_tmp)
         elif src.is_file():
             shutil.copy2(src, tmp / "_Durable" / name)
+    for fp in list(tmp.rglob(ORDERS)) + list(tmp.rglob(KEEPS)):            # WINGRULES 12-25 · the author's own orders to the Wingman (the lock's copy too)
+        fp.unlink()
     for name in ("Index", "Events"):
         (tmp / name).mkdir(exist_ok=True)
     il = db / "Index" / "Turn_Index.json"            # all_logged_turns / author rows read the turn counter
@@ -191,7 +195,7 @@ def build(db, kind: str, src: str = "now", wing: bool = False, note: str = "") -
 
 def _allowed(rel: str, kind: str, chat: bool) -> bool:
     parts = [p for p in rel.split("/") if p not in ("", ".")]
-    if not parts or ".." in parts or ":" in parts[0]:
+    if not parts or ".." in parts or ":" in parts[0] or parts[-1].lower() in (ORDERS, KEEPS):
         return False
     if chat and rel.startswith(WING + "/") and len(parts) == 3:      # flat folder: no sub-paths
         return True

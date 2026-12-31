@@ -2,6 +2,7 @@
 
 Moved verbatim out of web/v2/turn.py (docs/plans/SPLIT-1221), which re-imports every name in place, so callers and tests are
 unchanged. Names owned elsewhere — or replaced by tests — are read as `H.<name>` (web/engine/_host.py)."""
+from . import circle as CIRCLE
 from . import atlas as ATLAS
 from . import bodies
 from . import brain as BRAIN
@@ -252,19 +253,32 @@ def _learn_secret(save, sid):
     return False
 
 
+def _on_page(card, turn) -> bool:
+    """`done` on a beat placed on an EARLIER turn = the Auditor read that turn's prose and it is there."""
+    return int(((card or {}).get("placed") or {}).get("turn") or turn) < int(turn)
+
+
+def _carried(tc, card) -> bool:
+    """The event leaves its people at `to`: has the PC been brought there (this turn included)?"""
+    to = (card or {}).get("to")
+    return not to or bool(card.get("carried")) or to in ATLAS.chain(tc.save, getattr(tc, "here_after", None) or tc.here)
+
+
 def appt_op(host, tc, ev):
     """6B · one `appt` label, applied (checked at ③: the minute is the machine's `_due`)."""
     db, op = tc.save.db, ev["op"]
     if op in ("new", "propose"):
         if ev.get("_same"):                              # anti-clutter ② ⑤ · the same owner and thing: the card moves
             SCH.move(db, ev["_same"], ev["_due"], tc.now_after, tc.turn, "same thing again", what=ev["what"])
+            if ev.get("sort") and (had := SCH.get(db, ev["_same"])) and had.get("sort") != ev["sort"]:
+                SCH.save_card(db, dict(had, sort=ev["sort"]))
             r = {"id": ev["_same"], "moved": True}
         else:
             who = ev.get("who") or "world"
             chars = sorted({who, *[a for a in ev.get("present") or []]} - {"world"})   # ④ · who knows = who is here
             c = SCH.create(db, kind="promise" if op == "new" else ev["kind"], owner=who, what=ev["what"], now_min=tc.now_after,
                            turn=tc.turn, due_min=ev["_due"], knows={"pc": True, "chars": chars}, source="appt" if op == "new" else "propose",
-                           on_due={"via": "any", "text": ev.get("text") or ""}, seed=tc.seed)
+                           on_due={"via": "any", "text": ev.get("text") or ""}, seed=tc.seed, sort=ev.get("sort"))
             r = {"id": c["id"], "new": True}
     elif op in ("move", "defer"):
         SCH.move(db, ev["id"], ev["_due"], tc.now_after, tc.turn, op)
@@ -272,6 +286,10 @@ def appt_op(host, tc, ev):
     elif op == "cancel":
         SCH.finish(db, ev["id"], "cancelled", tc.now_after, tc.turn)
         r = {"id": ev["id"]}
+    elif (SCH.get(db, ev["id"]) or {}).get("plot") and not (
+            op == "done" and _on_page(SCH.get(db, ev["id"]), tc.turn) and _carried(tc, SCH.get(db, ev["id"]))):
+        SCH.place(db, ev["id"], tc.now_after, tc.turn, f"{ev.get('when') or ''} {ev.get('via') or ''}".strip() or op)
+        r = {"id": ev["id"], "placed": True}             # PLOTFIX · a story beat closes when the page is seen to hold it
     else:                                                # land · done
         SCH.finish(db, ev["id"], "done", tc.now_after, tc.turn, f"{ev.get('when') or ''} {ev.get('via') or ''}".strip() or op)
         r = {"id": ev["id"]}
@@ -302,6 +320,10 @@ def promote(host, tc, ev):
     from . import npctouch as NT
     if ev.get("_shadow_miss"):                           # LIVINGWORLD W1 · the label named a regular who is not here (or already met): the old road
         host.record({"tag": "v2_promote_shadow_miss", "turn": tc.turn, "sid": ev["_shadow_miss"], "id": ev["id"], "place": tc.here})
+    from .dedupe import FOREIGN
+    nm = str(ev.get("name") or "")
+    if any("ก" <= ch <= "๙" for ch in nm) and FOREIGN.search(nm):    # SIAMFIX 12-29 · "เบรนเดนбург": half a name in another script stayed on the card for good
+        ev = dict(ev, name=" ".join(FOREIGN.sub("", nm).split()) or nm)
     slot = NT.norm_slot(ev.get("crowd"))
     if slot.startswith("sh"):
         return promote_shadow(host, tc, ev, slot)
@@ -310,13 +332,17 @@ def promote(host, tc, ev):
         host.record({"tag": "v2_promote_dup", "turn": tc.turn, "id": had, "wanted": ev["id"]})
         return
     try:
-        files = NT.build(save, ev["id"], ev, tc.here, tc.now_min, tc.turn, present=tc.present)
+        from . import realfolk as RF                     # REALFOLK 12-30 · somebody who truly lived: nothing is drawn, the records fill the card
+        files = RF.bare(save, ev["id"], ev, tc.here, tc.turn) if RF.is_real(save.db, ev) else \
+            NT.build(save, ev["id"], ev, tc.here, tc.now_min, tc.turn, present=tc.present)
         card = files["identity.json"]
+        if card.get("age") is not None:
+            card["age_at"] = int(tc.now_min)              # AGEAT 12-29 · the age is the one they have today
         NT.write_card(save.db, ev["id"], files)
     except Exception as e:                               # a maker that fails must not cost the turn: the old five-field card
         host.record({"tag": "v2_promote_gen_fail", "turn": tc.turn, "id": ev["id"], "why": f"{type(e).__name__}: {e}"[:200]})
         card = {"id": ev["id"], "name": ev["name"], "role": ev["role"], "sex": ev["sex"], "src": "born", "turn": tc.turn,
-                **({"age": int(ev["age"])} if str(ev.get("age") or "").lstrip("-").isdigit() else {})}
+                **({"age": int(ev["age"]), "age_at": int(tc.now_min)} if str(ev.get("age", "")).isdigit() else {})}
         save_write(save.db / "Actors" / ev["id"] / "identity.json", card)
         if ev.get("signature"):
             LOOKS.save(save.db, ev["id"], {"signature": [ev["signature"]]})
@@ -340,7 +366,7 @@ def promote_shadow(host, tc, ev, sid):
     if sid not in {r["sid"] for r in SH.at(save, tc.here)}:      # a second promote of the same sid in one turn (or after a touch)
         host.record({"tag": "v2_promote_dup", "turn": tc.turn, "id": sid, "wanted": ev["id"]})
         return
-    aid = SH.touch(save, sid, tc.turn)
+    aid = SH.touch(save, sid, tc.turn, now_min=tc.now_min)
     card = save.actors[aid]
     name, role = card.get("name") or ev["name"], card.get("role") or ev["role"]
     if ev.get("name") and ev["name"] != name:
@@ -388,6 +414,8 @@ def goods_op(host, tc, bc, led, op, states, collector):
     """④ · an item/trade label run on the real ledger (the same function that checked it in ③)."""
     try:
         out = (GOODS.run_item if op[0] == "item" else GOODS.run_trade)(op[1], led, bc)
+        if op[0] == "item" and op[1].get("op") == "earn":
+            GOODS.note_pay(tc.save.db, op[1]["who"], op[1]["n"], tc.turn)
     except ITEMS.Refuse as r:                    # the checked path and the real one disagree — a bug to see, not hide
         host.record({"tag": "beat_ev_rejected", "turn": tc.turn, "t": op[0], "why": f"apply:{r.code}", "path": "apply"})
         return
@@ -428,6 +456,7 @@ def rel_effects(host, tc):
             return
         done.add((frm, to))
         moved = REL.apply(save.db, frm, to, ev, day, tc.turn, why, witnesses=[w for w in here if w not in (frm, to)])
+        CIRCLE.ease(save, frm, to, ev)                   # TRUEHEART 12-27 · what heals a hurt about sharing
         shifted = PERSONA.shift(save.db, frm, ev, bodies.race_of(save.actors.get(frm), save.db))   # 5D.1 · slowly
         if to == PC and REL.events()[ev].get("mature") and INTIM.mature(save):
             step = INTIM.shift_sharing(save.db, frm, ev)   # เจ้านาย 10-02 · a harem agreed (or refused) moves the acceptance

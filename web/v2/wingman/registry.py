@@ -219,8 +219,8 @@ def write_errors(w) -> list:
         errs.append(f"write: unexpected {extra}")
     f, key = w.get("file"), w.get("key")
     errs += scope_errors(f)
-    if key == "canon_minor" and w.get("value") is not True:
-        errs.append("canon_minor: set from the original, not removable")
+    from web.v2 import agedoor
+    errs += agedoor.mark_errors(None, f, key, w.get("value"))
     if not isinstance(key, str):
         errs.append("key: not a string")
     elif key and any(not p for p in key.split(".")):
@@ -371,9 +371,19 @@ def _run_people(db, run) -> dict:
     for c in rows:
         parts = str(c.get("file") or "").split("/")
         if c.get("run") == run and c.get("status") == "pending" and len(parts) == 3 and parts[0] == "Actors" \
-                and parts[2] == "identity.json" and c.get("key") in ("name", "role"):
-            out.setdefault(parts[1], {})[c["key"]] = c.get("after")
+                and parts[2] == "identity.json":
+            if c.get("key") in ("name", "role"):
+                out.setdefault(parts[1], {})[c["key"]] = c.get("after")
+            elif not c.get("key") and isinstance(c.get("after"), dict):      # PLOTFIX 12-26 · a new person is ONE card, the whole file
+                out.setdefault(parts[1], {}).update({k: c["after"][k] for k in ("name", "role") if c["after"].get(k)})
     return {k: v for k, v in out.items() if v.get("name")}
+
+
+def _world_facts(db) -> dict:
+    """WORLDLINE 12-29 · the lasting facts a beat may rest on ({"c": "world"}) · nothing without a timeline."""
+    from web.v2 import worldline as WL
+    doc = WL.load(db)
+    return {"world": {s["id"]: {"text": s["text"], "on": s.get("on")} for s in doc["standing"]}} if doc else {}
 
 
 def gather(db, reads, who=None, run=None) -> dict:
@@ -461,7 +471,7 @@ def gather(db, reads, who=None, run=None) -> dict:
             out[r] = {"arcs": PL.load_arcs(db), "beats": PL.load_beats(db),
                       "state": {k: v.get("s") for k, v in st["beats"].items()},
                       "functions": {k: {"th": v.get("th"), "roles": list((v.get("roles") or {}))}
-                                    for k, v in PL.table(db)["functions"].items()}}
+                                    for k, v in PL.table(db)["functions"].items()}, **_world_facts(db)}
         elif r == "bodies":                         # K3b · the body files that exist (app-wide) — what body_as may name
             from ..bodies import rules
             out[r] = [{"id": k, "label": (v or {}).get("label"), "has": (v or {}).get("has")}

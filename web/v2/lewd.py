@@ -272,6 +272,9 @@ def chance(save, a: str, now_min: int) -> dict:
             if C.ev(cx, row["when"], a, PC):
                 base += Fraction(str(row["add"]))
                 why.append(row["name"])
+        if not any(C.ev(cx, row["when"], a, PC) for row in t["adds"]) and int(IN.body(save.db, a).get("corrupt") or 0) < int(t["calm"]["lean_corrupt"]):
+            return _mods(save, a, {"pct": Fraction(0), "base": Fraction(0), "from": src, "word": None, "urge": False, "gates": [],
+                                   "why": ["ไม่มีแนวนี้ในนิสัย"]})
         base += Fraction(str((t.get("pent_add") or {}).get(IN.body(save.db, a).get("pent") or "", 0)))
         base = max(Fraction(0), min(Fraction(str(t["derived_max"])), base))
         why.insert(0, "คิดจากตัวละคร")
@@ -403,7 +406,8 @@ def options(save, a: str, now_min: int, place: str = None, asleep_of=None, rooms
                 continue
             if r.get("when") and not C.ev(cx, r["when"], a, PC):
                 continue
-            targets = hh if r.get("target", "person") == "person" else [None]
+            targets = [x for x in hh if x in own_to or int(IN.pair(save.db, a, x).get("desire") or 0) >= int(table()["calm"]["interest"])] \
+                if r.get("target", "person") == "person" else [None]     # TRUEHEART · about someone they already want, never whoever is near
             if not targets and _alone_ok(r):
                 targets = [None]                         # 10-23 · nobody at hand: a solo act thinks of no one in particular
             for x in targets:
@@ -579,7 +583,27 @@ def forced(save, a, now_min) -> bool:
     if int(state(save.db, a).get("reforce_until") or 0) > int(now_min):
         return False                               # PEEK P2 · just caught at it: not sent out again straight away
     f = table().get("force")
-    return bool(f) and can_lewd(save, a, now_min) and C.ev(V.Cx(save, now_min), f["when"], a, PC)
+    if not f or not can_lewd(save, a, now_min):
+        return False
+    from . import restraint as RS                    # TRUEHEART 12-27 · who they are says whether they can hold it, the moment says whether they may go
+    line = dict(f["when"], gte=max(int(f["when"]["gte"]), int(f["when"]["gte"]) + round((RS.base(save, a) - 60) * float(f["restraint_x"]))))
+    return C.ev(V.Cx(save, now_min), line, a, PC) and not situation_closed(save, a, now_min)
+
+
+MOOD = ("Turn", "mood.json")
+
+
+def set_mood(save, mode: str, now_min: int):
+    """The tone of the turn just played — the next one asks it whether this is a moment anyone could slip away from."""
+    write(Path(save.db).joinpath(*MOOD), {"mode": str(mode or "calm"), "at": int(now_min)})
+
+
+def situation_closed(save, a, now_min: int) -> bool:
+    """A fight, a flight, a tense talk, grief — in the PC's scene they hold it, whatever the body says."""
+    if save.where(a) != save.here():
+        return False
+    m, f = read(Path(save.db).joinpath(*MOOD), {}) or {}, table()["force"]
+    return m.get("mode") in f["closed_tones"] and 0 <= int(now_min) - int(m.get("at") or -10 ** 6) <= int(f["closed_min"])
 
 
 def in_sex_scene(save, a, turn, present=()) -> bool:
@@ -634,6 +658,14 @@ def release_now(save, a, now_min, seed, turn, record=None) -> dict:
     return entry
 
 
+def _rested(st: dict, x_min: int) -> bool:
+    """TRUEHEART 12-27 · calm.gap_min since the last one, at most calm.day_max a day (ยานขนส่ง: Went, four in four hours)."""
+    c, log = table()["calm"], st.get("log") or []
+    if log and int(x_min) - int(log[-1]["at"]) < int(c["gap_min"]):
+        return False
+    return sum(1 for e in log if int(e["at"]) // 1440 == int(x_min) // 1440) < int(c["day_max"])
+
+
 def hour(save, a: str, x_min: int, seed: str, turn: int, *, asleep_of=None, record=None, in_scene=False) -> dict:
     """The hour mark x_min for `a` → the act done ({entry}) · {"seeking": True} (wants it, nothing to do here) · {}.
     Off-screen it is called at each mark of the walk; in the scene at ① for the marks since the last."""
@@ -663,15 +695,19 @@ def hour(save, a: str, x_min: int, seed: str, turn: int, *, asleep_of=None, reco
         sk = None
         if record:
             record({"tag": "v2_lewd_giveup", "turn": turn, "who": a})
+    rested = in_scene or _rested(st, x_min)
+    if not sk and not rested:
+        save_state(save.db, a, st)
+        return {}
     if not sk:
         r = random.Random(f"{seed}:{turn}:lewd:{a}:{x_min}").random() * 100
-        if not (c["urge"] or r < c["pct"]):
+        if not (r < c["pct"] or c["urge"] and forced(save, a, x_min)):     # TRUEHEART · an urge is a chance too; past the line it is certain
             save_state(save.db, a, st)
             return {}
         sk = st["seeking"] = {"since": int(x_min), "why": "urge" if c["urge"] else "roll", "pct": c["pct"]}
     got = pick(save, a, x_min, seed, turn, asleep_of=asleep_of, seeking_urge=c["urge"], rooms=not in_scene,
-               release_only=not in_scene and forced(save, a, x_min))   # 10-20 RELIEF · ≥ 90 off the scene: the act that ends it
-    if not got:
+               release_only=not in_scene and (not rested or forced(save, a, x_min)))   # 10-20 RELIEF · ≥ 90 off the scene: the act that ends it
+    if not got or not (rested or got[0].get("release")):   # still looking for a way: only the act that ends it, not one small thing an hour
         save_state(save.db, a, st)
         return {"seeking": True}
     r, x, room = got
@@ -721,7 +757,12 @@ def _do(save, a, r, x, x_min, st, turn, in_scene=False, arm=None) -> dict:
     # mislabelled Auditor `peak` said "not reached", release False, and he stayed at 60) · a release act chosen by the
     # machine is a hand that keeps going until it ends: own_hand skips the warm/chain gates (the refractory still holds)
     lv = r.get("ar", "spark")
+    ar0 = int(IN.tick(IN.body(save.db, a), x_min)["ar"])
     IN.arouse(save, a, "surge" if lv == "peak" else lv, x_min, cause=cause)   # CLIMAX · the want; the finish is the hand's time
+    if not in_scene and not r.get("release"):            # TRUEHEART · done and over: it does not follow them to the table
+        b0 = IN.body(save.db, a)
+        b0["ar"] = ar0
+        IN.save_body(save.db, a, b0)
     mins = int(r.get("mins", 10))
     released = bool(r.get("release"))
     eid = _new_id(st, x_min)
@@ -1014,7 +1055,8 @@ def _named_not_passed(body: str, w: str) -> bool:
 
 
 def heard(save, place: str, now_min: int, since_min: int) -> list:
-    """[(a, entry)] a loud act in the room next door (same parent) between since and now, not heard yet."""
+    """[(a, entry)] a loud act going on NOW in a room under the same parent, not offered yet (TRUEHEART 12-27: was the past hour).
+    Whether the two rooms really share a wall is the reader's to judge — the map does not say ([MAYBE_HEARD])."""
     out = []
     par = _parent(save, place)
     if not par:
@@ -1024,7 +1066,7 @@ def heard(save, place: str, now_min: int, since_min: int) -> list:
             r = acts(save.db).get(e["act"]) or {}
             if not r.get("sound") or e.get("heard") is not None or e.get("caught") is not None or e.get("place") == place or _parent(save, e.get("place")) != par:
                 continue
-            if int(e["at"]) + int(e["mins"]) >= int(since_min) and int(e["at"]) <= int(now_min):
+            if int(e["at"]) <= int(now_min) <= int(e["at"]) + int(e["mins"]) and not e.get("cut"):
                 out.append((a, e))
     return out
 

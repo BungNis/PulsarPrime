@@ -12,7 +12,19 @@ import math
 from . import items as I
 from .items import Refuse
 
-OPS = ("take", "give", "drop", "steal", "loot", "use", "eat", "equip", "unequip", "break")
+OPS = ("take", "give", "drop", "steal", "loot", "use", "eat", "equip", "unequip", "break", "stow", "fill", "lose", "earn")
+
+
+EMPTY = "empty:"                 # PLOTFIX 12-26 · the tag of a container that has run out: empty:<the kind it was>
+
+
+def _leave_empty(led, who, what, kind, n, turn):
+    """Water that is carried leaves its container behind (live: a bottle washed one wound and was gone; the refill had nowhere to go)."""
+    if not led.is_water(kind):
+        return
+    eid = f"empty_{what}"[:40]
+    led.leftover(eid, f"{kind.get('name') or what} เปล่า", kind, what, turn)
+    led.create(who, eid, n, why="emptied")
 
 
 def _owner_name(bc, owner):
@@ -24,18 +36,58 @@ def _here(bc):
 
 
 def _in_reach(bc, owner) -> bool:
-    return owner == _here(bc) if I.is_place(owner) else bc.in_scene(owner)
+    """A place: where the turn starts, or where the PC walks to in it. TRUEHEART 12-27 (live): "I go to the station and take the boxes" is one
+    turn — the boxes were looked for where the walk began, so neither the pickup nor the delivery ever happened."""
+    if not I.is_place(owner):
+        return bc.in_scene(owner)
+    return owner == _here(bc) or owner[6:] in ({bc.moved_to("pc")} | set(getattr(bc, "walks_to", None) or ()))
+
+
+def _own_id(led, ev):
+    """TRUEHEART 12-27 · the planner named a thing in the story's own language ("กล่องยา"): the kind that already has that name, else — with
+    `new` — an id made from the name (the same name = the same id, so the plan's ledger and the real one agree)."""
+    import zlib
+    what = str(ev.get("what") or "")
+    if I.is_piece(what) and isinstance(ev.get("new"), dict) and I.ID_RE.match(I.kind_of(what)) and not led.kind(I.kind_of(what)):
+        ev["what"] = what = I.kind_of(what)              # LORDFIX 12-29 · "receipt@1.2" + new: a piece id made up for a thing the story just made
+    if I.is_piece(what) or led.kind(what) or I.ID_RE.match(what):
+        return
+    new = ev.get("new") if isinstance(ev.get("new"), dict) else {}
+    names = {what.strip(), str(new.get("name") or "").strip()[:40]} - {""}
+    same = next((k for k, v in led.cat.items() if str((v or {}).get("name") or "").strip() in names), None)
+    if same:
+        ev["what"] = same
+    elif new:
+        ev["what"] = f"thing_{zlib.crc32(what.encode('utf-8')):08x}"
+
+
+def _said_name(led, ev) -> str:
+    """What a refusal calls the thing: its own name, else the name the planner gave it, never a bare id ("ลูคัสหาreceiptแล้วไม่พบ")."""
+    what = str(ev.get("what") or "")
+    new = ev.get("new") if isinstance(ev.get("new"), dict) else {}
+    kind = led.kind(I.kind_of(what)) or {}
+    return str(kind.get("name") or new.get("name") or ("ของชิ้นนั้น" if I.ID_RE.match(I.kind_of(what)) else what))[:40]
 
 
 def _resolve_new(led, bc, ev, src):
     """`what` names a kind the world does not have yet → it needs `new` (4.2 ⭐): the machine makes the kind,
     logs it for the author, and the thing is found at the source."""
     what = ev["what"]
-    if I.is_piece(what) or led.kind(what):
+    if I.is_piece(what):
+        return
+    if led.kind(what):
+        # TRUEHEART 12-27 · the second job with the same cargo: the kind is known from the first, none of it lies here, and `new` says more came.
+        # Only a kind the story itself made, never what a shop here sells or what they already carry (the same pickup told twice).
+        if (ev.get("op") == "take" and isinstance(ev.get("new"), dict) and (led.kind(what) or {}).get("src") == "born" and I.is_place(src)
+                and not led.count(src, what) and not led.count(ev["who"], what)):
+            led.create(src, what, int(ev.get("n") or 1), why="found")
         return
     new = ev.get("new")
     if not isinstance(new, dict):
         raise Refuse("missing", who=bc.save.name(ev["who"]), thing=what)
+    eco = I.economy()                                    # TRUEHEART 12-27 · cat "cargo", tier 2: a word that is not in the table made the whole
+    new = dict(new, cat=new.get("cat") if new.get("cat") in eco["cats"] else "misc",      # thing not exist, and the story told of a theft (3 of 3 live pickups)
+               price_tier=new.get("price_tier") if new.get("price_tier") in eco["price_tiers"] else "cheap")
     k = led.born_kind(what, new, bc.turn)
     sid = str(ev.get("substance") or "")                 # SUBSTANCE B2 · a found thing may BE a drug
     if sid:
@@ -62,15 +114,53 @@ def _down(bc, aid) -> bool:
     return bool(st["values"].get(vt.get("asleep"))) or (hp is not None and hp <= vt.get("crit", 0))
 
 
+def _pay_fp(db):
+    from pathlib import Path
+    return Path(db) / "Turn" / "wages.json"
+
+
+def paid_before(bc, who, n: int) -> bool:
+    """The same sum to the same person a few turns ago = the plan is telling the same payment again, not a second one."""
+    from .scene import read
+    rows = (read(_pay_fp(bc.save.db), {}) or {}).get("rows") or []
+    back = int(I.economy()["earn"]["same_turns"])
+    return any(r["who"] == who and int(r["n"]) == int(n) and 0 < int(bc.turn) - int(r["turn"]) <= back for r in rows)
+
+
+def note_pay(db, who, n: int, turn: int):
+    from .scene import read, write
+    rows = (read(_pay_fp(db), {}) or {}).get("rows") or []
+    write(_pay_fp(db), {"rows": (rows + [{"who": who, "n": int(n), "turn": int(turn)}])[-10:]})
+
+
 def run_item(ev, led, bc) -> dict:
+    try:
+        return _run_item(ev, led, bc)
+    except Refuse as r:                                  # LORDFIX 12-29 · the Narrator is never told an id
+        t = str(r.info.get("thing") or "")
+        if not t or I.is_piece(t) or I.ID_RE.match(t):
+            r.info["thing"] = _said_name(led, ev)
+        raise
+
+
+def _run_item(ev, led, bc) -> dict:
+    _own_id(led, ev)
     op, who, what = ev["op"], ev["who"], ev["what"]
     n = int(ev.get("n") or 1)
+    if ev.get("n") and not ev.get("sum_ok") and (op == "earn" or I.kind_of(what) == I.economy()["money"]["id"]):
+        said = getattr(bc, "player_input", "") + "\n" + getattr(bc, "said_before", "")      # SIAMFIX · once per label: it runs again on the real ledger
+        if said.strip():
+            n = ev["n"] = I.stated_sum(led.db, n, said)
+            ev["sum_ok"] = True
     nm = bc.save.name(who)
-    if not bc.in_scene(who):
+    if not bc.in_scene(who) and op != "lose":
         raise Refuse("missing", who=nm, thing=what)
     out = {"events": [], "shown": [], "money": I.kind_of(what) == I.economy()["money"]["id"]}
     if op in ("take", "loot", "steal"):
         src = ev.get("from") or _here(bc)
+        if op == "take" and not I.is_place(src) and bc.in_scene(src) and isinstance(ev.get("new"), dict) and not I.is_piece(what) \
+                and (led.kind(what) or {"src": "born"}).get("src") == "born" and not led.count(src, what):
+            src = _here(bc)                              # handed over by someone here, and a thing nobody owned before: found, not taken off them
         if not _in_reach(bc, src) or src == who:
             raise Refuse("missing", who=nm, thing=what)
         if op == "take" and not I.is_place(src):
@@ -96,7 +186,8 @@ def run_item(ev, led, bc) -> dict:
         out["line"] = f"{nm}{verb}{thing}{f' ×{n}' if n > 1 else ''}จาก{_owner_name(bc, src)}"
         out["shown"].append((who, what))
     elif op in ("give", "drop"):
-        dst = _here(bc) if op == "drop" else ev.get("to")
+        to = str(ev.get("to") or "")
+        dst = (to if I.is_place(to) and _in_reach(bc, to) else _here(bc)) if op == "drop" else ev.get("to")
         if not dst or not _in_reach(bc, dst) or dst == who:
             raise Refuse("missing", who=nm, thing=what)
         m = led.mark(who, dst)
@@ -112,6 +203,32 @@ def run_item(ev, led, bc) -> dict:
         out["line"] = (f"{nm}ให้{thing}{f' ×{n}' if n > 1 else ''}แก่{_owner_name(bc, dst)}" if op == "give"
                        else f"{nm}วาง{thing}{f' ×{n}' if n > 1 else ''}ไว้ที่{_owner_name(bc, dst)}")
         out["shown"].append((dst, what))
+    elif op == "lose":                                   # TRUEHEART 12-27 · confiscated / stolen / lost: nobody here receives it, yet it is gone
+        if out["money"]:
+            raise Refuse("missing", who=nm, thing=what)      # coin leaves through a trade: the engine counts it
+        if led.kind(what) is None or led.count(who, what) < n:
+            raise Refuse("missing", who=nm, thing=led.name(what, who) if led.kind(what) else what)
+        thing, dst = led.name(what, who), str(ev.get("to") or "")
+        if I.is_place(dst) and dst[6:] in bc.save.places:
+            led.move(who, dst, what, n, why="lose")          # kept somewhere: it can be got back there
+            out["line"] = f"{thing}{f' ×{n}' if n > 1 else ''}ของ{nm}ถูกเก็บไว้ที่{_owner_name(bc, dst)} ไม่อยู่กับตัวแล้ว"
+        else:
+            led.consume(who, what, n, why="lose")
+            out["line"] = f"{thing}{f' ×{n}' if n > 1 else ''}ไม่อยู่กับ{nm}แล้ว"
+        out["shown"].append((who, what))
+    elif op == "earn":                                   # TRUEHEART 12-27 · pay for work done: no goods change hands, the employer's money comes in
+        eco = I.economy()
+        mid, frm = eco["money"]["id"], str(ev.get("from") or "")
+        top = int(eco["earn"]["max"] * Fraction(str(I.currency(led.db).get("economy", 1))))
+        if not ev.get("n") or n < 1 or n > top or paid_before(bc, who, n):
+            raise Refuse("wage", who=nm, thing="ค่าจ้าง")
+        if frm and frm != who and not I.is_place(frm) and bc.in_scene(frm) and led.money(frm) >= n:
+            led.move(frm, who, mid, n, why="wage")           # out of the payer's own purse when it holds that much
+        else:
+            led.create(who, mid, n, why="wage")              # else the till / the company behind them pays
+        out["money"] = True
+        out["line"] = f"{nm}ได้รับค่าจ้าง {I.money_words(led.db, n)} ไปแล้ว"
+        out["shown"].append((who, mid))
     elif op in ("use", "eat", "break"):
         kind = led.kind(what)
         if kind is None or led.count(who, what) < n:
@@ -122,6 +239,7 @@ def run_item(ev, led, bc) -> dict:
             if not food.get("event"):
                 raise Refuse("missing", who=nm, thing=thing)
             led.consume(who, what, n, why="eat")
+            _leave_empty(led, who, what, kind, n, bc.turn)
             out["events"] += [(who, food["event"])] * n
             out["line"] = f"{nm}กิน{thing}{f' ×{n}' if n > 1 else ''}"
         elif op == "break":
@@ -135,6 +253,7 @@ def run_item(ev, led, bc) -> dict:
         else:
             if "consumable" in (kind.get("tags") or []) or kind.get("stack", True):
                 led.consume(who, what, n, why="use")
+                _leave_empty(led, who, what, kind, n, bc.turn)
             else:
                 led.wear_down(who, what)
             out["line"] = f"{nm}ใช้{thing}"
@@ -151,14 +270,28 @@ def run_item(ev, led, bc) -> dict:
                                 "kind": d.get("kind") or "", "until": int((r.get("entry") or {}).get("until") or 0),
                                 "overdose": bool(r.get("overdose"))}
         out["shown"].append((who, what))
-    elif op in ("equip", "unequip"):
+    elif op == "fill":
+        tag = next((t for t in (led.kind(what) or {}).get("tags") or [] if t.startswith(EMPTY)), None)
+        full = tag[len(EMPTY):] if tag else what
+        eid = what if tag else f"empty_{what}"[:40]
+        if led.count(who, eid) < n and led.is_water(led.kind(full)) and led.count(who, full) >= n:
+            out["line"] = f"{nm}เติม{led.name(full, who)}จนเต็ม"      # topped up: it never ran dry, nothing changes hands
+            out["shown"].append((who, full))
+            return out
+        if led.kind(full) is None or led.count(who, eid) < n:
+            raise Refuse("missing", who=nm, thing=led.name(what, who) if led.kind(what) else what)
+        led.consume(who, eid, n, why="fill")
+        led.create(who, full, n, why="fill")
+        out["line"] = f"{nm}เติม{led.name(full, who)}{f' ×{n}' if n > 1 else ''}จนเต็ม"
+        out["shown"].append((who, full))
+    elif op in ("equip", "unequip", "stow"):
         rows = led.rows(who, what)
         if not rows:
             raise Refuse("missing", who=nm, thing=led.name(what, who))
         thing = led.name(what, who)
-        if op == "unequip":
+        if op in ("unequip", "stow"):
             led.relocate(who, what, "bag")
-            out["line"] = f"{nm}ถอด/เก็บ{thing}"
+            out["line"] = f"{nm}เก็บ{thing}ไว้กับตัว" if op == "stow" else f"{nm}ถอด/เก็บ{thing}"
         else:
             slot = str(ev.get("slot") or "")
             from .bodies import race_of

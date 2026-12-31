@@ -10,6 +10,15 @@ def offered_line(tc) -> str:
     return TD.auditor_line(tc.save, tc.turn, set(tc.present), here=tc.here)
 
 
+def quest_line(tc) -> str:
+    """QUEST Q2 · open job offers and the label for the answer — '' on every other turn."""
+    from .. import quest as Q
+    try:
+        return Q.auditor_line(tc)
+    except Exception:                                    # a broken quest file never costs the plan
+        return ""
+
+
 def knows_block(tc) -> str:
     """5E.3 · what each person here has on their mind (saw · heard · rumor, how sure) — the Auditor plays what they
     know and nothing else; a `tell` label passes a fact on (the PC hears news only this way)."""
@@ -220,7 +229,7 @@ def repair_note(tc, away) -> str:
     if rest:
         who = ", ".join(f"{a}={save.name(a)}@{save.where(a) or '?'}" for a in rest)
         out.append(f"[FIX] Your cast has {who}, who is not in the scene ({tc.here}). Choose ONE and answer the whole "
-                   "corrected JSON: an enter label (only if listed in ELIGIBLE), OR — when the story already has the PC with "
+                   "corrected JSON: an enter label (listed in ELIGIBLE, or in another room of this same building — at mid, walking in), OR — when the story already has the PC with "
                    "them and the game's [HERE] is what is wrong — pc_at = the place they are at (the engine moves the PC there; "
                    "write it in the beats), OR drop them from cast AND from the beats.")
     for a in gone:                                       # 10-20 AWAY · out on an errand: no enter can bring them back yet
@@ -351,6 +360,31 @@ def dress_act_note(tc, hits) -> str:
             "of the beats. Never undress a part [DRESS] already shows off. Answer the whole JSON.")
 
 
+def voyage_of(tc, plan: dict):
+    """SIAMFIX 12-29 · (place id, minutes) when the plan ends the PC over two days' journey from here, else None. "To the Siamese legation in
+    Berlin" had no place of its own, the plan took the German embassy in Bangkok, and forty days at sea were charged."""
+    from .. import atlas as ATLAS
+    save, here = tc.save, getattr(tc, "here", None)
+    ev = (plan or {}).get("ev") if isinstance((plan or {}).get("ev"), dict) else {}
+    to = [x.get("to") for k in ("always", "ok") for x in ev.get(k) or [] if isinstance(x, dict) and x.get("t") == "move" and x.get("who") == "pc"]
+    for p in to + [(plan or {}).get("pc_at")]:
+        if not isinstance(p, str) or p == here or p not in save.places or here not in save.places:
+            continue
+        w = ATLAS.find(save, here, p, who="pc", t_min=int(getattr(tc, "now_min", 0) or 0))
+        if w.get("ok") and int(w.get("min") or 0) > 2 * 1440:
+            return p, int(w["min"])
+    return None
+
+
+def voyage_note(tc, far) -> str:
+    save, (p, mins) = tc.save, far
+    up = lambda x: save.place_name((save.places.get(x) or {}).get("parent") or "") or "?"
+    return (f"[FIX] Your plan ends the PC at {p}={save.place_name(p)}, which lies in {up(p)}: {round(mins / 1440)} days of travel from here ({save.place_name(tc.here)}, "
+            f"in {up(tc.here)}). Keep it only if the player's line really sets out on that voyage. If the line means a place near here that the map "
+            "lacks, do not borrow a far one with a like name: add a place label {\"t\":\"place\",\"op\":\"new\",\"name\":\"<its name>\"} and end the PC in the "
+            "nearest place of [PLACES] that holds it (the city itself), pc_at and the move label the same. Answer the whole corrected JSON.")
+
+
 def pc_at_note(tc, clash: str) -> str:
     """STABLE 1b · the one repair when pc_at and the PC's move label disagree (turn.s3_auditor)."""
     save = tc.save
@@ -452,9 +486,16 @@ def heart_note(tc, who) -> str:
     names = ", ".join(f"{a}={tc.save.name(a)}" for a in who[:3])
     return ("[REPAIR] The player's line speaks of love or a pair's standing (" + names + ") but your plan has no `status` "
             "label. If the standing changes THIS turn (a confession accepted · engaged · married · broke up), return the "
-            "same plan with ONE status label in ev.always ({\"t\":\"status\",\"who\":\"<npc>\",\"to\":\"pc\",\"heart\":\"<an id "
+            "same plan with one status label in ev.always for each person whose standing changes ({\"t\":\"status\",\"who\":\"<npc>\",\"to\":\"pc\",\"heart\":\"<an id "
             "from [HEARTS]>\"}) — decided from who they are and how they feel; if it does not change (refused · not yet), "
             "let the beats show that and return the plan unchanged. Answer the whole JSON.")
+
+
+def heart_short_note(why: list) -> str:
+    """SHIPPLAY 12-27 · the one retry when a status label was refused only for want of a `why`."""
+    return ("[REPAIR] The engine refused your status label(s): " + " · ".join(why[:3]) + ". If the story really carried them there this "
+            "turn, return the same plan with the same status label(s) and `why` = that reason in a few words; if it did not, leave the label "
+            "out and let the beats show how things stand. Answer the whole JSON.")
 
 
 def names_note(who) -> str:
@@ -508,6 +549,13 @@ def items_block(tc) -> str:
             bits.append("sells: " + _stock(led, a, G))
         if bits:
             rows.append(f"{a}: " + " · ".join(bits))
+    if (getattr(save, "meta", None) or {}).get("mature") is True:   # ZOMFIX 12-30 · the bag is not seen, so nobody told the
+        from ..beat.types import dose as DOSE                          # planner who carries a drug (ตึกปิดตาย T7: drunk, no label)
+        for a in ["pc"] + [x for x in tc.present if x != "pc" and I.has_box(save.db, x)]:
+            got = DOSE.drugs_of(led, a)
+            if got:
+                rows.append(f"{a} carries (hidden from the others): " + ", ".join(f"{i}={k.get('name') or i}" for i, k in got)
+                            + " — when anyone's body takes it this turn, that turn carries a `dose` label with this item id")
     here = f"place:{tc.here}"
     if I.has_box(save.db, here):
         b = led.box(here)
@@ -578,6 +626,8 @@ def looks_now(tc) -> str:
     """5A.2 · C: what changes with who stands together — height against each other ('a head taller than…')."""
     from .. import looks as LK
     cmp_ = LK.compare(tc.save, H.scene_ids(tc, tc.present_after))        # CUTAWAY · the PC off-page
+    if "สูงกว่า" in (getattr(tc, "last_pages", "") or ""):            # SIAMFIX 12-29 · who is taller was told a page ago; it did not change
+        return ""
     return ("[LOOKS NOW] " + " · ".join(cmp_)) if cmp_ else ""
 
 

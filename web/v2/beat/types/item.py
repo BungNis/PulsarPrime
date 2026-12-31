@@ -7,8 +7,14 @@ from ...items import Refuse
 T = "item"
 PROMPT_LINE = ("a thing changes hands or is used THIS turn — ids from [ITEMS] (a kind id, or a piece id with @). "
                "take=from the place here · give/drop · steal=from a person, only on the ok path of a rolled act · "
-               "loot=from someone asleep/down · eat · use · equip(slot: a wear slot, or L/R/LR for the hands) · unequip · break. "
-               "Something found that is not in [ITEMS] at all: a new short id + new:{name,cat,price_tier} · a thing that is a DRUG "
+               "loot=from someone asleep/down · eat · use · equip(slot: a wear slot, or L/R/LR for the hands) · unequip · break · "
+               "stow=puts it in their OWN bag or pocket, still theirs (drop is only for leaving it behind in the place) · "
+               "fill=refills an empty bottle they carry, at real water · "
+               "lose=who no longer has it, though nobody here receives it (confiscated, impounded, stolen behind their back, dropped overboard; "
+               "to=place:<id> when it is kept somewhere) — also when they only LEARN of it this turn. "
+               "earn=pay for work done or a job's advance reaches who THIS turn (what money, n = the sum agreed in the story in the smallest unit, "
+               "from = who pays, if here): once per payment, the only way wages reach the purse · "
+               "Something found or handed over that is not in [ITEMS] at all: a new short id + new:{name,cat,price_tier} · a thing that is a DRUG "
                "carries substance:<id from [SUBSTANCES]> (optional; a made-up id is refused)")
 EXAMPLE = {"t": "item", "op": "take", "who": "pc", "what": "parcel@0.1", "from": "place:room"}
 

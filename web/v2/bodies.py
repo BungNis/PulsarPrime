@@ -97,7 +97,10 @@ def walk_all(db, cards: dict, ids, to_min: int, seed: str, collector: Collector 
         st["_body"] = bd
         changed = walk_state(st, bd, to_min, seed, _ctx(race, seed, collector, db, aid), care=care, mode=mode,
                              care_span=care_span, sleep_through=aid in sleep_through, no_sleep=aid in no_sleep,
-                             night_sleep=True if night_sleep is None else (aid in night_sleep))
+                             night_sleep=night_sleep is None or aid in night_sleep
+                             # HOMES 12-29 · a background person nobody walked for days (after a skip) slept their nights too: they came
+                             # back into view awake for two weeks, or still in the sleep they were left in
+                             or to_min - int(st["t_min"]) >= 1440)
         mess_after(db, st)
         if changed:
             for m in bd.pop("new_marks", []):

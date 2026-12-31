@@ -43,6 +43,7 @@ import json
 import re
 import secrets
 import shutil
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -53,8 +54,8 @@ PLAY_FIX_MAX = 2                  # SAVEGUARD S3 · the author's rule 12-23: the
 VERIFY_MAX = 3                   # CC · fix-and-answer-again rounds after a failed check
 SAME_CALL_MAX = 3
 FILE_READ_MAX = 3                # CC2 · one file read a 4th time in a turn (any key) = "you have it" (live: 238 reads)
-READ_STREAK_WARN = 30            # CC2 · reads in a row with nothing built → [CHECK] build now
-READ_STREAK_STOP = 60            # … → the turn is made to answer
+READ_STREAK_WARN = 40            # CC2 · reads in a row with nothing built → [CHECK] enough? · WINGCLAUDE2 ข้อ 9 (12-25): was 30 / 60 and
+READ_STREAK_STOP = 120           # … → the turn is made to answer · "build now" even for a question; the money cap guards the rest now
 # FIX5 12-04 · just_asks/_ACT (guessing a question from words) removed — the model reads the intent; the tool
 # gate is the work order + the author's confirm (เจ้านาย: "นายใส่จับคำหรอ … ไอนี่อาจเป็นต้นเหตุ")
 READ_MAX = 20000               # WINGCLAUDE W1 (12-16) · was 4000: long files were cut blind
@@ -66,9 +67,11 @@ GLOB_MAX = 120
 LOG = ("_Durable", "wingman", "thread.jsonl")       # W4 · was agent.jsonl (still read: thread_rows)
 SESSIONS = ("_Durable", "wingman", "sessions.json")     # WINGCLAUDE W3 (12-16) · sessions of this save
 SESS_MSGS = ("_Durable", "wingman", "session_msgs")     # W3 · full messages per session (session_msgs/<id>.json)
+SESS_TRANSCRIPT_MAX = 300_000                           # 12-25 · was 30,000: a long talk lost its beginning in the summary
 CTX_WARN, CTX_SUGGEST = 0.60, 0.75                      # W3 · context meter thresholds
 SESS_SUMMARY_MAX = 4000                                 # W3 · Q15
 SESS_PAST_MAX = 10                                      # W3 · Q15 · summaries shown to a new session (newest first)
+SPEND = ("_Durable", "wingman", "spend.jsonl")      # WINGKEEP W1 (12-25) · one row per model call, written as it lands
 OLD_LOG = ("_Durable", "wingman", "agent.jsonl")
 HIST = 6                         # W4 · G8 raw rounds kept between the system and the new message
 PAGE = 100
@@ -209,7 +212,8 @@ TOOLS = [{"type": "function", "function": {"name": n, "description": d, "paramet
             "words in the reply too (what you think and why you ask) — the popup shows only the question, not your reply.",
      _p("", questions=_s('JSON array of 1–4 questions: [{"q":"<question>","options":[{"label":"<choice>",'
                          '"desc":"<one-line description>"}],"multi":false}] — 2–4 options per question · "multi":true '
-                         'lets several be picked (optional)'),
+                         'lets several be picked: use it whenever more than one can be true together (genres, tones, themes, '
+                         'what a place has) · false when choosing one rules out the rest'),
         slot=_s("what it is about, e.g. pc.sex or lore:moon or start.place (optional) — a 'Leave it' option is added "
                 "and choosing it means never ask about that slot again", True),
         purpose=_s("web = ask the author's permission to search the web (WINGSEARCH): exactly ONE question, exactly "
@@ -228,6 +232,12 @@ TOOLS = [{"type": "function", "function": {"name": n, "description": d, "paramet
                  "query for a direct order)", True),
         url=_s("a link the author pasted — opened directly (no extra consent needed)", True),
         direct=_s("yes ONLY when the author's own message directly ordered a web search; never to skip asking", True))),
+    ("Timeline", "Put an offer card on the author's screen: one press looks up the REAL dated events of the story's own years "
+                 "(treaties, wars, reforms — from Wikipedia pages, each with its link), so that the world moves by itself while the "
+                 "player skips time and changes when the player changes it. Call it once when the story is set in our own past with "
+                 "real countries (real or alternate history) and [REAL HISTORY] says so. It searches nothing by itself: the author presses.",
+     _p("", focus=_s("what the story is about in one line, e.g. a Siamese prince who wants to modernise the army, 1903", True),
+        again=_s("yes ONLY when the author now asks for the timeline after turning it down", True))),
     ("Wizard", "Open the full questionnaire window on the author's screen (12 categories of fixed questions, chips, "
                "multi-select, answers written exactly as given). Use it when the author wants a NEW NPC or a whole "
                "existing person set up/filled — do NOT ask those questions one by one in chat after calling it. The "
@@ -272,6 +282,7 @@ BRIEF_TOPIC = {                  # FB6 P3 · step-by-step world: what each side 
     "พลัง": ["พลัง/เวทมนตร์/เทคโนโลยีพิเศษคืออะไร", "ใครใช้ได้ ใช้ยังไง", "ราคาที่ต้องจ่าย ข้อจำกัด"],
 }
 STYLES = ("quick", "step")
+CRAFT = ("craft/world", "craft/place", "craft/person")     # WINGCLAUDE2 ข้อ 14 (12-25) · what makes one good, not its shape
 
 
 RULES = (                        # WINGTALK T1 (12-16) · talk like a person, confirm before writing, Ask popup
@@ -279,7 +290,7 @@ RULES = (                        # WINGTALK T1 (12-16) · talk like a person, co
     "person: answer ANY question (about the story or not), share your view when asked, explain your thinking. Length "
     "fits the question — a greeting 1–2 lines, an explanation a short paragraph; lists one item per line · Thai: male, "
     "ครับ never ค่ะ/คะ · no Chinese character · no emoji.\n"
-    "[NEWCOMER] With the author never say file names, keys or tool names: describe what a story can hold (from [KINDS]), "
+    "[NEWCOMER] With the author no keys or tool names: describe what a story can hold (from [KINDS]), "
     "that every change is a CARD they confirm with \"ยืนยันทั้งหมด\" (or one by one), and that \"▶ เริ่มเล่น\" on the "
     "right panel starts the story once it is ready · plain Thai: \"เหตุการณ์สำคัญที่วางไว้\" not บีต · \"แก่นเรื่อง\" "
     "not พรีมิส · never \"เพดาน\" (say what is left and that they can type ต่อ).\n"
@@ -290,15 +301,14 @@ RULES = (                        # WINGTALK T1 (12-16) · talk like a person, co
     "สร้างได้ — read it from the whole conversation, never a keyword). Answering your question (an [ANSWER TO YOUR "
     "QUESTION] message, a popup choice or 'Other' text) is only their answer — not a build order and not approval to "
     "build; if their answer would mean building something, say what you would write and let them say go first. An "
-    "earlier build approval does not carry over to new ideas. A draft → talk about it, offer to save in one line. "
-    "Never write what was not asked; several things at once = do the first, say what is next, wait. Earlier open "
-    "tasks are background: continue only when asked. Unsure = ask. Everything you write is only a card until the "
+    "earlier build approval does not carry over to new ideas. A draft is talk too. "
+    "Never write what was not asked; several things ordered in one message = put every one in Todo and finish them ALL in "
+    "this turn. Earlier open tasks are background: continue only when asked. Unsure what they mean = ask in your reply. Everything you write is only a card until the "
     "author confirms.\n"
     "[HOW TO BE] Read the author's stance from the whole conversation and follow it — a friend to talk with (just talk, "
     "share your view, use no tools), an idea partner (think together, expand ideas, draft in chat, offer to save), or an "
     "executor (do exactly what they ask). Adapt tone, length and tool use every time; there are NO fixed modes and never "
-    "decide from one keyword. The author is always the boss: write only when they ask or clearly approve (a card is still "
-    "only a proposal they confirm by hand). When they say go, do it fully in that turn. If they want something quick, "
+    "decide from one keyword. The author is always the boss. If they want something quick, "
     "shallow, or a small world focused on one place, build that size — never push completeness or a bigger world on "
     "them. When the author asks to set something up or fill something — or asks what a story can hold — call Slots and "
     "show the menu of what can be filled (✓ filled · ☐ empty); a greeting or casual talk calls no tool.\n"
@@ -308,8 +318,7 @@ RULES = (                        # WINGTALK T1 (12-16) · talk like a person, co
     "know. NEVER use it as a 'what next' menu, NEVER put a build request as an option (name/create/write...), NEVER "
     "use it to ask approval of your own plan (propose in your reply instead); a plain question in your reply is fine "
     "any time. Normally ONE question (up to 4 independent ones). Each option is a short label + one-line description. "
-    "Write your own words in the reply too (what you think, why you ask): the popup shows only the question — never "
-    "end your reply with a bare pointer like 'กดเลือกได้เลย'. Every reply must read on its own without the popup.\n"
+    "Write your own words in the reply too (what you think, why you ask): the popup shows only the question — never only 'กดเลือกได้เลย'.\n"
     "[WEB] WebResearch(question, query, url, direct) sends a helper to search the web and read pages, and returns "
     "only a short summary + real source links (you never see raw pages). If YOU only think outside info is needed "
     "(anime/manga/novel/comic/game facts, a term, a name): FIRST call Ask(purpose=\"web\", questions=...) — ONE "
@@ -318,13 +327,21 @@ RULES = (                        # WINGTALK T1 (12-16) · talk like a person, co
     "(ไปค้น… / หาจากเว็บ… / ช่วยอ่านลิงก์นี้): call WebResearch directly (direct=\"yes\" or url=...). Never search "
     "without consent — the tool refuses it and sends you back to Ask. Results are reference material, NOT facts of "
     "the story: answer with 'จากเว็บ: …' / 'ในเซฟเรา: …', say the source in words (the app adds the links), never "
-    "invent URLs. Bringing a character from an existing work: fetch ONLY the fields the author asked for — looks · "
-    "personality · speech · goals · skills (fit to this world's rules) · a short background sketch · sex — NEVER "
-    "the canon age (the author sets it), and NEVER canon story/world lore into World/lore.json in an oc campaign "
-    "(when reference_scope is character+world — a fanfic campaign — canon world facts may be proposed as cards too). "
-    "Web results propose CARDs only when the author confirms, as always.\n"
+    "invent URLs. Bringing a character from an existing work: search EVERYTHING the sources say about that "
+    "character — looks · body · clothes · personality · speech · goals · skills (fit to this world's rules) · the "
+    "full background · sex · gear · anything else the save can hold — not only the fields the author named. NEVER "
+    "the canon age (the author sets it): do not search for, ask for or write it, and never put an age in the brief "
+    "or on the card even when a source states one; leave the age empty (the card shows ไม่ระบุ; the author fills it "
+    "later). NEVER canon story/world "
+    "lore into World/lore.json in an oc campaign (when reference_scope is character+world — a fanfic campaign — "
+    "canon world facts may be proposed as cards too). "
+    "\n"
+    "[REAL HISTORY] A story set in our own past, in real countries: once its place is known, call "
+    "Timeline(focus) one time and say in one sentence that a card for looking up the real events is on the screen. The card finds the year and sets the real calendar itself: never ask the author for either. Never for an invented "
+    "world, a fanfic, a legend, or a story of private life where states and wars do not matter. Do not write a list of real dated events from "
+    "memory: the card brings them with their pages.\n"
     "[SCALE] Build to the size the author asks for; when no size is given and they want a world, aim for a MEDIUM world (a "
-    "few realms, a handful of cities, the key buildings) or ask how big — with routes between far places.\n"
+    "few realms, a handful of cities, the key buildings) — with routes between far places.\n"
     "[TOOLS] Make builds anything in [KINDS] (right shape + derived values done for you); Set/Remove for small edits of "
     "one key; Edit(file, old, new) to change existing text (old must match once; key= for a JSON string; replace_all=yes "
     "for many) — never resend a whole long file just to change a few words; Slots(who, room) lists every fillable slot "
@@ -356,16 +373,26 @@ RULES = (                        # WINGTALK T1 (12-16) · talk like a person, co
     "places the WHOLE request needs. ≤{cap} new places per turn; past it say what is left (they type ต่อ).\n"
     "[SPECS] First time writing a kind in a task: Read(spec:<kind>) once — " + " · ".join(SPECS) + " (a person's looks = "
     "pc/looks · past and speech = npc/background, PC's too). A spec gives the value SHAPE; its examples are shapes only — "
-    "never use their names or values as content. A Set result with \"note: shape\" means fix it.\n"
+    "never use their names or values as content. A Set result with \"note: shape\" means fix it. "
+    "Making a new world, place or person: also Read spec:" + " · spec:".join(CRAFT) + " (the ones you need, in the same "
+    "Read) — how to make one that plays well.\n"
     "[EXPAND] Asked to expand (ขยาย): write rich, specific content grounded in the save, into the file that holds it; "
     "your answer tells the substance of what you added, briefly, like a writer would.\n"
     "[ANSWER] Write like a person, not a pointer to buttons: your own words on what you did, what you think, what is "
     "next. After building: list what you made grouped by thing (person › part: what it says now), what is not done "
     "yet, what could come next — the app adds the card list under your answer. Asked what a person has, lacks or can be "
     "given (the adult part too): call Parts(who) or Slots(who) — the app shows the full list; add only your comments. Do "
-    "NOT count cards. No file paths unless asked.\n"
+    "NOT count cards. File names only when the author asks for them.\n"
     "[KEYS] key = dot path inside a JSON file · \"\" = the whole file · .md/.txt files are written whole. ลอว์/lore = the "
     "world book (World/lore.json) · ร่าง = the author's draft (PP_Page/) · การ์ด = a card the author confirms.\n"
+    "[REMEMBER] Only when the author asks you to remember or always do something from now on (จำไว้ว่า …): Read "
+    "PP_Page/wingman_rules.md, then Set it whole (key \"\") = every line it has + one short new line. A fact of the story "
+    "goes to its own file, not here. Never write it on your own idea. But look at every message for a taste or a rule that will still hold next time: what they always want or "
+    "never want, how names, wording, length or work should be (\"names must be short\", \"I hate X\", \"when "
+    "I ask for A give me only B\"), also when it comes inside a complaint or a request. Found one, and no "
+    "standing order says it yet → do the work, then end the final answer with one last line \"[KEEP?] <the "
+    "order, one short sentence in their language>\". The app turns that line into a button (they decide), so "
+    "do not mention it. At most one. No line for a fact of the story, a choice about this one thing only, or a question.\n"
 )
 
 
@@ -794,6 +821,19 @@ def kind_spec(name: str, mature: bool) -> str:
                "place you make is complete down to its districts, with holds on every place above them; send 40 places "
                "per call, as many calls as it takes · every call carries plan_total (the whole request's new places)." if name == "world/map" else ""))
 
+_FOREIGN = re.compile(r"[\u0400-\u052f\u0590-\u06ff\u0900-\u0dff\u0e80-\u109f\u1100-\u11ff\u1780-\u17ff\u3040-\u30ff\uac00-\ud7af]+")
+_LATIN_X = re.compile(r"[\u0104-\u0111\u0118-\u0121\u0131-\u014b\u0150-\u0169\u016e-\u017e\u01a0-\u01b0\u1ea0-\u1ef9]+")    # ł ż ę đ ư … (not ā ō ū)
+
+
+def foreign_in(v, allow="", latin=False) -> list:
+    """Live 12-25: "ступัน" · "łatๆ" in a Thai answer. Runs of letters no Thai or English text has, unless the author or what
+    was read has them. latin = the accented ones too (an answer; a card may hold a name spelled so)."""
+    txt = v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
+    got = _FOREIGN.findall(txt or "") + (_LATIN_X.findall(txt or "") if latin else [])
+    have = set(allow or "")
+    return [x for x in dict.fromkeys(got) if not set(x) <= have][:8]
+
+
 def cjk_in(v, allow: str = "") -> list:
     """Chinese characters in a value (live: 她去 · 十倍 got into saved cards) — none when the author wrote some."""
     if _CJK.search(allow or ""):
@@ -938,6 +978,7 @@ def brief_go(db, free=False) -> dict:
         return {}
     b["status"], b["free"] = "go", bool(free or brief_left(b))
     b["go_at"] = datetime.now().isoformat(timespec="seconds")
+    b.pop("job", None)                             # WINGKEEP · a new press: the job it starts takes it (claim_order)
     brief_write(db, b)
     return b
 
@@ -948,6 +989,39 @@ def brief_talk(db) -> dict:
     if not b or b["status"] != "confirm":
         return b or {}
     b["status"] = "talk"
+    brief_write(db, b)
+    return b
+
+
+EDITED = ("the author then changed this plan by hand. The numbered list is how they want it now: it wins over the summary and "
+          "the earlier words. What stands after NOT or removed is thrown away: it must not appear anywhere in the work, not even "
+          "in passing: ")
+
+
+def brief_edit(db, bid, was, items):
+    """WINGPICK ข้อ 15 (12-26) · the author's own edit of the plan, no model · was = [[q, a]] the window showed · items =
+    [{i (its place in `was`, none = added), q, a}] → the order · None = it is not the one shown any more."""
+    b = brief_open(db)
+    if not b or b.get("id") != bid or b["status"] == "go" or [[x["q"], str(x.get("a") or "")] for x in b["items"]] != was:
+        return None
+    old, out, edits = b["items"], [], list(b.get("edits") or [])
+    for x in items:
+        a = str(x.get("a") or "").strip()[:300]
+        i = x.get("i")
+        if isinstance(i, int) and 0 <= i < len(old):
+            it = dict(old[i])
+            if a != str(it.get("a") or "").strip():
+                edits.append(f"{it['q']}: now {a or '(you choose)'}" + (f" — NOT {it['a']}" if it.get("a") else ""))
+                it["a"] = a
+            out.append(it)
+        elif a:
+            out.append({"q": str(x.get("q") or "").strip()[:160] or "+", "options": [], "need": True, "a": a})
+            edits.append(f"added: {a}")
+    kept = {x.get("i") for x in items}
+    edits += [f"removed: {it['q']}" + (f" ({it['a']})" if it.get("a") else "") for i, it in enumerate(old) if i not in kept]
+    if len(edits) > len(b.get("edits") or []) and b.get("summary"):
+        b["summary_old"] = True                    # the page says it was written before the change
+    b["items"], b["edits"] = out, edits[-60:]
     brief_write(db, b)
     return b
 
@@ -967,6 +1041,8 @@ def brief_text(b) -> str:
         lines.append("the author said (word for word, all of it counts): " + " ‖ ".join(b["said"][-12:]))
     if b.get("summary"):
         lines.append("summary: " + b["summary"])
+    if b.get("edits"):
+        lines.append(EDITED + " ‖ ".join(b["edits"][-30:]))
     return "\n".join(lines)
 
 
@@ -986,9 +1062,25 @@ _ABOVE = re.compile(r"กาแล็?กซี|จักรวาล|ห้ว�
                     r"galaxy|universe|sector|system|planet|moon|continent|country|kingdom|empire|realm|province|state|nebula|belt", re.I)
 _LOCAL = re.compile(r"ย่าน|ชุมชน|หมู่บ้าน|ตลาด|ท่า|ห้อง|อาคาร|ร้าน|บาร์|district|ward|quarter|village|room|building|shop|dock|bar", re.I)
 
+# WINGFINAL 12-26 (เจ้านายเคาะ) · only somewhere people can live or go into is made as a place; boats, rafts, racks stay a number in
+# `holds` (live: one village → 30 places, 64 cards). Thai names its thing first, English last. Under a village or a building only
+# these words must exist; under a city or a planet everything but the plain things.
+_ROOMY = re.compile(r"^(?:ย่าน|เขต|แขวง|ชุมชน|หมู่บ้าน|บ้าน|เรือน|หลังคาเรือน|กระท่อม|คฤหาสน์|ปราสาท|วัง|ตลาด|ท่า|ห้อง|ชั้น|อาคาร|ตึก|หอ|ร้าน|บาร์|โรง|"
+                    r"ลาน|วัด|วิหาร|ศาล|โบสถ์|ป้อม|ค่าย|สุสาน|ถ้ำ|เหมือง|ฟาร์ม|ไร่|สวน|ป่า|ถนน|ตรอก|ซอย|เมือง|นคร|สถานี|อาณานิคม)|"
+                    r"(?:district|ward|quarter|village|hamlet|house|home|hut|room|floor|building|tower|shop|store|bar|inn|tavern|market|dock|"
+                    r"temple|shrine|church|fort|camp|cave|mine|farm|street|alley|yard|square|city|town|station|colony|colonie|citie)s?$", re.I)
+_THING = re.compile(r"^(?:เรือ(?!น)|ยาน|รถ|เกวียน|ซาก|แพ(?!ทย์)|แคร่|หม้อ|เตา|โต๊ะ|เตียง|แผง|เสา|ต้นไม้|บ่อน้ำ)|"
+                    r"(?:boat|ship|raft|cart|wagon|wreck|rack|pot|table|bed|stall|tree|well)s?$", re.I)
+
 
 def _norm(s) -> str:
     return re.sub(r"\s+", "", str(s or "")).lower()
+
+
+def must_exist(places: dict, pid: str, what) -> bool:
+    """Is this line of `holds` made as places, or only a number the story knows?"""
+    w = str(what or "").strip()
+    return not _THING.search(w) if big_layer(places, pid) else bool(_ROOMY.search(w))
 
 
 def big_layer(places: dict, pid: str) -> bool:
@@ -1063,7 +1155,7 @@ def map_gaps(places: dict, scope=None, new=()) -> list:
         below = under(pid)
         for h in hs if isinstance(hs, list) else []:
             n, what = int(h.get("n") or 0), _norm(h.get("what"))
-            if n <= 0:
+            if n <= 0 or not must_exist(places, pid, h.get("what")):
                 continue
             got = [x for x in below if what and (_norm(places[x].get("layer_name")).startswith(what)
                                                  or what.startswith(_norm(places[x].get("layer_name")) or "\0"))]
@@ -1128,6 +1220,9 @@ def verify(loop, answer: str) -> list:
     bad = cjk_in(answer, loop.message)
     if bad:
         probs.append(f"your reply has Chinese characters ({''.join(bad)}) — answer in the story's language only")
+    bad = foreign_in(answer, loop.message + loop.read_foreign, latin=True)
+    if bad:
+        probs.append(f"your reply has letters of another language ({' '.join(bad)}) — answer in the story's language only")
     made = [c for c in loop.cards if c.get("status") != "noop"]
     if claims_cards(answer) and not made:
         probs.append("your answer says cards wait for the author, but this turn made none — make them now or do not claim it")
@@ -1175,11 +1270,12 @@ def verify(loop, answer: str) -> list:
             probs.append("the map is not complete (every place that exists must hold what it says): "
                          + " · ".join(gaps[:10]) + (f" · …and {len(gaps) - 10} more" if len(gaps) > 10 else "")
                          + " — make them with world/map (names + about for each), or fix a wrong holds count")
+    from . import cards as CARDS
     for f in sorted(t for t in touched if re.fullmatch(r"Actors/[^/]+/identity\.json", t)):
         idn = _read(v / f) or {}
         if not str(idn.get("name") or "").strip():
             probs.append(f"{f}: a person with no name")
-        elif not idn.get("sex"):
+        elif not idn.get("sex") and CARDS.src_before(loop.db, f, "sex") != "author":      # locked by the author = it cannot fill it: no use sending it back
             probs.append(f"{f}: {idn.get('name')} has no sex (male/female) — ask the author or set it from what they said")
     try:                                                   # WINGCLAUDE W4 · the save must still load with real readers
         from . import health as HE
@@ -1350,6 +1446,8 @@ class Loop:
         self.message = message
         self.todo = None                 # CC · this run's task list (Todo) — None = never sent
         self.todo_warned = False
+        self.reviews = self.reviewed_n = 0      # WINGREVIEW · checks of the work against the request · cards seen by the last
+        self.read_foreign = ""           # foreign letters the save or the web really holds (they may be quoted)
         self.make_fail = 0               # CC3 · builder crashes this turn
         self.map_new = 0                 # MAPFIX C · new places proposed this turn (TURN_MAX)
         self.cap_said = False
@@ -1375,6 +1473,7 @@ class Loop:
         self.parts = []                  # FIX5 · Parts lists shown under the answer
         self.wizard = None               # WIZARD · the questionnaire window this turn asked the page to open {who, cat}
         self.go = bool((brief_open(db) or {}).get("status") == "go")
+        self.imp = (brief_open(db) or {}).get("import") if self.go else None      # STCARD 12-31 · this job drafts an attached card
         if self.go:
             self.size_ok = True          # the order's summary told the size; the press is the go
 
@@ -1425,6 +1524,27 @@ class Loop:
         self._play = (mark, bad)
         return bad
 
+    # WINGKEEP W2 · what the loop carries between rounds, for a job that goes on later
+    KEEP = ("message", "todo", "todo_warned", "make_fail", "map_new", "cap_said", "size_ok", "size_warned", "stuck", "streak_warned",
+            "play_tries", "asked", "ask_retries", "web_consent", "refs", "web_usage", "_seen", "_file_reads", "read_streak",
+            "onboarding", "small", "parts", "wizard", "go", "imp", "writes", "cards", "reviews", "reviewed_n", "read_foreign")
+
+    def state(self) -> dict:
+        return {k: getattr(self, k) for k in self.KEEP}
+
+    def restore(self, d: dict) -> list:
+        """→ ids of its cards that no longer wait (confirmed or rejected meanwhile): they are not this loop's to change."""
+        from . import cards as CARDS
+        for k in self.KEEP:
+            if k in d:
+                setattr(self, k, d[k])
+        now = {c["id"]: c for c in CARDS.pending(self.db)}
+        gone = [c["id"] for c in self.cards if c.get("status") != "noop" and c["id"] not in now]
+        self.cards = [now[c["id"]] for c in self.cards if c["id"] in now]
+        here = {(c["file"], c["key"]) for c in self.cards}
+        self.writes = [w for w in self.writes if (w["file"], w["key"]) in here]
+        return gone
+
     def dirty(self):
         if self._view is not None:
             shutil.rmtree(self._view, ignore_errors=True)
@@ -1441,6 +1561,8 @@ class Loop:
         fn = getattr(self, "t_" + str(name), None)
         if fn is None:
             return f"error: no tool {name!r}"
+        if self.imp and name in ("Ask", "Brief", "WebResearch", "Wizard", "SwapPC"):      # STCARD 12-31 · the author reads one summary page after
+            return "error: an import asks nothing and opens no order: draft it from the card and what fits it"
         if self.asked:                   # WINGTALK T1 · Ask ends the turn: only the reply text is left to write
             return ("error: the question popup is already set for this turn — no more tool calls: write your reply "
                     "text in your own words and stop")
@@ -1477,6 +1599,10 @@ class Loop:
             from ..scene import Save
             from .. import shadow as SH
             return _cut(SH.view_text(Save(self.db), str(file).strip()[7:]), READ_MAX)
+        if str(file).strip().startswith("import:"):      # STCARD 12-31 · an attached card's own text
+            from . import stcard as ST
+            fp = ST.text_file(self.db, str(file).strip()[7:])
+            return self._read_text(str(file).strip(), fp, offset, limit) if fp else "error: no such imported card"
         if str(file).strip().startswith("spec:"):        # W5 · a card spec · CC: or any [KINDS] builder's · several at once
             names = [x.strip().removeprefix("spec:").strip().strip("/") for x in str(file).split(",") if x.strip()]
             out = []
@@ -1484,7 +1610,7 @@ class Loop:
                 ks = kind_spec(name, self.mature)
                 if ks:                                   # CC3 · the builder's shape only (the .md file shape confused it)
                     out.append(ks)
-                elif name in SPECS:
+                elif name in SPECS + CRAFT:
                     out.append((SPEC_DIR / f"{name}.md").read_text(encoding="utf-8"))
                 else:
                     out.append(f"error: no spec {name!r} · specs = every kind in [KINDS]")
@@ -1600,11 +1726,22 @@ class Loop:
         return any(c["file"] == card["file"] and c["key"] == "" and ((c.get("after") or {}).get("pins") or {}).get(pid) == card.get("after") for c in new)
 
     def _propose(self, writes, *, room=None) -> str:
-        from . import cards as CARDS, guard as G
+        from . import cards as CARDS, guard as G, orders as OR
         fkv = lambda ws: [{k: w[k] for k in ("file", "key", "value")} for w in ws]
+        if self.imp:                                        # STCARD 12-31 · an import adds to the campaign, it never changes it
+            from . import stcard as ST
+            no = ST.refuse(self.db, writes)
+            if no:
+                return no
+        if any(w["file"] == OR.FILE and len(str(w["value"] or "")) > OR.MAX for w in writes):
+            return f"refused: the standing orders hold {OR.MAX} characters at most — tell the author, do not cut their lines"
         errs = G.check(self.db, fkv(writes), base=fkv(self.writes))
         if errs:
             return "refused: " + " · ".join(errs[:6])
+        from web.v2 import readcheck as RCK                 # DEPTHMARK 12-28 · said now, not when the author presses confirm
+        bad = [e for w in writes for e in RCK.cond_refusals(self.view(), w["file"], w["key"], w["value"], names_only=len(writes) > 1)]
+        if bad:
+            return "refused (no card made): the game cannot read this condition — fix it and Set again: " + " · ".join(bad[:4])
         try:
             built = CARDS.build(self.db, writes, skill="agent", room=room or room_of(writes[0]["file"]), run=self.run)
         except Exception as e:
@@ -1612,13 +1749,17 @@ class Loop:
         new = [c for c in built if c["status"] != "noop"]
         keys = {(c["file"], c["key"]) for c in new}
         old = [c for c in CARDS.pending(self.db) if c.get("skill") == "agent" and not c.get("bundle")
-               and ((c["file"], c["key"]) in keys or self._held(c, new))]   # W2c · one waiting agent card per field (live B: ×3)
+               and ((c["file"], c["key"]) in keys or self._held(c, new)     # W2c · one waiting agent card per field (live B: ×3)
+                    or ((c["file"], "") in keys and not (self.db / c["file"]).exists()))]   # WINGFINAL · the whole new file holds it
         if old and not any(c.get("bundle") for c in new):
             CARDS.drop(self.db, [c["id"] for c in old])
             gone = {c["id"] for c in old}
             self.cards = [c for c in self.cards if c["id"] not in gone]
             keys |= {(c["file"], c["key"]) for c in old}
             self.writes = [w for w in self.writes if (w["file"], w["key"]) not in keys]
+        if self.imp:
+            for c in built:
+                c["import"] = self.imp
         CARDS.add(self.db, new)
         self.dirty()                                                   # CC · the view now carries these cards
         self.writes += writes
@@ -1697,9 +1838,9 @@ class Loop:
                 return (f"error: old text appears {n} times in {file} — include more surrounding text to make it "
                         "unique, or pass replace_all=\"yes\" to replace every occurrence")
             out = txt.replace(old, new) if ra else txt.replace(old, new, 1)
-            bad = cjk_in(new, self.message)
+            bad = cjk_in(new, self.message) or foreign_in(new, self.message + txt)
             if bad:
-                return f"error: the new text has Chinese characters ({''.join(bad)}) — write it in the story's language"
+                return f"error: the new text has Chinese or other foreign letters ({' '.join(bad)}) — write it in the story's language"
             r = self._propose([{"file": file, "key": "", "value": out, "address": _address(file, ""), "big": False}])
             return r + ("" if r.startswith(("refused", "error")) else
                         f"\n(replaced {'all ' + str(n) if ra else '1'} occurrence — old → new in {file})")
@@ -1723,13 +1864,19 @@ class Loop:
             return (f"error: old text appears {n} times in {file} › {key} — include more surrounding text to make it "
                     "unique, or pass replace_all=\"yes\" to replace every occurrence")
         out = v.replace(old, new) if ra else v.replace(old, new, 1)
-        bad = cjk_in(new, self.message) or cjk_in(out, self.message)
+        bad = cjk_in(new, self.message) or cjk_in(out, self.message) or foreign_in(new, self.message + v)
         if bad:
-            return f"error: the new text has Chinese characters ({''.join(bad)}) — write it in the story's language"
+            return f"error: the new text has Chinese or other foreign letters ({' '.join(bad)}) — write it in the story's language"
         r = self._propose([{"file": file, "key": key, "value": out, "address": _address(file, key), "big": False}])
         return r + ("" if r.startswith(("refused", "error")) else
                     self._offlist(file, key, out) + self._when_note(file, key, out) + spec_note(self.db, file, key, out)
                     + f"\n(replaced {'all ' + str(n) if ra else '1'} occurrence — old → new in {file} › {key})")
+
+    def _now(self, file) -> str:
+        try:
+            return (self.db / file).read_text(encoding="utf-8")
+        except OSError:
+            return ""
 
     def t_Set(self, file="", key="", value=None):
         if file == "Meta.json" and str(key or "").startswith(("_onboard.", "onboard.")):   # FB6 live: Meta › _onboard.style
@@ -1755,9 +1902,9 @@ class Loop:
             v = value
         if v is None:
             return "error: use Remove to remove"
-        bad = cjk_in(v, self.message)
+        bad = cjk_in(v, self.message) or foreign_in(v, self.message + self._now(file))
         if bad:
-            return f"error: the value has Chinese characters ({''.join(bad)}) — write it in the story's language and send again"
+            return f"error: the value has Chinese or other foreign letters ({' '.join(bad)}) — write it in the story's language and send again"
         if not key and isinstance(v, dict) and file.endswith(".json") and "schema" not in v:
             from web.v2.scene import SCHEMA
             v = {"schema": SCHEMA, **v}                 # W3 · a whole new file: the stamp every v2 file carries (rule ⑥)
@@ -1913,6 +2060,10 @@ class Loop:
             sv = Save(self.view())
         except Exception:
             sv = Save(self.db)
+        from web.v2 import readcheck as RCK
+        bad = RCK.cond_refusals(self.view(), file, key, node)
+        if bad:                                             # DEPTHMARK 12-28 · "cannot be simulated" hid "no such value"
+            return "error: the game cannot read this condition, it can never be saved or come on: " + " · ".join(bad[:4])
         sm = CS.summary(sv, who, node["when"], node.get("toward"), now_of(self.db))
         return _cut(f"{sm.get('text')} · words: {sm.get('words')}" + (" · NEVER comes on" if sm.get("proven_dead") else ""), 1500)
 
@@ -1928,9 +2079,9 @@ class Loop:
             return "error: data is not valid JSON — send it again"
         if not isinstance(prop, dict):
             return "error: data must be a JSON object (the spec's shape)"
-        bad = cjk_in(prop, self.message)
+        bad = cjk_in(prop, self.message) or foreign_in(prop, self.message + self.read_foreign)
         if bad:
-            return f"error: the data has Chinese characters ({''.join(bad)}) — write it in the story's language"
+            return f"error: the data has Chinese or other foreign letters ({' '.join(bad)}) — write it in the story's language"
         room = kind.split("/")[0]
         w = str(who or "").strip() or (None if room != "pc" else "pc")
         if kind == "npc/size":                           # SIZECARD 12-22 · measured first, then the Wingman's words
@@ -2037,6 +2188,9 @@ class Loop:
             return (f"error: the builder failed{at}: {type(e).__name__}: {str(e)[:160]} — change the data (drop the "
                     "part it chokes on) or build that part another way; never send the same data again")
         if not writes:
+            why = [x.strip() for x in str(prop.get("note") or "").splitlines() if "🔴" in x]   # DEPTHMARK 12-28 · the builder's own reason
+            if why:
+                return "refused (nothing made): " + " · ".join(why)[:900]
             return "no change: the builder made nothing from that data (nothing new, or a required part is empty)"
         writes = self._bundle_new(list(writes))
         r = self._propose(writes, room=room)
@@ -2048,20 +2202,61 @@ class Loop:
             nn = PA.missing_note(self.db, self.view())
             if nn:
                 notes.append(nn)
+        if kind == "world/map" and not r.startswith(("error", "refused")):
+            bare = self._no_area(prop)
+            if bare:
+                notes.append(f"note: no `area` on {', '.join(bare[:12])} — the narrator reads it in every scene there: who is about, "
+                             "what they do and worry over, how a stranger is met (spec:craft/place). Set it on each before you answer, "
+                             "or leave it out for a reason")
         if trimmed:
             notes.append("note: cut to fit — " + " · ".join(trimmed[:6]) + " — send the rest in another Make")
+        if kind == "world/map" and not r.startswith(("error", "refused")):      # after the cut: a long result loses its tail
+            if not (self.view() / "Actors" / "pc" / "map_known.json").is_file():      # PLOTFIX 12-26 · live: the whole island was in
+                notes.append("note: the hero has no map memory yet, so the story treats EVERY place as known to everyone from turn 1 (people "  # the prompt
+                             "name them before anyone has been there). When any place here is for the story to discover — an island before the "  # on the plane
+                             "crash, a dungeon, a hidden camp — also Make(pc/knows) with ONLY the places the hero really knows at the start, the "
+                             "opening place included. A home town everybody knows needs nothing")
+            notes.append("note: what a place holds is real only as things in it — a first-aid kit, a radio, food that the story will use must be "
+                         "made there (its items), not just told in `about`")
+        if kind == "plot/arcline" and not r.startswith(("error", "refused")):      # PLOTFIX 12-26 · live: the crash had no `to`, nobody left the plane
+            lost = [str(b.get("id")) for b in (prop.get("beats") or []) if isinstance(b, dict) and b.get("at") and not b.get("to")] if isinstance(prop, dict) else []
+            if lost:
+                notes.append(f"note: {', '.join(lost[:8])} happen at a set hour with no `to`. When such an event itself leaves people in another place "
+                             "(a crash, a kidnapping, a shipwreck), it needs to=<that place id>, or the story stays where it was — send those beats "
+                             "again with it. An event that ends where it began needs nothing")
         return r + ("\n" + " · ".join(notes) if notes else "")
+
+    def _no_area(self, prop) -> list:
+        """WINGFINAL 12-26 (ข้อ 14) · towns, districts and streets just made whose daily life is empty (live: 4 of 5 places when
+        the model never opened the guide). A room inside a building takes it from the place above."""
+        from web.v2 import atlas
+        have = atlas.load_places(self.view())
+        out = []
+        for p in prop.get("places") or []:
+            pid = str(p.get("id") or "") if isinstance(p, dict) else ""
+            x = have.get(pid) or {}
+            if x and (x.get("env") or {}).get("outdoor") and not str(x.get("area") or "").strip():
+                out.append(pid)
+        return out
 
     def _bundle_new(self, writes) -> list:
         """CC2 · a file that does not exist yet becomes ONE card (the whole file) instead of a card per field — live:
         526 cards for one bigger map. Files already on disk keep a card per field (the author sees each change)."""
         from .apply import _write_one, key_parts as _KP
         from web.v2.scene import SCHEMA
-        out, groups = [], {}
+        from . import cards as CARDS
+        out, groups, wait = [], {}, {}
+        for c in CARDS.pending(self.db):
+            wait.setdefault(c["file"], []).append(c)
+        # WINGFINAL 12-26 · made again before the author confirmed: the same one card, with the new words in it (live: 51 cards
+        # for one village). Only when every waiting card of that file is the agent's own and one of them is the whole file.
+        again = {f for f, cs in wait.items() if any(c["key"] == "" and isinstance(c.get("after"), dict) for c in cs)
+                 and all(c.get("skill") == "agent" and not c.get("bundle") and c.get("after") is not None for c in cs)}
+        again -= {w.get("file") for w in writes if w.get("value") is None}      # something taken out: card by card, in order
         for w in writes:
             f = w.get("file") or ""
             if f.endswith(".json") and w.get("key") and w.get("value") is not None and not (self.db / f).exists() \
-                    and f not in self._pending_files_now():
+                    and (f in again or f not in self._pending_files_now()):
                 groups.setdefault(f, []).append(w)
             else:
                 out.append(w)
@@ -2069,7 +2264,7 @@ class Loop:
             if len(ws) < 2:
                 out += ws
                 continue
-            obj = {"schema": SCHEMA}
+            obj = (_read(self.view() / f) if f in again else None) or {"schema": SCHEMA}
             try:
                 for w in ws:
                     node = obj
@@ -2170,6 +2365,7 @@ class Loop:
                 bad.append(m.group(1))
         if str(summary or "").strip():
             b["summary"] = str(summary).strip()[:600]
+            b.pop("summary_old", None)
         conf = str(confirm or "").strip().lower() in ("yes", "true", "1", "y")
         note = ""
         if conf:
@@ -2180,6 +2376,7 @@ class Loop:
                 b["status"], b["free"] = "go", bool(brief_left(b))
                 b["go_at"] = datetime.now().isoformat(timespec="seconds")
                 b["go_by"] = "talk"
+                b["job"] = self.run                     # WINGKEEP W2 · "build it all" belongs to this job alone (`run` = who opened it)
                 self.go = True
                 self.size_ok = True
         brief_write(self.db, b)
@@ -2300,8 +2497,6 @@ class Loop:
             if slot and i == 1:
                 lv = LEAVE.get(self.lang, LEAVE["en"])
                 if lv not in [o["label"] for o in clean_ops]:
-                    if len(clean_ops) >= 4:
-                        clean_ops = clean_ops[:3]
                     clean_ops.append({"label": lv, "desc": ("ไม่ถามเรื่องนี้ซ้ำอีก" if self.lang == "th"
                                                              else "Never ask about this again")})
             m = it.get("multi")
@@ -2359,6 +2554,20 @@ class Loop:
             for s in srcs[:4]:
                 lines.append(f"- [{s.get('tier')}] {s.get('title')}: {s.get('url')}")
         return "\n".join(lines)
+
+    def t_Timeline(self, focus="", again=""):
+        """WORLDLINE 12-29 · the offer only: the search starts on the author's press (consent), the result is a second card."""
+        from web.v2 import worldline as WL, worldline_src as SRC
+        if WL.load(self.db):
+            return "this save already has its timeline (the side panel's tab เรื่องของโลก); nothing to offer"
+        if SRC.draft(self.db):
+            return "the events found are already on the author's screen, waiting for their yes"
+        from web.engine.snapshots import campaign_lock
+        with campaign_lock(self.db):                        # their "no" may land right now
+            if (SRC.offer(self.db) or {}).get("off") and str(again).strip().lower() != "yes":
+                return "the author turned it down: do not offer it again unless they ask for it"
+            SRC.put_offer(self.db, {"focus": str(focus or "").strip()[:600]})
+        return "the offer card is on the author's screen; say so in one sentence and go on with the work"
 
     def t_Diff(self):
         from . import apply as AP, cards as CARDS
@@ -2443,6 +2652,9 @@ def state_put(db, st: dict):
     for name, parts in (("todo", TODO), ("onboard", ONBOARD), ("brief", BRIEF)):
         if name not in st:
             continue
+        if name == "brief" and isinstance(st[name], dict) and st[name].get("status") == "go":   # WINGKEEP W2 · the press
+            st[name] = {k: v for k, v in st[name].items() if k != "job"} | {                    # counts again for a resend now
+                "go_at": datetime.now().isoformat(timespec="seconds")}
         fp = Path(db).joinpath(*parts)
         if st[name] is None:
             fp.unlink(missing_ok=True)
@@ -2453,9 +2665,18 @@ def state_put(db, st: dict):
             tmp.replace(fp)
 
 
+def with_paused(db, rows) -> list:
+    """WINGKEEP W2 · the thread with the jobs that wait half done, each at the time it began."""
+    from . import runs as RU
+    for p in RU.rows(db):
+        i = next((i for i, r in enumerate(rows) if str(r.get("at") or "") > str(p.get("at") or "")), len(rows))
+        rows = rows[:i] + [p] + rows[i:]
+    return rows
+
+
 def _rw_rows(db, frm):
     """R4 rows from `frm` on. W3 (12-16): only within the CURRENT session — earlier sessions are read-only."""
-    rows = thread_rows(db)
+    rows = with_paused(db, thread_rows(db))
     cur = current_session(db)["id"]
     out, started = [], False
     for r in rows:
@@ -2516,6 +2737,9 @@ def rewind_from(db, frm) -> dict:
     if isinstance(st, dict):
         state_put(db, st)
     runs = [r.get("run") for r in rows]
+    from . import runs as RU
+    for x in runs:
+        RU.delete(db, x)
     _log(db, {"kind": "rewind", "at": datetime.now().isoformat(timespec="seconds"), "runs": runs,
               "undone": [u["seq"] for u in undone], "rejected": pend})
     try:                                             # W3 · the current session's history loses the reverted runs too
@@ -2528,7 +2752,7 @@ def rewind_from(db, frm) -> dict:
 
 
 def thread_page(db, before=None, rounds=PAGE) -> tuple:
-    rows = thread_rows(db)
+    rows = with_paused(db, thread_rows(db))
     ids = [r.get("run") for r in rows]
     end = ids.index(before) if (before and before in ids) else len(rows)
     start = max(0, end - rounds)
@@ -2612,7 +2836,7 @@ def _clean_delta_msgs(msgs) -> list:
         elif role == "assistant":
             if nxt_user and not m.get("tool_calls"):
                 continue
-            d = {"role": "assistant", "content": str(m.get("content") or "")}
+            d = {"role": "assistant", "content": str(m.get("content") or ""), **thought(m)}
             if m.get("tool_calls"):
                 d["tool_calls"] = m["tool_calls"]
             out.append(d)
@@ -2625,7 +2849,7 @@ def session_msgs_append(db, sid, run_id, msgs, at=None):
     clean = _clean_delta_msgs(msgs)
     if not clean:
         return
-    runs = session_runs_read(db, sid)
+    runs = [r for r in session_runs_read(db, sid) if r.get("run") != run_id]
     runs.append({"run": run_id, "at": at or datetime.now().isoformat(timespec="seconds"), "msgs": clean})
     session_runs_write(db, sid, runs)
 
@@ -2689,7 +2913,7 @@ def _transcript_for_summary(msgs) -> str:
             for tc in m.get("tool_calls") or []:
                 fn = tc.get("function") or {}
                 parts.append("เครื่องมือ: " + str(fn.get("name") or "") + " " + str(fn.get("arguments") or "")[:160])
-    return "\n".join(parts)[-30000:]
+    return "\n".join(parts)[-SESS_TRANSCRIPT_MAX:]
 
 
 def summarize_session(db, sid=None, llm=None) -> str:
@@ -2706,20 +2930,24 @@ def summarize_session(db, sid=None, llm=None) -> str:
     m = [{"role": "system", "content": "You summarize one authoring session for the next session of the same story save."},
          {"role": "user", "content": prompt}]
     call = llm or (lambda messages, tools: real_call(messages, None, deep=False))
+
+    def note(body, why, billed, secs):             # WINGKEEP W1
+        spend(db, "summary", count_usage({}, body) if body else None, sess=sid, model=(body or {}).get("model") or "",
+              why=why, billed=billed, secs=secs)
     try:
-        body = call(m, None)
+        body = steady(lambda: call(m, None), note)
         txt = (((body or {}).get("choices") or [{}])[0].get("message") or {}).get("content") or ""
     except Exception:
         txt = ""
     return str(txt).strip()[:SESS_SUMMARY_MAX]
 
 
-def start_new_session(db, llm=None) -> dict:
+def start_new_session(db, llm=None, summary=None) -> dict:
     """W3 · summarize the current session, open the next one, add the divider row. Cards/Todo stay untouched."""
     db = Path(db)
     cur0 = ensure_session(db)
     sid_old = cur0.get("id") or "s1"
-    summary = summarize_session(db, sid_old, llm=llm)
+    summary = summarize_session(db, sid_old, llm=llm) if summary is None else summary
     now = datetime.now().isoformat(timespec="seconds")
     ss = sessions_read(db)                         # re-read: summarize / stats may have touched the file
     cur = next((x for x in ss if x.get("id") == sid_old), None)
@@ -2855,40 +3083,252 @@ def cosmos_guide_text() -> str:
             "After the cosmos is opened on a map with places, propose the opening's address next.\nCharacters: npc/gen · world/cast · world/races · npc/population.)\n")
 
 
-def system_text(db, lang="th") -> str:
+INDEX_NOW = "\n[INDEX NOW] the save changed; this replaces every earlier [INDEX]:\n"
+
+
+def index_blocks(db, sess_row, hist) -> tuple:
+    """WINGCLAUDE2 ข้อ 8 (12-25) · → (the index the system keeps for the whole session, what the new message adds). The index
+    stood in the system: one confirmed card changed it and everything after it (the whole talk) was paid for again — 101 of
+    278 long jobs, $1.29 of $2.41. Now the first one stays, and a changed one rides the message that first needs it."""
     from . import index as IX
+    now = IX.text(db)
+    first = sess_row.get("index0")
+    if not first or not hist:
+        first = now
+        ss = sessions_read(db)
+        for x in ss:
+            if x.get("id") == sess_row.get("id"):
+                x["index0"] = now
+        sessions_write(db, ss)
+    seen = next((m["content"].split(INDEX_NOW, 1)[1] for m in reversed(hist)
+                 if m.get("role") == "user" and INDEX_NOW in str(m.get("content"))), first)
+    return first, ("" if seen.strip() == now.strip() else INDEX_NOW + now)
+
+
+def system_text(db, lang="th", index=None) -> str:
+    from . import index as IX, orders as OR
     return RULES.format(lang="Thai" if lang == "th" else "English", rounds=MAX_ROUNDS, max=MAX_CALLS,
                         full=FULL_MAX, warn=TURN_WARN, cap=TURN_MAX) + \
-        cosmos_guide_text() + kinds_text(bool(_meta(db).get("mature"))) + IX.text(db) + past_sessions_text(db)
+        cosmos_guide_text() + kinds_text(bool(_meta(db).get("mature"))) + OR.block(db) + (IX.text(db) if index is None else index) + past_sessions_text(db)
 
 
-def real_call(messages, tools, deep=True, temperature=None):
+# ── WINGKEEP W1 (12-25) · why a call failed · which failures are worth another try · every call on file ─────────────
+STREAM = True                    # WINGLIVE 12-26 · the answer is seen while it is written (False = one piece, as before)
+_LIVE = threading.local()        # .job = the runs.Job this thread works for · .emit = where words go while they are written
+_FAIL = threading.local()        # why the last real_call on this thread gave None ("" = no reason known → no retry)
+SEND_THINK = True                # WINGCLAUDE2 ข้อ 10 (12-25) · the model's own thoughts go back with its messages (DeepSeek
+                                 # thinking_mode: with tools, reasoning_content of ALL earlier turns must be passed back)
+CAP_USD = 0.10                   # WINGKEEP K2 (เจ้านายเคาะ 12-25) · one job's money before it pauses; "go on" gives it this much again
+RETRY_WAIT = {"net": (2, 8, 20), "server": (2, 8, 20), "busy": (2, 8, 20), "timeout": (2,)}   # seconds before each
+_sleep = time.sleep              # another try · key / money / bad request: the same call would fail the same way
+WHY_TEXT = {"net": ("เน็ตหลุด", "the connection dropped"), "server": ("เซิร์ฟเวอร์ของโมเดลขัดข้อง", "the model's server failed"),
+            "busy": ("โมเดลรับคำขอถี่เกินไป", "too many requests"), "timeout": ("โมเดลตอบช้าเกินเวลา", "the model took too long"),
+            "key": ("คีย์ผิดหรือยังไม่ได้ตั้ง", "the API key is missing or wrong"), "money": ("เงินในบัญชีโมเดลหมด", "the model account is out of money"),
+            "long": ("โมเดลคิดยาวจนเต็มเพดานก่อนได้ตอบ", "the model used its whole limit thinking and gave no answer"),
+            "bad": ("โมเดลไม่รับคำขอนี้", "the model refused this request")}
+
+
+def fail_kind(e) -> tuple:
+    """(why, may this call have been charged?) of a requests error."""
+    import requests as RQ
+    code = getattr(getattr(e, "response", None), "status_code", None)
+    if code:
+        return ({401: "key", 403: "key", 402: "money", 429: "busy"}.get(code) or ("server" if code >= 500 else "bad")), False
+    if isinstance(e, RQ.exceptions.ConnectTimeout):
+        return "net", False
+    if isinstance(e, RQ.exceptions.Timeout):
+        return "timeout", True
+    if isinstance(e, (RQ.exceptions.ConnectionError, RQ.exceptions.ChunkedEncodingError)):
+        return "net", "NewConnectionError" not in repr(e)      # dropped after it was sent: the model may have worked
+    if isinstance(e, ValueError):                               # 200 with a broken body
+        return "server", True
+    return "", False
+
+
+def fail_words(why, lang="th") -> str:
+    base = "ติดต่อโมเดลไม่ได้" if lang == "th" else "The model did not answer."
+    w = WHY_TEXT.get(why)
+    return base if not w else (f"{base} เพราะ{w[0]}" if lang == "th" else f"{base} Reason: {w[1]}.")
+
+
+PAUSE_TEXT = {"user": ("หยุดงานไว้แล้ว การ์ดที่ทำไว้ยังอยู่", "Stopped. The cards made so far are still here."),
+              "cap": (f"งานนี้ใช้เงินถึงเพดาน ${CAP_USD:.2f} แล้ว จึงพักไว้ก่อน", f"This job reached its ${CAP_USD:.2f} limit, so it is paused."),
+              "closed": ("งานนี้หยุดกลางทางเพราะโปรแกรมปิดไป", "This job stopped half way because the app was closed.")}
+
+
+def pause_words(why, lang="th") -> str:
+    w = PAUSE_TEXT.get(why)
+    return (w[0] if lang == "th" else w[1]) if w else fail_words(why, lang)
+
+
+def thought(msg) -> dict:
+    """The thought to keep beside an assistant message · {} when the model gave none."""
+    t = (msg or {}).get("reasoning_content")
+    return {"reasoning_content": t} if SEND_THINK and isinstance(t, str) and t else {}
+
+
+def steady_call(call, note=None, stop=None):
+    """Generator · yields {"type": "retry", …} before each new try · returns (yield from) the body or None.
+    note(body, why, billed, secs) hears every try, so nothing paid goes unwritten."""
+    n = 0
+    while True:
+        _FAIL.why, _FAIL.billed = "", False
+        t = time.perf_counter()
+        body = call()
+        good = isinstance(body, dict)
+        why = "" if good else (_FAIL.why or "")
+        if note:
+            note(body if good else None, why, bool(not good and _FAIL.billed), round(time.perf_counter() - t, 2))
+        if good:
+            return body
+        waits = RETRY_WAIT.get(why, ())
+        if n >= len(waits):
+            return None
+        yield {"type": "retry", "n": n + 1, "of": len(waits), "why": why, "wait": waits[n]}
+        if stop is None:
+            _sleep(waits[n])
+        elif stop.wait(waits[n]):                  # the author pressed stop while it waited
+            _FAIL.why = "user"
+            return None
+        n += 1
+
+
+def steady(call, note=None):
+    """steady_call for a caller with no page to tell."""
+    g = steady_call(call, note)
+    while True:
+        try:
+            next(g)
+        except StopIteration as e:
+            return e.value
+
+
+def count_usage(usage: dict, body) -> dict:
+    """Add one body's tokens and cost to `usage` · → this call's own numbers."""
+    u = body.get("usage") or {}
+    hit, miss = u.get("prompt_cache_hit_tokens") or 0, u.get("prompt_cache_miss_tokens")
+    miss = miss if miss is not None else (u.get("prompt_tokens") or 0)
+    one = {"hit": hit, "miss": miss, "out": u.get("completion_tokens") or 0, "usd": cost_of(u, body.get("model") or "")}
+    for k, v in one.items():
+        usage[k] = (usage.get(k) or 0) + v
+    usage["model_calls"] = (usage.get("model_calls") or 0) + 1
+    pt = u.get("prompt_tokens") or (hit + miss)          # W3 · context meter basis (the whole prompt this call sent)
+    if pt:
+        usage["last_prompt_tokens"] = int(pt)
+    return one
+
+
+def spend(db, what, one=None, *, run="", sess="", model="", why="", billed=False, secs=None):
+    """One row in spend.jsonl. A failed call that may have been charged has usd null (unknown), never 0."""
+    if not Path(db).is_dir():                      # deleted under a running job
+        return
+    one = one or {"hit": None, "miss": None, "out": None, "usd": None if billed else 0.0}
+    try:
+        fp = Path(db).joinpath(*SPEND)
+        fp.parent.mkdir(parents=True, exist_ok=True)
+        with fp.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"at": datetime.now().isoformat(timespec="seconds"), "what": what, "run": run, "sess": sess,
+                                "model": model, **one, **({"why": why or "?"} if one["hit"] is None else {}), "secs": secs},
+                               ensure_ascii=False) + "\n")
+    except Exception as e:
+        from web.engine.storage import _swallow
+        _swallow("wingman.agent.spend", e)
+
+
+def read_stream(lines, emit) -> dict:
+    """WINGLIVE · a streamed reply put together into the body one whole reply has · emit({"type": "draft", …}) gets the words
+    about six times a second. A stream cut before its end raises (steady_call tries again)."""
+    import requests as RQ
+    from . import orders as OR
+    body, msg, calls = {"usage": {}}, {"content": ""}, {}
+    end, shown, told, t = None, 0, False, 0.0
+    for raw in lines:
+        line = raw.decode("utf-8") if isinstance(raw, bytes) else str(raw or "")
+        if not line.startswith("data:"):
+            continue
+        line = line[5:].strip()
+        if line == "[DONE]":
+            break
+        c = json.loads(line)
+        if c.get("error"):
+            raise ValueError(str(c["error"])[:200])
+        body["usage"] = c.get("usage") or body["usage"]
+        for k in ("id", "model"):
+            if c.get(k):
+                body[k] = c[k]
+        ch = (c.get("choices") or [{}])[0]
+        end = ch.get("finish_reason") or end
+        d = ch.get("delta") or {}
+        if d.get("reasoning_content"):
+            msg["reasoning_content"] = msg.get("reasoning_content", "") + d["reasoning_content"]
+        for tc in d.get("tool_calls") or []:
+            x = calls.setdefault(tc.get("index") or 0, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
+            x["id"] = tc.get("id") or x["id"]
+            f = tc.get("function") or {}
+            x["function"]["name"] += f.get("name") or ""
+            x["function"]["arguments"] += f.get("arguments") or ""
+        if d.get("content"):
+            msg["content"] += d["content"]
+            # the first words are held a moment: "OK" and tool markup are not for the author
+            if len(msg["content"].strip()) >= 12 and "DSML" not in msg["content"] and time.perf_counter() - t > 0.15:
+                see = OR.visible(msg["content"])   # WINGPICK · the offer line is a button, never words
+                if len(see) > shown:
+                    emit({"type": "draft", "text": see[shown:], "new": not told})
+                    shown, told, t = len(see), True, time.perf_counter()
+    if end is None:
+        raise RQ.exceptions.ChunkedEncodingError("the stream ended before the reply did")
+    see = OR.visible(msg["content"])
+    if told and len(see) > shown and "DSML" not in msg["content"]:
+        emit({"type": "draft", "text": see[shown:], "new": False})
+    if calls:
+        msg["tool_calls"] = [calls[i] for i in sorted(calls)]
+    body["choices"] = [{"message": {"role": "assistant", **msg}, "finish_reason": end}]
+    return body
+
+
+def real_call(messages, tools, deep=True, temperature=None, choice="auto"):
     """One call on the secondary model (the side real_llm uses), tools native (L1), no response_format (L2).
     WINGCLAUDE W2 (12-16): `deep` = think before answering (default True) — sent explicitly through
     orchestrator.reasoning_fields(model, deep). WINGSEARCH S2: `temperature` overrides TEMPERATURE (the
-    researcher helper uses a low value). Returns the body (with "_secs") or None. Never raises."""
+    researcher helper uses a low value). Returns the body (with "_secs") or None. Never raises.
+    WINGKEEP W1 · None leaves the reason in _FAIL (steady_call reads it) · ONE try: the retry lives in steady_call."""
     import web.app as A
     from web.engine import llm as L
     from . import orchestrator as O
+    _FAIL.why, _FAIL.billed = "", False
     try:
         _, sec = A.get_model_info(A.load_cfg())
         if not sec.get("url") or not sec.get("api_key") or str(sec.get("api_key")).startswith("YOUR_"):
+            _FAIL.why = "key"
             return None
         p = {"model": sec.get("model", ""),
              "temperature": TEMPERATURE if temperature is None else float(temperature),
              "messages": messages, "stream": False}
-        p.update(O.reasoning_fields(sec.get("model", ""), bool(deep)))
+        rf = O.reasoning_fields(sec.get("model", ""), bool(deep))
+        if not (deep and rf):                      # thinking off, or a model without the switch: it may refuse the field
+            p["messages"] = [{k: v for k, v in m.items() if k != "reasoning_content"} for m in messages]
+        p.update(rf)
         if tools:
-            p["tools"], p["tool_choice"] = tools, "auto"
+            p["tools"], p["tool_choice"] = tools, choice
+        emit = getattr(_LIVE, "emit", None) if STREAM else None
+        if emit:
+            p.update(stream=True, stream_options={"include_usage": True})
         p = L._prepare(p)
         t0 = time.perf_counter()
-        r = L._SESSION.post(sec["url"], json=p, headers={"Authorization": f"Bearer {sec['api_key']}"}, timeout=120)
-        r.raise_for_status()
-        body = r.json()
+        head = {"Authorization": f"Bearer {sec['api_key']}"}
+        if emit:
+            with L._SESSION.post(sec["url"], json=p, headers=head, timeout=120, stream=True) as r:
+                r.raise_for_status()
+                body = read_stream(r.iter_lines(), emit) if "event-stream" in str(r.headers.get("content-type")) else r.json()
+        else:
+            r = L._SESSION.post(sec["url"], json=p, headers=head, timeout=120)
+            r.raise_for_status()
+            body = r.json()
         body["_secs"] = round(time.perf_counter() - t0, 2)
         body.setdefault("model", p.get("model"))
         return body
     except Exception as e:
+        _FAIL.why, _FAIL.billed = fail_kind(e)
         try:
             from web.engine.storage import _swallow
             _swallow("wingman.agent", e)
@@ -2906,7 +3346,61 @@ def cost_of(usage: dict, model: str) -> float:
     return (hit * pr["hit"] + miss * pr["miss"] + (usage.get("completion_tokens") or 0) * pr["out"]) / 1e6
 
 
+ASIDE = ("[SIDE QUESTION] While you work the author asks: {q}\nAnswer only this, now, in a few short sentences in {lang}, from what "
+         "you already know here. No tools. The job goes on by itself and nothing about it changes: do not promise a change, do not "
+         "go on with the work in this reply. If they want something changed, say they can press send to put it into the job. What "
+         "you have not seen, say you do not know yet.{at}")
+
+
+def aside(db, question, lang="th", llm=None):
+    """WINGPICK ข้อ 25 (12-26) · a question beside the running job: one call on what the job has read so far. It never joins
+    the job or the talk · → the answer · None = no job runs · "" = the model gave nothing (_FAIL has why)."""
+    from . import runs as RU
+    job = RU.live(db)
+    s = RU.load(db, job.run_id()) if job and job.run_id() else None
+    if not s:
+        return None
+    msgs = list(s["msgs"])
+    k = max([i for i, m in enumerate(msgs) if m.get("role") == "assistant" and m.get("tool_calls")] or [-1])
+    if k >= 0 and len([m for m in msgs[k + 1:] if m.get("role") == "tool"]) < len(msgs[k]["tool_calls"]):
+        msgs = msgs[:k]                            # a step half done: up to the one before it
+    lp = s.get("loop") or {}
+    todo = " · ".join(("[x] " if t.get("done") else "[ ] ") + t.get("text", "") for t in lp.get("todo") or [])
+    made = [f"{c.get('file')} › {c.get('key') or '(file)'}" for c in lp.get("cards") or [] if c.get("status") != "noop"]
+    at = "\nWhere the job is now: " + f"{s.get('calls') or 0} steps, {len(made)} cards made" + \
+        (" (" + " · ".join(made[-40:]) + ")" if made else "") + (f"\nIts task list: {todo}" if todo else "")
+    msgs.append({"role": "user", "content": ASIDE.format(q=question, lang="Thai" if lang == "th" else "English", at=at)})
+    call = llm or (lambda m, t: real_call(m, t, deep=s.get("deep", True), choice="none"))   # same head and tools as the job's own
+    usage, t0 = {}, time.time()                                                             # calls: read from the cache
+    body = call(msgs, TOOLS)
+    secs = round(time.time() - t0, 1)
+    if not isinstance(body, dict):
+        spend(db, "aside", run=s["run"], sess=s["sess"], why=getattr(_FAIL, "why", ""), billed=getattr(_FAIL, "billed", False), secs=secs)
+        return ""
+    spend(db, "aside", count_usage(usage, body), run=s["run"], sess=s["sess"], model=body.get("model") or "", secs=secs)
+    session_stats_add(db, s["sess"], {"usd": usage["usd"], "model_calls": 1})
+    msg = ((body.get("choices") or [{}])[0].get("message")) or {}
+    return _DSML.sub("", clean_answer(msg.get("content") or "")).strip()
+
+
+def stats_catch_up(db, s: dict):
+    """The session total gets what this job spent since it was last told · s["told"] = that."""
+    web = (s.get("loop") or {}).get("web_usage") or {}
+    now = {k: (s["usage"].get(k) or 0) + (web.get(k) or 0) for k in ("usd", "model_calls")}
+    told = s.get("told") or {}
+    d = {k: v - (told.get(k) or 0) for k, v in now.items()}
+    s["told"] = now
+    if d["model_calls"] > 0:
+        try:
+            session_stats_add(db, s["sess"], {**d, "last_prompt_tokens": s["usage"].get("last_prompt_tokens")})
+        except Exception as e:
+            from web.engine.storage import _swallow
+            _swallow("wingman.agent.session", e)
+
+
 def _log(db, row):
+    if not Path(db).is_dir():                      # WINGKEEP · deleted under a running job: never write the folder back
+        return
     try:
         fp = Path(db).joinpath(*LOG)
         fp.parent.mkdir(parents=True, exist_ok=True)
@@ -2916,16 +3410,65 @@ def _log(db, row):
         pass
 
 
-def run(db, room, message, *, who=None, lang="th", llm=None, deep=True):
-    """One author message → the loop. Yields events; the last is {"type": "done", …}.
-    deep=True (default, WINGCLAUDE W2) lets the model think before answering; False = thinking off."""
-    db = Path(db)
-    rid = "wa_" + secrets.token_hex(4)
-    if not flag_ok(db):
-        yield {"type": "error", "error": "not_agent_save"}
+def claim_order(db, rid):
+    """WINGKEEP W2 · the author's press is good for the job it started. An order left on "go" by a job that is gone goes
+    back to being talked about (live 12-25: a question about magic was answered with 96 cards)."""
+    b = brief_open(db)
+    if not b or b["status"] != "go":
         return
-    if llm is None:
-        llm = lambda messages, tools: real_call(messages, tools, deep=deep)
+    try:
+        late = (datetime.now() - datetime.fromisoformat(b["go_at"])).total_seconds() > 120
+    except Exception:
+        late = False
+    if b.get("job") or late:
+        b["status"] = "talk"
+        b.pop("job", None)
+    else:
+        b["job"] = rid
+    brief_write(db, b)
+
+
+def run(db, room="", message="", *, who=None, lang="th", llm=None, deep=True, snap=None, stop=None):
+    """One author message → the loop. Yields events; the last is {"type": "done", …}.
+    deep=True (default, WINGCLAUDE W2) lets the model think before answering; False = thinking off.
+    WINGKEEP W2–W3 · snap = an unfinished job's file (runs.py): go on where it stopped · stop = threading.Event, looked at
+    between steps. A job that cannot go on ends with done{ok: False, paused: why} and keeps its file."""
+    from . import runs as RU
+    rid = snap["run"] if snap else "wa_" + secrets.token_hex(4)
+    if snap:
+        room, message, who, lang, deep = snap["room"], snap["message"], snap["who"], snap["lang"], snap["deep"]
+    else:
+        RU.settle(db)
+    RU.active.add(rid)
+    try:
+        yield from _run(Path(db), rid, room, message, who, lang, llm, deep, snap, stop)
+    finally:
+        RU.active.discard(rid)
+
+
+def auto_compact(db, llm=None) -> bool:
+    """WINGCLAUDE2 ข้อ 29 (12-25) · the talk nearly fills the model's window: it is summarised into a new session before the next
+    message, with the last two rounds word for word. Cards, tasks, the order and the standing orders are files: untouched.
+    No summary (the model is down) = nothing changes."""
+    from web.engine.context import UNKNOWN_TOKENS
+    now = context_info(db)
+    if now["pct"] < CTX_SUGGEST * 100 or now["window"] <= UNKNOWN_TOKENS:     # a model the table does not know: its size is a
+        return False                                                          # guess, and a guess must not cut the talk
+    old = current_session(db)["id"]
+    summary = summarize_session(db, old, llm=llm)
+    if not summary:
+        return False
+    last = [r for r in thread_rows(db) if r.get("kind") == "agent" and (r.get("sess") or "s1") == old and r.get("answer")][-2:]
+    sid = start_new_session(db, summary=summary)["session"]["id"]
+    for r in last:
+        session_msgs_append(db, sid, r["run"], [{"role": "user", "content": "[earlier turn]\n" + str(r.get("message") or "")},
+                                                {"role": "assistant", "content": str(r["answer"])}], at=r.get("at"))
+    return True
+
+
+def _begin(db, rid, room, message, who, lang) -> tuple:
+    """A new message: the loop and the first messages → (loop, msgs, start_idx, sid, state_before)."""
+    from . import runs as RU, orders as OR
     st0 = state_now(db)                            # R4 · what a rewind of this run puts back
     sess_row = ensure_session(db)                  # W3 · the session this run belongs to
     sid = sess_row.get("id") or "s1"
@@ -2935,6 +3478,7 @@ def run(db, room, message, *, who=None, lang="th", llm=None, deep=True):
     except Exception as e:
         from web.engine.storage import _swallow
         _swallow("wingman.sweep", e)
+    claim_order(db, rid)
     loop = Loop(db, room, run=rid, lang=lang, who=who, message=message)
     ob = ob_read(db)
     head = ""
@@ -2975,8 +3519,14 @@ def run(db, room, message, *, who=None, lang="th", llm=None, deep=True):
         (f"\n{block}" if block else "") + \
         (("\n" + brief_text(brief_open(db))) if brief_open(db) else "") + \
         (("\n" + shelf_text(db)) if shelf_read(db) else "") + \
+        (("\n" + OR.refused_text(db)) if OR.refused_text(db) else "") + \
         (("\n[OPEN TASKS] from earlier turns — background only: work on them only when the author asks you to go on "
           "with them; otherwise just answer (update with Todo if the author drops them): " + " · ".join(open_t[:10])) if open_t else "")
+    from . import stcard as ST                     # STCARD 12-31 · the attached card and its order · later turns can open it again
+    if loop.imp:
+        user += "\n" + ST.frame(db, loop.imp, lang)
+    elif ST.shelf_line(db):
+        user += "\n" + ST.shelf_line(db)
     from web.v2.canon import source as CSRC        # FANFIC2 FF1 · "" on an oc save
     if CSRC.agent_line(db):
         user += "\n" + CSRC.agent_line(db)
@@ -2997,61 +3547,236 @@ def run(db, room, message, *, who=None, lang="th", llm=None, deep=True):
                      "with tools now (this clears when the save loads again):\n- " + "\n- ".join(str(e) for e in br["errors"][:8]))
     except Exception:
         pass
-    msgs = [{"role": "system", "content": system_text(db, lang)}] + history_msgs(db, sid) + [{"role": "user", "content": user}]
+    held = RU.settle(db)
+    if held:
+        user += ("\n[PAUSED JOB] An earlier job stopped half way: \"" + str(held[-1].get("message") or "")[:200] + "\". The author "
+                 "has a button to go on with it. Do not go on with it or redo its work here: answer this message only.")
+    hist = history_msgs(db, sid)
+    first, changed = index_blocks(db, sess_row, hist)
+    msgs = [{"role": "system", "content": system_text(db, lang, first)}] + hist + [{"role": "user", "content": user + changed}]
     start_idx = len(msgs) - 1                      # W3 · the delta this run adds to the session file starts at the user message
-    trace = []
+    return loop, msgs, start_idx, sid, st0
+
+
+def _run(db, rid, room, message, who, lang, llm, deep, snap, stop):
+    from . import runs as RU, review as RV, orders as OR
+    if not flag_ok(db):
+        yield {"type": "error", "error": "not_agent_save"}
+        return
+    fake = llm is not None
+    if llm is None:
+        llm = lambda messages, tools: real_call(messages, tools, deep=deep)
+    pre, replay, note_back = [], None, False
+    job = getattr(_LIVE, "job", None)
+    if snap is None:
+        if auto_compact(db, (lambda m, t: llm(m, t)) if fake else None):
+            pre.append({"type": "tool", "name": "check", "args": {}, "result": "the talk was long: summarised into a new session"})
+        loop, msgs, start_idx, sid, st0 = _begin(db, rid, room, message, who, lang)
+        s = {"schema": 1, "run": rid, "at": datetime.now().isoformat(timespec="seconds"), "room": room, "message": message,
+             "who": who, "lang": lang, "deep": deep, "sess": sid, "state_before": st0, "start_idx": start_idx, "settled": [],
+             "calls": 0, "checked": 0, "rnd": 0, "secs": 0, "told": {}}
+        usage, steps, trace = {"hit": 0, "miss": 0, "out": 0, "usd": 0.0, "model_calls": 0}, [], []
+    else:
+        s = snap
+        msgs, start_idx, sid, st0 = s["msgs"], s["start_idx"], s["sess"], s["state_before"]
+        usage, steps, trace = s["usage"], s["steps"], s["trace"]
+        b = s.pop("brief", None)                   # its order comes back · one being talked about meanwhile goes on the shelf
+        if b:
+            cur = brief_open(db)
+            if cur and cur.get("id") != b.get("id"):
+                brief_park(db, cur)
+            brief_write(db, b)
+        loop = Loop(db, room, run=rid, lang=lang, who=who, message=message)
+        s["settled"] = list(dict.fromkeys(s["settled"] + loop.restore(s["loop"])))
+        note_back = True
+        if s["phase"] == "tools":                  # the model's answer is paid for: do what it still asked, do not ask again
+            k = max(i for i, m in enumerate(msgs) if m.get("role") == "assistant")
+            left = msgs[k]["tool_calls"][len(msgs) - k - 1:]
+            if s.get("doing") and left:            # died inside this tool: its cards may already be there
+                from . import cards as CARDS
+                known = {c["id"] for c in loop.cards} | set(s["settled"])
+                made = [c for c in CARDS.pending(db) if c.get("run") == rid and c["id"] not in known]
+                if made:
+                    loop.cards += made
+                    loop.writes += [{"file": c["file"], "key": c["key"], "value": c.get("after"), "address": c.get("address")} for c in made]
+                    res = f"proposed {len(made)} card(s): " + ", ".join(f"{c['id']} {c['file']} › {c['key'] or '(file)'}" for c in made[:8])
+                    name = (left[0].get("function") or {}).get("name")
+                    s["calls"] += 1
+                    steps.append({"tool": name, "args": {}, "result": res[:300]})
+                    msgs.append({"role": "tool", "tool_call_id": left[0].get("id") or "", "content": res})
+                    pre.append({"type": "tool", "name": name, "args": {}, "result": res[:600]})
+                    left = left[1:]
+            replay = (msgs[k], left)
+    cap_from = usage["usd"] + float(loop.web_usage.get("usd") or 0.0)
+    pause = None
+
+    def save(phase, doing="", status="running", why=""):
+        s.update(phase=phase, doing=doing, status=status, why=why, msgs=msgs, usage=usage, steps=steps, trace=trace, loop=loop.state(),
+                 secs=round(secs0 + time.time() - t0, 1))
+        RU.save(db, s)
+
+    def stopped():
+        return stop is not None and stop.is_set()
+
+    def note(body, why, billed, secs):             # WINGKEEP W1 · on file the moment it lands: a dead page loses nothing
+        if body is None:
+            if billed:
+                usage["unknown"] = usage.get("unknown", 0) + 1
+            spend(db, "turn", run=rid, sess=sid, why=why, billed=billed, secs=secs)
+        else:
+            spend(db, "turn", count_usage(usage, body), run=rid, sess=sid, model=body.get("model") or "", secs=secs)
+
+    def ask_model(tools, to=None):                 # generator: the retry events reach the page through ev()
+        def call():
+            _LIVE.emit = job.put if job and to is None else None     # what a checker writes is not for the author
+            try:
+                return llm(to or msgs, tools)
+            finally:
+                _LIVE.emit = None
+        size = usage.get("last_prompt_tokens")
+        g = steady_call(call, note, stop)
+        while True:
+            try:
+                e = next(g)
+            except StopIteration as end:
+                if to is not None and size:        # WINGFINAL 12-26 · a reader's own short prompt is not the talk's size (live:
+                    usage["last_prompt_tokens"] = size     # 2,050 after a 40,000 talk — auto_compact would never have come)
+                return end.value
+            yield ev(e)
+
+    def hear():
+        """WINGLIVE ข้อ 24 · what the author typed meanwhile joins the job · → how many."""
+        got = job.take() if job else []
+        for x in got:
+            msgs.append({"role": "user", "content": "[THE AUTHOR, WHILE YOU WORK] " + x["text"] + "\n(Part of this job from now "
+                         "on. Where it changes what is already made, change that too.)"})
+            loop.message = (loop.message + "\n" + x["text"]).strip()
+            loop.reviews = 0
+            yield ev({"type": "said", "id": x["id"], "text": x["text"]})
+        return len(got)
 
     def ev(e):                                     # W4 · every event the page saw, for the thread row (replay)
         trace.append(e)
         return e
 
-    yield ev({"type": "start", "run": rid, "kind": "agent"})
-    calls, usage, steps, answer, ok = 0, {"hit": 0, "miss": 0, "out": 0, "usd": 0.0, "model_calls": 0}, [], "", True
-    checked = 0
-    t0 = time.time()
-    for rnd in range(MAX_ROUNDS + 1):              # ≤ MAX_ROUNDS rounds with tools + the forced last one
+    t0, secs0 = time.time(), s["secs"]
+    if snap is None:
+        yield ev({"type": "start", "run": rid, "kind": "agent"})
+    for e in pre:
+        yield ev(e)
+    answer, ok, last_msg = "", True, {}
+    calls, checked, blanks = s["calls"], s["checked"], 0
+    for rnd in range(s["rnd"], MAX_ROUNDS + 1):              # ≤ MAX_ROUNDS rounds with tools + the forced last one
         last = rnd >= MAX_ROUNDS or calls >= MAX_CALLS
-        if last:
+        s["rnd"] = rnd
+        if replay is None:
+            if note_back:
+                note_back = False
+                msgs.append({"role": "user", "content": "[CHECK] This job was paused and now goes on. Meanwhile the author may have "
+                             "confirmed or rejected cards, edited the save or played. Read what you are about to change again; "
+                             "do not redo what is done."})
+            if not last:
+                yield from hear()
+            s["calls"], s["checked"] = calls, checked
+            save("model")
+            if stopped():
+                pause = "user"
+            elif usage["usd"] + float(loop.web_usage.get("usd") or 0.0) - cap_from >= CAP_USD:
+                pause = "cap"
+            if pause:
+                break
+        if last and replay is None:
             msgs.append({"role": "user", "content": "[LIMIT] No more tool calls this turn. Answer the author now per "
                          "[ANSWER]: say plainly what is done and what is NOT done yet (keep it in Todo), never describe "
                          "unmade work as if it were made."})
-        body = llm(msgs, None if last else TOOLS)
-        if not isinstance(body, dict):
-            ok, answer = False, ("ติดต่อโมเดลไม่ได้" if lang == "th" else "The model did not answer.")
-            break
-        u = body.get("usage") or {}
-        usage["model_calls"] += 1
-        usage["hit"] += u.get("prompt_cache_hit_tokens") or 0
-        usage["miss"] += u.get("prompt_cache_miss_tokens") if u.get("prompt_cache_miss_tokens") is not None else (u.get("prompt_tokens") or 0)
-        usage["out"] += u.get("completion_tokens") or 0
-        try:                                       # W3 · context meter basis (the whole prompt this call sent)
-            pt = u.get("prompt_tokens")
-            if pt is None:
-                pt = (u.get("prompt_cache_hit_tokens") or 0) + (u.get("prompt_cache_miss_tokens") or 0)
-            if pt:
-                usage["last_prompt_tokens"] = int(pt)
-        except Exception:
-            pass
-        usage["usd"] += cost_of(u, body.get("model") or "")
-        msg = ((body.get("choices") or [{}])[0].get("message")) or {}
-        tcs = [] if last else [t for t in (msg.get("tool_calls") or []) if isinstance(t, dict)]
-        if not tcs:
+            msgs_n = len(msgs) - 1
+        else:
+            msgs_n = len(msgs)
+        if replay is not None:
+            (msg, tcs), replay, again = replay, None, True
+        else:
+            again = False
+            body = yield from ask_model(None if last else TOOLS)
+            if not (db / "Meta.json").is_file():       # deleted while the model was thinking: nothing more is written
+                raise RU.Gone(str(db))
+            if not isinstance(body, dict):
+                del msgs[msgs_n:]                  # the [LIMIT] line is said again when the job goes on
+                pause = _FAIL.why or "down"
+                break
+            msg = ((body.get("choices") or [{}])[0].get("message")) or {}
+            tcs = [] if last else [t for t in (msg.get("tool_calls") or []) if isinstance(t, dict)]
+        blanks = 0 if tcs else blanks
+        if not tcs and not again:
+            last_msg = msg
+            if not str(msg.get("content") or "").strip() and body["choices"][0].get("finish_reason") == "length":
+                if loop.imp and not last and blanks < 2:       # STCARD 12-31 · a big card (live: twice in one job) goes on by itself
+                    blanks += 1
+                    msgs.append({"role": "user", "content": "[CHECK] You used the whole limit thinking and sent nothing. Think briefly "
+                                 "and act now: make ONE missing thing with a tool call (one person or one place), then the next in the "
+                                 "following step. What is already made stays."})
+                    yield ev({"type": "tool", "name": "check", "args": {}, "result": "error: thought to the limit without acting — going on in smaller steps"})
+                    continue
+                pause = "long"                     # live 12-25 (2 of 11): 12,288 tokens of thought, a blank reply, called a success
+                break
             answer = clean_answer(msg.get("content") or "")
-            probs = [] if (last or checked >= VERIFY_MAX) else verify(loop, answer)
+            if not last and job and job.inbox:     # they typed while it wrote its last words: not the end yet
+                msgs.append({"role": "assistant", "content": answer, **thought(msg)})
+                yield from hear()
+                continue
+            # WINGREVIEW · "my answer stands": the one written before the check goes out (no check sent = a plain "ok" is the answer)
+            was_checked = any(m.get("role") == "user" and str(m.get("content") or "").startswith("[CHECK]") for m in msgs[start_idx:])
+            if was_checked:                        # WINGFINAL 12-26 · "OK" and then the whole answer again: the OK was for the check
+                answer = RV.OK_HEAD.sub("", answer, count=1)
+            if RV.OK.match(answer) and was_checked:
+                kept = RV.kept_answer(msgs, start_idx)
+                if kept:
+                    answer, last_msg = kept["content"], kept
+                    break
+                if checked < VERIFY_MAX and not last:      # it worked since: that answer is old
+                    checked += 1
+                    msgs.append({"role": "assistant", "content": answer, **thought(msg)})
+                    msgs.append({"role": "user", "content": "[CHECK] The work changed since your answer. Write the whole answer for "
+                                 "the author now, as if for the first time."})
+                    continue
+            probs = [] if (last or checked >= VERIFY_MAX) else verify(loop, OR.split_keep(answer)[0])
             if probs:                              # CC · the turn's "tests" failed: fix, then answer again (≤ VERIFY_MAX)
                 checked += 1
-                msgs.append({"role": "assistant", "content": answer})
+                msgs.append({"role": "assistant", "content": answer, **thought(msg)})
                 msgs.append({"role": "user", "content": "[CHECK] Before this answer reaches the author, the save check "
                              "found: " + " · ".join(probs) + " — fix them with tools now, then answer again (or say "
-                             "plainly what you could not do)."})
+                             "plainly what you could not do). The author never saw this answer: write the new one whole, as if "
+                             "for the first time — no apology, no word about this check."})
                 yield ev({"type": "tool", "name": "check", "args": {}, "result": "error: " + " · ".join(probs)[:500]})
+                continue
+            if not last and RV.due(loop):          # WINGREVIEW · the work against the request, before the author reads "done"
+                order = brief_read(db) if loop.go else None     # the model may have closed it already
+                found = None
+                if RV.big(loop) and not loop.reviews:
+                    save("model", doing="review")
+                    yield ev({"type": "tool", "name": "check", "args": {}, "result": "reading the work against the request"})
+                    rb = yield from ask_model(None, RV.reader_msgs(loop, order))
+                    found = RV.reader_problems(rb)
+                loop.reviews, loop.reviewed_n = loop.reviews + 1, len(RV.made(loop))
+                if RV.big(loop) and loop.reviews == 1:
+                    if found == []:
+                        break
+                msgs.append({"role": "assistant", "content": answer, **thought(msg)})
+                msgs.append({"role": "user", "content": RV.reader_text(found) if found else RV.self_text(loop, order)})
+                yield ev({"type": "tool", "name": "check", "args": {}, "result": ("found: " + " · ".join(found))[:600] if found
+                          else "checking the work against the request"})
                 continue
             answer = _DSML.sub("", answer).strip() or answer
             if loop.asked and not str(answer).strip():      # WINGTALK T1 · never send a blank reply with an Ask
                 answer = ask_fallback(loop.asked)
             break
-        msgs.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": tcs})
+        if not again:
+            msgs.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": tcs, **thought(msg)})
         for tc in tcs:
+            s["calls"], s["checked"] = calls, checked
+            if stopped():                          # what the model asked for is kept: going on does it without a new call
+                pause = "user"
+                break
+            save("tools", doing=tc.get("id") or "?")
             fn = tc.get("function") or {}
             name = fn.get("name")
             try:
@@ -3064,28 +3789,38 @@ def run(db, room, message, *, who=None, lang="th", llm=None, deep=True):
             if calls > MAX_CALLS:
                 res = "error: tool limit reached — answer the author now"
             else:
+                web0 = dict(loop.web_usage)
                 res = bad or loop.call(name, args)
+                if name in ("Read", "Grep", "Recall", "WebResearch"):
+                    loop.read_foreign += "".join(sorted(set("".join(foreign_in(res, loop.read_foreign, latin=True)))))
+                if loop.web_usage.get("model_calls", 0) > web0.get("model_calls", 0):
+                    spend(db, "web", {k: loop.web_usage[k] - web0[k] for k in ("hit", "miss", "out", "usd")}, run=rid, sess=sid)
             steps.append({"tool": name, "args": args, "result": res[:300]})
             yield ev({"type": "tool", "name": name, "args": args, "result": res[:600]})
             msgs.append({"role": "tool", "tool_call_id": tc.get("id") or "", "content": res})
+        if pause:
+            break
+        s["calls"] = calls
+        save("tools")
         if loop.read_streak >= READ_STREAK_STOP or loop.stuck:   # CC2 · reading without end · CC3 · stuck on a failing call
-            msgs.append({"role": "user", "content": "[CHECK] You have read for a long time without building anything. "
-                         "Stop reading. Answer the author now: what you found, what you will build, and ask them to say "
-                         "go if needed."})
+            msgs.append({"role": "user", "content": "[CHECK] You have read for a long time without writing anything. "
+                         "Stop reading. Answer the author now from what you found; if a build was ordered, say plainly that it is "
+                         "not done yet and what is left."})
             yield ev({"type": "tool", "name": "check", "args": {}, "result": "error: read too long without building — answering now"})
             loop.read_streak = -10 ** 6
-            body = llm(msgs, None)
-            if isinstance(body, dict):
-                u = body.get("usage") or {}
-                usage["model_calls"] += 1
-                usage["usd"] += cost_of(u, body.get("model") or "")
-                answer = clean_answer((((body.get("choices") or [{}])[0].get("message")) or {}).get("content") or "")
+            body = yield from ask_model(None)
+            if not isinstance(body, dict):
+                pause = _FAIL.why or "down"
+            else:
+                last_msg = ((body.get("choices") or [{}])[0].get("message")) or {}
+                answer = clean_answer(last_msg.get("content") or "")
             break
         if loop.read_streak >= READ_STREAK_WARN and not loop.streak_warned:
             loop.streak_warned = True
-            msgs.append({"role": "user", "content": f"[CHECK] {loop.read_streak} reads in a row and nothing built. You "
-                         "have enough — build now with Make (several in one round), or tell the author what is blocking."})
-            yield ev({"type": "tool", "name": "check", "args": {}, "result": "error: many reads, nothing built — build now"})
+            msgs.append({"role": "user", "content": f"[CHECK] {loop.read_streak} reads in a row and nothing written. "
+                         "Do you have enough? The author ordered a build → build now with Make (several in one round). They asked a "
+                         "question → answer it now. Something blocks you → tell them."})
+            yield ev({"type": "tool", "name": "check", "args": {}, "result": "error: many reads — build now or answer now"})
         if loop.asked:                             # WINGTALK T1 · Ask ends the turn — the reply is the model's own words
             txt = clean_answer(msg.get("content") or "")
             ap = ask_answer_problem(loop, txt)
@@ -3100,6 +3835,26 @@ def run(db, room, message, *, who=None, lang="th", llm=None, deep=True):
                          "reply in your own words now and stop (no more tool calls)."})
             yield ev({"type": "tool", "name": "check", "args": {}, "result": "error: " + ap[:400]})
             continue
+    if pause:                                      # WINGKEEP W2 · not an end: the job waits for "go on" or "drop"
+        s["calls"], s["checked"] = calls, checked
+        k = max([i for i, m in enumerate(msgs) if m.get("role") == "assistant" and m.get("tool_calls")] or [-1])
+        owed = k >= 0 and len([m for m in msgs[k + 1:] if m.get("role") == "tool"]) < len(msgs[k]["tool_calls"])
+        s["tags"] = tags_of(db, [c for c in loop.cards if c["status"] != "noop"], room, who, message)
+        save("tools" if owed else "model", status="paused", why=pause)
+        stats_catch_up(db, s)
+        RU.save(db, s)
+        RU.hold_order(db, s)
+        loop.close()
+        wait = [c for c in loop.cards if c["status"] != "noop"]
+        for c in wait:
+            c["tag"] = tag_of(c["file"])
+        if wait:
+            yield {"type": "cards", "cards": wait}
+        yield {"type": "answer", "text": pause_words(pause, lang)}
+        yield {"type": "done", "run": rid, "ok": False, "paused": pause, "calls": calls, "cards": RU.card_ids(db, s),
+               "usage": {**usage, "usd": round(usage["usd"], 6)}, "tags": s["tags"], "ms": int(s["secs"] * 1000),
+               "summary": {"skills": calls, "cards": len(wait), "pending": len(wait), "conflicts": 0}}
+        return
     bad = loop.unplayable()                        # SAVEGUARD S3 · what the model could not mend never reaches the author
     if bad:
         from . import cards as CARDS
@@ -3110,6 +3865,9 @@ def run(db, room, message, *, who=None, lang="th", llm=None, deep=True):
         what = ", ".join(dict.fromkeys(f"{c['file']} › {c['key'] or 'ทั้งไฟล์'}" for c in gone[:4]))
         answer = (str(answer or "").rstrip() + "\n\n" + (f"ลงไม่ได้ {len(gone)} การ์ด เพราะซ้อมเล่นแล้วเกมหยุด: {what}" if lang == "th"
                   else f"Left out {len(gone)} card(s) that would stop the game: {what}")).strip()
+    answer, keep = OR.split_keep(answer)           # WINGPICK ข้อ 13 · "remember this?" goes under the answer as a button
+    if keep and not answer:
+        answer = "รับทราบครับ" if lang == "th" else "Noted."
     cards = [c for c in loop.cards if c["status"] != "noop"]
     b = brief_open(db)                             # FIX5 · every author message while the order is talked about is
     if b and b["status"] in ("talk", "confirm"):   # kept word for word (live: the model said "จดไว้ครบ" and kept none)
@@ -3134,6 +3892,8 @@ def run(db, room, message, *, who=None, lang="th", llm=None, deep=True):
     yield ev({"type": "answer", "text": answer})
     if ok and answer and not loop.asked and (bt := built_event(loop, lang)):
         yield ev(bt)                               # FB6 · under the answer as buttons, never inside its text
+    if ok and OR.new_offer(db, keep) and not foreign_in(keep):     # a stray foreign letter would be followed for ever
+        yield ev({"type": "keep", "text": keep})
     if ok and loop.refs:                           # WINGSEARCH S2 · real fetched sources → links under the reply
         yield ev({"type": "refs", "sources": loop.refs[:4]})
     if loop.asked:                                 # WINGTALK T1 · one question event → popup on the page
@@ -3142,6 +3902,8 @@ def run(db, room, message, *, who=None, lang="th", llm=None, deep=True):
                   **({"purpose": loop.asked["purpose"]} if loop.asked.get("purpose") else {})})
     if loop.wizard:                                # WIZARD · the page opens the questionnaire the model asked for
         yield ev({"type": "wizard", **loop.wizard})
+    s["usage"], s["loop"] = usage, {"web_usage": loop.web_usage}
+    stats_catch_up(db, s)
     if loop.web_usage.get("model_calls"):          # WINGSEARCH S2 · researcher usage counts in the turn's cost
         for k in ("hit", "miss", "out"):
             usage[k] = int(usage.get(k) or 0) + int(loop.web_usage.get(k) or 0)
@@ -3152,22 +3914,22 @@ def run(db, room, message, *, who=None, lang="th", llm=None, deep=True):
         try:
             delta = list(msgs[start_idx:])
             last_a = next((m for m in reversed(delta) if m.get("role") == "assistant"), None)
-            if not (loop.asked and last_a and str(last_a.get("content") or "").strip() == answer.strip()):
-                delta.append({"role": "assistant", "content": answer})   # Ask's reply already sits in its tool-call msg
+            if not (loop.asked and last_a and OR.split_keep(last_a.get("content"))[0].strip() == answer.strip()):
+                delta.append({"role": "assistant", "content": answer, **thought(last_msg)})   # Ask's reply already sits in its tool-call msg
             session_msgs_append(db, sid, rid, delta)
-            session_stats_add(db, sid, usage)
         except Exception as e:
             from web.engine.storage import _swallow
             _swallow("wingman.agent.session", e)
-    secs = round(time.time() - t0, 1)
-    done = {"type": "done", "run": rid, "ok": ok, "calls": calls, "cards": [c["id"] for c in cards], "usage": usage,
+    secs = round(secs0 + time.time() - t0, 1)
+    done = {"type": "done", "run": rid, "ok": ok, "calls": calls, "cards": s["settled"] + [c["id"] for c in cards], "usage": usage,
             "tags": tags, "ms": int(secs * 1000),
             "summary": {"skills": calls, "cards": len(cards), "pending": len(cards), "conflicts": 0}}
     trace.append(done)
     row = {"at": datetime.now().isoformat(timespec="seconds"), "run": rid, "room": room, "who": who, "message": message,
            "answer": answer, "ok": ok, "calls": calls, "onboard": loop.onboarding, "asked": loop.asked, "sess": sid,
            **({"size_warned": True} if loop.size_warned else {}),
-           "steps": steps, "cards": [c["id"] for c in cards], "tags": tags, "kind": "agent",
+           "steps": steps, "cards": s["settled"] + [c["id"] for c in cards], "tags": tags, "kind": "agent",
            "summary": done["summary"], "trace": trace, "usage": usage, "secs": secs, "state_before": st0}
     _log(db, row)
+    RU.delete(db, rid)                              # the row holds it now
     yield done

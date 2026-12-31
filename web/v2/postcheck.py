@@ -181,6 +181,15 @@ def worn_waks(before: list, skip=()) -> list:
     return out
 
 
+TIC_BACK, TIC_TURNS, TIC_MAX = 15, 3, 6
+
+
+def tics(before: list, skip=()) -> list:
+    """Short stage directions that come back again and again over a longer stretch than worn_waks looks at (≥ TIC_TURNS of TIC_BACK turns)."""
+    n = _Counter(w for t in before[-TIC_BACK:] for w in set(waks(t)) if len(w) <= 30)
+    return [w for w, k in n.most_common() if k >= TIC_TURNS and not any(x and x in w and len(w) - len(x) < 6 for x in skip)][:TIC_MAX]
+
+
 def wak_repeat(prose: str, before: list) -> list:
     """This turn's วรรค already in the turn before it — the ruler the guard is measured by (recorded, never sent)."""
     f = _flat(before[-1]) if before else ""
@@ -193,6 +202,7 @@ def wak_repeat(prose: str, before: list) -> list:
 # [WORN_WAK]. The list asked; nothing enforced. Now: a planned line already said is dropped to its intent (turn.wak_guard),
 # the Auditor sees what was said (build.said_block), and a draft that copies is written again once (turn.s5_narrate).
 SAID_BACK, SAID_RATIO, SAID_MIN = 3, 0.7, 6
+COPY_BACK = 8
 REWRITE_WAKS, REWRITE_WAK_MIN = 4, 10      # ≥ 4 copied วรรค of ≥ 10 characters (names never count)
 _QUOTE = _re.compile(r'"([^"\n]{4,})"|“([^”\n]{4,})”')
 
@@ -224,7 +234,10 @@ def repeat_hits(prose: str, before: list, player_lines=(), names=()) -> dict:
     qs = [q for q in dict.fromkeys(quotes(prose)) if not any(_flat(q) in m or m in _flat(q) for m in mine if m)
           and said_again(q, prior)]
     nm = [_flat(n) for n in names if n]
-    ws = [w for w in wak_repeat(prose, before[-1:] if before else [])
+    # TRUEHEART 12-27 · the one earlier turn it copies most, up to COPY_BACK back: the same player line four turns later (coffee
+    # for three) brought the same breakfast word for word. Any single turn, never the sum: 2 of 197 live turns would be rewritten.
+    near = max((wak_repeat(prose, [b]) for b in (before or [])[-COPY_BACK:]), key=len, default=[])
+    ws = [w for w in near
           if len(w) >= REWRITE_WAK_MIN and not any(w in n or (n in w and len(w) - len(n) < 6) for n in nm)]
     return {"waks": ws, "quotes": qs}
 

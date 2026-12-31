@@ -281,7 +281,7 @@ def away_card(save, t0: int, t1: int, went: dict, kind: str):
     from . import skipper as SK
     before = SK._snapshot(save)
     before["facts"] = {f for f, r in KN.lines(save.db, PC).items() if int(r["t_min"]) <= int(t0)}
-    n = SK.build_news(save, int(t0), int(t1), before, {"earned": 0, "paid": 0, "went": went, "missed": []})
+    n = SK.build_news(save, int(t0), int(t1), before, {"earned": 0, "paid": 0, "went": went, "missed": []}, town=True)
     if not any(n.values()):
         return None
     return {"kind": kind, "from": int(t0), "to": int(t1), "size": "away", "words": " " + SK.span_words(int(t1) - int(t0)),
@@ -335,7 +335,7 @@ def prepare(host, tc):
     # ① hearsay — only people here and awake, only when the PC is awake to hear it
     states = getattr(tc, "states_after", None) or {}
     pc_asleep = BRAIN.is_asleep(((states.get(PC) or {}).get("values")))
-    if not pc_asleep:
+    if not pc_asleep and not getattr(tc, "quest_line", ""):             # QUEST 12-28 · a job is offered this turn: one new thing at a time
         present = list(getattr(tc, "present_after", None) or [])
         asleep = {a for a in present if BRAIN.is_asleep(((states.get(a) or {}).get("values")))}
         o = pick_hearsay(save, present, asleep, tc.turn, here=here1, now_min=tc.now_after)

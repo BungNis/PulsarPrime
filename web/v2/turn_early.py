@@ -111,11 +111,41 @@ def skip_in_hold(host, tc) -> bool:
     return True
 
 
+def skip_together(tc, raw, bc) -> list:
+    """TRUEHEART 12-27 · "I keep watch with both of them until two" (ยานขนส่ง T186): the skip had sent them to bed, the plan had them
+    beside the PC, and every label for them was refused as 'asleep in another room'. In the cast after [SKIP_SPLIT] = they
+    spent it together: stay, awake, no walking in."""
+    gone = [a for a in getattr(tc, "skip_left", None) or [] if a in tc.save.actors]
+    got = [a for a in gone if any(isinstance(c, dict) and c.get("id") == a for c in raw.get("cast") or [])] if gone and isinstance(raw.get("cast"), list) else []
+    if not got:
+        return []
+    st = raw.get("stay") if isinstance(raw.get("stay"), list) else []
+    raw["stay"] = st + [a for a in got if a not in st]
+    if isinstance(raw.get("ev"), list):
+        raw["ev"] = {"always": raw["ev"]}
+    ev = raw["ev"] if isinstance(raw.get("ev"), dict) else {}
+    for p, xs in list(ev.items()):
+        if isinstance(xs, list):
+            ev[p] = [x for x in xs if not (isinstance(x, dict) and x.get("t") == "enter" and x.get("who") in got)]
+    ev["always"] = ev.get("always") if isinstance(ev.get("always"), list) else []
+    end = BRAIN.table()["asleep"]["end_event"]
+    for a in got:
+        if a not in bc.present:
+            bc.present.append(a)
+        if BRAIN.in_bed(tc.save.db, a, tc.now_min) and not any(isinstance(x, dict) and x.get("t") == "need" and x.get("who") == a for x in ev["always"]):
+            ev["always"].append({"t": "need", "who": a, "act": end})
+    raw["ev"] = ev
+    return got
+
+
 def skip_stay(host, tc):
     """FB8 P1 · the Auditor's plan.stay after [SKIP_SPLIT]: who spent the skip with the PC comes back to the PC."""
     for a in (tc.plan or {}).get("stay") or []:
         if a in (getattr(tc, "skip_left", None) or []) and a in tc.save.actors:
             tc.save.set_where(a, tc.save.here())
+            bst = BRAIN.state(tc.save.db, a)
+            if int(bst.get("bed_until") or 0) > int(getattr(tc, "now_min", 0) or 0):
+                BRAIN.save_state(tc.save.db, a, {k: v for k, v in bst.items() if k != "bed_until"})
             tc.skip_stayed = (getattr(tc, "skip_stayed", None) or []) + [a]   # together the whole skip (GAZE G3 carry)
             host.record({"tag": "v2_skip_stay", "turn": tc.turn, "who": a})
 

@@ -5,8 +5,8 @@ Wingman mend it. Every reader is covered at once — the damage is gone from the
     look(db)            [{file, key, value, stop}] — read only. The types are data/core/kinds.json, the same table the save guard uses
     set_aside(db, turn) (rows set aside, rows that stop play)
 
-STOP — never set aside, the turn does not run: what the adult rule reads (intim.adult_card: **no age = an adult**, so dropping a broken
-age would open the adult layer for a child; the height is its other signal), a person's own limits and refusal, and who the file belongs to.
+STOP — never set aside, the turn does not run: what the adult rule reads (the age gate: age · height · the
+mark of a minor of the original — dropping a broken one would change who is let in), a person's own limits and refusal, and who the file belongs to.
 Damage deeper than the table sees (a row inside a table) still stops the turn; v2host says so in the same bar.
 """
 import json
@@ -16,7 +16,7 @@ from pathlib import Path
 
 LOG = ("_Durable", "setaside.json")
 KEEP = 200
-STOP = {"identity.json": ("id", "age", "born_min", "race", "canon_minor"), "looks.json": ("height_cm",), "intim.json": ("offs", "refusal")}
+STOP = {"identity.json": ("id", "age", "age_at", "born_min", "race", "canon_minor"), "looks.json": ("height_cm",), "intim.json": ("offs", "refusal")}
 _SEEN = {}
 
 

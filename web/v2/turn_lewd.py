@@ -9,6 +9,8 @@ from . import lewd as LEWD
 from . import powers as POWERS
 from . import sneak as SNEAK
 from .scene import PC
+from .scene import write as save_write
+from pathlib import Path
 from web.engine._host import TURN as H
 
 # ── moved code ──
@@ -29,7 +31,7 @@ def lewd_scene(host, tc, states):
     PC woke, or someone peeps in) · a trace the PC comes across (their own line touching it, or the notice roll) · a sound
     through the wall. The PC asleep sees nothing (SNEAK ③): what happens is only kept."""
     save = tc.save
-    tc.lewd_beats, tc.lewd_missing = [], []
+    tc.lewd_beats, tc.lewd_missing, tc.heard_maybe = [], [], ""
     if not INTIM.mature(save):
         return
     if tc.pc_slept_pre:
@@ -104,12 +106,13 @@ def lewd_scene(host, tc, states):
         _lewd_beat(host, tc, "found", a, f"{save.name(PC)}สังเกตเห็น: {text}" + (" — ของชิ้นนั้นได้คืนแล้ว" if got.get("returned") else "")
                    + " (ผู้เล่นยังไม่รู้ว่าใครทำ เว้นแต่ร่องรอยบอกเอง)", kws=tuple(y.get("words") or ()), trace=y["id"])
         break                                            # one find a turn
-    for a, e in LEWD.heard(save, tc.here, tc.now_min, int(getattr(tc, "clock0", tc.now_min)) - 60)[:1]:
+    # SHIPPLAY 12-27 · the one who made it stands here now: nothing is heard through the wall (live: 5 of 5 were in the scene)
+    for a, e in [x for x in LEWD.heard(save, tc.here, tc.now_min, int(getattr(tc, "clock0", tc.now_min)) - 60) if x[0] not in tc.present][:1]:
         LEWD.mark(save, a, e["id"], heard=tc.turn)
         on = INTIM.solo_on(save.db, a, tc.now_min)        # PEEK P1g · ชนบท T21: the prose let it 'go quiet' on its own
-        _lewd_beat(host, tc, "heard", a, f"เสียงแว่วมาจาก{save.place_name(e['place'])}: เสียงหอบกลั้นและเสียงขยับตัวเบาๆ "
-                   "— ไม่รู้ว่าเป็นใคร" + (" · คนในนั้นยังทำต่ออยู่ ไม่ได้หยุดเพราะ PC (ห้ามเขียนว่าเงียบลงเพราะรู้ตัว)" if on else ""),
-                   kws=("เสียง", "แว่ว", "ได้ยิน"), act=e["act"])
+        tc.heard_maybe = (f"{save.place_name(e['place'])}: เสียงหอบกลั้นและเสียงขยับตัวเบาๆ ของผู้ใหญ่คนหนึ่งที่มีอยู่ในเรื่องแล้ว "
+                          "(PC ไม่รู้ว่าใคร)" + (" · คนในนั้นยังทำต่ออยู่ ไม่ได้หยุดเพราะ PC" if on else ""))
+        host.record({"tag": "v2_lewd_heard", "turn": tc.turn, "who": a, "act": e["act"]})
     tc.lewd_missing = LEWD.missing(save, PC)
 
 
@@ -330,6 +333,10 @@ def sneak_prompt(host, save, now_min: int, turn: int, kind: str, pre=None):
         host.record({"tag": "v2_sneak_roll", "turn": turn, "kind": kind, "hit": r.get("npc"), "target": r.get("target"), "pct": r.get("pct"),
                      "candidates": [[a, c["pct"], c.get("target")] for a, c in SNEAK.candidates(save, now_min, targets)]})
     if not r:
+        a = SNEAK.bedside(save, now_min, turn) if kind != "faint" else ""
+        if a:                                              # TRUEHEART 12-27 ง1 · a lover beside them: told to the next turn, no window
+            save_write(Path(save.db) / "Turn" / "bedside.json", {"who": a, "turn": int(turn)})
+            host.record({"tag": "v2_bedside", "turn": turn, "who": a})
         return None
     from . import reveal as RV
     name = RV.pc_name(save, r["npc"]) or "ใครบางคน"

@@ -74,6 +74,9 @@
             <div class="wm2-logs" id="wm2-logs"></div>
           </div>
 
+          <!-- WORLDLINE 12-29 · the real events of the story's years: offer → searching → what was found (worldline.js) -->
+          <div class="wl-card" id="wl-card" role="region" aria-live="polite" hidden></div>
+
           <!-- a long job (§9): hidden until one is known AND its route answers -->
           <div class="wm2-job" id="wm2-job" hidden>
             <div class="wm2-job-top">
@@ -113,6 +116,7 @@
                 <span data-i18n="wm2.deep">Deep think</span>
               </label>
               <span class="wm2-deepwarn" id="wm2-deepwarn" data-i18n="wm2.deep_warn" hidden>slower · costs more</span>
+              <button class="wm2-orders" id="wm2-orders" type="button" data-i18n-title="wm2.orders_hint" hidden></button>
               <span class="wm2-hint" data-i18n="wm2.hint">Enter to send · Shift+Enter new line · / for skills</span>
             </div>
           </footer>
@@ -172,6 +176,7 @@
               <button class="wm2-ptab" role="tab" id="wm2-tab-log" aria-controls="wm2-pane-log" aria-selected="false" tabindex="-1" data-ptab="log" data-i18n="wm2.tab_log">Change log</button>
               <button class="wm2-ptab" role="tab" id="wm2-tab-sheet" aria-controls="wm2-pane-sheet" aria-selected="false" tabindex="-1" data-ptab="sheet" data-i18n="wm2.tab_sheet">Stats</button>
               <button class="wm2-ptab" role="tab" id="wm2-tab-canon" aria-controls="wm2-pane-canon" aria-selected="false" tabindex="-1" data-ptab="canon" hidden data-i18n="wm2.tab_canon">Timeline</button>
+              <button class="wm2-ptab" role="tab" id="wm2-tab-world" aria-controls="wm2-pane-world" aria-selected="false" tabindex="-1" data-ptab="world" hidden data-i18n="wl.tab">World events</button>
             </div>
             <section class="wm2-pane" id="wm2-pane-done" role="tabpanel" aria-labelledby="wm2-tab-done" tabindex="0">
               <!-- 8D · the NPC room's people: roster (click = the person Wingman works on) + that person's 12 rows -->
@@ -184,6 +189,7 @@
             </section>
             <!-- 10-10 · every character's values: pick a person, their whole sheet here (sheetview.js mount) -->
             <section class="wm2-pane" id="wm2-pane-canon" role="tabpanel" aria-labelledby="wm2-tab-canon" tabindex="0" hidden></section>
+            <section class="wm2-pane" id="wm2-pane-world" role="tabpanel" aria-labelledby="wm2-tab-world" tabindex="0" hidden></section>
             <section class="wm2-pane" id="wm2-pane-sheet" role="tabpanel" aria-labelledby="wm2-tab-sheet" tabindex="0" hidden>
               <div class="wm2-sheetpick" id="wm2-sheetpick"></div>
               <div id="wm2-sheethost"></div>
@@ -205,6 +211,7 @@
   <script src="assets/js/personcard.js"></script>
   <script src="assets/js/storybook.js"></script>
   <script src="assets/js/wizard.js"></script>
+  <script src="assets/js/worldline.js"></script>
   <script src="assets/js/wingman.js"></script>
 </body>
 </html>

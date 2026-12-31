@@ -110,7 +110,7 @@ def pc_block(save, aid: str, mature: bool, adult) -> str:
     return PC_HEADER.replace("{pc}", save.name(aid)) + "\n" + ln if ln else ""
 
 
-def now_line(save, aids) -> str:
+def now_line(save, aids, said: str = "") -> str:
     """12-22 live fix · [VOICE NOW] at the END of the turn (post-history, the platforms' trick): the [VOICE CARDS] block sits in B,
     before the whole history, and on a long scene the history's old way of talking won (6 live turns, the tic 0 times). One short
     reminder per person here who has a voice section: length · tic · signature · never — no examples. '' when nobody has one."""
@@ -121,8 +121,11 @@ def now_line(save, aids) -> str:
         v = load(save, a)
         if not v:
             continue
+        used = [t for t in v.get("tics") or [] if t in said]          # SIAMFIX · "ว่ากันตามจริง" on every page for twenty turns
+        rest = [t for t in v.get("tics") or [] if t not in used]
         bits = [f"พูด{LENGTHS[v['length']]}" if v.get("length") else "",
-                "ติดปาก " + " / ".join(v["tics"]) if v.get("tics") else "",
+                "ติดปาก " + " / ".join(rest) if rest and not used else "",
+                "เทิร์นนี้งดคำ " + " / ".join(used) if used else "",
                 "ประจำตัว " + " / ".join(v["signature"][:1]) if v.get("signature") else "",
                 "ไม่พูด " + " / ".join(v["never"]) if v.get("never") else ""]
         bits = [b for b in bits if b]

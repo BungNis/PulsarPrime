@@ -19,7 +19,7 @@ Order (the gate is checked BEFORE anything adult is made): race -> sex -> age ->
 twist -> looks -> speech -> goals -> name -> intim (adult only).
 ⛔ A card that does not pass the age gate gets NO intim.json, NO faces.lover/intimate, no adult timbre, no adult signature,
 no drive — the minor path never touches the adult tables. The age is written only when ctx gives a number; without a
-number the card has no age (shown as unspecified) and the gate reads no age = adult. A height under 100 cm is a child
+number the card has no age (shown as unspecified) and the gate reads no age = closed: an ordinary grown person (role, looks, speech) without the adult layer. A height under 100 cm is a child
 whatever the age says (owner 12-20).
 Every correlation (looks<->persona, persona<->intim, twist) is a table in data/npc/npcgen.json (world: World/rules/npcgen.json);
 this file only applies them.
@@ -53,6 +53,7 @@ SKIP = {                          # not drawn here, with the reason
     "speech.alt": "an alternate voice is an author's choice (a person who switches); the maker gives one voice",
     "speech.on_shock": "needs speech.alt",
     "speech.on_trust": "needs speech.alt",
+    "identity.called": "how others address this person by name or rank — an author's choice; empty = the speaker's own voice card decides",
     "goals.goals": "the machine's goal list — created by game events (K10), never at birth",
 }
 SEX_ONLY = {"looks.beard": "male", "intim.size": "male", "intim.cum_vol": "male", "intim.cum_force": "male", "intim.cum_len": "male"}
@@ -518,11 +519,13 @@ def make(db, seed_key, ctx=None) -> dict:
     height = _height(R, info, sex, age, cu, T, ctx.get("height_range"))
 
     # 2 · ⛔ the age gate — before anything adult is made
-    from . import intim as IN
-    adult = bool(IN.adult_card({"age": age, "race": race, "height_cm": height}, None, db))
+    from . import agedoor, intim as IN
+    who = {"age": age, "race": race, "sex": sex, "height_cm": height}
+    adult = bool(IN.adult_card(who, None, db))
+    grown = adult or not agedoor.known_minor(who, None, db)               # normal play: no age is not a child
 
     # 3 · role
-    if adult:
+    if grown:
         if lock_rid is None and lock_label is None:
             lock_rid, lock_label = _role_lock(R, T, ctx)
         rid = lock_rid or _role_pick(R, T, None if age is None else Fraction(age) / ratio, int(A["role_slack"]), ctx)
@@ -544,11 +547,11 @@ def make(db, seed_key, ctx=None) -> dict:
     persona = {"axes": axes, "faces": _faces(T, traits, adult, tapply)}
 
     # 5 · looks
-    looks, sig_groups, sig_probs = _looks(R, T, db, info, strain, sex, height, adult, tone, rid, traits, axes,
+    looks, sig_groups, sig_probs = _looks(R, T, db, info, strain, sex, height, grown, tone, rid, traits, axes,
                                           bool(tapply.get("looks_invert")), ctx.get("avoid_sig"))
 
     # 6 · speech · goals · name
-    speech = _speech(R, T, sex, adult, None, tapply, tpl["speech"])
+    speech = _speech(R, T, sex, grown, None, tapply, tpl["speech"])
     speech["voice"] = _voice(R)                                           # VOICEPLAY V5
     goal = R.one("goal", tpl["goals"])
     goals = {"short": goal["short"], "long": goal["long"]}
@@ -613,7 +616,7 @@ def covered(db=None, n: int = 3) -> dict:
     produced = set()
     for sex in ("male", "female"):
         for i in range(n):
-            out = make(db, f"cover:{sex}:{i}", {"sex": sex, "age_band": "adult", "seed": "cover", "race": "human"})
+            out = make(db, f"cover:{sex}:{i}", {"sex": sex, "age_band": "adult", "age": 30, "seed": "cover", "race": "human"})
             for k, v in _flat(out).items():
                 if v not in (None, "", [], {}):
                     produced.add(k)

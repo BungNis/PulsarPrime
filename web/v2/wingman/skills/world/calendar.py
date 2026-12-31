@@ -104,6 +104,31 @@ def climate_value(c):
     return None
 
 
+_REAL = ("มกราคม กุมภาพันธ์ มีนาคม เมษายน พฤษภาคม มิถุนายน กรกฎาคม สิงหาคม กันยายน ตุลาคม พฤศจิกายน ธันวาคม".split(),
+         "january february march april may june july august september october november december".split())
+_DOW = {"จันทร์": 0, "อังคาร": 1, "พุธ": 2, "พฤหัส": 3, "ศุกร์": 4, "เสาร์": 5, "อาทิตย์": 6,
+        "monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3, "friday": 4, "saturday": 5, "sunday": 6}
+
+
+def real_week_start(cal: dict):
+    """SIAMFIX 12-29 · our own calendar has true weekdays: 5 January 1900 was a Friday, the game said Sunday. → the index in `week` of
+    the start date's weekday, or None (a world of its own · no year · names we do not know)."""
+    import datetime
+    try:
+        names = [str(m["name"]).strip().lower() for m in cal["months"]]
+        if names not in [list(x) for x in _REAL]:
+            return None
+        y = int(cal["year"]["start"])
+        y -= 543 if "พ.ศ" in str(cal["year"].get("era") or "") or y > 2300 else 0
+        want = datetime.date(y, int(cal["start"]["month"]) + 1, int(cal["start"]["day"])).weekday()
+        for i, w in enumerate(cal["week"]):
+            if next((v for k, v in _DOW.items() if k in str(w).lower()), None) == want:
+                return i
+    except (KeyError, TypeError, ValueError, IndexError):
+        pass
+    return None
+
+
 def to_writes(proposal: dict, ctx: dict) -> list:
     out = []
     big = _begun(ctx)
@@ -129,4 +154,9 @@ def to_writes(proposal: dict, ctx: dict) -> list:
         # a start date the months cannot hold is dropped, never written (worldcal would wrap it silently)
         if 0 <= st["month"] < len(have) and 1 <= st["day"] <= int(have[st["month"]].get("days") or 0):
             out.append(_w("start", {"month": st["month"], "day": st["day"]}, big=big))
+    cal = dict((((ctx or {}).get("reads") or {}).get("file:World/calendar.json") or {}))
+    cal.update({w["key"]: w["value"] for w in out})
+    ws = real_week_start(cal)
+    if ws is not None and ws != cal.get("week_start"):        # the calendar's own arithmetic outranks the model's guess
+        out = [w for w in out if w["key"] != "week_start"] + [_w("week_start", ws)]
     return out

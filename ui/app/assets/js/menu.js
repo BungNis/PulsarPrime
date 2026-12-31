@@ -449,7 +449,7 @@
   const impChat = $('#imp-chat'), impNameHint = $('#imp-name-hint');
   let impFile = null, impPeek = null;
   function impErrText(code) {
-    const known = ['not-a-bundle', 'bad-format', 'old-format', 'too-big', 'too-many-files', 'empty', 'bad-entry', 'name-taken', 'no-file'];
+    const known = ['not-a-bundle', 'bad-format', 'old-format', 'too-big', 'too-many-files', 'empty', 'bad-entry', 'name-taken', 'no-file', 'not-a-card'];
     return known.indexOf(code) >= 0 ? T('menu.import_err_' + code.replace(/-/g, '_')) : T('menu.import_failed');
   }
   function impReset() {
@@ -460,6 +460,7 @@
   async function impPick(file) {
     impReset();
     if (!file) { refreshCreateEnabled(); return; }
+    if (/\.(png|json)$/i.test(file.name)) return impCard(file);
     impFile = file; impFileEl.textContent = file.name;
     try {
       const fd = new FormData(); fd.append('file', file);
@@ -478,7 +479,49 @@
     }
     refreshCreateEnabled();
   }
-  $('#imp-choose').addEventListener('click', () => importInput.click());
+  // STCARD ข้อ 24 · a SillyTavern card or lorebook: a new campaign under the card's name (or the name typed here), the Wingman starts
+  // drafting on the server, and its page opens on that job
+  let cardBusy = false;
+  async function impCard(file) {
+    if (cardBusy) return;
+    impFileEl.textContent = file.name;
+    const fail = (t) => { impErr.textContent = t; impErr.hidden = false; };
+    if (isDemo) { fail(T('menu.import_failed')); return; }
+    const W = '/api/v2/wingman', typed = input.value.trim();
+    if (typed && refreshNameErr()) { refreshCreateEnabled(); return; }
+    const post = async (path, body, json) => {
+      const r = await fetch(W + path, json ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { method: 'POST', body });
+      if (r.ok && /event-stream/.test(r.headers.get('Content-Type') || '')) return { stream: r };
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.ok === false) throw Object.assign(new Error(d.error || ''), { code: d.code || d.error_code || '' });
+      return d;
+    };
+    cardBusy = true; PPUI.btnBusy(createBtn, true); impChoose.disabled = true;
+    let made = '';
+    try {
+      const look = new FormData(); look.append('file', file);
+      let p = await post('/import/peek', look);
+      impInfo.textContent = T('menu.imp_card_go', { name: p.name }); impInfo.hidden = false;
+      const png = /\.png$/i.test(file.name), fd = new FormData();
+      fd.append('file', file); fd.append('room', 'world'); fd.append('lang', I18N.lang);
+      const pic = png ? await PPUI.shrinkPic(file) : ''; if (pic) fd.append('pic', pic);
+      try { made = (await post('/create', { name: typed || p.campaign }, true)).campaign; }
+      catch (e) {                                  // another tab took the free name in between: the next one
+        if (typed || e.code !== 'exists') throw e;
+        p = await post('/import/peek', look); made = (await post('/create', { name: p.campaign }, true)).campaign;
+      }
+      await post('/import/' + (png ? 'image' : 'upload') + '?campaign=' + encodeURIComponent(made), fd);   // answers once the job runs; it goes on without this page
+      location.href = 'wingman.html?id=' + encodeURIComponent(made);
+    } catch (e) {
+      console.warn('[menu] card import failed', e);
+      impInfo.hidden = true;
+      fail(made ? T('menu.imp_card_made', { name: made }) : e.code === 'not-a-card' ? impErrText(e.code) : PPUI.nameReasonText(e.code) || impErrText(e.code));
+      if (made) reload();
+      cardBusy = false; impChoose.disabled = false; PPUI.btnBusy(createBtn, false); refreshCreateEnabled();
+    }
+  }
+  const impChoose = $('#imp-choose');
+  impChoose.addEventListener('click', () => importInput.click());
 
   function setMode(m) {
     mode = (m === 'fanfic' || m === 'wingman' || m === 'import') ? m : 'oc';

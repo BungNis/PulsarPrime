@@ -10,8 +10,8 @@ author) and the beat label `first_contact` change it; a rewrite that does not sa
 NR-b: a row may also carry a world-local race sheet — `like` (the closest library race id) · `gen` (the same shape as the
 library sheets' `gen`: height · skin/hair/eyes · parts · life_stages.child_until · persona nudges · names · cross) ·
 `filled` (the gen keys the Wingman took from `like` because the author did not say them — shown on the card so the
-author sees what was guessed). A rewrite that omits them keeps what the row had. The age wall reads gen.life_stages
-(races.child_until(db, race)) — it can only be raised by a world sheet, never lowered below 18.
+author sees what was guessed). A rewrite that omits them keeps what the row had. gen.life_stages.child_until is the
+life stage in normal play only — the adult-content gate uses one wall of 18 for every race (owner 12-25).
 """
 import re
 

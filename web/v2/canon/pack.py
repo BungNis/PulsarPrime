@@ -305,7 +305,7 @@ def files(db, draft, choice=None) -> tuple:
                 sk[slug(s["id"])] = {"name": T(s["name"], 60), "cat": s["cat"], "lvl": lv, "peak": lv, "bank": 0}
         if sk:
             out[base + "skills.json"] = {"schema": "v2.0", "skills": sk}
-        it = _gear(db, a, f, out[base + "identity.json"])
+        it = _gear(db, a, f, out[base + "identity.json"], draft.get("things"))
         if it:
             out[base + "items.json"] = {"schema": "v2.0", "rows": it}
         v = {k: x for k, x in (("tics", [T(f.get("tic"), 60)] if T(f.get("tic"), 60) else None), ("stance", T(f.get("stance"), 140)),
@@ -336,7 +336,8 @@ def files(db, draft, choice=None) -> tuple:
     return out, extra, later
 
 
-def _gear(db, a, f, ident) -> list:
+def _gear(db, a, f, ident, things=None) -> list:
+    """things = kinds this same draft adds to the catalog (REALFOLK 12-30): not in the save yet, they land with it."""
     from web.v2.wingman.skills.npc import gear as G
     from web.v2.wingman import registry as REG
     items = [{"k": slug(x.get("k")), "n": x["n"] if isinstance(x.get("n"), int) and 0 < x["n"] < 100 else 1, "at": str(x.get("at") or "bag")}
@@ -345,8 +346,11 @@ def _gear(db, a, f, ident) -> list:
     if not items and not money:
         return []
     try:
+        cat = REG.gather(db, ["catalog"])["catalog"]
+        if things:
+            cat = {**cat, "items": [*(cat.get("items") or []), *things]}
         ws = G.to_writes({"items": items, "money": money, "note": ""}, {"db": Path(db), "who": a, "reads": {
-            "catalog": REG.gather(db, ["catalog"])["catalog"], "actor:@:identity": ident, "actor:@:items": None}})
+            "catalog": cat, "actor:@:identity": ident, "actor:@:items": None}})
     except Exception:
         return []
     return next((w["value"] for w in ws if w.get("key") == "rows"), [])

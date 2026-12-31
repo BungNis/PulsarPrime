@@ -5,7 +5,7 @@ file: Actors/pc/identity.json · fields.json rows: identity.json › name sex ag
 |---|---|---|---|
 | name | their name in the story's language | narrator · start gate 🔴 | ▶ refuses |
 | sex | "male" or "female" — the BODY's (how they talk is speech.json) | looks.stage_sex · intim | male |
-| age | integer years on story day 1 — ONLY when the author gives it, never invent | lifecycle · adult wall | adult, "ไม่ระบุ" |
+| age | integer years on story day 1 — ONLY when the author gives it, never invent | lifecycle · adult wall | "ไม่ระบุ" · adult content closed until a number is given |
 | race | ascii id: one of the world's races (World/races.json) else "human" | races.body | walks as human |
 | role | one short line of what they do in the world | narrator card | — |
 | alias | what a stranger who does not know the name calls them | name mask | — |

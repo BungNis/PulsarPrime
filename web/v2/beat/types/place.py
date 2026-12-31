@@ -9,9 +9,12 @@
     relocate  a place that moves (a ship, a walking castle — `mobile`) now sits under `parent`
     map       (SPACE3D S2 · armband cosmos only) `by` (pc or an NPC id) now holds a higher star map: name = "tier" or "tier:faction",
               about = how (bought · given by rank · stolen · hacked). Writes World/cosmos/overrides.json maps.
+    far       (FARPLACE 12-29 · a story on the real Earth only) a real town or country named in the story that the map lacks: the name,
+              nothing else. web/v2/farplace.py asks once after the turn where it lies; explained in the [FAR] note only.
 """
 T = "place"
 OPS = ("new", "discover", "seize", "close", "open", "destroy", "found", "relocate", "map")
+ENGINE_OPS = ("far",)
 PROMPT_LINE = ("the map changes this turn: new (a place first met — name, under here or parent; never name a place without it) · "
                "discover (the PC learns a hidden way from here to `to`) · seize (by = the new holder) · close/open/destroy "
                "(to, default here) · found (a new holding of by) · relocate (a mobile place `to` now lies under parent)")   # SPACE3D S7 · op map is explained only in the armband [MAPS] note (no cost to other worlds)
@@ -19,7 +22,7 @@ EXAMPLE = {"t": "place", "op": "new", "name": "ตรอกหลังร้า
 
 
 def schema():
-    return {"op": ("enum", list(OPS)), "name": ("opt_text", 40), "to": ("opt_place",), "parent": ("opt_place",),
+    return {"op": ("enum", list(OPS), ENGINE_OPS), "name": ("opt_text", 40), "to": ("opt_place",), "parent": ("opt_place",),
             "by": ("opt_text", 160), "about": ("opt_text", 160)}   # by: checked short only where it is used (seize/found)
 
 
@@ -45,11 +48,25 @@ def _validate_map(ev, bc):
     return None
 
 
+def atlas_name(save, pid) -> str:
+    return str((save.places.get(pid) or {}).get("name") or "").strip()
+
+
 def validate(ev, bc):
     from ... import atlas
     save, op = bc.save, ev["op"]
     if op == "map":
         return _validate_map(ev, bc)
+    if op == "far":
+        from ... import farplace as FAR
+        ev["name"] = str(ev.get("name") or "").strip()
+        if not ev["name"]:
+            return "far needs name"
+        if not FAR.enabled(save, bc.now_min):
+            return "far: this world makes its own places"
+        if bc.claimed("far", ev["name"]):
+            return "far: already named this turn"
+        return None
     if op in ("seize", "found") and len(str(ev.get("by") or "")) > 40:
         return "by: the holder's id or short name (≤ 40)"
     if op not in ("seize", "found"):
@@ -60,6 +77,9 @@ def validate(ev, bc):
         parent = ev.get("parent") or bc.here
         if _name_taken(save, ev["name"], parent) or bc.claimed("place_name", f"{parent}/{ev['name']}"):
             return f"{parent} already holds a place called {ev['name']}"   # loc_afford: 46 twin names in 201 rooms
+        twin = next((p for p in getattr(bc, "story_to", None) or () if atlas_name(save, p) == str(ev["name"]).strip()), None)
+        if twin:                                        # PLOTFIX · live: a second หาดทรายคำ was built inside the plane
+            return f"{ev['name']} is already on the map: {twin} — use a move there, never a new place"
         if op == "found" and not ev.get("by"):
             return "found needs by"
         return None
@@ -102,6 +122,8 @@ def claim(ev, bc):
     if ev["op"] == "map":
         t, _, f = str(ev.get("name") or "").partition(":")
         bc.claim("map", f"{t}:{f}:{ev.get('by')}", True)
+    if ev["op"] == "far":
+        bc.claim("far", ev["name"], True)
     if ev["op"] in ("new", "found"):
         bc.claim("place_name", f"{ev.get('parent') or bc.here}/{ev['name']}", True)
 
@@ -112,6 +134,8 @@ def apply(ev, bc):
 
 def narr(ev, bc):
     s, op = bc.save, ev["op"]
+    if op == "far":
+        return None                                     # nothing happened in the scene: the map learns of it after the turn
     if op in ("new", "found"):
         return f"พบสถานที่ใหม่: {ev['name']}"
     if op == "map":

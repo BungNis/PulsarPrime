@@ -929,7 +929,12 @@ _UNIT_FIELD = {"นาที": ("minutes", 1), "ชั่วโมง": ("hours"
                "hr": ("hours", 1), "day": ("days", 1), "week": ("days", 7),
                "month": ("months", 1), "year": ("years", 1)}
 
-_NUM_RE  = (r"\d+(?:[.,]\d+)?|ครึ่ง|(?:ยี่|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า)?สิบ"
+# SIAMFIX 12-29 · a spelled number past ninety-nine ("หนึ่งร้อยสามสิบวัน"): it needs ร้อย/พัน, so "สามสี่วัน" still reads as before
+_TH_D    = r"(?:หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า)"
+_TH_TENS = rf"(?:(?:ยี่|{_TH_D})?สิบ(?:เอ็ด|{_TH_D})?|เอ็ด|{_TH_D})"
+_TH_BIG  = rf"(?:{_TH_D}?พัน(?:{_TH_D}?ร้อย)?{_TH_TENS}?|{_TH_D}?ร้อย{_TH_TENS}?)"
+_NUM_RE  = (rf"\d+(?:[.,]\d+)?|ครึ่ง|{_TH_BIG}|"
+            r"(?:ยี่|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า)?สิบ"
             r"(?:เอ็ด|หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า)?"
             r"|หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า"
             r"|half|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|an?\b")
@@ -1081,6 +1086,10 @@ def _read_number(raw) -> float:
                      r"(เอ็ด|หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า)?", w)
     if m:
         return float(_TH_DIGIT.get(m.group(1), 1) * 10 + _TH_DIGIT.get(m.group(2), 0))
+    m = re.fullmatch(rf"(?:(?P<k>{_TH_D})?(?P<kk>พัน))?(?:(?P<h>{_TH_D})?(?P<hh>ร้อย))?(?P<t>{_TH_TENS})?", w)
+    if m and (m.group("kk") or m.group("hh")):              # SIAMFIX · หนึ่งร้อยสามสิบ = 130
+        n = (1000 * _TH_DIGIT.get(m.group("k"), 1) if m.group("kk") else 0) + (100 * _TH_DIGIT.get(m.group("h"), 1) if m.group("hh") else 0)
+        return float(n + (_read_number(m.group("t")) if m.group("t") else 0))
     return float(_TH_DIGIT.get(w, 1))
 
 def _unit_field(raw):
@@ -1247,7 +1256,7 @@ _SOFT_ANY = re.compile(
     rf"|(?P<c>{_LAND_WORDS})\s*วัน\s*ใหม่"
     rf"|วัน\s*ใหม่\s*(?:ก็)?\s*(?:ได้)?\s*มาถึง"
     rf"|(?P<d>รุ่งเช้า|รุ่งสาง|ย่ำรุ่ง|ฟ้าสาง)"
-    rf"|(?:^|\n)\s*(?P<e>คืนนั้น|(?:{_LAND_WORDS})\s*วัน\s*นั้น)"
+    rf"|(?:^|\n)\s*(?P<e>คืนนั้น|(?:{_LAND_WORDS})\s*วัน\s*(?:นั้น|เดียวกัน))"
     rf"|(?:ก็|ก็เป็น)\s*(?:ช่วง|เวลา)?\s*(?P<f>{_LAND_WORDS})\s*(?:กว่า)?\s*แล้ว", re.I)
 _SOFT_NOW = re.compile(r"ตอนนี้\s*(?:ก็)?\s*(?:เป็น)?\s*(?:เวลา)?\s*$")
 _SOFT_GUARD = re.compile(r"ทุก|เมื่อ(?=\s*(?:เช้า|คืน|วาน|บ่าย|เย็น|ตอน|กี้|สาย))|พรุ่งนี้|จะ|นัด|ไว้|ค่อย|ถ้า|หาก|ตั้งแต่|อยาก|ต้อง")
@@ -1298,6 +1307,79 @@ def _clock_landing(body: str, now=None) -> str:
     return ""
 
 
+# TRUEHEART 12-27 · "เข้านอน… ตื่นเก้าโมงเช้า" (ยานขนส่ง T180 landed on wake_at 07:00) — asleep in this line, awake at the hour it names
+_SLEPT = re.compile(r"นอน|หลับ|งีบ|sleep|slept|bed", re.I)
+_WOKE_AT = re.compile(r"(?:ตื่น(?:นอน)?(?:ขึ้น)?(?:มา)?(?:อีกที)?|w[oa]ke(?:\s+up)?)\s*(?:ใน)?\s*(?:ตอน|เวลา|ช่วง|ราว\s*ๆ?|ประมาณ|at|around)?\s*$", re.I)
+
+
+def _woke_landing(body: str, now=None) -> str:
+    for st, en, hh in _clocks(body, now):
+        w = _WOKE_AT.search(body[max(0, st - 30):st])
+        at = max(0, st - 30) + (w.start() if w else 0)
+        if w and _SLEPT.search(body[:at]) and not _SOFT_GUARD.search(body[max(0, at - 12):st]) \
+                and not re.search(r"(?:ไม่|ให้|ปลุก)\s*$", body[max(0, at - 6):at]):
+            return hh
+    return ""
+
+
+# SIAMFIX 12-29 · the player lands on a DATE ("ผ่านไปจนถึงบ่ายสองโมงวันที่ 13 มีนาคม" · "รุ่งขึ้นเช้าวันที่ 14 มีนาคม"): the prose went
+# there and the clock stayed days behind. Read only behind a word that moves time, never a plan, a deadline or a memory.
+_DATE_MOVE = re.compile(r"(?:ผ่านไป|ผ่านมา|ล่วงเลย|ล่วงไป|ล่วงถึง|จนถึง|จนกระทั่ง|จนมาถึง|ข้าม(?:เวลา)?ไป|ข้ามเวลา|รุ่งขึ้น|วันต่อมา|หลายวันต่อมา|until|skip(?:\s+ahead)?\s+to)", re.I)
+_DATE_NOT = re.compile(r"จะ|ต้อง|นัด|กำหนด|ภายใน|ก่อน|ตั้งแต่|เมื่อ|อาจ|คง|ถ้า|หาก|ให้|รอ|ไว้|ว่า|ลงวันที่|will|must|by\s|if\s", re.I)
+DATE_MAX_DAYS = 3700
+
+
+def _date_landing(body: str, cfg: dict, now=None):
+    """(minutes to go, exact) to the calendar date the line jumps to, or None. cfg `time_calendar` {months:[{name,days}], today:{month,
+    dom, year}} is the world's own calendar on this turn (v2host) — without one, dates are not read at all."""
+    cal = (cfg or {}).get("time_calendar") or {}
+    months, today = cal.get("months") or [], cal.get("today") or {}
+    names = [str(m.get("name") or "").strip() for m in months]
+    if now is None or not today or not all(names):
+        return None
+    alt = "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
+    rx = re.compile(rf"(?:วันที่\s*)?(?<!\d)(?P<d>\d{{1,2}}|(?:ยี่|{_TH_D})?สิบ(?:เอ็ด|{_TH_D})?|{_TH_D})\s*(?P<m>{alt})(?:\s*(?:ปี\s*)?(?:ค\.?ศ\.?\s*|พ\.?ศ\.?\s*)?(?P<y>\d{{3,4}}))?")
+    for m in rx.finditer(body):
+        head = body[max(0, m.start() - 48):m.start()]
+        moves = list(_DATE_MOVE.finditer(head))
+        if not moves:
+            continue
+        if _DATE_NOT.search(head[moves[-1].end():]) or _DATE_NOT.search(head[max(0, moves[-1].start() - 14):moves[-1].start()]):
+            continue
+        mi, d, y = names.index(m.group("m")), _th_int(m.group("d")), m.group("y")
+        if not 1 <= d <= int(months[mi].get("days") or 31):
+            continue
+        cm, cd, cy = int(today["month"]), int(today["dom"]), int(today.get("year") or 0)
+        ty = int(y) if y else None
+        if ty is not None and ty - cy == 543:
+            ty = cy
+        days, k, yy = -cd, cm, cy                              # walk the world's own months, the way worldcal does
+        while days < DATE_MAX_DAYS and not (k == mi and (ty is None or yy >= ty) and days + d >= 0):
+            days += int(months[k].get("days") or 30)
+            k += 1
+            if k == len(months):
+                k, yy = 0, yy + 1
+        days += d
+        if days < 0 or days > DATE_MAX_DAYS or (ty is not None and yy != ty):
+            continue
+        # the hour that belongs to the date: touching it, on either side
+        near = [(abs(m.start() - en), hh) for st, en, hh in _clocks(body, now) if 0 <= m.start() - en <= 6]
+        near += [(st - m.end(), hh) for st, en, hh in _clocks(body, now) if 0 <= st - m.end() <= 10]
+        land = min(near)[1] if near else ""
+        if not land:
+            lb = list(_LAND_RX.finditer(body[max(0, m.start() - 14):m.start()]))
+            la = re.match(rf"\s*(?:ตอน|ช่วง|ใน|เวลา|ยาม)?\s*(?P<land>{_LAND_WORDS})", body[m.end():m.end() + 16])
+            land = _land_name((lb[-1] if lb else la).group("land")) if (lb or la) else ""
+        at = now
+        if land:
+            fw = _forward(land, now, cfg)
+            at = (now + int(fw)) % 1440 if fw is not None else now
+        go = days * 1440 + at - now
+        if go > 0:
+            return go
+    return None
+
+
 def _soft_landing(body: str, now=None) -> str:
     """SOFT · a scene header or a state that names an hour with no marker — '' when it is a habit, the past, a plan,
     or "this morning" (นี้)."""
@@ -1307,7 +1389,7 @@ def _soft_landing(body: str, now=None) -> str:
         word = next((m.group(k) for k in "abcdef" if m.group(k)), None) or "เช้า"
         if not ok(m.start(), m.end()):
             continue
-        nm = _land_name(word.replace("วัน", "").replace("นั้น", "").strip()) or _land_name(word)
+        nm = _land_name(re.sub(r"วัน\s*(?:นั้น|เดียวกัน)$|วัน|นั้น", "", word).strip()) or _land_name(word)
         if nm:
             return nm
     for st, en, hh in _clocks(body, now):
@@ -1377,7 +1459,10 @@ def parse_player_timeskip_ex(text: str, cfg: dict = None, now_clock: int = None)
                 return name
         return ""
 
-    landing = _land(_LANDING) or _land(_LANDING_EN) or _clock_landing(body, now)
+    go = _date_landing(body, cfg, now)                 # SIAMFIX · a calendar date outranks every other span in the line
+    if go:
+        return {"minutes": go}, "", True, "measured"
+    landing = _woke_landing(body, now) or _land(_LANDING) or _land(_LANDING_EN) or _clock_landing(body, now)
     # Once a skip is established, the looser readings of the landing hour are allowed to fill in: the hour bound to the
     # next-day marker first (TSKIP), then "ช่วง/ตอน…", then a clock time or a header anywhere in the line.
     def _out(span, land=None, kind="measured"):
@@ -1559,8 +1644,10 @@ def apply_pacing(auditor_out: dict, index: dict, cfg: dict, frozen: bool = False
             # a span counted in hours or minutes IS the landing and has nothing left to name.
             auditor_out["skip_to"] = ""
         pacing = "skip" if saw_skip else pacing_of(auditor_out, cfg)
+    landed = False
     if pacing == "skip":
         minutes = skip_minutes_of(auditor_out, index, cfg)
+        landed = bool(minutes) and skip_anchor_of(auditor_out, cfg) is not None
         if not minutes:                           # "skip" with no number attached still has to move
             minutes = action_minutes_of(auditor_out, cfg)
     elif pacing == "action":
@@ -1587,9 +1674,14 @@ def apply_pacing(auditor_out: dict, index: dict, cfg: dict, frozen: bool = False
         # is a real invariant, not an over-strict assertion: "the clock did not move" and "nothing
         # was written" are the same promise to every reader downstream, and an observation turn
         # that quietly rewrites a field is the seed of the next two-clocks bug.
+        index["last_turn_landed"] = landed     # SHIPPLAY 12-27 · this turn named its hour: the narration owes nothing on top
         index["last_turn_own_min"] = minutes   # this turn's OWN cost — the number a narration is
                                                # measured against, kept clear of any debt riding along
-        if minutes and debt_min > 0:
+        if landed and debt_min > 0:
+            # SHIPPLAY 12-27 · "จนถึงสองทุ่ม" is an hour on the clock, not a length: the debt is inside the walk to it.
+            # Live: 07:00 → 20:00 plus 14 h of debt landed at 10:02 the next day.
+            paid = max(0, min(NARR_DEBT_CAP_MIN, int(debt_min)))
+        elif minutes and debt_min > 0:
             # Only on a turn already spending story time. A frozen/OOC turn passes no in-game time
             # by rule, and a debt IS in-game time — so it waits rather than creeping the clock
             # through the one gate this whole module exists to keep shut.

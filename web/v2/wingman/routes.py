@@ -6,7 +6,7 @@ is none yet) and GET /skills lists the skill menu, which does not depend on any 
 web.app is imported lazily inside each view: this module is imported BY web.app (register_blueprint), so a top-level
 import would be circular.
 """
-import json, re, secrets
+import hashlib, json, re, secrets
 
 from flask import Blueprint, Response, jsonify, request
 
@@ -76,15 +76,23 @@ def skills():
     return jsonify({"ok": True, "skills": O.skills_menu(room, lang if lang in ("th", "en") else "th", db)})
 
 
+def _deep_pref(db) -> bool:
+    """Think before answering: what the author set in this campaign, else OFF (เจ้านายสั่ง 12-31 · it costs too much as a default)."""
+    try:
+        return json.loads((db / "_Durable" / "wingman" / "prefs.json").read_text(encoding="utf-8")).get("deep") is True
+    except Exception:
+        return False
+
+
 @bp.route("/prefs", methods=["GET", "POST"])
 def prefs():
     """WINGCLAUDE W2 (12-16) · per-save Wingman preferences in `_Durable/wingman/prefs.json`.
-    Current key: deep (think before answering) — default True."""
+    Current key: deep (think before answering) — default False (12-31)."""
     db, bad = _db()
     if bad:
         return bad
     fp = db / "_Durable" / "wingman" / "prefs.json"
-    cur = {"deep": True}
+    cur = {"deep": False}
     try:
         d = json.loads(fp.read_text(encoding="utf-8"))
         if isinstance(d, dict):
@@ -98,6 +106,46 @@ def prefs():
             fp.parent.mkdir(parents=True, exist_ok=True)
             fp.write_text(json.dumps(cur, ensure_ascii=False, indent=1), encoding="utf-8")
     return jsonify({"ok": True, **cur})
+
+@bp.route("/orders", methods=["GET", "POST"])
+def orders():
+    """WINGRULES · the author's standing orders. GET → {text, n, max} · POST {text, base} (base = the text the window opened
+    with; 409 `changed` when a card or another tab wrote it since)."""
+    from . import orders as OR
+    db, bad = _db()
+    if bad:
+        return bad
+    if request.method == "POST":
+        b = _body()
+        t = b.get("text")
+        if not isinstance(t, str):
+            return _err("bad_text", "text required")
+        if len(t) > OR.MAX:
+            return _err("too_long", f"{OR.MAX} characters at most")
+        with _A().campaign_lock(db):
+            if OR.lines(b.get("base")) != OR.lines(OR.read(db)):
+                return _err("changed", "the orders changed since this window opened", 409)
+            OR.save(db, t)
+    t = OR.read(db)
+    return jsonify({"ok": True, "text": t, "n": len(OR.lines(t)), "max": OR.MAX, "answered": OR.answered(db)})
+
+
+@bp.route("/orders/keep", methods=["POST"])
+def orders_keep():
+    """WINGPICK ข้อ 13 · the author's press under an answer: {text, yes}. yes = one more standing order · no = not offered again."""
+    from . import orders as OR
+    db, bad = _db()
+    if bad:
+        return bad
+    b = _body()
+    t = " ".join(str(b.get("text") or "").split())[:200]
+    if not t:
+        return _err("empty", "text required")
+    with _A().campaign_lock(db):
+        if not OR.answer_keep(db, t, bool(b.get("yes"))):
+            return _err("too_long", f"{OR.MAX} characters at most")
+    return jsonify({"ok": True})
+
 
 @bp.route("/send", methods=["POST"])
 def send():
@@ -115,7 +163,7 @@ def send():
     skill = (b.get("skill") or "").strip() or None
     raw_deep = b.get("deep")
     deep, lang = bool(raw_deep), (b.get("lang") or "th")
-    agent_deep = True if raw_deep is None else bool(raw_deep)      # WINGCLAUDE W2 · the agent thinks unless said off
+    agent_deep = _deep_pref(db) if raw_deep is None else bool(raw_deep)
     who = str(b.get("who") or "").strip() or None          # 8D · the NPC room's selected person
     from . import registry as RG
     if who is not None and (room != "npc" or not RG.who_ok(who)):
@@ -160,14 +208,117 @@ def agent():
     who = str(b.get("who") or "").strip() or None
     lang = b.get("lang") or "th"
     raw_deep = b.get("deep")
-    deep = True if raw_deep is None else bool(raw_deep)            # WINGCLAUDE W2 · default ON
+    deep = _deep_pref(db) if raw_deep is None else bool(raw_deep)
 
+    from . import runs as RU                       # WINGKEEP W3 · the server runs the job; this stream only watches it
+    job = RU.start(db, lambda stop: AG.run(db, room, msg, who=who, lang=lang, deep=deep, stop=stop))
+    return _watch(job) if job else _running()
+
+
+def _running():
+    return _err("wingman_running", "วิงแมนกำลังทำงานอยู่ในแคมเปญนี้ หยุดงานก่อนแล้วลองอีกครั้ง", 409)
+
+
+def _watch(job, since=0):
     def gen():
-        for ev in AG.run(db, room, msg, who=who, lang=lang, deep=deep):
-            yield "data: " + json.dumps(ev, ensure_ascii=False) + "\n\n"
+        for ev in job.stream(since):
+            yield ": wait\n\n" if ev is None else "data: " + json.dumps(ev, ensure_ascii=False) + "\n\n"
 
     return Response(gen(), mimetype="text/event-stream",
                     headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@bp.route("/agent/run", methods=["GET"])
+def agent_run():
+    """WINGKEEP W3 · {live: {run, message, n} | null, paused: [{run, message, why, calls, cards, usd, todo}]}"""
+    from . import agent as AG, runs as RU
+    db, bad = _db()
+    if bad:
+        return bad
+    if not AG.flag_ok(db):
+        return jsonify({"ok": True, "live": None, "paused": []})
+    job = RU.live(db)
+    s = RU.load(db, job.run_id()) if job and job.run_id() else None
+    return jsonify({"ok": True, "live": {"run": job.run_id(), "message": (s or {}).get("message") or "", "n": len(job.events),
+                             "said": list(job.inbox)} if job else None,
+                    "paused": [RU.brief_info(db, x) for x in RU.settle(db)]})
+
+
+@bp.route("/agent/run/watch", methods=["POST"])
+def agent_watch():
+    """The running job's events from {since} on."""
+    from . import runs as RU
+    db, bad = _db()
+    if bad:
+        return bad
+    job = RU.live(db)
+    try:
+        since = int(_body().get("since") or 0)
+    except (TypeError, ValueError):
+        since = 0
+    return _watch(job, since) if job else _err("not_running", "no job is running", 404)
+
+
+@bp.route("/agent/run/<act>", methods=["POST"])
+def agent_run_act(act):
+    """stop · say {text} · unsay {id} · ask {text} (WINGPICK ข้อ 25 · a question beside the job → {answer}) · resume {run} (streams like /agent, the earlier steps first) · drop {run}"""
+    from . import agent as AG, runs as RU
+    db, bad = _db()
+    if bad:
+        return bad
+    if not AG.flag_ok(db):
+        return _err("not_agent_save", "agent saves only", 400)
+    if act == "stop":
+        job = RU.live(db)
+        if not job:
+            return _err("not_running", "no job is running", 404)
+        job.stop.set()
+        return jsonify({"ok": True})
+    if act in ("say", "unsay"):                    # WINGLIVE ข้อ 24 · typed while the job works · taken back before it was read
+        job, b = RU.live(db), _body()
+        if act == "unsay":
+            return jsonify({"ok": True}) if job and job.unsay(str(b.get("id") or "")) else _err("already_read", "read already", 409)
+        text = str(b.get("text") or "").strip()[:8000]
+        if not text:
+            return _err("empty", "text required")
+        mid = job.say(text) if job else None
+        return jsonify({"ok": True, "id": mid}) if mid else _err("not_running", "no job is running", 404)
+    if act == "ask":
+        b = _body()
+        text = str(b.get("text") or "").strip()[:4000]
+        if not text:
+            return _err("empty", "text required")
+        ans = AG.aside(db, text, b.get("lang") or "th")
+        if ans is None:
+            return _err("not_running", "no job is running", 404)
+        return jsonify({"ok": True, "answer": ans}) if ans else _err("no_answer", "the model gave no answer", 502)
+    if act not in ("resume", "drop"):
+        return _err("bad_act", "stop · resume · drop · say · unsay · ask", 404)
+    run = str(_body().get("run") or "")
+    if act == "drop":
+        if RU.live(db):
+            return _running()
+        return jsonify({"ok": True}) if RU.drop(db, run) else _err("not_found", "no such paused job", 404)
+    job = RU.resume(db, run)
+    if job is None:
+        return _err("not_found", "no such paused job", 404)
+    return _running() if job == "running" else _watch(job)
+
+
+@bp.before_app_request
+def _hold_resets():
+    """WINGKEEP W3 · what replaces the save under a running job waits until the author stops it. (A delete goes through:
+    the job sees the folder is gone and ends.)"""
+    if request.method != "POST" or request.path not in HOLD:
+        return None
+    from . import runs as RU
+    b = request.get_json(force=True, silent=True)
+    b = b if isinstance(b, dict) else {}
+    p = _A()._campaign_path(str(b.get("name") or b.get("old") or "").strip())
+    return _running() if p is not None and RU.live(p) else None
+
+
+HOLD = {f"/api/campaigns/{x}" for x in ("reset-play", "reset-character", "reset-plot", "reset-world", "rename")}
 
 
 @bp.route("/context", methods=["GET"])
@@ -189,6 +340,9 @@ def session_new():
         return bad
     if not AG.flag_ok(db):
         return _err("not_agent_save", "agent saves only", 400)
+    from . import runs as RU
+    if RU.live(db):
+        return _running()
     return jsonify(AG.start_new_session(db))
 
 @bp.route("/health", methods=["GET"])
@@ -215,6 +369,9 @@ def restore():
         return bad
     if not AG.flag_ok(db):
         return _err("not_agent_save", "agent saves only", 400)
+    from . import runs as RU
+    if RU.live(db):
+        return _running()
     b = _body()
     res = SNAP.restore(db, b.get("name"))
     if not res.get("ok"):
@@ -279,13 +436,21 @@ def brief_act(act):
         if not b:
             return _err("no_brief", "no such order on the shelf", 404)
         return jsonify({"ok": True, "brief": b})
+    if act == "edit":                               # WINGPICK ข้อ 15 · the author's own hand on the plan, no model
+        from . import runs as RU
+        if RU.live(db):
+            return _running()
+        d = _body()
+        items = [x for x in d.get("items") or [] if isinstance(x, dict)][:60]
+        b = AG.brief_edit(db, d.get("id"), d.get("was"), items)
+        return jsonify({"ok": True, "brief": b}) if b else _err("changed", "the plan changed since this window opened", 409)
     if act == "cancel":
         b = AG.brief_open(db)
         if b:
             b["status"] = "cancel"
             AG.brief_write(db, b)
         return jsonify({"ok": True})
-    return _err("bad_act", "go · talk · switch · cancel", 404)
+    return _err("bad_act", "go · talk · switch · edit · cancel", 404)
 
 
 @bp.route("/thread/rewind", methods=["GET", "POST"])
@@ -306,6 +471,9 @@ def thread_rewind():
     if request.method == "GET":
         p = AG.rewind_plan(db, frm)
         return jsonify(p), (200 if p.get("ok") else 409 if p.get("error") == "reset_between" else 404)
+    from . import runs as RU
+    if RU.live(db):
+        return _running()
     try:
         res = AG.rewind_from(db, frm)
     except A.AuthorTurnInFlight:
@@ -390,14 +558,32 @@ def source():
             found = W.find(SRC_.load(db)["title"])
             SRC_.state_put(db, found=found)
             return jsonify({"ok": True, "step": "ask", "questions": [SRC_.wiki_question(db, found, lang)]})
+        from web.v2 import realfolk as RF                 # REALFOLK 12-30 · an own story in real history: its real people
+        if not SRC_.load(db) and RF.enabled(db):
+            st = RF.step(db)
+            return jsonify({"ok": True, "source": {}, "questions": [], "history": True, **st, **({"pack": RF.view(db)} if st.get("step") == "review" else {})})
         out = {"ok": True, "source": SRC_.load(db), "waiting": False, **st, "questions": SRC_.questions(db, lang) if st.get("step") == "ask" else []}
         if st.get("step") == "review":
             from web.v2.canon import pack as PK
             out["pack"] = PK.view(db, SET.draft(db))
         return jsonify(out)
-    if not SRC_.load(db):
-        return _err("not_fanfic", "this campaign is not a fanfic")
     b = _body()
+    if not SRC_.load(db):
+        from web.v2 import realfolk as RF
+        if not RF.enabled(db):
+            return _err("not_fanfic", "this campaign is not a fanfic")
+        try:
+            if isinstance(b.get("accept"), dict):
+                return jsonify(RF.accept(db, b["accept"]))
+            w = b.get("which") if isinstance(b.get("which"), dict) else {}
+            RF.choose(db, str(w.get("id") or ""), str(w.get("title") or ""))
+            return jsonify({"ok": True, "next": True})
+        except ValueError as e:
+            return _err("bad_answers", str(e))
+        except Exception as e:
+            if type(e).__name__ == "AuthorTurnInFlight":
+                return _in_flight()
+            raise
     try:
         if isinstance(b.get("accept"), dict):
             return jsonify(SET.accept(db, b["accept"]))
@@ -471,13 +657,20 @@ def confirm():
         res = AP.confirm(db, [str(i) for i in ids], by="author", edits=edits)
     except A.AuthorTurnInFlight:
         return _in_flight()
+    try:                                          # REALFOLK 12-30 · somebody new: the records are opened by themselves, the page asks once
+        from web.v2 import realfolk as RF
+        more = RF.step(db).get("step") == "wait"
+    except Exception as e:
+        from web.engine.storage import _swallow
+        _swallow("realfolk.confirm", e)
+        more = False
     try:                                          # WINGCLAUDE W4 · report the save's health right after the write batch
         from . import health as HE
         hc = HE.check(db)
     except Exception:
         hc = None
     return jsonify({"ok": all(r.get("ok") and r.get("read_back_ok") for r in res), "results": res,
-                    **({"health": hc} if hc else {})})
+                    **({"health": hc} if hc else {}), **({"history": True} if more else {})})
 
 
 @bp.route("/reject", methods=["POST"])
@@ -665,6 +858,107 @@ def gate():
     return jsonify({"ok": True, **G.evaluate(db)})
 
 
+def _no_name(db):
+    from . import agent as AG, stcard as ST
+    return ST.TOKEN if AG.flag_ok(db) else "PC"
+
+
+def _card_job(db, room, src, lang):
+    """STCARD 12-31 · a SillyTavern card or a lorebook → the agent drafts it whole (stcard.py), watched like any job. None = not one
+    of these, or an old save: the import round as before."""
+    from . import agent as AG, runs as RU, stcard as ST
+    if src.get("kind") not in ("st", "lorebook") or not AG.flag_ok(db):
+        return None
+    if RU.live(db):
+        return _running()
+    try:
+        r, msg = ST.begin(db, src, lang=lang, wish=src.get("cut") or "")
+    except ST.Refused as e:
+        return _err("import_refused", str(e), 409)
+    said = [x for x in src.get("skipped") or [] if not x.startswith(("ข้ามข้อความเปิดสำรอง", "ตัดเหลือ"))]
+    head = {"type": "import", "source": {"label": src["label"], "kind": src["kind"], "chars": src["chars"], "skipped": said}}
+    return _import_run(db, r["id"], room, msg, lang, head)
+
+
+def _import_run(db, iid, room, msg, lang, head=None):
+    from . import agent as AG, runs as RU, stcard as ST
+    deep = True                              # not the talk's switch: with thinking off a real 22,000-letter card came out with no person and no opening (live5, 12-31)
+
+    def make(stop):
+        for ev in AG.run(db, room, msg, lang=lang, deep=deep, stop=stop):
+            if ev.get("type") == "start":
+                r = ST.load(db, iid)
+                r["runs"].append(ev["run"])
+                ST.save(db, r)
+                yield ev
+                if head:
+                    yield head
+                continue
+            yield ev
+    job = RU.start(db, make)
+    return _watch(job) if job else _running()
+
+
+@bp.route("/import/review", methods=["GET", "POST"])
+def import_review():
+    """STCARD 12-31 · GET {step: working|paused|review, page?} ({} = none) · POST {accept: {id, pc, drop, edit}} = the one press ·
+    {greet: {id, n}} = another opening of the card (a small job, SSE) · {drop: id} = throw the draft away."""
+    from . import cards as C, stcard as ST
+    db, bad = _db()
+    if bad:
+        return bad
+    if request.method == "GET":
+        st = ST.step(db)
+        if st.get("step") == "review" and request.args.get("page"):
+            st["page"] = ST.view(db, ST.load(db, st["id"]))
+        return jsonify({"ok": True, **st})
+    b = _body()
+    try:
+        if isinstance(b.get("accept"), dict):
+            return jsonify(ST.accept(db, b["accept"]))
+        if isinstance(b.get("greet"), dict):
+            from . import runs as RU
+            if RU.live(db):
+                return _running()
+            lang, n = b.get("lang") or "th", b["greet"].get("n")
+            msg = ST.regreet(db, b["greet"].get("id"), n if isinstance(n, int) and not isinstance(n, bool) else -1, lang)
+            return _import_run(db, b["greet"]["id"], "all", msg, lang)
+        r = ST.load(db, b.get("drop"))
+        if not r or r["status"] != "open" or ST.running(db, r):
+            return _err("not_found", "no such draft", 404)
+        C.drop(db, [c["id"] for c in ST.cards_of(db, r)])
+        r["status"] = "dropped"
+        ST.save(db, r)
+        return jsonify({"ok": True})
+    except ST.Refused as e:
+        return _err("import_refused", str(e))
+    except Exception as e:
+        if type(e).__name__ == "AuthorTurnInFlight":
+            return _in_flight()
+        raise
+
+
+@bp.route("/import/peek", methods=["POST"])
+def import_peek():
+    """STCARD ข้อ 24 · the main menu looks at a file before any campaign exists: is it a SillyTavern card / lorebook, and a free campaign
+    name for it. Makes nothing, calls no model."""
+    from . import importer as IMP, stcard as ST
+    f = request.files.get("file")
+    if f is None:
+        return _err("no-file", "file required")
+    try:
+        src = IMP.from_bytes(f.filename or "file", f.read(IMP.MAX_FILE + 1), user=ST.TOKEN)
+    except IMP.ImportRefused as e:
+        return _err("not-a-card", str(e))
+    if src["kind"] not in ("st", "lorebook"):
+        return _err("not-a-card", "not a SillyTavern card or lorebook")
+    who = src.get("who") or re.sub(r"\.[^.]*$", "", f.filename or "")
+    try:
+        return jsonify({"ok": True, "kind": src["kind"], "name": who, "campaign": ST.free_name(who)})
+    except ST.Refused as e:
+        return _err("name-taken", str(e), 409)
+
+
 @bp.route("/import/upload", methods=["POST"])
 def import_upload():
     """8F · a file the author attached (multipart `file` + room · cut · lang · deep) → the import round as SSE (like /send).
@@ -682,14 +976,17 @@ def import_upload():
     data = f.read(IMP.MAX_FILE + 1)
     try:
         pc = (json.loads((db / "Actors" / "pc" / "identity.json").read_text(encoding="utf-8")).get("name")
-              if (db / "Actors" / "pc" / "identity.json").exists() else None) or "PC"
+              if (db / "Actors" / "pc" / "identity.json").exists() else None) or _no_name(db)
         src = IMP.from_bytes(f.filename or "file", data, user=pc)
+        src["file_sha"] = hashlib.sha256(data).hexdigest()
     except IMP.ImportRefused as e:
         return _err("import_refused", str(e))
     cut = (request.form.get("cut") or "").strip()
     if cut:
         src["cut"] = cut[:300]
     lang, deep = request.form.get("lang") or "th", request.form.get("deep") in ("1", "true")
+    if (job := _card_job(db, room, src, lang)) is not None:
+        return job
     llm = O.real_llm
 
     def gen():
@@ -774,14 +1071,17 @@ def import_image():
     if card_raw:                                           # a SillyTavern card: the text as before + its picture
         try:
             pc = (json.loads((db / "Actors" / "pc" / "identity.json").read_text(encoding="utf-8")).get("name")
-                  if (db / "Actors" / "pc" / "identity.json").exists() else None) or "PC"
+                  if (db / "Actors" / "pc" / "identity.json").exists() else None) or _no_name(db)
             src = IMP.from_bytes(f.filename or "card.png", raw, user=pc)
+            src["file_sha"] = hashlib.sha256(raw).hexdigest()
         except IMP.ImportRefused as e:
             return _err("import_refused", str(e))
         if pic:
             PT.stage_name(db, src.get("who") or "", pic)
         if cut:
             src["cut"] = cut
+        if (job := _card_job(db, room, src, lang)) is not None:
+            return job
 
         def gen_card():
             for ev in O.run(db, room, src["label"], skill="import_src", deep=deep, lang=lang, llm=llm, source=src):

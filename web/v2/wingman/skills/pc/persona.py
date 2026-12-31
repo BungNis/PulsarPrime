@@ -39,8 +39,8 @@ def _known(reads) -> set:
 
 
 def _adult(card) -> bool:
-    a = (card or {}).get("age")
-    return not (isinstance(a, (int, float)) and not isinstance(a, bool) and a < 18)   # no age = adult (AGEDEF)
+    from web.v2 import intim as IN
+    return IN.adult_card(card)                                   # the age gate: no readable age = closed
 
 
 def clean_faces(proposal: dict, reads: dict) -> dict:

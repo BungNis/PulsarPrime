@@ -16,6 +16,7 @@ sent). tests/v2/beat_test.py refuses a type missing any part.
 import importlib
 import json
 import pkgutil
+import re
 
 from . import types as _types_pkg
 
@@ -40,6 +41,9 @@ class BeatCtx:
         self.claims = []            # (path, kind, key, value) — what valid labels already took
         self.refusals = []          # (path, code, info) — a thing/money label the world said no to (phase 4 4.4)
         self.player_input = ""      # 5F.2 · the PC's child is named only by the player's own words
+        self.pc_at = None           # SHIPPLAY 12-27 · where the plan says the PC ends the turn (pc_at_of)
+        self.final = False          # TRUEHEART 12-27 · the last answer of this turn: who it still shows under this roof comes in
+        self.stays = {}            # ZOMFIX 12-30 · who the same answer's cast keeps in this room (_stays)
         self.waking = False         # 5G · the auto turn after near death (rescue)
         self._ledgers = {}
         # ACTIONWINS 11-13 · who this same plan gives an intimate label with the PC. Filled once in check_plan before
@@ -141,8 +145,8 @@ def _check_field(spec, val, bc):
                                         or val == "pc" or val in bc.save.actors)
         if not ok_:
             return f"unknown owner {val!r} (an actor id, or place:<id>)"
-    elif kind == "enum":
-        if val not in spec[1]:
+    elif kind == "enum":                                 # a 3rd element = values only the engine itself writes (never shown)
+        if val not in spec[1] and val not in (spec[2] if len(spec) > 2 else ()):
             return f"{val!r} not in {spec[1]}"
     elif kind == "text":
         if not isinstance(val, str) or not val.strip() or len(val) > spec[1]:
@@ -179,6 +183,9 @@ def check_label(ev, bc, types) -> str | None:
         return f"unknown type {ev.get('t')!r}"           # the layer is off: the type does not exist here
     if hasattr(mod, "fix"):
         mod.fix(ev)                                    # ACTS · a type may map what the model sent onto its own words first
+    for field, spec in mod.schema().items():           # TRUEHEART 12-27 · from:"halden_service_station": a bare place id is that place, not an unknown owner
+        if spec[0] in ("owner", "opt_owner") and isinstance(ev.get(field), str) and ev[field] in bc.save.places and ev[field] not in bc.save.actors:
+            ev[field] = f"place:{ev[field]}"
     why_c = _cosmos_names(ev, mod, bc)                 # MAPGEN G5.7 · a place NAME the generator has: a real place (if known) or a refusal
     if why_c:
         return why_c
@@ -317,6 +324,16 @@ def next_of(nx, bc: BeatCtx, notes: list, cid=None):
     return out
 
 
+def _names_in(save, aid: str, text: str) -> bool:
+    """Is this person spoken of here, by their full name or the last part of it (เจ้าชายคอนราด → คอนราด)?"""
+    card = save.actors.get(aid) or {}
+    names = [save.name(aid), card.get("called"), card.get("nick"), *str(save.name(aid)).split()]
+    if any(isinstance(n, str) and len(n) >= 3 and n in text for n in names):
+        return True
+    n = str(save.name(aid))                              # Thai titles are written on to the name: its last six letters are the name itself
+    return len(n) > 8 and n[-6:] in text
+
+
 def pc_at_of(raw: dict, bc: BeatCtx, labels: dict, notes: list):
     """STABLE 1b (10-24) · where the PC ends the turn, said by the planner EVERY turn — not a word the machine reads
     (เจ้านาย: "ให้ Audi บอก … แทนที่จะให้ระบบที่ไม่ได้ฉลาดเรื่องจับคำ"). Real play ชนบท T12-T27: the player left the bath
@@ -333,10 +350,19 @@ def pc_at_of(raw: dict, bc: BeatCtx, labels: dict, notes: list):
     if pa not in bc.save.places:
         notes.append(f"pc_at_unknown:{pa[:40]}")
         return None
+    bc.pc_at = pa
+    from .. import atlas as AT0
+    ship = AT0.own_ship(bc.save, pa)
+    if ship and ship == AT0.own_ship(bc.save, bc.here):              # SHIPPLAY 12-27 · "goes to the dock" while still in the cockpit: the ship lies
+        around = AT0.chain(bc.save, ship)                            # there already — nobody is put out of it (live: captain left on the quay)
+        for p in PATHS:
+            labels[p][:] = [ev for ev in labels[p] if not (isinstance(ev, dict) and ev.get("t") == "move" and ev.get("who") == "pc"
+                                                           and ev.get("to") in around)]
     moves = [ev.get("to") for p in PATHS for ev in labels[p]
              if isinstance(ev, dict) and ev.get("t") == "move" and ev.get("who") == "pc"]
     if moves:
-        if pa not in moves:
+        if pa not in moves and not any(ship and AT0.ship_goes(bc.save, bc.here, m) == ship
+                                       for m in moves if isinstance(m, str)):       # SHIPPLAY · the ship goes there, the PC stays aboard
             notes.append(f"pc_at_conflict:{moves[0]}|{pa}")
     elif pa != bc.here:
         # PLANPACE 11-10 · the director says where the scene IS — that answer stands (STABLE 1b) and the PC comes to
@@ -349,6 +375,17 @@ def pc_at_of(raw: dict, bc: BeatCtx, labels: dict, notes: list):
         except Exception:
             pass
         labels["always"].append({"t": "move", "who": "pc", "to": pa})
+        # FARPLACE 12-29 · the move was forgotten for the friend too: told as standing at the gate in Paris, left at school by the save. On a
+        # journey of hours the scene is the arrival, so whoever acts in it and stood with the PC came along.
+        way = AT0.find(bc.save, bc.here, pa, t_min=bc.now_min)
+        if way.get("ok") and way["min"] > 240:
+            own = {ev.get("who") for p in PATHS for ev in labels[p] if isinstance(ev, dict) and ev.get("t") in ("move", "exit")}
+            end = str((raw.get("beats") or {}).get("end") or "") if isinstance(raw.get("beats"), dict) else ""
+            for c in raw.get("cast") or []:              # named where the turn ENDS: a teacher who only said goodbye is not on the train
+                a = c.get("id") if isinstance(c, dict) else None
+                if isinstance(a, str) and a != "pc" and a not in own and a in bc.present and _names_in(bc.save, a, end):
+                    own.add(a)
+                    labels["always"].append({"t": "move", "who": a, "to": pa})
         notes.append(f"pc_at_move:{pa}")
     return pa
 
@@ -371,6 +408,22 @@ def _same_roof(save, a: str, b: str) -> bool:
         except Exception:
             return False
     return False
+
+
+def _stays(raw: dict, bc) -> dict:
+    """ZOMFIX 12-30 · ตึกปิดตาย T4-T6: the cast had มินตรา "นั่งลงบนเก้าอี้ในห้อง 512" while the same answer walked her out to
+    304; the engine moved her, the page kept her on the chair, and every label on her after that was lost.
+    → {id: the names of this room its `pos` carries, "" when only `next` says stay} for the cast the answer keeps here."""
+    out, name = {}, str(bc.save.place_name(bc.here) or "")
+    for c in raw.get("cast") or [] if isinstance(raw.get("cast"), list) else []:
+        if not isinstance(c, dict) or not isinstance(c.get("id"), str):
+            continue
+        nx = c.get("next") if isinstance(c.get("next"), dict) else {}
+        if nx.get("act") == "stay" and nx.get("at") in (None, "", bc.here):
+            out[c["id"]] = ""
+        elif len(name) >= 3 and re.search(re.escape(name) + r"(?!\d)", str(c.get("pos") or "")):
+            out[c["id"]] = str(c["pos"])
+    return out
 
 
 def _join_same_building(bc, raw: dict, labels: dict, notes: list) -> list:
@@ -431,6 +484,24 @@ def _join_same_building(bc, raw: dict, labels: dict, notes: list) -> list:
     return joined
 
 
+def _cast_walks_in(bc, raw: dict, labels: dict, pc_at, notes: list) -> None:
+    """TRUEHEART 12-27 · asked once and the answer still has them in the cast, while the save has them in another room of the
+    same building: the prose will show them either way (ยานขนส่ง: 35 of 190 turns — Lydia talked on the page and stood in the
+    engine room in the save). They walk in, through the same door as any `enter` (asleep · away · their own hand still refuse)."""
+    ends = {ev.get("to") for p in PATHS for ev in labels[p] if isinstance(ev, dict) and ev.get("t") == "move" and ev.get("who") == "pc"}
+    ends |= {pc_at} if pc_at else set()
+    named = {ev.get("who") for p in PATHS for ev in labels[p] if isinstance(ev, dict) and ev.get("t") in ("enter", "exit", "move")}
+    for c in raw.get("cast") or [] if isinstance(raw.get("cast"), list) else []:
+        cid = c.get("id") if isinstance(c, dict) else None
+        if not isinstance(cid, str) or cid == "pc" or cid not in bc.save.actors or cid in bc.present or cid in named:
+            continue
+        w = bc.save.where(cid)
+        if not w or w in ends or not _same_roof(bc.save, w, next(iter(ends), None) or bc.here):
+            continue
+        labels["always"].append({"t": "enter", "who": cid, "at": "mid", "why": str(c.get("do") or "เดินเข้ามา")[:120]})
+        notes.append(f"walks_in:{cid}")
+
+
 def check_plan(raw: dict, bc: BeatCtx, types=None) -> dict:
     """raw Auditor JSON → {"plan", "labels" {path: [ok labels]}, "rejected" [{t, why, path}], "notes" [..]}.
     A bad label is dropped ALONE and recorded — never the whole plan, never silently (plan 2.4.3)."""
@@ -472,7 +543,12 @@ def check_plan(raw: dict, bc: BeatCtx, types=None) -> dict:
             if "pc" in roles:                          # only an act WITH the PC: two NPCs alone are their own scene
                 bc.intimate_by_path[p].update(roles - {"pc"})
                 bc.intimate_with.update(roles - {"pc"})
+    bc.stays = _stays(raw, bc)
     pc_at = pc_at_of(raw, bc, labels, notes)
+    bc.walks_to = {ev.get("to") for p in PATHS for ev in labels[p] if isinstance(ev, dict) and ev.get("t") == "move" and ev.get("who") == "pc"
+                   and isinstance(ev.get("to"), str)}      # TRUEHEART 12-27 · "hand it over there", sent before the walk itself
+    if bc.final and "enter" in types:
+        _cast_walks_in(bc, raw, labels, pc_at, notes)
     # enter first: who is entering decides who else may act this turn
     order = sorted(((p, i, ev) for p in PATHS for i, ev in enumerate(labels[p])),
                    key=lambda x: ({"enter": 0, "trade": 1, "arouse": 3, "sex": 3}.get(x[2].get("t") if isinstance(x[2], dict) else None, 2),
@@ -489,7 +565,9 @@ def check_plan(raw: dict, bc: BeatCtx, types=None) -> dict:
             if hasattr(mod, "claim"):
                 mod.claim(ev, bc)                      # record what this label takes (enter / move / fill)
         else:
-            rejected.append({"t": ev.get("t") if isinstance(ev, dict) else None, "why": why, "path": path})
+            rejected.append({"t": ev.get("t") if isinstance(ev, dict) else None, "why": why, "path": path,
+                             **({"ev": {k: v for k, v in ev.items() if k != "t"}} if isinstance(ev, dict) and ev.get("t") in ("item", "trade") else {})})
+    bc.walks_to = set()                                  # from here on only a walk that was allowed counts: nothing is in reach where the PC never got to
     kept = {p: [ev for _i, ev in sorted(v, key=lambda x: x[0])] for p, v in kept.items()}
     # cast: people who are here, entering, or at the PC's destination; anonymous roles are always allowed
     bc.path = "always"
@@ -524,6 +602,15 @@ def check_plan(raw: dict, bc: BeatCtx, types=None) -> dict:
         nx = next_of(c.get("next"), bc, notes, cid)    # STABLE 2 · what they say they go off to do after this turn
         if nx:
             entry["next"] = nx
+            if dest and nx.get("at") == dest and nx.get("act") == "errand" and cid in bc.present and not bc.claimed("move", cid) \
+                    and not bc.claimed("exit", cid) and cid not in bc.intimate_with and "move" in types \
+                    and any(e.get("t") == "move" and e.get("who") == "pc" for e in kept["always"]):
+                mv = {"t": "move", "who": cid, "to": dest}      # PLOTFIX 12-26 · "she goes back to the beach too", walking beside the
+                if check_label(mv, bc, types) is None:         # PC, but no move label: she stayed behind for the next 4 turns
+                    types["move"].claim(mv, bc)
+                    kept["always"].append(mv)
+                    entry.pop("next", None)
+                    notes.append(f"walks_along:{cid}")
         pk = c.get("pick")                             # 5D · the [MIND] option they play (checked against the menu at ④)
         if isinstance(pk, str) and pk.strip():
             entry["pick"] = pk.strip()[:60]
@@ -586,6 +673,7 @@ def check_plan(raw: dict, bc: BeatCtx, types=None) -> dict:
             notes.append("force_unknown")
     elif isinstance(fr, dict) and fr:
         notes.append("force_unknown")
+    bc.stays = {}                                        # the planner's own labels only: an exit the machine adds later (a brain's pick) is not a slip
     return {"plan": plan, "labels": kept, "rejected": rejected, "notes": notes, "two_way": two_way,
             "refusals": list(bc.refusals)}
 

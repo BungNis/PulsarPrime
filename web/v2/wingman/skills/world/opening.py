@@ -100,11 +100,21 @@ def _start_places(proposal, places) -> tuple:
     return pid, places
 
 
+def lost_who(proposal: dict, reads: dict) -> list:
+    """The ids of `who` that nobody in the save, or waiting to be confirmed, carries."""
+    have = {str(a.get("id")) for a in (reads or {}).get("actors") or [] if isinstance(a, dict)} | {"pc"}
+    return [w for w in (str(x).strip().lower() for x in proposal.get("who") or []) if w and w not in have]
+
+
 def precheck(proposal: dict, db, reads: dict, view=None) -> dict:
     """STARTPIN 12-22 · a save with a generated galaxy: the opening needs a REAL address there. Invalid -> refused with why, never guessed."""
     from web.v2 import atlas
     from web.v2.cosmos import pinaddr as PA, world as W
     v = proposal.get("address")
+    lost = lost_who(proposal, reads)                        # PLOTFIX 12-26 · never dropped in silence
+    if lost:
+        return {"error": f"who: no person with id {', '.join(lost)} — make their cards first (npc), or ask the author to confirm the ones waiting from before, then send the opening again with "
+                         "their ids, or leave them out of the scene's text too"}
     if not W.enabled(db):
         return {"error": "address: this campaign has no generated galaxy — leave address out"} if v else {}
     pid, places = _start_places(proposal, atlas.load_places(view or db))

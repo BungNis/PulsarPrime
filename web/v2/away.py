@@ -53,6 +53,31 @@ def until(db, aid, now_min: int) -> int:
     return u if u > int(now_min) else 0
 
 
+def at_home(save, aid, place) -> bool:
+    """`place` is their own home or a room of it."""
+    from . import atlas as AT, lewd as LW
+    h = LW.home_of(save, aid, raw=True)
+    return bool(h and place) and h in AT.chain(save, place)
+
+
+def lodge(save, aid) -> str:
+    """ZOMFIX 12-30 · where they stay the nights for now ('' = at home)."""
+    from . import brain as B
+    p = B.state(save.db, aid).get("lodge")
+    return p if p in save.places else ""
+
+
+def set_lodge(save, aid, place: str = "") -> str:
+    """Stay at `place` from now on · their own home (or nothing) ends it. → the place now set."""
+    from . import brain as B
+    st = B.state(save.db, aid)
+    new = "" if not place or at_home(save, aid, place) else place
+    if new != (st.get("lodge") or ""):
+        st = {k: v for k, v in st.items() if k != "lodge"}
+        B.save_state(save.db, aid, dict(st, lodge=new) if new else st)
+    return new
+
+
 def line(save, now_min: int, ids) -> str:
     """[AWAY] for the planner: who is out on an errand and when they can be back."""
     from . import brain as B
@@ -66,5 +91,8 @@ def line(save, now_min: int, ids) -> str:
             out.append(f"{a}={save.name(a)} {st.get('away_for') or 'ออกไปทำธุระ'} @{save.where(a)} back ≥ {u // 60 % 24:02d}:{u % 60:02d}"
                        + ((" [solo: just got there, starts next turn" if sv["armed"] else f" [solo: near-finish {sv['cl']}, ~{sv['left']} min left")
                           + " — still at it off the page; it ends only by the clock or if someone walks in / is noticed peeping]" if sv else ""))
-    return ("[AWAY] (left on an errand — not back before that time: no enter, no lines in the scene; the PC may go to them) "
+    stays = [f"{a}={save.name(a)} @{lodge(save, a)}" for a in ids if lodge(save, a)]
+    tail = ("[LODGING] (stay the nights there, not at home, until a `lodge` label brings them back) " + " · ".join(stays)) if stays else ""
+    head = ("[AWAY] (left on an errand — not back before that time: no enter, no lines in the scene; the PC may go to them) "
             + " · ".join(out)) if out else ""
+    return "\n".join(x for x in (head, tail) if x)

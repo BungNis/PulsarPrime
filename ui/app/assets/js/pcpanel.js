@@ -122,6 +122,7 @@ window.PPPcPanel = (function () {
 
   /* ---- data ---- */
   async function refresh(force) {
+    if (window.PPQuest) PPQuest.refresh();             // QUEST Q2 · every place that re-reads the body re-reads the jobs too
     if (!v2 || !enabled) return;
     refreshRail();                                 // the marks on the buttons: every turn, whatever is open
     if (loading) return;
@@ -343,6 +344,23 @@ window.PPPcPanel = (function () {
     if (pane === 'npc' && npcPick) { paintNav(); await loadCard(npcPick); return; }
     if (pane === 'npc') paintNpc(); else paintNav();
   }
+  // AFFAIR 12-30 · the heart: this person begins something with someone else while the PC is away → the player is told
+  function heart(id, p) {
+    if (typeof p.mark !== 'boolean') return '';
+    const say = I18N.t(p.mark ? 'play.affair_on' : 'play.affair_off', { name: p.name });
+    return '<button type="button" class="npg-heart" data-heart="' + esc(id) + '" aria-pressed="' + p.mark + '" title="' + esc(say) + '" aria-label="' + esc(say) + '">' +
+      (p.mark ? '💗' : '♡') + '</button>';
+  }
+  async function toggleHeart(b) {
+    const id = b.dataset.heart, p = npcs && npcs.people && npcs.people[id];
+    if (!p || b.disabled) return;
+    b.disabled = true;
+    try {
+      const r = await (await fetch('/api/v2/npc_mark', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, on: !p.mark }) })).json();
+      if (typeof r.on === 'boolean') p.mark = r.on;
+    } catch (e) { console.warn('[pcpanel] mark failed', e); }
+    if (pane === 'npc' && !npcPick) { paintNpc(); body.querySelector('[data-heart="' + CSS.escape(id) + '"]')?.focus({ preventScroll: true }); }
+  }
   function paintNpc() {
     paintNav();
     turnEl.textContent = '';
@@ -365,7 +383,7 @@ window.PPPcPanel = (function () {
           esc(PPCard.initial({ name: p.name, head: { alias: p.alias || '' } })) + '</span><span class="pcd-mt"><b>' + esc(p.name) + '</b>' +
           '<span class="sb-meta">' + (p.stranger ? '<span class="sb-chip warn">' + esc(I18N.t('pcard.stranger')) + '</span>' : '') +
           (p.tier ? '<span class="sb-chip">' + esc(I18N.t('wm2.npc_g_' + p.tier) !== 'wm2.npc_g_' + p.tier ? I18N.t('wm2.npc_g_' + p.tier) : p.tier) + '</span>' : '') + '</span>' +
-          '<small>' + esc([p.role, (p.look || []).join(' · ')].filter(Boolean).join(' · ')) + '</small></span></button></li>';
+          '<small>' + esc([p.role, (p.look || []).join(' · ')].filter(Boolean).join(' · ')) + '</small></span></button>' + heart(id, p) + '</li>';
       }).join('') + '</ul></section>');
     }
     body.innerHTML = h.length ? h.join('') : '<div class="nd-empty">' + esc(I18N.t('play.npc_none')) + '</div>';
@@ -420,6 +438,8 @@ window.PPPcPanel = (function () {
         return;
       }
       if (pane === 'world' && world && PPWorldMap.onClick(e, $('#wm-pane'), world)) return;
+      const hb = e.target.closest('[data-heart]');
+      if (hb) { toggleHeart(hb); return; }
       const row = e.target.closest('.npg-row[data-npc]');
       if (row) {
         npcPick = row.dataset.npc; card = null;
@@ -452,6 +472,7 @@ window.PPPcPanel = (function () {
   }
   function setEnabled(on) {
     enabled = !!on && v2;
+    if (window.PPQuest) PPQuest.setEnabled(enabled);   // QUEST Q2 · the left jobs panel lives by the same gate
     if (!enabled && pane) setPane(null, false);   // a gate closing is not the viewer's choice — keep what they had
     // 7.1 brought the last pane back on a reload — PWIN: a window over the story does not open by itself (see the top)
     if (enabled) refresh();

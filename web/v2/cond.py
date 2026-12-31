@@ -118,6 +118,34 @@ def canon(node):
     return out
 
 
+def _words_hint(prov, cx=None) -> str:
+    """" (a · b · c)" — the words a value can be, or "" when they are not known."""
+    try:
+        ws = [str(w) for w in (prov["words"](cx) if prov.get("words") else []) or [] if w]
+    except Exception:
+        ws = []
+    return f" ({' · '.join(ws[:40])})" if ws else ""
+
+
+def _near(p: str, cx=None) -> str:
+    """DEPTHMARK 12-28 · an unknown name → the real ones that start the same (now.depth.vagina → now.depth · now.depth_zone)
+    with their words, else the closest spellings. Live: the Wingman guessed names for four runs, nobody told it the real one."""
+    import difflib
+    pats = {x["pat"]: x for x in V.PROVIDERS if "{" not in x["pat"]}
+    parts = str(p).split(".")
+    got = []
+    for i in range(len(parts) - 1, 1, -1):               # at least two parts: "now." alone would name everything
+        base = ".".join(parts[:i])
+        got = [x for x in pats if x == base or x.startswith((base + "_", base + "."))]
+        if got:
+            break
+    got = got or difflib.get_close_matches(str(p), list(pats), n=3, cutoff=0.75)
+    if not got:
+        return ""
+    return " — ค่าที่มีจริง: " + " | ".join(
+        f"{x} [{pats[x]['type']}]" + (f" ใช้ eq / in{_words_hint(pats[x], cx)}" if pats[x]["type"] == "word" else "") for x in got[:4])
+
+
 def _bool_numeric(node, prov) -> str:
     """"" or what is wrong: a yes/no value compared with a number (false forever) that the rewrite does not cover."""
     if prov["type"] != "bool":
@@ -356,12 +384,12 @@ def errors(node, *, mature: bool = True, has_to: bool = False, cx=None, who=None
         p = str(node["v"])
         prov = V.info(p)
         if not prov:
-            return [f"{p}: no such value (ยังไม่มีในเครื่อง)"]
+            return [f"{p}: no such value (ยังไม่มีในเครื่อง)" + _near(p, cx)]
         bn = _bool_numeric(node, prov)
         if bn:
             return [bn]
         if prov["type"] == "word" and any(o in node for o in NUM_OPS):     # a word is asked eq/ne/in — a number is never it
-            return [f"{p}: เป็นคำ เทียบด้วยตัวเลข ({'/'.join(o for o in NUM_OPS if o in node)}) ไม่ได้ — ใช้ eq / ne / in กับคำในรายการ"]
+            return [f"{p}: เป็นคำ เทียบด้วยตัวเลข ({'/'.join(o for o in NUM_OPS if o in node)}) ไม่ได้ — ใช้ eq / ne / in กับคำในรายการ{_words_hint(prov, cx)}"]
         if cx is not None and not V.known(p, cx, node.get("who") or who):
             errs.append(f"{p}: this person has no such value")
         if prov["adult"] and not mature:

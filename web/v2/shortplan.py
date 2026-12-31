@@ -1078,6 +1078,18 @@ def _append(save, who, p: dict, target: str, now_min: int) -> bool:
     return True
 
 
+def _own_flat(save, house: str, two) -> bool:
+    """ZOMFIX 12-30 · ตึกปิดตาย T4: 304, 512 and the penthouse hang under one tower, so an eight-floor block read as one house:
+    the wife sent up to the eighth floor was pulled back the same turn, the neighbour from 512 stood in the room unasked.
+    One of the two is a flat of its own = someone lives in it (or in a room of it), it has rooms of its own, and nobody's
+    home is the building itself. Bedrooms of a house and cabins of a ship have no rooms under them: as before."""
+    from . import atlas as AT, lewd as LW
+    homes = {h for h in (LW.home_of(save, a) for a in [PC] + list(save.npcs())) if h}
+    if house in homes:
+        return False
+    return any(AT.children(save, p) and any(p in AT.chain(save, h) for h in homes) for p in two)
+
+
 def same_dwelling(save, pa: str, pb: str) -> bool:
     """APPROACH 11-13 · two places in one dwelling: one is the other's room, or both are rooms of one house (a shared
     direct parent that is a building, not the town). The rule `walk_toward` has always used, read out so the pursuit
@@ -1096,7 +1108,7 @@ def same_dwelling(save, pa: str, pb: str) -> bool:
         par = save.places.get(ct[1]) or {}
         if str(par.get("layer_name") or "").strip() in TOWN_LAYERS or (save.town or {}).get("id") == ct[1]:
             return False                                   # the way there is a journey, not a step
-        return True
+        return not _own_flat(save, ct[1], (pa, pb))
     except Exception:
         return False
 
@@ -1110,6 +1122,9 @@ def walk_toward(save, who, target, now_min: int) -> bool:
     if not tp or not wp or tp == wp:
         return False
     if not same_dwelling(save, tp, wp):
+        return False
+    from . import away as _AW                        # ZOMFIX 12-30 · they have just gone out on something: not back before their time
+    if _AW.until(save.db, who, now_min):
         return False
     from . import intim as _IN                       # FACEHAB H2 12-12 · weak legs: they do not walk over (entering the PC's place is exempt)
     if _IN.weak_stay(save, who, tp, now_min):

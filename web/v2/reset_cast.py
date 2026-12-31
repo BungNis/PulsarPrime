@@ -144,6 +144,8 @@ def wipe_agent(db, layer: str, gone=(), say: bool = True) -> dict:
     if not w.is_dir():
         return out
     now = datetime.now().isoformat(timespec="seconds")
+    from .wingman import runs as RU
+    RU.clear(db)                                   # WINGKEEP · a paused job was about what is now gone
     rows = AG.thread_rows(db)
     drop = [r["run"] for r in rows if r.get("tags") and all(_in_layer(t, layer) for t in r["tags"])]
     if drop:

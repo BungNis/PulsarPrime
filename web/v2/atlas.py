@@ -119,6 +119,25 @@ def chain(save, pid: str) -> list:
     return out
 
 
+def own_ship(save, here: str, who: str = PC):
+    """SHIPPLAY 12-27 · the moving place (`mobile`) `who` owns and `here` is inside of — None when there is none."""
+    return next((q for q in chain(save, here) if (save.places.get(q) or {}).get("mobile") and owner_of(save, q) == who), None)
+
+
+def ship_goes(save, here: str, to: str):
+    """From inside one's own ship to `to`: the ship's id when the ship itself makes the way (all aboard go along) · None when one walks —
+    another room of the ship, the dock it lies at, or somewhere on that dock's own ground within a short walk."""
+    ship = own_ship(save, here)
+    if not ship or to not in save.places or to in chain(save, here) or ship in chain(save, to):
+        return None
+    dock = (save.places.get(ship) or {}).get("parent")
+    if dock and dock in chain(save, to):
+        w = find(save, dock, to, _free=True)
+        if w["ok"] and int(w["min"]) <= int(table(save.db)["in_turn_max_min"]):
+            return None
+    return ship
+
+
 def children(save, pid) -> list:
     return [q for q, p in save.places.items() if (p or {}).get("parent") == pid]
 
@@ -478,6 +497,27 @@ def dist_word(minutes: int) -> str:
         return f"เดินราว {minutes} นาที"
     h = minutes / 60
     return f"ราว {round(h)} ชั่วโมง" if h < 24 else f"ราว {round(h / 24, 1):g} วัน"
+
+
+def unexplored(save, pid: str, t_min: int) -> list:
+    """PLOTFIX 12-26 (live ติดเกาะ 2, T10) · open ways that start right here and lead somewhere the PC has not heard of: the forest
+    behind the beach. They can walk in without knowing its name — [(place, minutes)]. Not a hidden way, not a way that is shut,
+    and not where a story event still to come will take them (the beach, from inside the plane)."""
+    if known(save) is None:
+        return []
+    from . import plot as PLOT, schedule as SCH
+    kept = set()
+    if PLOT.has_plot(save.db):
+        kept = {q for c in SCH.active(save.db).values() if c.get("plot") and c.get("to") and not c.get("carried")
+                and c.get("state") not in SCH.DONE_STATES for q in chain(save, c["to"])}      # its island too
+    out = []
+    for q in dict.fromkeys(e["to"] for e in edges(save).get(pid) or []):
+        if q in kept or q not in save.places or pc_knows_place(save, q):
+            continue
+        w = find(save, pid, q, who=PC, t_min=t_min)
+        if w["ok"] and len(w["legs"]) == 1:
+            out.append((q, w["min"]))
+    return sorted(out, key=lambda x: (x[1], x[0]))
 
 
 def exits(save, pid: str, t_min: int) -> list:

@@ -52,8 +52,9 @@ def due(db, today: int) -> tuple:
     cap = int(table()["pace"][pace(db)])
     bad = set(table()["never_offscreen"])
     take, over, per_day = [], [], {}
+    seen = set(st["judged"]) | set(st["over_cap"])
     for i in queue_load(Path(db)):
-        if int(i["day"]) >= int(today) or _key(i) in st["judged"] or _key(i) in st["over_cap"]:
+        if int(i["day"]) >= int(today) or _key(i) in seen:
             continue
         if any(bad & set(o[4] or []) for o in i["options"]):
             over.append(i)
@@ -144,6 +145,18 @@ def apply(save, judged: list, now_min: int, turn: int, record=None) -> list:
     return made
 
 
+def _prune(db, today: int):
+    """CHRONICLE 12-29 · an item already decided leaves the queue two days later (its key stays in the state): nothing ever
+    took one out, so the file was rewritten whole for each new item — 1,427 items, 1,424 of them long decided."""
+    from .life import QUEUE, queue_load
+    st = state(db)
+    seen = set(st["judged"]) | set(st["over_cap"])
+    q = queue_load(Path(db))
+    keep = [i for i in q if int(i["day"]) >= int(today) - 2 or _key(i) not in seen]
+    if len(keep) < len(q):
+        write(Path(db).joinpath(*QUEUE), {"items": keep})
+
+
 def run_day(save, call_json, now_min: int, turn: int, record=None, guard=None) -> dict:
     """The whole gate for the closed days: due → one call → check → apply. `call_json(msgs)` is the host's model call
     (None = it failed: nothing is judged, the items wait for the next turn's try). `guard(fn)` wraps every WRITE (the
@@ -169,6 +182,7 @@ def run_day(save, call_json, now_min: int, turn: int, record=None, guard=None) -
         write(save.db.joinpath(*STATE), st)
         if raw is not None:
             out["facts"] = apply(save, check(raw, take, save), now_min, turn, record)
+        _prune(save.db, int(now_min) // 1440)
         return True
     if guard(_write) is None:
         out["dropped"] = True

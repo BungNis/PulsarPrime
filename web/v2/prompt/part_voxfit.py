@@ -143,37 +143,22 @@ def vox_cue(save, aid: str, state: str, turn: int, ctx: str = "general", n: int 
     return out
 
 
+# INNERVOICE 12-26 (owner: "by inference, not by a system") · no counts, no single form: the rule in inner_voice.txt says what a
+# thought is for and the model judges the scene. The old "one per character, two per turn, always quoted and tagged" is gone.
 INNER_VOICE_DIRECTIVE = (
     "[TURN_DIRECTIVE — governs THIS turn on the inner-voice axis]\n"
-    "The inner-voice layer is on, so [INNER_VOICE] applies to this turn: where a character present in the "
-    "scene is holding something back — feeling one thing and showing another — put ONE line of what "
-    "they are actually thinking on the page, in 'single quotes', with the thinker identifiable — "
-    "'เขาโกหก...' เธอคิด, or any wording that names the head it came from ('เสียงในหัวของเธอดังขึ้น'). "
-    "You may lean on the surrounding sentences ONLY while they are plainly about that same "
-    "character; name the thinker outright for the scene's first thought, whenever more than one "
-    "person present could be thinking it, and whenever the sentence before or after the thought is "
-    "about somebody else — a thought the reader has to stop and assign has already cost more than "
-    "it gave.\n"
-    "Writing the concealment from the OUTSIDE only — a tight grip, a level voice, a glance away — is "
-    "what this narration did before the layer existed, and it is not a substitute for the line inside "
-    "their head.\n"
-    "The marks are 'single quotes' and nothing else. NOT *asterisks* — those are already this "
-    "narration's mark for a sound no throat made (*แคร่ก*, *ก๊อก*), and a thought written in them is "
-    "indistinguishable from a floorboard. Not italics, not em-dashes, not a lead-in like "
-    "\"ในใจของเธอคิดว่า…\" left unquoted. If a thought needs to quote something inside itself, that "
-    "inner quotation takes \"double quotes\" so the outer 'single quotes' still bound the thought.\n"
-    "A thought has NO LISTENER, so it is not worded like speech: no ครับ/ค่ะ/นะคะ or honorifics even "
-    "from a character who is polite out loud, no explaining what they already know, no แปลว่า/ดังนั้น/"
-    "\"which means\" working-out, no obligation to finish the sentence. Inside the quotes they are an "
-    "I, never a she — and the pronoun is the one they use in their own head (ผม/ดิฉัน spoken → กู/ฉัน/"
-    "เรา thought), which is usually not the one in their mouth. Usually shorter than their spoken "
-    "lines because the listener's half is gone — but length is an outcome, not a target. The examples "
-    "here are SHAPES, never lines to reuse — write this character's words for this moment. "
-    "Under fear, pain or arousal it degrades further — repeats, breaks off, one syllable; a tidy "
-    "paragraph of introspection at that moment is the layer failing.\n"
-    "Ceiling two per turn, one per character, and none at all when nobody present is concealing "
-    "anything. NEVER the player character's — their head belongs to the player. Never a plan, never "
-    "anything that character has no way of knowing, and nobody in the scene hears it.")
+    "The inner-voice layer is on, so [INNER_VOICE] applies to this turn. What the PC just said or did lands "
+    "INSIDE someone here: let the reader be there when it does. Whose mind, where, for how long and in which form is your "
+    "judgment of this scene and this person; there is no number to meet and no limit to keep. A blush, a tight grip or a "
+    "glance away is only the outside of it, and does not stand in for it.\n"
+    "Vary the form: exact words in 'single quotes', narration that slips into their voice with no marks, a memory or a "
+    "judgment told, a thought that cuts between two spoken lines, a thread that comes back changed. NOT *asterisks* "
+    "(sounds), not italics or dashes, not \"เธอคิด\" as a label every time — but never leave the reader unsure whose it is.\n"
+    "A thought has NO LISTENER: no ครับ/ค่ะ, no explaining, no แปลว่า/ดังนั้น; it is in this character's own head-voice. "
+    "Close, afraid or in pain it shortens and breaks; it never re-describes what the bodies are doing. Examples are "
+    "SHAPES, never lines to reuse.\n"
+    "NEVER the player character's — their head belongs to the player. Never anything that character has no way of "
+    "knowing, and nobody in the scene hears it.")
 
 # COST 11-11 · the two long asks above are STATIC text. Kept at the tail they were cache-miss on every turn
 # (measured: narrator D ≈ 10k chars, 5.8k of it these two). `MOVE_STATIC` puts the full text in the cached
@@ -181,10 +166,20 @@ INNER_VOICE_DIRECTIVE = (
 # W12 warns a rule stated far from the decision can lose force — hence the A/B (tools/probes/cost_cache_probe.py).
 MOVE_STATIC = True
 INNER_VOICE_POINTER = (
-    "[TURN_DIRECTIVE — governs THIS turn on the inner-voice axis] The inner-voice layer is on and its full "
-    "rule is in your instructions above — apply it exactly: where someone here is holding something back, "
-    "ONE line of what they actually think, in 'single quotes', thinker named; at most two per turn, and NEVER "
-    "the player character's.")
+    "[TURN_DIRECTIVE — governs THIS turn on the inner-voice axis] [INNER_VOICE] above applies in full: this scene is told "
+    "from inside them as well as from outside, in ordinary talk too, not only in big moments. Before writing, settle for "
+    "each of them: what did that just do to them, what do they want from this moment, and what will they not say? Then "
+    "let the reader hear it in their own head-voice where it falls — quoted, blended into the narration, a memory, "
+    "against their own spoken line, or a thread that changes. How much is your reading of the scene, no number. A face, "
+    "a hand or a blush is the outside and does not stand in for it. SHAPE only, never these words — outside: "
+    "แก้มเธอแดงขึ้น เธอหลบตาไปทางผนัง · inside: แก้มเธอแดงขึ้น บ้าจริง โตจนป่านนี้แล้วยังแพ้คำแค่นี้ เธอหลบตาไปทางผนัง. "
+    "NEVER the player character's head.")
+
+
+def inner_ask(tc, here) -> str:
+    """INNERVOICE 12-26 · the pointer with the people it is about. Without names the plain talk turns stayed outside everyone."""
+    names = " · ".join(tc.save.name(a) for a in here if a != "pc")
+    return INNER_VOICE_POINTER + (f" Minds open to you this turn: {names}." if names else "")
 VOICE_POINTER = (
     "[TURN_DIRECTIVE — governs THIS turn on the voice axis] If a sound is made this turn its full rule "
     "is in your instructions above — apply it exactly: TRANSCRIBE the sound itself in \"quotes\", using the "
@@ -238,8 +233,9 @@ PC_WORDS_DIRECTIVE = (
 
 
 def player_words(tc) -> list:
-    """The player's own quoted speech this turn — returned verbatim, quotes included."""
-    raw = str(getattr(tc, "player_input", "") or "")
+    """The player's own quoted speech this turn — returned verbatim, quotes included. LORDFIX 12-29 · not what stands before a time skip:
+    it was said before the span (three asks to say it "this turn" put last month's order into the new day's mouth, 3 of 3)."""
+    raw = str(getattr(tc, "player_input", "") or "")[int(getattr(tc, "skip_from", 0) or 0):]
     return [m.group(0) for m in SPEECH_QUOTE.finditer(raw) if len(m.group(0)) > 2]
 
 

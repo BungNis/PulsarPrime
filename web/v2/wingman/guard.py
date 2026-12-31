@@ -123,12 +123,22 @@ def _typed(file: str, key: str, value) -> list:
             continue
         if "num" in ok and got == "text":
             try:
-                float(v)
-                continue                            # "170" — the readers take it
-            except ValueError:
+                from ..values import num
+                num(v)
+                continue                            # "170" · SIAMFIX: "65/2" too — values.dump_num writes it, the readers take it
+            except (ValueError, ZeroDivisionError):
                 pass
         out.append(f"{file} › {k}: ช่องนี้เป็น{'/'.join(_KIND_TH[x] for x in ok)} แต่ค่าใหม่เป็น{_KIND_TH[got]}")
     return out
+
+
+def _misplaced(f: str, key: str, value) -> list:
+    """ZOMFIX 12-30 · `desire_to` is the /ใกล้ชิด form's word, not a field of the file: written there nobody reads it and every
+    desire stays 0 (ตึกปิดตาย). Refused with the place it lives in."""
+    m = re.fullmatch(r"Actors/([^/]+)/intim\.json", f)
+    if not m or value is None or not (key.split(".")[0] == "desire_to" or (key == "" and isinstance(value, dict) and "desire_to" in value)):
+        return []
+    return [f"{f}: desire_to ไม่ใช่ช่องของไฟล์นี้ เกมไม่อ่าน — เขียนทีละคนที่ Actors/{m.group(1)}/intim/<id ของอีกคน>.json key \"desire\" (0–100)"]
 
 
 def _one(db: Path, w) -> list:
@@ -151,7 +161,7 @@ def _one(db: Path, w) -> list:
             [f"{f}: ไฟล์ข้อความเขียนได้ทั้งไฟล์เท่านั้น (key \"\" · ค่าเป็นข้อความหรือ None)"]
     if SRC.rules_kind(f) is not None:
         return []                                   # rulebook.lock owns World/rules/*.json (rank + its own file)
-    typed = _typed(f, key, value)
+    typed = _typed(f, key, value) or _misplaced(f, key, value)
     if typed:
         return typed
     if key == "" and value is None:
@@ -253,8 +263,9 @@ def check(db, writes, base=()) -> list:
     db = Path(db)
     writes, base = list(writes or []), list(base or [])
     errs = []
+    from web.v2 import agedoor
     for w in writes:
-        errs += _one(db, w)
+        errs += _one(db, w) + agedoor.mark_errors(db, w.get("file"), w.get("key"), w.get("value"))
     if not errs:
         errs += _addresses(db, writes, base)
     if errs or not any(_removes_something(w) for w in writes):

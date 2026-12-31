@@ -187,6 +187,10 @@ def evaluate(db) -> dict:
     n_pend = sum(1 for r in NP_.roster(db) if r["pending"])
     items.append(item("npc_pending", "yellow", f"คนที่ยังรอเติม {n_pend} คน (ยังไม่มีหน้าตา/นิสัย/ที่อยู่)",
                       f"{n_pend} people still waiting to be filled (no looks/mind/home yet)", n_pend == 0, "npc/fill"))
+    # ZOMFIX 12-30 · a filled card with no home and no place stands nowhere: never in a scene, reached by nobody
+    lost_ = nowhere(db, {r["id"] for r in NP_.roster(db) if r["pending"]})
+    items.append(item("npc_nowhere", "yellow", f"คนที่ยังไม่มีที่อยู่ในแผนที่ ({len(lost_)}): " + ", ".join(lost_),
+                      f"People who are nowhere on the map ({len(lost_)}): " + ", ".join(lost_), not lost_, "npc/fill"))
     # WANT W3 (10-25) · a mature story whose cards aim someone at a named person (their sexual drive line names them) while
     # the machine's desire toward them is 0 — every system that picks a target would miss them (🟡 · fixed in /ใกล้ชิด)
     if (meta or {}).get("mature"):
@@ -345,6 +349,17 @@ def evaluate(db) -> dict:
             "completeness": [{"id": i, "label": _L(th, en), "items": r} for i, th, en, r in groups]}
 
 
+def nowhere(db, skip=()) -> list:
+    """The names of the living, filled people whose place comes out empty."""
+    from web.v2.scene import Save
+    try:
+        save = Save(db)
+        return [save.name(a) for a in save.npcs() if a not in skip and not save.where(a)
+                and not (save.actors.get(a) or {}).get("dead") and not (Path(db) / "Actors" / a / "dead.json").is_file()]
+    except Exception:
+        return []
+
+
 def want_gaps(db) -> list:
     """WANT W3 · [(a, x)] an NPC whose `drive` (the sexual drive line) names another person (their name or id) while the
     desire toward that person (Actors/<a>/intim/<x>.json) is 0."""
@@ -366,13 +381,15 @@ def want_gaps(db) -> list:
     for f in sorted(root.iterdir()):
         if not f.is_dir() or f.name == PC:
             continue
-        drive = str((_read(f / "intim.json", {}) or {}).get("drive") or "")
+        body = _read(f / "intim.json", {}) or {}
+        drive = str(body.get("drive") or "")
+        lost = body.get("desire_to") if isinstance(body.get("desire_to"), dict) else {}   # ZOMFIX · set where the game does not read
         from web.v2 import want as _WT
         gw = _WT.table().get("goal_words") or []
         aimed = {str(g.get("who")) for g in ((_read(f / "goals.json", {}) or {}).get("goals") or [])
                  if isinstance(g, dict) and g.get("who") and any(w in str(g.get("why") or "") for w in gw)}
         for x, ns in sorted(names.items()):
-            if x == f.name or not (x in aimed or (drive and any(n in drive for n in ns))):
+            if x == f.name or not (x in aimed or lost.get(x) or (drive and any(n in drive for n in ns))):
                 continue
             if int((_read(f / "intim" / f"{x}.json", {}) or {}).get("desire") or 0) == 0:
                 out.append((f.name, x))

@@ -27,14 +27,14 @@ STATES = ("plan", "near", "fired", "adapted", "cancelled")
 DECIDED = ("fired", "adapted", "cancelled")
 HARD = ("lock", "flex", "cut")
 CONDS = ("alive", "at_place", "with_pc", "in_faction", "faction_rel", "exists", "pc_knows", "has_power", "beat",
-         "after_day", "before_day", "value")
+         "after_day", "before_day", "value", "world")          # world: a lasting fact of World/worldline.json (WORLDLINE 12-29)
 # UNLK L4 · `value` = any value of the variable registry (vars.py): {"c":"value","v":"rel.like","who":"liz","to":"pc",
 # "op":">=","n":60} — a relationship · a meter · a count … the same reader the unlocks use (cond.py)
 VALUE_OPS = {">=": "gte", "<=": "lte", ">": "gt", "<": "lt", "==": "eq", "!=": "ne"}
 # 8E real model: "silas at the harbour" was judged a day early (he was home that evening) and the betrayal looked for a
 # stand-in while silas was alive and could still walk there. Where/when words are judged only once the beat is DUE;
 # before that (near · a forecast) only what cannot come back counts (alive · exists · faction …).
-ONLY_AT_DUE = ("at_place", "with_pc", "after_day", "before_day", "value")   # a value can still come back
+ONLY_AT_DUE = ("at_place", "with_pc", "after_day", "before_day", "value", "world")   # a value can still come back
 _T = None
 
 
@@ -137,7 +137,9 @@ def cond_ok(save, c: dict, now_min: int, st: dict = None, overlay: dict = None):
     if k == "alive":
         return bool(who) and who in save.actors and not dead(who)
     if k == "at_place":
-        return where(who) == c.get("place")
+        from . import atlas                              # SHIPPLAY 12-27 · a room of the ship is the ship, a ship at the dock is at the dock
+        w = where(who)
+        return bool(w) and (w == c.get("place") or c.get("place") in atlas.chain(save, w))
     if k == "with_pc":
         return bool(who) and not dead(who) and where(who) == where(PC)
     if k == "in_faction":
@@ -171,6 +173,11 @@ def cond_ok(save, c: dict, now_min: int, st: dict = None, overlay: dict = None):
         op = VALUE_OPS.get(str(c.get("op") or ">="), "gte")
         node = {"v": c.get("v"), **({"to": c["to"]} if c.get("to") else {}), op: c.get("n") if c.get("n") is not None else c.get("is")}
         return CD.ev(V.Cx(save, now_min), node, who or PC)
+    if k == "world":
+        from . import worldline as WL                    # true/false of the world as play has it; None = not known (yet)
+        doc = WL.load(save.db)
+        on = WL.standing_on(doc, c.get("id")) if doc else None
+        return None if on is None else on == (c.get("on") is not False)
     return None
 
 
@@ -196,6 +203,21 @@ def candidates(save, beat: dict, role: str, now_min: int, overlay=None) -> list:
     return out[: int(table()["max"]["candidates"])]
 
 
+def waiting_on(beats: dict, beat: dict, st: dict, overlay=None) -> list:
+    """PLOTFIX 12-26 · the beats this one follows ({"c": "beat"}) that are not decided yet. Not a broken condition: it waits
+    (live ติดเกาะ: "crash after storm" was judged on turn 1, before the storm, and the whole chain was cancelled)."""
+    ov = (overlay or {}).get("beat") or {}
+    return [c["id"] for c in beat.get("conds") or [] if c.get("c") == "beat" and c.get("id") in beats
+            and (ov.get(c["id"]) or state_of(st, c["id"])) not in DECIDED]
+
+
+def world_open(save, beat: dict, now_min: int) -> bool:
+    """WORLDLINE 12-29 · the beat rests on a lasting fact nobody can vouch for yet: it waits, it is neither played nor broken."""
+    from . import worldline as WL
+    conds = [c for c in beat.get("conds") or [] if c.get("c") == "world"]
+    return bool(conds) and WL.load(save.db) is not None and any(cond_ok(save, c, now_min) is None for c in conds)
+
+
 def check_beat(save, beat: dict, now_min: int, st: dict = None, overlay=None, hold_: str = "mid", due: bool = False) -> dict:
     """The three butterfly cases (13.2) for one beat → {id, case: ok|adapt|cancel, broken: [cond], roles: {role: [cands]}}.
     ok = every condition holds · adapt = only swappable roles broke and each has someone to take over · cancel = the duty
@@ -203,7 +225,10 @@ def check_beat(save, beat: dict, now_min: int, st: dict = None, overlay=None, ho
     `free` never adapts: it reports what broke and lets the beat lapse."""
     fn = table(save.db)["functions"].get(beat.get("fn")) or {"roles": {}}
     roles = beat.get("role") or {}
+    st = st or load_state(save.db)
+    wait = waiting_on(load_beats(save.db), beat, st, overlay)
     broken = [c for c in beat.get("conds") or [] if (due or c.get("c") not in ONLY_AT_DUE)
+              and not (c.get("c") == "beat" and c.get("id") in wait)
               and cond_ok(save, c, now_min, st, overlay) is False]
     out = {"id": beat["id"], "case": "ok", "broken": broken, "roles": {}}
     if not broken:
@@ -352,6 +377,88 @@ def cancel(save, bid, now_min, turn, why="", by="auditor") -> list:
     return rows
 
 
+def _after_parent(b, st, act, now_min):
+    """The minute this beat should come at when the beat it follows came later than planned (None: nothing to shift)."""
+    out = None
+    for c in b.get("conds") or []:
+        if c.get("c") != "beat":
+            continue
+        rec, pc, me = (st["beats"].get(c.get("id")) or {}), _card_of(act, c.get("id")), _card_of(act, b["id"])
+        if rec.get("t_min") is None or not pc or pc.get("due_min") is None or not me or me.get("due_min") is None:
+            continue
+        gap = max(0, int(me["due_min"]) - int(pc["due_min"]))
+        if int(rec["t_min"]) > int(pc["due_min"]):
+            out = max(out or 0, int(rec["t_min"]) + gap, int(me["due_min"]))
+    return None if out is None else max(out, int(now_min))
+
+
+def tell_places(save, b, now_min: int):
+    """TRUEHEART 12-27 ฉ7 · a beat that happened and names a place tells the PC that place exists (ordered to report at จุดตรึงคอร์วิน, and
+    the map did not have it). The place's own whole name in the beat's text, or the beat's `to`."""
+    from . import atlas
+    text = f"{b.get('what') or ''} {b.get('effect') or ''}"
+    for pid, p in list(save.places.items()):
+        name = str(p.get("name") or "")
+        if pid == b.get("to") or len(name) >= 6 and name in text:
+            for q in reversed(atlas.chain(save, pid)):
+                atlas.learn(save, place=q, how="heard", t_min=now_min)
+
+
+def heard_places(save, prose: str, player: str, now_min: int) -> list:
+    """TRUEHEART 12-27 · a place somebody names aloud in front of the PC is on the PC's map from then on ("deliver it to Halden station", and the
+    next turn the trip there was refused: never heard of). Spoken lines only, whole names only, never one the player brought up themselves."""
+    from . import atlas
+    from .postcheck import quotes
+    said, out = " ".join(quotes(prose or "")), []
+    for pid, p in list(save.places.items()):
+        name = str(p.get("name") or "")
+        if len(name) >= 6 and name in said and name not in (player or "") and not atlas.pc_knows_place(save, pid):
+            for q in reversed(atlas.chain(save, pid)):
+                atlas.learn(save, place=q, how="heard", t_min=now_min)
+            out.append(pid)
+    return out
+
+
+BREATH_MIN = 180        # story time after one beat before another with no hour of its own comes
+ASK_MAX = 2             # turns an event with the author's own hour may be led up to before it must happen
+
+
+def _no_drag(save, beats, sched):
+    """PLOTFIX 12-26 (live ติดเกาะ 2, T5-T7) · the crash fell due at 10:00 and the Auditor neither landed nor deferred it: three
+    turns of a shaking plane, and its grace is three days. An event whose hour the author named gets ASK_MAX turns of
+    lead-up; then it is the machine's (sched["force"]). A defer moves due_min and starts the count again. An event without
+    an hour keeps waiting for a fitting moment, as before."""
+    from . import schedule as SCH
+    for c in list(sched.get("due") or []):
+        b = beats.get((c.get("plot") or {}).get("beat")) or {}
+        if not (b.get("when") or {}).get("at"):
+            continue
+        a = c.get("asked") or {}
+        n = int(a.get("n") or 0) if a.get("due") == c.get("due_min") else 0
+        if n >= ASK_MAX:
+            sched["due"].remove(c)
+            sched.setdefault("force", []).append(c)
+            continue
+        c["asked"] = {"due": c.get("due_min"), "n": n + 1}
+        SCH.save_card(save.db, c)
+
+
+def _not_there(save, sched):
+    """PLOTFIX 12-26 (live T10) · "land" was said, the PC still sits in the plane: where the event leaves them (`to`) is a fact
+    the machine can read, so it does not ask — the event happens this turn."""
+    from . import atlas, schedule as SCH
+    at = set(atlas.chain(save, save.here()))
+    for c in list(sched.get("placed") or []):
+        if not c.get("to") or c.get("carried"):
+            continue
+        if c["to"] in at:                                # brought there once: where they walk later is their own business
+            c["carried"] = True
+            SCH.save_card(save.db, c)
+        else:
+            sched["placed"].remove(c)
+            sched.setdefault("force", []).append(c)
+
+
 def tick(save, now_min: int, turn: int, sched: dict, record=None) -> dict:
     """What the plot does this turn (13.2 · 13.4): ① cards play closed → fired / cancelled · ② a condition-only beat whose
     condition came true → due now · ③ a beat near or due: the three cases — ok · adapt (pending for the Auditor's
@@ -372,6 +479,7 @@ def tick(save, now_min: int, turn: int, sched: dict, record=None) -> dict:
         if not c or state_of(st, bid) in DECIDED:
             continue
         if c.get("state") == "done":                                                       # ①
+            tell_places(save, b, now_min)
             rows.append(_row(st, bid, "fired" if not (st["beats"].get(bid) or {}).get("role_now") else "adapted",
                              now_min, turn, case="fired", by="play"))
             continue
@@ -385,9 +493,33 @@ def tick(save, now_min: int, turn: int, sched: dict, record=None) -> dict:
                 sched.setdefault("due", []).append(c)
             else:
                 continue
+        if c.get("placed"):                                                                # PLOTFIX · on the page, waiting for the
+            drop.add(c["id"])                                                              # Auditor's word that it really happened
+            continue
         status = SCH.status(c, now_min, save.db)
         if status not in ("near", "due", "over"):
             continue
+        if status == "due" and not (b.get("when") or {}).get("at") and not any(x.get("c") == "beat" for x in b.get("conds") or []) and any(
+                s.get("s") in ("fired", "adapted") and x != bid and 0 <= int(now_min) - int(s.get("t_min") or -10 ** 9) < BREATH_MIN for x, s in st["beats"].items()):
+            drop.add(c["id"])                                                              # TRUEHEART 12-27 ฉ4 · another beat has only just happened: this one can wait
+            continue
+        if status in ("due", "over"):                                                      # PLOTFIX · it follows a beat still to come,
+            if waiting_on(beats, b, st) or world_open(save, b, now_min):                                                   # or one that came late: keep the author's gap
+                drop.add(c["id"])
+                continue
+            late = _after_parent(b, st, act, now_min)
+            if late is not None and not c.get("gapped"):
+                SCH.move(save.db, c["id"], late, now_min, turn, "keeps its distance from the beat before it")
+                c = SCH.get(save.db, c["id"])
+                c["gapped"] = True
+                SCH.save_card(save.db, c)
+                if late > now_min:
+                    drop.add(c["id"])
+                    continue
+                status = SCH.status(c, now_min, save.db)
+                if status == "due":
+                    drop.add(c["id"])
+                    sched.setdefault("due", []).append(dict(c, _again=True))
         v = check_beat(save, dict(b, role=dict(b.get("role") or {}, **((st["beats"].get(bid) or {}).get("role_now") or {}))),
                        now_min, st, hold_=hold_, due=status in ("due", "over"))
         if v["case"] == "cancel":                                                          # ③ case 3
@@ -415,7 +547,10 @@ def tick(save, now_min: int, turn: int, sched: dict, record=None) -> dict:
                 rows.append(_row(st, c["plot"]["beat"], "cancelled", now_min, turn, case="lapse", by="machine"))
                 drop.add(c["id"])
     for k in ("due", "force"):
-        sched[k] = [c for c in sched.get(k) or [] if c["id"] not in drop]
+        sched[k] = [c for c in sched.get(k) or [] if c["id"] not in drop or c.pop("_again", None)]
+    if hold_ != "free":
+        _no_drag(save, beats, sched)
+        _not_there(save, sched)
     save_state(save.db, st)
     log_butterfly(save.db, [r for r in rows if not r.pop("logged", False)])
     if record and rows:

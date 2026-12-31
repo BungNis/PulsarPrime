@@ -30,19 +30,47 @@ def table() -> dict:
     return _T
 
 
+_ROWS = {}         # CHRONICLE 12-29 · path → (stamp, rows): a skip read facts.jsonl whole 2,663 times in 3 days (3/4 of its time)
+_ROWS_MAX = 400
+
+
+def _stamp(fp: Path):
+    try:
+        s = fp.stat()
+    except FileNotFoundError:
+        return None
+    return s.st_ino, s.st_mtime_ns, s.st_size
+
+
 def _jsonl(fp: Path) -> list:
-    if not fp.exists():
+    """The file's rows, parsed once per version of the file (every write here is an atomic replace: new inode, new stamp —
+    an undo or a restored snapshot too). The rows are shared: read them, never edit one in place."""
+    k, st = str(fp), _stamp(fp)
+    if st is None:
+        _ROWS.pop(k, None)
         return []
-    return [json.loads(l) for l in fp.read_text(encoding="utf-8").splitlines() if l.strip()]
+    hit = _ROWS.get(k)
+    if hit and hit[0] == st:
+        return list(hit[1])
+    rows = [json.loads(l) for l in fp.read_text(encoding="utf-8").splitlines() if l.strip()]
+    if _stamp(fp) == st:                                 # not replaced while it was being read
+        while len(_ROWS) >= _ROWS_MAX:
+            _ROWS.pop(next(iter(_ROWS), None), None)
+        _ROWS[k] = (st, rows)
+    return list(rows)
 
 
 def _append(fp: Path, rows: list):
     """Append-only, one atomic rewrite (a torn line would poison every later read)."""
     from web.engine.storage import _atomic_write_path
     fp.parent.mkdir(parents=True, exist_ok=True)
+    had, st0 = _ROWS.get(str(fp)), _stamp(fp)
     old = fp.read_bytes() if fp.exists() else b""
     new = old + "".join(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n" for r in rows).encode("utf-8")
     _atomic_write_path(fp, lambda f: f.write(new))
+    st1 = _stamp(fp)
+    if had and had[0] == st0 and st1 and st1[2] == len(new):      # the parsed rows grow with the file (through JSON: what a re-read gives)
+        _ROWS[str(fp)] = (st1, had[1] + [json.loads(json.dumps(r, ensure_ascii=False)) for r in rows])
 
 
 def facts_fp(db):
@@ -50,6 +78,25 @@ def facts_fp(db):
 
 
 _BATCH = {}        # LIVINGWORLD W2 · str(db) → {"n": rows on disk, "rows": pending} while a day pass batches its facts
+
+
+_BY_ID = {}        # str(facts file) → (stamp, {id: fact})
+
+
+def _facts_ro(db) -> dict:
+    """`facts` without the copy, for a reader in a loop: never written to by the caller."""
+    if (_BATCH.get(str(db)) or {}).get("rows"):
+        return facts(db)
+    fp = facts_fp(db)
+    k, st = str(fp), _stamp(fp)
+    hit = _BY_ID.get(k)
+    if hit and st and hit[0] == st:
+        return hit[1]
+    out = {f["id"]: f for f in _jsonl(fp)}
+    if st and _stamp(fp) == st:
+        _BY_ID.clear()                                   # one campaign at a time is played
+        _BY_ID[k] = (st, out)
+    return out
 
 
 def facts(db) -> dict:
@@ -133,7 +180,7 @@ def forget_since(db, aid, since_min: int) -> int:
 def recalled(db, aid, now_min: int) -> list:
     """What comes to mind now: everything big, small things only while fresh (8 · the data stays, the mind forgets).
     → [(fact, line)] newest first."""
-    fs = facts(db)
+    fs = _facts_ro(db)
     keep = int(table()["forget_small_days"]) * 1440
     out = [(fs[f], r) for f, r in lines(db, aid).items() if f in fs
            and (fs[f]["weight"] == "big" or int(now_min) - int(r["t_min"]) <= keep)]
@@ -179,15 +226,20 @@ def spread(save, day: int, seed: str, settle: bool = False, to_pc: bool = False)
             x = (p["_known"].get(tid) or {}).get("rumor_twist")
             if x is not None:
                 twist_x *= Fraction(str(x))
+        top = Fraction(str(t["share"])) * talk            # the chance at bond 100
         for hearer in REL.others(save.db, teller):
             if (hearer == PC and not to_pc) or (hearer != PC and hearer not in save.actors):
+                continue
+            # SIAMFIX · the draw first: most pairs would not pass anything on today even at the fullest bond, so their file stays shut (half of a long skip was here)
+            draws = [(f, r, u) for f, r in mine if (u := _u(seed, "spread", f["id"], teller, hearer, day)) < top]
+            if not draws:
                 continue
             rec = REL.settle(save.db, teller, hearer, day, lag=int(t.get("settle_lag", 30))) if settle else REL.now(save.db, teller, hearer, day)
             if not rec or rec["axes"]["bond"] < t["min_bond"]:
                 continue
-            for f, r in mine:
-                chance = rec["axes"]["bond"] / 100 * Fraction(str(t["share"])) * talk
-                if _u(seed, "spread", f["id"], teller, hearer, day) >= chance:
+            chance = rec["axes"]["bond"] / 100 * Fraction(str(t["share"])) * talk
+            for f, r, u in draws:
+                if u >= chance:
                     continue
                 twist = int(r.get("twist", 0)) + (1 if _u(seed, "twist", f["id"], teller, hearer) < Fraction(str(t["twist_base"])) * twist_x else 0)
                 conf = max(int(t["min_conf"]), int(int(r["conf"]) * Fraction(str(t["conf_x"]))) - twist * int(t["twist_conf"]))

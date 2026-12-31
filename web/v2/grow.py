@@ -99,6 +99,9 @@ def wanted(save, aid, st, now_min, t=None) -> list:
     from . import tiers as TI, rel as REL
     t = t or table(save.db)
     tier = TI.tier_of(save, aid)
+    from . import realfolk as RF
+    if (save.actors.get(aid) or {}).get("real_ask") and not RF.canon(save.db, aid):
+        return []                                        # REALFOLK 12-30 · the records come first
     want = []
     free = lambda p: not _ok(st, p) and not _spent(st, p, t)
     if tier in ("support", "main") and free("G1"):
@@ -107,7 +110,7 @@ def wanted(save, aid, st, now_min, t=None) -> list:
         want.append("G2")
     if tier == "main" and (_ok(st, "G1") or "G1" in want) and free("G3"):
         want.append("G3")
-    if free("G4") and adult_due(save, aid, now_min):
+    if free("G4") and not RF.real(save.db, aid) and adult_due(save, aid, now_min):      # never written for somebody who truly lived
         if not _ok(st, "G1") and "G1" not in want and free("G1"):
             want.insert(0, "G1")                         # the adult layer is written on a person, not on a blank
         want.append("G4")

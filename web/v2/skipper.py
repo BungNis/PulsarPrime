@@ -92,6 +92,12 @@ def stops(save, t0: int, t1: int) -> list:
             and c.get("due_min") is not None and int(t0) < int(c["due_min"]) <= int(t1)]
 
 
+def fate_stop(save, t0: int, t1: int):
+    """LORDFIX 12-29 (เจ้านาย: "หยุดเฉพาะนัดชี้ชะตา") · the first day inside the skip when others decide the PC's fate: played, never
+    slept through (a council's verdict on the PC was a "พลาด" line in the news). → its card | None."""
+    return min((c for c in stops(save, t0, t1) if c.get("sort") == "fate"), key=lambda c: (int(c["due_min"]), c["id"]), default=None)
+
+
 def window(save, t0: int, minutes: int) -> dict:
     """What the pre-skip window shows: the span in words · the cards inside it · the activities and their choices."""
     from . import reveal as RV
@@ -188,6 +194,8 @@ def money_span(save, aid: str, tier: str, d0: int, d1: int):
 def _long_chunk(save, a: int, b: int, seed: str, turn: int, stats: dict):
     t = table(save.db)
     tr = TI.tiers(save)
+    from . import trip as TRIP                           # FARPLACE 12-29 · who came along on a long journey
+    along = TRIP.before(save)
     memo = {}
     for aid in save.npcs():
         if LC.is_dead(save.db, aid):
@@ -231,6 +239,7 @@ def _long_chunk(save, a: int, b: int, seed: str, turn: int, stats: dict):
         money_span(save, aid, tier, a // 1440, b // 1440)
         L._place_extra(save, aid, b, stats)          # where their schedule has them at the chunk's end
         stats["walked"] += 1
+    TRIP.keep(save, along, b)
 
 
 def exert_minutes(save, a: int, b: int, choice: dict) -> list:
@@ -313,7 +322,7 @@ def _pc_span(save, a: int, b: int, seed: str, size: str, choice: dict, out: dict
 
 
 def run(save, t0: int, t1: int, seed: str, turn: int, choice: dict, call_json=None, record=None,
-        progress=None, cancel=None, sleep_through: bool = False, no_sleep: bool = False) -> dict:
+        progress=None, cancel=None, sleep_through: bool = False, no_sleep: bool = False, fate: bool = True) -> dict:
     """The whole skip from t0 to t1 (the clock itself is the turn's: it moves by the returned `to`). → {size, from, to,
     stopped, calls, secs, news, stats}. `progress(done, of)` after each piece · `cancel()` true = stop between pieces
     (the player left mid-skip: the turn is rolled back, so the half-skip is never kept).
@@ -325,6 +334,14 @@ def run(save, t0: int, t1: int, seed: str, turn: int, choice: dict, call_json=No
     stop_card = SCH.get(save.db, choice.get("stop")) if choice.get("stop") else None
     if stop_card and t0 < int(stop_card["due_min"]) <= t1:
         t1 = int(stop_card["due_min"])
+    day = fate_stop(save, t0, t1) if fate else None
+    if day:
+        stop_card, t1 = day, int(day["due_min"])
+    beat_card = plot_stop(save, t0, t1)
+    if beat_card:
+        t1 = int(beat_card["due_min"])
+        if not (stop_card and int(stop_card["due_min"]) == t1):
+            stop_card = None
     # SLEEPSKIP · the whole span is a care skip even when a midnight piece alone is shorter than min_hours
     care_span = (t1 - t0) >= bodies.care_min_minutes(bodies.race_of(save.actors.get(PC), save.db))
     stats = {"walked": 0, "moved": [], "steps": 0, "queued": 0, "money": 0, "placed": 0, "decided": 0}
@@ -365,9 +382,14 @@ def run(save, t0: int, t1: int, seed: str, turn: int, choice: dict, call_json=No
             break
     if not stopped and stop_card and int(stop_card["due_min"]) == t1:
         stopped = {"why": "card", "id": stop_card["id"], "what": stop_card["what"]}
-    if not travel and not (stopped and stopped.get("why") in ("card", "cancel")):
+    if not stopped and beat_card and int(beat_card["due_min"]) == t1:
+        stopped = {"why": "plot", "id": beat_card["id"]}       # the words stay the scene's to tell
+    if not travel and not (stopped and stopped.get("why") in ("card", "cancel", "plot")):
         out["home"] = go_home(save, t1)
-    out["missed"] = close_passed(save, t0, t1, turn, keep=stop_card["id"] if stopped and stopped.get("why") == "card" else None)
+        if not stopped and t1 - t0 >= 240:                # cut short (near death) = nobody had time to come
+            bring(save, choice, t1)
+    out["kept"] = duties_kept(save, t0, t1, turn)
+    out["missed"] = close_passed(save, t0, t1, turn, keep=stopped["id"] if stopped and stopped.get("why") in ("card", "plot") else None)
     quiet_lived(save, t1)
     news = build_news(save, t0, t1, before, out)
     res = {"size": size, "from": int(t0), "to": int(t1), "stopped": stopped, "calls": calls,
@@ -405,6 +427,60 @@ def base_of(save) -> str:
     return card.get("home") if card.get("home") in save.places else (save.opening.get("place") or "")
 
 
+def bring(save, choice: dict, t_min: int):
+    """SIAMFIX 12-29 · whoever the player chose to spend the time with is there when it ends, unless they are over four hours away."""
+    for act in (choice or {}).get("acts") or []:
+        who = act.get("who") if isinstance(act, dict) and act.get("id") == "with" else None
+        if who not in save.npcs() or save.where(who) == save.here():
+            continue
+        w = atlas.find(save, save.where(who), save.here(), who=who, t_min=t_min) if save.where(who) in save.places else {}
+        if w.get("ok") and int(w.get("min") or 0) <= 240:
+            save.set_where(who, save.here())
+
+
+STAY = ("Turn", "stay.json")
+
+
+def _stays(save) -> dict:
+    """{place: minutes}, {} when the file is missing or damaged — a side note never costs the player a skip."""
+    import json
+    try:
+        at = json.loads(save.db.joinpath(*STAY).read_text(encoding="utf-8")).get("at") or {}
+        return {k: int(v) for k, v in at.items() if k in save.places}
+    except Exception:
+        return {}
+
+
+def note_stay(save, minutes: int):
+    """SIAMFIX 12-29 · the story minutes the PC has spent at each place, the old ones fading (halved past 120 days in all)."""
+    from .scene import write as _w
+    here, minutes = save.here(), int(minutes)
+    if minutes <= 0 or here not in save.places:
+        return
+    fp = save.db.joinpath(*STAY)
+    at = _stays(save)
+    at[here] = at.get(here, 0) + minutes
+    if sum(at.values()) > 120 * 1440:
+        at = {k: v // 2 for k, v in at.items() if v // 2 >= 60}
+    _w(fp, {"at": at})
+
+
+def lodging(save, t_min: int):
+    """Where the PC has really been living of late, when it is not home and home is far: at least two days there, within four hours of
+    here. A year "at school" ended in the embassy where the skip had been typed."""
+    at = _stays(save)
+    here = save.here()
+    for k in sorted(at, key=lambda k: (-at[k], k)):         # the old home, months away, no longer hides the school down the road
+        if k == here or at[k] < 2 * 1440 or k not in save.places:
+            if k == here or at[k] < 2 * 1440:
+                return None
+            continue
+        w = atlas.find(save, here, k, who=PC, t_min=t_min)
+        if w.get("ok") and int(w.get("min") or 0) <= 240:
+            return k
+    return None
+
+
 def go_home(save, t_min: int):
     """Days of ordinary life end where the PC lives, not where they stood when the skip began (live 6C a: three months
     later the PC was still in the forge holding the knife 'just picked up'; the Narrator woke them in their room while the
@@ -414,9 +490,66 @@ def go_home(save, t_min: int):
         return None
     w = atlas.find(save, here, base, who=PC, t_min=t_min)
     if not w.get("ok") or int(w.get("min") or 0) > 60:
-        return None
+        base = lodging(save, t_min)
+        if not base:
+            return None
     save.set_where(PC, base)
     return base
+
+
+def _beats(save) -> dict:
+    """{schedule card id: beat} of the story beats not decided yet — {} without a plot or when the author let go of it."""
+    from . import plot as PL
+    if not PL.has_plot(save.db) or PL.hold(save.db) == "free":
+        return {}
+    st = PL.load_state(save.db)
+    return {f"pb_{bid}": dict(b, id=bid) for bid, b in PL.load_beats(save.db).items() if PL.state_of(st, bid) not in PL.DECIDED}
+
+
+def _needs_pc(save, b: dict) -> bool:
+    """A beat the PC has a part in: a role is theirs, a condition wants them there, or its words name them."""
+    text = f"{b.get('what') or ''} {b.get('effect') or ''}"
+    return PC in (b.get("role") or {}).values() or any(c.get("c") == "with_pc" or c.get("who") == PC for c in b.get("conds") or []) \
+        or (len(save.name(PC)) >= 3 and save.name(PC) in text)
+
+
+def plot_stop(save, t0: int, t1: int):
+    """CHRONICLE 12-29 · the first beat inside the skip that needs the PC: days do not run past it (it used to be closed as
+    'happened off screen' with nobody told: two beats of แคมเปญเจ้าชายสยาม were gone after one 60-day skip). → its card | None."""
+    from . import plot as PL
+    beats, act, st = _beats(save), SCH.active(save.db), PL.load_state(save.db)
+    rows = [c for cid, b in beats.items() if (c := act.get(cid)) and c.get("state") == "set" and c.get("due_min") is not None
+            and int(t0) < int(c["due_min"]) <= int(t1) and _needs_pc(save, b) and not PL.waiting_on(PL.load_beats(save.db), b, st)
+            and not PL.world_open(save, b, int(c["due_min"]))]
+    return min(rows, key=lambda c: (int(c["due_min"]), c["id"])) if rows else None
+
+
+def _beat_passed(save, c: dict, b: dict, t1: int, turn: int) -> bool:
+    """A beat whose time ran out inside the skip and needs nobody from the scene: it happened, and the PC hears of it. Not
+    possible as written (someone it needs is gone) or waiting for another beat → False: the plot's own rules take it."""
+    from . import plot as PL
+    beats, st = PL.load_beats(save.db), PL.load_state(save.db)
+    at = int(c["due_min"])
+    if _needs_pc(save, b) or PL.waiting_on(beats, b, st) or PL.world_open(save, b, at) or PL.check_beat(save, b, at, st, hold_=PL.hold(save.db), due=True)["case"] != "ok":
+        return False
+    SCH.finish(save.db, c["id"], "done", at, turn, "เกิดขึ้นระหว่างข้ามเวลา")
+    who = [a for a in (b.get("role") or {}).values() if a in save.actors and a != PC]
+    f = KN.add_fact(save.db, "plot:" + b["id"], who, str(b.get("what") or c["what"]), "big", at, turn)
+    KN.witness(save, f, who, at)
+    KN.learn(save.db, PC, f["id"], "heard", int(t1))
+    PL.tick(save, at, turn, {"due": [], "force": []})       # its own row (fired) now, so a beat that follows it may come next
+    return True
+
+
+def duties_kept(save, t0: int, t1: int, turn: int) -> list:
+    """LORDFIX 12-29 · what the PC ordered or owes (wages, an instalment) and whose day came inside the skip was done, on its day, without a
+    scene; it used to be "พลาด". → [what] for the news card."""
+    kept = []
+    for c in sorted(stops(save, t0, t1), key=lambda c: (int(c["due_min"]), c["id"])):
+        if c.get("sort") == "duty" and not c.get("plot"):
+            SCH.finish(save.db, c["id"], "done", int(c["due_min"]), turn, "ทำตามกำหนดระหว่างข้ามเวลา")
+            kept.append(c["what"])
+    return kept
 
 
 def close_passed(save, t0: int, t1: int, turn: int, keep=None) -> list:
@@ -424,8 +557,11 @@ def close_passed(save, t0: int, t1: int, turn: int, keep=None) -> list:
     meeting into the opening scene): one the PC was part of is missed (expired) — on the news card when the PC knew of
     it · one between other people happened off screen (done). A card still inside its grace at the end stays for the
     Auditor to place, as on any turn; the card the skip stopped at (`keep`) is the scene. → [what] the PC missed."""
-    missed = []
-    for c in SCH.active(save.db).values():
+    missed, beats = [], _beats(save)
+    for c in sorted(SCH.active(save.db).values(), key=lambda c: (int(c.get("due_min") or 0), c["id"])):
+        if c["id"] in beats and c["id"] != keep and SCH.status(c, t1, save.db) == "over":
+            _beat_passed(save, c, beats[c["id"]], t1, turn)      # not possible → it stays, and the turn's plot.tick decides
+            continue
         if c["id"] == keep or c.get("due_min") is None or SCH.status(c, t1, save.db) != "over":
             continue
         if not (int(t0) < int(c["due_min"]) + int(c.get("grace_min") or 0) < int(t1)):
@@ -468,7 +604,7 @@ def _towns(save) -> dict:
     return out
 
 
-def build_news(save, t0: int, t1: int, before: dict, out: dict) -> dict:
+def build_news(save, t0: int, t1: int, before: dict, out: dict, town: bool = False) -> dict:
     """Three headings — the PC · the people close · the world — built from what happened, never written freely, and only
     what the PC knows (a fact it has not heard stays off: it learns later, by rumour or by seeing — 5E.3)."""
     t = table(save.db)
@@ -483,6 +619,8 @@ def build_news(save, t0: int, t1: int, before: dict, out: dict) -> dict:
         pc.append(f"ได้ค่าจ้าง {I.money_words(save.db, out['earned'])}")
     if out["paid"]:
         pc.append(f"จ่ายค่ากินอยู่ {I.money_words(save.db, out['paid'])}")
+    for what in out.get("kept") or []:
+        pc.append(f"ทำตามกำหนดแล้ว: {what}")
     for what in out.get("missed") or []:
         pc.append(f"พลาด: {what}")
     now_wounds = BODY.load(save.db, PC)["wounds"]
@@ -492,9 +630,14 @@ def build_news(save, t0: int, t1: int, before: dict, out: dict) -> dict:
     fs = KN.facts(save.db)
     new = [fs[f] for f in after["facts"] - before["facts"] if f in fs and int(t0) <= int(fs[f]["t_min"]) <= int(t1)]
     new += [fs[f] for f, r in KN.lines(save.db, PC).items() if f in fs and f not in before["facts"] and fs[f] not in new]
+    own = f"{save.name(PC)} → "                          # 12-29 · the record of the PC's own deed ("… → …: ช่วยเหลือ") is no news to the PC
+    new = [f for f in new if not str(f["what"]).startswith(own)]
     known = {a for a in save.npcs() if REL.load(save.db, a, PC)}
     close = [f["what"] for f in sorted(new, key=lambda f: f["t_min"]) if set(f.get("about") or []) & known]
-    world = [f["what"] for f in sorted(new, key=lambda f: f["t_min"]) if f["weight"] == "big" and f["what"] not in close]
+    beats = [f["what"] for f in sorted(new, key=lambda f: f["t_min"]) if str(f.get("kind")).startswith("plot:")]
+    close = [x for x in close if x not in beats]
+    world = beats + [f["what"] for f in sorted(new, key=lambda f: f["t_min"]) if f["weight"] == "big" and f["what"] not in close + beats
+                     and (town or not str(f.get("kind")).startswith("life:"))]     # 12-29 · a stranger who lost a job is town talk (told on coming back: town=True), not the world's news
     for p, a in after["towns"].items():                 # 6D · a town the PC knows changed visibly (≥ the news share · its mood)
         b = before["towns"].get(p)
         if not b:

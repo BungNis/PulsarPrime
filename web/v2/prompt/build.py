@@ -15,6 +15,8 @@ import re
 from pathlib import Path
 
 from ..beat import registry as REG
+from .. import circle as CIRCLE
+from .. import sneak as SNEAK
 from .. import scene as S
 from .. import persontext as PT
 from ..scene import read
@@ -31,6 +33,27 @@ TAIL_CH = 700
 # starving" while standing in the scene (first real run, T20). Words that contradict the scene are worse
 # than none: until an NPC's needs have a feeder, only the PC's are said.
 BODY_SHOWN = ("pc",)             # STATEALL 12-03: the status lines name everyone in the scene (shown_ids) — kept for turn.py FORCED
+
+
+# LORDFIX 12-29 · asked three times for its verdict, the council three times answered with a question (เจ้าเมืองน้อย T18)
+# (as a rule in words it was ignored 1 of 1; as a key the answer must carry, see verdict.py)
+from ..verdict import ASK as VERDICT_ASK
+from ..worldline import ask as worldline_ask            # WORLDLINE 12-29
+
+
+def named_line(tc) -> str:
+    from .. import whois as WHO
+    return WHO.line(tc)
+
+
+def real_line(tc) -> str:
+    from .. import realfolk as RF
+    return RF.planner_line(tc)
+
+
+def far_line(tc) -> str:
+    from .. import farplace as FAR
+    return FAR.NOTE if FAR.enabled(tc.save, tc.now_min) else ""
 
 
 def shown_ids(tc, after=False) -> list:
@@ -106,7 +129,7 @@ def short(save, aid: str, real: bool = False) -> str:
 
 # SPLIT ⇢ web/v2/prompt/part_world.py · Cards, places, realm, plot, marks, travel
 from web.v2.prompt.part_world import (
-    AHEAD_MAX, DRIVE_TAG, FACE_TH, MARK_DIRECTIVE, _counterpart, _g5b_facts, _g5b_notes, _live_bits, _marks_here,
+    AHEAD_MAX, DRIVE_TAG, FACE_TH, MARK_DIRECTIVE, _counterpart, _g5b_facts, _g5b_notes, _leaves_at, _live_bits, _marks_here,
     affinity_of, ahead_narr, appetite_of, card, drive_narr, drive_of, due_block, face_block, habit_of,
     live_card_block, locked_details, mark_line, moment_line, normal_face_words, permanent, place_card, plot_block,
     powers_block, realm_block, realm_events_line, substance_directive, substance_of, town_words, travel_line,
@@ -122,6 +145,24 @@ from web.v2.prompt.part_recap import (
 
 
 # ── Auditor ─────────────────────────────────────────────────────────────────────────────────────
+SHIP_TO_MAX = 10
+
+
+def ship_bit(save, here) -> str:
+    """SHIPPLAY 12-27 · only aboard the PC's own ship: how the plan says that the ship goes somewhere."""
+    from .. import atlas
+    ship = atlas.own_ship(save, here)
+    if not ship:
+        return ""
+    dock = (save.places.get(ship) or {}).get("parent")
+    far = [(m, q) for q, m in atlas.reach(save, dock or ship, gates=False).items() if atlas.pc_knows_place(save, q)]
+    to = [q for _m, q in sorted(far) if atlas.ship_goes(save, here, q)][:SHIP_TO_MAX]
+    return (f" · aboard the PC's own ship {ship}={save.place_name(ship)}" + (f", which lies at {dock}={save.place_name(dock)}" if dock else "")
+            + ". When the player flies/takes the ship to a place this turn: ev.always MUST carry one move label of pc `to` that place's id, and "
+            "pc_at = the room aboard they are in (the ship goes there with everyone in it; no label = the ship has not left)."
+            + (" Places it can go: " + " · ".join(f"{q}={save.place_name(q)}" for q in to) if to else ""))
+
+
 def auditor_messages(tc) -> tuple:
     save = tc.save
     # 5A.1 · the cached layer carries the PC + MAIN people only (v1 sent every card, no ceiling — the cost grew with
@@ -140,6 +181,7 @@ def auditor_messages(tc) -> tuple:
                    .replace("{EMO}", "|".join(EMO.ids())).replace("{RELEV}", relev),
                    hearts_line(save),                                                                       # GROW B
                    (PROMPTS / "Auditor" / "appetite.txt").read_text(encoding="utf-8").strip() if IN.mature(save) else "",  # W18
+                   AROUSAL_READ if IN.mature(save) else "",                                                # COST 12-27 · fixed words belong in the cached part, the pointer stays in C
                    world_block(save),
                    realm_events_line(save),
                    "[PEOPLE]\n" + "\n".join(card(save, a, "auditor", day0, tc.now_after, live=False) for a in ["pc"] + ros["A"]),
@@ -172,7 +214,7 @@ def auditor_messages(tc) -> tuple:
         + ("\n" + last_turn_line(tc) if last_turn_line(tc) else ""),      # CLARITY5 C5 · what this turn answers
         f"[NOW] {time_line(tc.now_min)}" + climate_bit(save, tc.here, tc.now_min)
         + (f" · the player's time skip already moved the clock {tc.skip_min} min" if tc.skip_min else ""),
-        f"[HERE] {tc.here}={save.place_name(tc.here)} (where the GAME has the PC — pc_at says where the story has them)",
+        f"[HERE] {tc.here}={save.place_name(tc.here)} (where the GAME has the PC — pc_at says where the story has them)" + ship_bit(save, tc.here),
         "[PRESENT] " + (", ".join(f"{a}={save.name(a)}" for a in tc.present) or "nobody but the PC"),
         live_card_block(save, ["pc"] + ros["A"] + ros["B"], "auditor", day0, tc.now_after),   # COST2 · the tail
         face_block(save, list(tc.present), tc.now_min),   # CARDSTANDARD C2 · the face toward whom they are with
@@ -182,6 +224,8 @@ def auditor_messages(tc) -> tuple:
         solo_line(tc),                                 # PEEK · their own hand going in another room: not an entrant
         "[ELSEWHERE] " + (", ".join(f"{a}@{save.where(a)}" for a in save.npcs() if a not in tc.present and a not in tc.eligible
                                     and tr.get(a) in TI.table(save.db)["elsewhere_tiers"]) or "-"),
+        real_line(tc),                                 # REALFOLK 12-30 · a real person met last turn who has no card yet
+        named_line(tc),                                # LORDFIX 12-29 · whom the player's line names, somewhere else, with a card
         travel_line(tc),
         realm_block(tc),
         powers_block(tc),
@@ -193,7 +237,10 @@ def auditor_messages(tc) -> tuple:
         mind_block(tc),
         knows_block(tc),
         offered_line(tc),                              # LIVINGWORLD W3 · the news the Narrator could use last turn (for `tell`)
+        quest_line(tc),                                # QUEST Q2 · open job offers (only here, never in the cached part)
         intimacy_block(tc),
+        SNEAK.bedside_line(tc),                        # TRUEHEART 12-27 ง1 · a lover wakes the PC, never uses the sleep
+        CIRCLE.auditor_block(tc),                      # TRUEHEART 12-27 · agreements, hurts, who is what to whom, a scene of several
         talk_now(tc),                                  # NARRDETAIL · an intimate turn still has talk in it
         positions_block(tc),                           # POSES · only in an intimate stretch
         names_block(tc),
@@ -207,6 +254,9 @@ def auditor_messages(tc) -> tuple:
         missing_line(tc),                              # LEWD L4 · the PC's things taken for real
         ("[EVENTS] " + " · ".join(event_line(tc, e) for e in tc.events)) if tc.events else "",
         ("[FORCED] (facts the turn must not lose: " + " · ".join(t for _k, t, _w in tc.forced) + ")") if tc.forced else "",
+        ("[MAYBE_HEARD] " + tc.heard_maybe + " — going on right now in another room of this building. Use it ONLY if that room shares a "
+         "wall or a door with [HERE] in this story, it is quiet enough here, and it fits what the turn is about; otherwise leave it out "
+         "entirely (engines, a corridor or a floor between = nobody hears).") if getattr(tc, "heard_maybe", "") else "",
         _force_line(tc),                               # PCFORCE P1 · "" unless the campaign's mode is on
         force_safe_block(tc),                          # PCFORCE P3 · the safe word used this turn
         f"[DEPTH] {tc.risk}" + (f" ({', '.join(tc.risk_why)})" if tc.risk_why else ""),
@@ -240,6 +290,9 @@ def auditor_messages(tc) -> tuple:
         marks_brief(tc),                               # PLAYAID M · the author's off marks here, as descriptions to infer from
         TIME_ESTIMATE_AUDITOR if getattr(tc, "time_est", None) else "",   # PLAYAID T · estimate the unmeasured skip
         RECALL_ASK if not getattr(tc, "recall_asked", False) else "",   # PLAYAID R · the AI may ask for past detail
+        worldline_ask(save),                           # WORLDLINE 12-29 · "" without World/worldline.json
+        VERDICT_ASK,
+        far_line(tc),                                  # FARPLACE 12-29 · a real-Earth story only: a town the map lacks
         player_line(tc),
     ] if x)
     msgs = [{"role": "system", "content": A}, {"role": "system", "content": B}, {"role": "user", "content": C}]
@@ -248,7 +301,7 @@ def auditor_messages(tc) -> tuple:
 
 # SPLIT ⇢ web/v2/prompt/part_scene.py · Last turn, solo, mind, idle, stall, closing lines
 from web.v2.prompt.part_scene import (
-    CLOSE_WORDS, FAMILY_LABELS, WILLING_CELLS, _closing_rows, _idle_people, away_line, change_narr, climax_sound_line,
+    CLOSE_WORDS, FAMILY_LABELS, WILLING_CELLS, _closing_rows, _idle_people, away_line, change_narr, climax_sound_line, event_again,
     close_moment, closing_line, closing_narr, condom_narr, eligible_line, first_visit_line, idle_line,
     in_building_narr, last_end_line, last_slip_line, mind_block, rewrite_messages, said_block, solo_line, stall_line,
     talk_now,
@@ -268,7 +321,7 @@ from web.v2.prompt.part_voxfit import (
     BODY_DIRECTIVE, CUM_RUN, FIRST_SIGHT, FIRST_SIGHT_PC, FIRST_SIGHT_STRAIN, FIRST_SIGHT_TASTE, FIT_BULGE,
     FIT_CONDOM, FIT_CONDOM_BROKE, FIT_CUM, FIT_DEPTH, FIT_DIRECTIVE, FIT_ENTRY, FIT_FIRST, FIT_FULL_RULE, FIT_GRIP,
     FIT_HOW, FIT_HOW_DEPTH, FIT_OPEN_RULE, FIT_STOP, FORM_TAG, FRICTION_PRESSURE, FRICTION_RULE,
-    INNER_VOICE_DIRECTIVE, INNER_VOICE_POINTER, MOVE_STATIC, PC_WORDS_DIRECTIVE, SPEECH_QUOTE,
+    INNER_VOICE_DIRECTIVE, INNER_VOICE_POINTER, MOVE_STATIC, PC_WORDS_DIRECTIVE, SPEECH_QUOTE, inner_ask,
     VOICE_DIRECTIVE, VOICE_POINTER, VOX_MALE_NOTE, VOX_MELODIC_NOTE, VOX_OFFER_N, VOX_POOL_NOTE, VOX_POOL_SOUNDS,
     VOX_POOL_SOUNDS_M, VOX_TIMBRE, _CUM_WORD, _WHERE_WORD, cum_run_directive, first_sight_directive, fit_directive,
     fit_how_act, male_voice, pc_words_directive, player_words, voice_timbre, vox_cue, vox_offer,
@@ -371,6 +424,31 @@ def _budget(out: list, tc=None) -> list:
     return new
 
 
+TIME_PASSED = ("[TIME_PASSED]{words} went by before this scene{now}. The state of each thing now (it outranks older pages; a summary the player can open "
+               "carries all of it, so most stays out of your page): {facts}\n"
+               "What the PC ordered before the span is long done; nobody asks about it again. Open with the span as a brief passage of fiction, 2 short paragraphs: follow ONE "
+               "thread, what the PC set going, as things people did and saw (who carried it, where it arrived, what somebody noticed), and let the months show in one concrete "
+               "change of an action, a place or a person beside the PC. Never a report or a checklist: no string of results, prices, weights, percentages, headings. Each thing at the "
+               "state given, no further. Then one moment now{table}. World news enters only in somebody's mouth. "
+               "Never speak, think or decide for the PC, and never finish an undertaking that is not finished.")
+TABLE = (" where somebody SAYS this to the PC in plain words, what is asked and what each way costs (no sealed letter, no 'news has come' left unread), and the turn stops there for the PC to choose: {d}",
+         ", holding something new the PC can decide — never a question the player's line already answered")
+
+
+def time_passed(tc) -> str:
+    """CHRONICLE 12-29 · the Narrator is told what a skip brought. It used to get only "open after N days" — the news went to the
+    player's card and the Auditor, so four months abroad opened on the same yard as the day before."""
+    n = (getattr(tc, "skip_res", None) or {}).get("news") or {}
+    rows = [x for k in ("projects", "waiting", "world", "close", "pc") for x in (n.get(k) or [])]
+    if not rows and not getattr(tc, "skip_decision", ""):
+        return ""
+    from ..skipper import span_words
+    from ..worldcal import date_of
+    d = date_of(tc.save.db, int(tc.skip_res["to"]) // 1440)
+    put = getattr(tc, "skip_decision", "") or ""
+    return TIME_PASSED.format(now=f" (it is now {d['text']}, no other date)" if "month" in d else "", table=TABLE[0].format(d=put) if put else TABLE[1], words=" " + span_words(tc.skip_res["to"] - tc.skip_res["from"]), facts=" | ".join(rows))
+
+
 def layer_directives(tc, final_user: str, static_moved: bool = False) -> list:
     """W12 · the two asks at the point of decision (memory pulsarprime_turn_directive — a rule stated once in the core
     loses to everything the turn stacks after it). Silent when the turn has nothing for them: the voice ask only when a
@@ -378,12 +456,12 @@ def layer_directives(tc, final_user: str, static_moved: bool = False) -> list:
 
     `static_moved` (COST 11-11): the caller already put the full static text in the cached prefix (B); only the
     short pointer + the per-turn ceiling ride here, so the ask still faces the prose it governs."""
-    out = []
+    out = [x for x in (time_passed(tc),) if x]
     # anyone here at the turn's start OR end — found on the real model (10-10): the PC walked out mid-turn, [PRESENT]
     # at the end was empty, the ask went missing although the mother was in the first half of the very prose it governs
     here = set(getattr(tc, "present", None) or []) | set(tc.present_after or [])
     if inner_voice_on(tc.save) and any(a != "pc" for a in here):
-        out.append(INNER_VOICE_POINTER if static_moved else INNER_VOICE_DIRECTIVE)
+        out.append(inner_ask(tc, sorted(here)) if static_moved else INNER_VOICE_DIRECTIVE)
     pw = pc_words_directive(tc)                          # IKIGOE · the player's own quoted speech, verbatim
     if pw:
         out.append(pw)
@@ -395,7 +473,7 @@ def layer_directives(tc, final_user: str, static_moved: bool = False) -> list:
     out.append(sound_directive(tc))                      # MARK M4 · the turn's sound budget, every turn
     try:                                                 # VOICEPLAY V5 live fix · the voice reminder at the end (post-history)
         from .. import voicecard as _VC
-        vn = _VC.now_line(tc.save, [a for a in here if a != "pc"])
+        vn = _VC.now_line(tc.save, [a for a in here if a != "pc"], getattr(tc, "last_pages", "") or "")
         if vn:
             out.append(vn)
     except Exception:
@@ -491,9 +569,9 @@ def layer_directives(tc, final_user: str, static_moved: bool = False) -> list:
 from web.v2.prompt.part_notes import (
     DIRECTIVES, DRESS_DIRECTIVE, DRESS_PC, MIND_BODY, NARR_WOUNDS, _force_line, _ledger, _stock, appt_note,
     body_block, call_note, climate_bit, covered_parts, dress_act_note, dress_block, dress_directive, dress_note,
-    dress_off_line, dress_open_line, errand_note, event_line, force_block, force_safe_block, heart_note, hearts_line,
-    holding_narr, intimacy_note, items_block, knows_block, legacy_holding, looks_now, move_note, names_note,
-    need_note, next_note, offered_line, outcome_line, pc_at_note, pose_block, power_note, putdown_note, realm_note,
+    dress_off_line, dress_open_line, errand_note, event_line, force_block, force_safe_block, heart_note, heart_short_note, hearts_line,
+    holding_narr, intimacy_note, items_block, knows_block, legacy_holding, looks_now, move_note, names_note, voyage_note, voyage_of,
+    need_note, next_note, offered_line, quest_line, outcome_line, pc_at_note, pose_block, power_note, putdown_note, realm_note,
     repair_note, skills_block, solo_note, spine_of, things_note, trigger_note,
 )
 
@@ -588,10 +666,16 @@ def narrator_messages(tc, history_msgs: list) -> tuple:
     if wk:                                            # วรรค guard (10-12) — the short phrases [WORN_PHRASING] cannot see
         msgs.append({"role": "system", "content": RV.shorten(save, RV.mask(save, wk, strange), strange)})
         d += wk
-    for x in (getattr(tc, "hearsay_line", "") or "", getattr(tc, "changed_line", "") or ""):   # LIVINGWORLD W3 · [HEARSAY] [CHANGED] — the very tail, after every cached part
+    for x in (getattr(tc, "hearsay_line", "") or "", getattr(tc, "changed_line", "") or "",
+              getattr(tc, "quest_news", "") or "", getattr(tc, "quest_line", "") or ""):   # QUEST Q2 · the last two   # LIVINGWORLD W3 · [HEARSAY] [CHANGED] — the very tail, after every cached part
         if x:
             msgs.append({"role": "system", "content": RV.shorten(save, RV.mask(save, x, strange), strange)})
             d += x
+    from .. import realfolk as RF                     # REALFOLK 12-30 · at the decision point: real names come from the register only
+    rf_ = RF.tail(save)
+    if rf_:
+        msgs.append({"role": "system", "content": rf_})
+        d += rf_
     msgs.append({"role": "user", "content": C})
     return msgs, {"A": len(A), "B": len(B), "hist": sum(len(m["content"]) for m in history_msgs),
                   "R": len(tc.recall_text) if tail_recall else 0, "D": len(d), "C": len(C),
@@ -600,7 +684,7 @@ def narrator_messages(tc, history_msgs: list) -> tuple:
 
 # SPLIT ⇢ web/v2/prompt/part_plan.py · Worn phrases, crowd, plan text
 from web.v2.prompt.part_plan import (
-    END_HAND_OVER, END_OPEN, POSE_ANCHOR, crowd_role, hand_over_end, intimate_now, pc_lines_line, plan_text, player_holds_pc, pose_anchor, shape_line, worn_waks_block,
+    END_HAND_OVER, END_OPEN, POSE_ANCHOR, VERDICT, _ride_words, crowd_role, event_block, hand_over_end, intimate_now, pc_lines_line, plan_text, player_holds_pc, pose_anchor, refused_facts, shape_line, story_event, worn_waks_block,
 )
 
 

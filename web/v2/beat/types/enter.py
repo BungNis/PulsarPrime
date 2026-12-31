@@ -16,7 +16,8 @@ def validate(ev, bc):
         return "the PC does not enter — use move"
     if who in bc.present:
         return f"{who} is already here"
-    if who not in bc.eligible:
+    from ..registry import _same_roof                    # TRUEHEART 12-27 · one ship, one house: any room of it is near enough
+    if who not in bc.eligible and not _same_roof(bc.save, bc.save.where(who), getattr(bc, "pc_at", None) or bc.here):
         return f"{who} is not eligible to enter (not in an adjacent place)"
     from ... import brain as B                           # 10-20 (live หาทำ T27: ยูจิ asleep in his room 'heard a noise and
     if B.in_bed(bc.save.db, who, getattr(bc, "now_min", 0)):                        # came down' — he walked in asleep)
@@ -35,9 +36,15 @@ def validate(ev, bc):
     # V1FEEL C2 · วัฒน์ T26: `enter at:"start"` claimed he had "been in the living room all along" after the engine had
     # moved him out for two turns. Someone entering from outside was NOT here at the start of this turn — the prose
     # shows them coming in.
+    # TRUEHEART 12-27 · that used to throw the label away: 9 turns of ยานขนส่ง lost the person while the beats kept them.
     if ev.get("at") == "start":
-        return "an enter from outside the scene cannot be 'start' — use mid or end, and show them coming in"
+        ev["at"] = "mid"
     return None
+
+
+def dest_of(bc):
+    """Where the scene ends this turn: the PC's own move, else here. T117 of ยานขนส่ง: he walked to the galley, she 'entered' — into the engine room he had left."""
+    return bc.moved_to("pc") or bc.here
 
 
 def claim(ev, bc):
@@ -45,7 +52,7 @@ def claim(ev, bc):
 
 
 def apply(ev, bc):
-    return [("where", ev["who"], bc.here)]
+    return [("where", ev["who"], dest_of(bc))]
 
 
 def narr(ev, bc):

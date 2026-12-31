@@ -36,13 +36,19 @@ def age_of(card: dict, now_min=None):
     year = int(table()["year_days"]) * 1440
     if card.get("born_min") is not None:
         return max(0, (int(now_min or 0) - int(card["born_min"])) // year)
-    try:
-        a = int(card.get("age"))
-    except (TypeError, ValueError):
+    from .agedoor import number
+    a = number(card.get("age"))
+    if a is None:
         return None
     if now_min is None or card.get("age_lock"):
         return a
-    return a + int(now_min) // year
+    # AGEAT 12-29 · a person met in the middle of the story: the card's number was true THAT day, not on day 0 (a girl of eleven met in
+    # the fifth year read as fifteen, and would have come of age four years early)
+    try:
+        at = int(card["age_at"]) if card.get("age_at") is not None else 0
+    except (TypeError, ValueError):
+        at = int(now_min)                                  # unreadable = no years added: never older than the card says
+    return max(0, a + (int(now_min) - at) // year)
 
 
 def stage_of(age) -> str:
@@ -203,6 +209,9 @@ def day_pass(save, day: int, seed: str, turn: int, record=None) -> dict:
         age = age_of(save.actors.get(a), now)
         old = t["old_age"]
         if age is None or age < old["from"]:
+            continue
+        from .realfolk import real                       # REALFOLK 12-30 · nor their death
+        if real(save.db, a):
             continue
         p = Fraction(str(old["per_year"])) / int(t["year_days"])
         if _u(seed, "old_age", a, day) >= p:

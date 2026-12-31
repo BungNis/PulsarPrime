@@ -75,8 +75,8 @@ def places_line(save) -> str:
     sib = {q for q, v in save.places.items() if q in known and (v or {}).get("parent") == par and q != rng} if par else set()
     kids = {q for q, v in save.places.items() if q in known and (v or {}).get("parent") == rng} if rng else set()
     story = set()
-    for a in save.present(here) if here else []:
-        if a == PC:
+    for a in save.actors:                                 # COST 12-27 · everyone's home, not the homes of who stands here: this line sits in the pinned
+        if a == PC:                                       # part A, and each time somebody came in or left everything after it was paid in full again
             continue
         h = (save.actors.get(a) or {}).get("home")
         if h and h in known:
@@ -93,8 +93,8 @@ def places_line(save) -> str:
             seen.add(q)
             out.append(q)
             n += 1
-    rest = len(known) - len(out)
-    return "[PLACES] " + " · ".join(_place_item(save, q) for q in out) + (f" · …and {rest} more (known, named when the story needs them)" if rest > 0 else "")
+    rest = len(known) - len(out)                          # COST 12-27 · no number: one place learned ("9 more" → "10 more") made everything after it in part A miss the cache
+    return "[PLACES] " + " · ".join(_place_item(save, q) for q in out) + (" · …and more (known, named when the story needs them)" if rest > 0 else "")
 
 
 # ── the ship and the ways ───────────────────────────────────────────────────────────────────────

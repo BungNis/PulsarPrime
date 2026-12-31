@@ -51,12 +51,11 @@
     log.textContent = '';
     const arr = thread || [];
     const regenIdx = K.lastRegenAiIndex(arr);
-    const lastSkip = arr.map(m => m.role).lastIndexOf('skip');   // W3b · skip and away cards are both role 'skip'
-    arr.forEach((m, i) => log.appendChild(m.role === 'skip' ? skipCard(m.card, i === lastSkip, m.tid)
+    arr.forEach((m, i) => log.appendChild(m.role === 'skip' ? skipCard(m.card, false, m.tid)
       : K.bubbleRow(m, i, regenIdx, ACTS)));
   }
-  // v2 6C.4 · the news card of a time skip: three headings, built by the machine from what the PC knows. It folds;
-  // only the newest opens by itself. Not a message — no copy/edit/regenerate (log rows ↔ thread stay 1:1).
+  // v2 6C.4 · the news card of a time skip: three headings, built by the machine from what the PC knows. It sits folded
+  // under the turn's bubble and opens by hand. Not a message — no copy/edit/regenerate (log rows ↔ thread stay 1:1).
   // 7-e · a span of game time in the reader's language. The server's words are Thai (they are the prompt's words too); on a
   // Thai screen they are kept as they are, on any other the minutes are worded here — same steps as skipper.span_words
   function spanWords(min, thai) {
@@ -84,13 +83,20 @@
     d.appendChild(sm);
     const n = card.news || {};
     let any = false;
-    [['pc', 'play.skip_h_pc'], ['close', 'play.skip_h_close'], ['world', 'play.skip_h_world']].forEach(([k, key]) => {
+    // 12-29 the owner: a list in the middle of a novel breaks the mood — the card is a passage; the lists live in the jobs and world panels.
+    // No passage (an older card · the call failed) = the same news as running text, never bullets.
+    if (card.recap) {
+      any = true;
+      card.recap.split(/\n+/).filter(Boolean).forEach(x => { const p = document.createElement('p'); p.className = 'sk-tale'; p.textContent = x; d.appendChild(p); });
+      const own = [...(n.pc || []), ...(n.close || [])];      // what the machine alone counted (pay, skills, people): the passage may leave it out
+      if (own.length) { const p = document.createElement('p'); p.className = 'sk-none'; p.textContent = own.join(' · '); d.appendChild(p); }
+    } else
+    [['pc', 'play.skip_h_pc'], ['projects', 'play.skip_h_projects'], ['waiting', 'play.skip_h_waiting'], ['close', 'play.skip_h_close'], ['world', 'play.skip_h_world']].forEach(([k, key]) => {
       if (!(n[k] || []).length) return;
       any = true;
-      const h = document.createElement('h4'); h.textContent = I18N.t(key);
-      const ul = document.createElement('ul');
-      n[k].forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); });
-      d.append(h, ul);
+      const p = document.createElement('p'); p.className = 'sk-tale';
+      const b = document.createElement('b'); b.textContent = I18N.t(key) + ' ';
+      p.append(b, n[k].join(' · ')); d.appendChild(p);
     });
     if (card.stopped_th) {
       const p = document.createElement('div'); p.className = 'sk-stop';
@@ -212,9 +218,10 @@
       // v2 3.7.2: the automatic turn after the death question — its player line was written by the
       // machine ("(ฟื้นขึ้นมา)"), so it is not shown as something the player said.
       if (t.player && !t.auto) msgs.push({ role: 'user', text: t.player, tid: t.turn, field: 'player', cmd: cmdShow(t.player) });
-      if (t.skip) msgs.push({ role: 'skip', card: t.skip, tid: t.turn });   // v2 6C.4 · above the prose it opened
-      if (t.away) msgs.push({ role: 'skip', card: t.away, tid: t.turn });   // LIVINGWORLD W3b · "while you were away", same card
       if (t.narrator) msgs.push({ role: 'ai',   text: t.narrator, tid: t.turn, field: 'narrator' });
+      // 12-29 the owner: the story comes first; what the time brought is a folded summary UNDER that turn's bubble
+      if (t.skip) msgs.push({ role: 'skip', card: t.skip, tid: t.turn });
+      if (t.away) msgs.push({ role: 'skip', card: t.away, tid: t.turn });   // LIVINGWORLD W3b · "while you were away", same card
     });
     return msgs;
   }
@@ -315,21 +322,29 @@
   /* WANT W5 (10-25 · เจ้านาย 'PC ไม่อยู่ในฉากให้ขึ้นป้ายเตือน กรณีผู้เล่นอยากสลับมุมมองไปดู') · a sneak on an NPC away from
      the PC: the float says it, and a chip stays on the chat's top corner until tapped (→ the cutaway command) or closed.
      It goes stale on its own: the server lets it happen off the page when its time is up. */
+  const chipsUnder = [];                               // AFFAIR 12-30 · one chip at a time: a newer one stands on top, the one under comes back
+  function nextChip() { const d = chipsUnder.pop(); if (d) sneakChip(d); }
   function sneakChip(d) {
-    const old = document.getElementById('pp-sneak-chip'); if (old) old.remove();
+    const old = document.getElementById('pp-sneak-chip');
+    if (old) { if (old._chip && old._chip.id && old._chip.id !== d.id) chipsUnder.push(old._chip); old.remove(); }
     const el = document.createElement('div'); el.id = 'pp-sneak-chip'; el.setAttribute('role', 'status');
+    el._chip = d;
     el.dataset.sneakId = d.id || '';                   // BADGES · the server closes it when the sneak is over
-    const go = document.createElement('button'); go.type = 'button'; go.className = 'btn primary'; go.textContent = '🌙 ' + I18N.t('play.sneak_npc_go');
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'btn primary'; go.textContent = d.icon ? I18N.t('play.affair_go') : '🌙 ' + I18N.t('play.sneak_npc_go');
     const txt = document.createElement('span'); txt.textContent = d.text;
-    const x = document.createElement('button'); x.type = 'button'; x.className = 'btn'; x.textContent = '✕'; x.setAttribute('aria-label', 'close');
-    go.addEventListener('click', () => { el.remove(); if (!busy) send(d.cmd, true); });
-    x.addEventListener('click', () => el.remove());
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'btn'; x.textContent = d.icon ? I18N.t('play.affair_let') : '✕'; if (!d.icon) x.setAttribute('aria-label', 'close');
+    go.addEventListener('click', () => { if (busy) return; el.remove(); nextChip(); send(d.cmd, true); });
+    x.addEventListener('click', () => {
+      el.remove(); nextChip();
+      if (d.icon && d.id && !busy) fetch('/api/v2/affair_let', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: d.id }) }).catch(() => {});
+    });
     el.append(txt, go, x);
     (document.querySelector('.play-app') || document.body).appendChild(el);
   }
   function closeSneakChip(id) {                         // the sneak is done (written or off-page): its chip goes
     const el = document.getElementById('pp-sneak-chip');
-    if (el && (!id || el.dataset.sneakId === id)) el.remove();
+    const i = chipsUnder.findIndex(d => d.id === id); if (i >= 0) chipsUnder.splice(i, 1);
+    if (el && (!id || el.dataset.sneakId === id)) { el.remove(); nextChip(); }
   }
   // SAVEGUARD S5 · a field the game cannot read was set aside (or, where that would not be safe, the turn did not run): one small
   // bar that stays until it is closed, with the door to the Wingman — its box is filled in, the author presses send.
@@ -431,24 +446,19 @@
         // v2 3.7 · near death: the server held this turn before the Narrator and wants an answer.
         else if (d.type === 'death_prompt') { deathAsk = d; }
         else if (d.type === 'skip_prompt') { skipAsk = d; }
-        // LIVINGWORLD W3b · the away card lands after the Auditor and before the prose: it goes above this turn's bubble
-        else if (d.type === 'away_news') {
-          live.remove();
-          thread.push({ role: 'skip', card: d });
-          render(); scrollToEnd();
-          live = K.liveBubble(log, $('#scroll'));
-          if (narrStarted) { live.set(''); live.flow(full); } else paintPhase();
-        }
         else if (d.type === 'sneak_prompt') { sneakAsk = d; }
+        else if (d.type === 'turn_recovered') floatLine(I18N.t('play.turn_recovered_send'), 'clock');
         else if (d.type === 'canon_news') {                                               // FANFIC2 H5 · counts only, no names
           const n = (d.people || 0) + (d.places || 0);
-          floatLine(n ? I18N.t('play.canon_news', { n }) : I18N.t('play.canon_news_line'), 'clock');
+          floatLine(d.real ? I18N.t('play.real_news', { n }) : n ? I18N.t('play.canon_news', { n }) : I18N.t('play.canon_news_line'), 'clock');
         }
         else if (d.type === 'save_trouble') { saveBar(d); if (d.stop) saveStop = d; }     // SAVEGUARD S5
         // v2 phase 4 · 13.3 / 13.4: a roll's result and a skill's new word float up and fade — the server sends
         // them after the first words of prose, so the outcome is never on screen before the story tells it.
         else if (d.type === 'sneak_npc') { floatLine(d.text, 'clock'); sneakChip(d); }     // WANT W5
         else if (d.type === 'sneak_npc_close') { closeSneakChip(d.id); }                  // BADGES · it is over
+        else if (d.type === 'affair') { floatLine(d.text, 'clock'); if (!d.past) sneakChip(d); }   // AFFAIR 12-30 · one the player marked
+        else if (d.type === 'affair_close') { closeSneakChip(d.id); }
         else if (FLOAT_KIND[d.type]) { floatLine(d.text, FLOAT_KIND[d.type](d)); }
         else if (d.type === 'done') {
           if (d.calendar) calDeclared = d.calendar;
@@ -853,12 +863,8 @@
         if (d.type === 'skip_progress') {
           $('#skip-bar-fill').style.width = Math.round(100 * d.done / Math.max(1, d.of)) + '%';
           $('#skip-busy-t').textContent = I18N.t('play.skip_running', { done: d.done, of: d.of });
-        } else if (d.type === 'skip_news') {                 // the card lands before the prose, the window goes
-          gotNews = true; hideSkip();
-          live.remove();
-          (thread = thread || []).push({ role: 'skip', card: d });
-          render(); scrollToEnd();
-          live = K.liveBubble(log, $('#scroll'));             // render() rebuilt the log: the prose goes under the card
+        } else if (d.type === 'skip_news') {                 // the window goes; the summary joins under the bubble when the turn is reloaded below
+          gotNews = true; hideSkip(); scrollToEnd();
         } else if (d.type === 'narrator_chunk') {
           live.flow(d.text);
           full += d.text;
@@ -2019,6 +2025,12 @@
     await ensureLoaded();
     render(); scrollToEnd();
     const st = await checkPlayStatus();
+    if (st.recovered) {                          // CRASH 12-29 · the last turn was cut off by the machine: it was put back, the line is in the box
+      await ensureLoaded(true); render(); scrollToEnd();
+      const f = $('#pi-field');
+      if (st.recovered.line && !f.value) { f.value = st.recovered.line; K.autosize(f); }
+      floatLine(I18N.t('play.turn_recovered'), 'clock');
+    }
     isV2 = st.engine === 'v2';
     storyPop.classList.toggle('is-v2', isV2);  // hide the v1-only story controls (CSS) before the loaders below run
     const wmBtn = $('#pi-wingman');               // 10-17 · straight to this story's Wingman (the same door campaign.js gives)

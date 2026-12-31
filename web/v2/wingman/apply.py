@@ -135,6 +135,19 @@ def _write_one(root, file: str, key: str, value, *, by: str) -> bool:
     return True
 
 
+def _age_day(root, file: str, key: str, value) -> int | None:
+    """AGEAT 12-29 · an age written in the middle of a story is true TODAY → the story minute to keep beside it (identity.json age_at,
+    lifecycle.age_of). Without it the years since day 0 were added: a child made in the fifth year came of age years early."""
+    if not re.fullmatch(r"Actors/[A-Za-z0-9_]{1,40}/identity\.json", str(file)):
+        return None
+    if not ((key == "age" and value is not None) or (key == "" and isinstance(value, dict) and value.get("age") is not None and "age_at" not in value)):
+        return None
+    from web.engine.clock import absolute_minutes
+    fp = Path(root) / "Index" / "Turn_Index.json"
+    now = int(absolute_minutes(json.loads(fp.read_text(encoding="utf-8")))) if fp.is_file() else 0
+    return now if now >= 1440 else None                    # the first day is day 0
+
+
 def _same(rb: dict, value) -> bool:
     return (not rb["exists"]) if value is None else (rb["exists"] and rb["value"] == value)
 
@@ -167,6 +180,10 @@ def confirm(db, ids, *, by: str = "author", edits=None) -> list:
     results, groups, order = {}, {}, []
     for cid in ids or []:
         c = store.get(cid)
+        if c and c.get("import") and "<PC>" in json.dumps(edits.get(cid, c.get("after")), ensure_ascii=False):    # STCARD 12-31
+            results[cid] = {"id": cid, "ok": False, "read_back_ok": False, "actual": None, "seq": None,
+                            "at": _hms(), "error": "ใส่ชื่อตัวเอกในหน้าสรุปของการ์ดก่อน"}
+            continue
         if c is None:
             results[cid] = {"id": cid, "ok": False, "read_back_ok": False, "actual": None, "seq": None,
                             "at": _hms(), "error": "unknown"}
@@ -291,6 +308,14 @@ def confirm(db, ids, *, by: str = "author", edits=None) -> list:
                     SRC.set(root, c["file"], c["key"], stamp_by, skill=skill, **(c.get("prov") or {}))
                 part[cid] = {"ok": rb_ok, "read_back_ok": rb_ok, "actual": got["value"],
                              "error": None if rb_ok else "read_back_mismatch", "value": value}
+            for c in group:                          # AGEAT 12-29 · a copied card keeps its source's day (skills/npc/clone.py)
+                p = part.get(c["id"]) or {}
+                day = _age_day(root, c["file"], c["key"], p.get("value")) if p.get("ok") and skill != "clone" else None
+                if day is not None:
+                    was, was_src = read_back(root, c["file"], "age_at"), SRC.exact(root, c["file"], "age_at")
+                    _write_one(root, c["file"], "age_at", day, by="wingman")
+                    extra["before"].append({"file": c["file"], "key": "age_at", "value": was["value"], "exists": was["exists"],
+                                            "src": was_src, "card": c["id"]})
             # NPCGEN N3+ · a person the system drew (/สุ่มตัวละคร) gets its adult group even when mature mode hides it
             for c in group:
                 m = re.fullmatch(r"Actors/([a-z0-9_]{1,40})/identity\.json", str(c["file"]))

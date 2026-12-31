@@ -11,15 +11,17 @@ PROMPT_LINE = ("an ADULT's own arousal moving THIS turn with no partner act on t
                "turn: spark (a flicker) | rise (clearly building) | surge (near the edge) | peak (they climax THIS "
                "turn, in the fiction). Send it from the FIRST turn it shows (sounds through a door count) and let it "
                "build turn by turn; a climax comes only once the body got there. Someone in a sex label this turn "
-               "needs none. The PC: their body only. cause (optional) = what set it off, from the trigger list — "
-               "send it whenever the moment is one on their card's ขึ้นเมื่อ/ดับเมื่อ, even in an ordinary scene · "
+               "needs none. The PC: their body only. NOT for an ordinary scene: a blush, a stolen look, a body on show, a kind "
+               "touch are behaviour in cast.do, not this label ([SCENE_KIND]); if you send one for such a moment mark it intent "
+               "passing and the engine lets it go. cause (optional) = what set it off, from the trigger list · "
                "cause seduced = someone deliberately seduces them (by = that person: the PC included) — RESTRAIN reads it "
                "against their self-control")
-EXAMPLE = {"t": "arouse", "who": "marta", "level": "rise"}
+EXAMPLE = {"t": "arouse", "who": "marta", "level": "rise", "intent": "sexual"}
 
 
 def schema():
     return {"who": ("actor",), "level": ("enum", list(IN.AROUSE_LEVELS)), "cause": ("opt_enum", IN.trigger_ids()),
+            "intent": ("opt_enum", ["passing", "sexual"]),
             "by": ("opt_actor",)}                         # RESTRAIN 10-25 · who seduced them (cause seduced)
 
 
@@ -40,7 +42,7 @@ def claim(ev, bc):
 
 
 def apply(ev, bc):
-    return [("arouse", ev)]
+    return [] if ev.get("intent") == "passing" else [("arouse", ev)]      # TRUEHEART 12-27 · fan service: seen, never counted
 
 
 def narr(ev, bc):

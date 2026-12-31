@@ -81,6 +81,12 @@ def play_call(db, speaker) -> dict:
     return {"call": dict(d.get("call") or {}), "alt": dict(d.get("alt") or {})}
 
 
+def _kin(db, speaker) -> bool:
+    """Family and friends keep their own way of talking."""
+    from . import rel as REL
+    return str((REL.load(db, speaker, PC) or {}).get("label") or "") in ("ครอบครัว", "คู่ครอง", "คนรัก", "เพื่อน", "เพื่อนสนิท")
+
+
 def call_word(save, speaker: str, listener: str, sp: dict = None) -> str:
     """What the speaker calls the listener: their own card first (per person, then by age group), else the shared rule
     from the age gap (พี่ · น้อง · คุณ) — relationship words arrive with 5C."""
@@ -94,6 +100,10 @@ def call_word(save, speaker: str, listener: str, sp: dict = None) -> str:
     for k, w in call.items():                          # 10-14 CALL · a card keyed by name (older saves) still counts
         if k not in CALL_GROUPS and w and person_key(save.db, k) == listener:
             return w
+    if listener == PC:                                 # SIAMFIX 12-29 · a prince is not "แก" to a stable hand: rank's own word, below any word
+        said = str((save.actors.get(PC) or {}).get("called") or "").strip()      # an author or play gave this very speaker
+        if said and not _kin(save.db, speaker):
+            return said
     t = table()["call_by_age"]
     a, b = _age(save.actors.get(speaker)), _age(save.actors.get(listener))
     if a is None or b is None:

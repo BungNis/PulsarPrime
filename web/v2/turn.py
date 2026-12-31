@@ -44,6 +44,9 @@ from . import persona as PERSONA
 from . import life as LIFE
 from . import knows as KNOWS
 from . import skipper as SKIP
+from . import farplace as FAR
+from . import whois as WHO
+from . import verdict as VERDICT
 from .beat.types import timejump as TJ
 from . import gate as GATE
 from . import intim as INTIM
@@ -51,6 +54,7 @@ from . import lifecycle as LIFECYCLE
 from . import lifeevents as LIFEEV
 from . import media as MEDIA                               # LIVINGWORLD W3
 from . import tidings as TIDINGS                           # LIVINGWORLD W3
+from . import quest as QUEST                               # QUEST Q2 (12-28)
 from . import speech as SPEECH
 from . import atlas as ATLAS
 from . import schedule as SCH
@@ -64,6 +68,7 @@ from . import tally as TALLY
 from . import mess as MESS                              # VOICEPLAY V3 · scene counter · inside · mess
 from . import peakcatch as PEAKCATCH                    # PEAKCATCH 12-07 · a finish the prose wrote, booked after
 from . import sneak as SNEAK
+from . import affair as AFFAIR                           # AFFAIR 12-30
 from . import cutaway as CUT
 from . import lewd as LEWD
 from . import away as AWAY
@@ -244,6 +249,11 @@ def s1_world(host, tc, collector):
                                   f"และลงมือกับ{save.name(sw['target'])}ที่ยังหลับ (ป้าย sex who={sw['npc']} with={sw['target']} consent=asleep)",
                                   (save.name(sw["npc"]),)))
             tc.sneak_npc_watch = sw
+        cam = cut0.get("npc") if CUT.away(cut0) else ""  # AFFAIR 12-30 · the ones the player marked: time up → off the page · switched to → begins here
+        AFFAIR.due(save, host.abs_min(tc.index), tc.seed, tc.turn, keep=cam or "", record=host.record)
+        beat = AFFAIR.watch(save, cam, tc.turn, record=host.record) if cam else None
+        if beat:
+            tc.forced.append(beat)
         for t in SNEAK.npc_tell(save.db):               # …the PC asleep in that room woke and saw it
             tc.forced.append((f"sneak_npc_tell:{t['npc']}", f"{save.name(PC)}สะดุ้งตื่นกลางดึก เห็น{save.name(t['npc'])}อยู่กับ"
                               f"{save.name(t['target'])}ที่หลับอยู่ (เกิดขึ้นไปแล้ว — เขียนสิ่งที่ {save.name(PC)} เห็นและได้ยิน · "
@@ -271,6 +281,8 @@ def s1_world(host, tc, collector):
     tc.plot = PLOT.tick(save, tc.now_min, tc.turn, tc.sched, host.record)
     for c in tc.sched["force"]:                                          # past its grace: the machine places it (3.5.1 shape)
         line = f"ถึงเวลาแล้ว: {c['what']}" + (f" — {c['on_due']['text']}" if (c.get("on_due") or {}).get("text") else "")
+        if c.get("plot"):                                                # PLOTFIX · the event, not its signs (live: only a tilting plane)
+            line = _story_line(save, c)
         tc.forced.append((f"appt:{c['id']}", line, SCH.keywords(c["what"])))
     # 5E.1 · everyone the PC is not with lives on to now (by tier) — before the scene is read, so who is here, next
     # door or asleep follows their day, not the last time the PC saw them
@@ -337,14 +349,14 @@ def s1_world(host, tc, collector):
 from web.v2.turn_early import (
     CRISIS, END_HAND, END_WAIT_WORDS, FORCED, HOME_MIN, NEWS_DAY, SNEAK_LAND_BEFORE, SPLIT_MIN, _recall_request,
     end_waits, last_pos, last_talkers, offscreen_care, pursue_scan, restrain_after, restrain_now, risk_level,
-    s2_build, s2_lore, s2_recall, s2_spine, said_prep, skip_in_hold, skip_keep, skip_pre, skip_splits, skip_stay,
+    s2_build, s2_lore, s2_recall, s2_spine, said_prep, skip_in_hold, skip_keep, skip_pre, skip_splits, skip_stay, skip_together,
     spread_news, take_events, think, turn_intimate,
 )
 
 
 # SPLIT ⇢ web/v2/turn_auditor.py · Turn stage 3: the Auditor and where-ops
 from web.v2.turn_auditor import (
-    _where_far, _where_hold, apply_where_ops, long_trip_of, run_long_trip, s3_auditor,
+    _story_line, _story_move, _story_who, _where_far, _where_hold, apply_where_ops, long_trip_of, run_long_trip, s3_auditor,
 )
 
 
@@ -357,22 +369,22 @@ from web.v2.turn_apply import (
 # SPLIT ⇢ web/v2/turn_after.py · After the plan: wardrobe, plans, badges, marks, floats
 from web.v2.turn_after import (
     LIFE_dead, REDRESS_MIN, STALL_TURNS, _badge, _stall_fp, _stall_path, call_op, channels_save, close_pairs,
-    heart_unlabelled, lewd_floats, mark_badges, marks_now, peak_events_after, plans_now, redress_now, stall_begin,
+    heart_short, heart_unlabelled, lewd_floats, mark_badges, marks_now, peak_events_after, plans_now, redress_now, stall_begin,
     stall_load, stall_update, status_op, town_cond, unlocks_now, wardrobe_now,
 )
 
 
 # SPLIT ⇢ web/v2/turn_ops_world.py · World ops: crime, faction, power, law, promote, goods, relations
 from web.v2.turn_ops_world import (
-    _awake_here, _learn_secret, _pc_eyes, appt_op, commit_crime, dose_op, faction_op, goods_op, law_op,
+    _awake_here, _carried, _learn_secret, _on_page, _pc_eyes, appt_op, commit_crime, dose_op, faction_op, goods_op, law_op,
     machine_crimes, power_mind, power_op, promote, promote_shadow, rel_effects, stay_put,
 )
 
 
 # SPLIT ⇢ web/v2/turn_ops_body.py · Scene ops: picks, leaving, consent, sex_op, poses
 from web.v2.turn_ops_body import (
-    _AT_PART, _effect_labels, _force_out, _leave_fallback, _with_pc, act_cl_mins, away_marks, brain_picks,
-    gone_in_beats, group_after, intent_marks, next_unlabelled, pose_after, pose_prep, power_breaks, power_consent,
+    _AT_PART, _effect_labels, _force_out, _leave_fallback, _with_pc, act_cl_mins, act_mins, tender_op, away_marks, brain_picks,
+    gone_in_beats, group_after, intent_marks, next_unlabelled, pose_after, pose_prep, power_breaks, power_consent, _talks_asleep,
     sex_op,
 )
 
@@ -397,15 +409,15 @@ from web.v2.turn_unlabelled import (
 # SPLIT ⇢ web/v2/turn_narrate.py · Wounds, guards on the prose, stage 5 narrate
 from web.v2.turn_narrate import (
     LOOP_EVERY, LOOP_MIN, REPLAY_SECS, _QUOTE_RE, _SND_DASH, _SND_RE, _SND_STAR, _failed, _rechunk, _sound_trim,
-    auditor_ok_event, body_op, dd_protect, extra_op, forced_into_plan, foreign_words, let_out, loop_cut, loop_start,
+    _thai_left, auditor_ok_event, body_op, dd_protect, event_missing, extra_op, forced_into_plan, foreign_words, let_out, loop_cut, loop_start, mend_foreign,
     rewrite_hits, s5_narrate, skill_effort, sound_cap, sound_gate, wak_guard, wound_hit,
 )
 
 
 # SPLIT ⇢ web/v2/turn_record.py · Stages 6-8: postcheck, record, skip gate, gaze
 from web.v2.turn_record import (
-    COLLAPSE, GAZE_STATE, JUMP_FLOAT_MIN, _gaze_t, auditor_out_for_log, clock_float, display_words, gaze_net,
-    pause_for_death, pause_for_skip, s1_skip, s6_postcheck, s8_record, skip_card, skip_gate, skip_line, slip_of,
+    COLLAPSE, JUMP_FLOAT_MIN, _gaze_t, auditor_out_for_log, chronicle_skip, clock_float, display_words,
+    pause_for_death, pause_for_skip, s1_skip, s6_postcheck, s8_record, skip_card, skip_from, skip_gate, skip_line, slip_of,
     together_hold, where_record,
 )
 
@@ -429,13 +441,26 @@ def run_turn(host, player_input: str):
     tc.auto = getattr(host, "auto_turn", "") or ""      # 3.7.2 "wake"/"death": the machine wrote the player line
     collector = Collector()
     yield {"type": "auditor_start", "turn": turn}
-    _timed(host, tc, "s0_receive", lambda: s0_receive(host, tc))
-    from . import force as FORCE                         # PCFORCE P3 · the typed safe word ends the scene + turns the mode off
-    tc.force_safe = bool(FORCE.safe_word_hit(tc.save, tc.player_input, now=getattr(tc, "now_min", 0), turn=tc.turn))
-    if tc.force_safe:
-        host.record({"tag": "v2_force_safe", "turn": tc.turn, "source": "typed"})
-    win = skip_gate(host, tc)
+    over = getattr(host, "turn_over", None) or (lambda: None)     # CRASH 12-29 · "a turn is writing" ends here, however it ends
+    if not getattr(host, "auto_turn", ""):
+        host.turn_line = player_input
+    try:
+        _timed(host, tc, "s0_receive", lambda: s0_receive(host, tc))
+    except BaseException:
+        over()
+        raise
+    try:
+        from . import force as FORCE                     # PCFORCE P3 · the typed safe word ends the scene + turns the mode off
+        tc.force_safe = bool(FORCE.safe_word_hit(tc.save, tc.player_input, now=getattr(tc, "now_min", 0), turn=tc.turn))
+        if tc.force_safe:
+            host.record({"tag": "v2_force_safe", "turn": tc.turn, "source": "typed"})
+        win = skip_gate(host, tc)
+    except BaseException:                                # the checkpoint is taken: back to it, and the turn is no longer "writing"
+        host.restore(turn)
+        over()
+        raise
     if win:                                    # 6C.3 · the window first — the turn waits, nothing else is written
+        over()
         yield from pause_for_skip(host, tc, win)
         return
     completed = False
@@ -464,6 +489,11 @@ def run_turn(host, player_input: str):
             return
         if (getattr(tc, "travel", None) or {}).get("min", 0) >= TIDINGS.TRAVEL_CARD_MIN and not CUT.away(getattr(tc, "cut", None)):
             spread_news(host, tc, tc.now_after)                    # LIVINGWORLD W3 · the days the road crossed are lived before the PC arrives
+        try:
+            QUEST.prepare(host, tc)                            # QUEST Q2 · [QUEST_OFFER] · first: a turn that offers a job carries no hearsay
+        except Exception as _qe:                               # …never costs the turn: no offer this time, the log says why
+            tc.quest_line, tc.quest_news, tc.quest_ask = "", "", None
+            host.record({"tag": "v2_quest", "turn": tc.turn, "op": "error", "why": f"prepare: {type(_qe).__name__}: {_qe}"[:200]})
         TIDINGS.prepare(host, tc)                              # LIVINGWORLD W3 · [HEARSAY] · [CHANGED] · the away card (all written inside the turn)
         if tc.away_card:
             yield {"type": "away_news", "turn": tc.turn, **tc.away_card}
@@ -477,7 +507,8 @@ def run_turn(host, player_input: str):
                                                           for u in tc.skill_ups] + holding_floats(tc.save.db, held)
         n_uf = len(getattr(tc, "unlock_floats", None) or [])      # FB9 F1 · toasts a caught finish adds after the prose
         late = (getattr(tc, "unlock_floats", None) or []) + lewd_floats(tc) \
-            + clock_float(host, tc) + cut_floats(tc) + sneak_npc_floats(tc) + sneak_npc_closes(tc)
+            + clock_float(host, tc) + cut_floats(tc) + sneak_npc_floats(tc) + sneak_npc_closes(tc) \
+            + AFFAIR.floats(tc, host.record) + AFFAIR.closes(tc)
         for ev in s5_narrate(host, tc):
             yield ev
             if early and ev.get("type") == "narrator_chunk":
@@ -521,3 +552,4 @@ def run_turn(host, player_input: str):
                 host.log_turn(tc.turn, tc.player_input, auditor_out_for_log(tc), tc.narration or tc.partial, tc.index)
             else:
                 host.restore(turn)
+        over()

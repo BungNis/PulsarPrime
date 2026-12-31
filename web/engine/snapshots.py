@@ -2,8 +2,9 @@
 
 Moved verbatim out of web/app.py (docs/plans/SPLIT-1221), which re-imports every name in place, so callers and tests are
 unchanged. Names owned elsewhere — or replaced by tests — are read as `H.<name>` (web/engine/_host.py)."""
-from flask import jsonify
+from flask import g, jsonify, request
 from pathlib import Path
+import json
 import os
 import threading
 from web.engine.storage import _atomic_write_json
@@ -263,6 +264,102 @@ def _restore_snapshot_locked(db: Path, turn: int) -> bool:
             shutil.rmtree(_snap_root(db) / f"T{t}", ignore_errors=True)
             (_snap_root(db) / f"T{t}.seq").unlink(missing_ok=True)
     return True
+
+# ─── CRASH 12-29 · a turn cut off by the machine (power, a killed server) ─────────────────────
+# Python's own `finally` rolls a broken turn back; a dead process has no finally. The save then stood half-way (people lived three
+# months, the clock had not moved), nothing said so, and the next line sent took a NEW checkpoint of that half state over the good one.
+# While a turn may be writing, Snapshots/running.json names it. A marker nobody alive holds = that turn was cut off.
+RUNNING = "running.json"
+_running = {}                    # str(db) → the open, locked marker of a turn running in THIS process
+_recovered = {}                  # str(db) → what was put back and not told to the player yet
+
+def _hold(fh) -> bool:
+    """True = the marker is ours now. The lock dies with its process, so a second server never takes a living turn's marker."""
+    try:
+        import fcntl
+    except ImportError:                              # Windows: no flock — one server per save there, as the port already forces
+        return True
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except OSError:
+        return False
+
+def turn_open(db: Path, turn: int, line: str = "") -> None:
+    """Called right after the checkpoint of `turn` is complete, before anything of the turn is written."""
+    with campaign_lock(db):
+        turn_close(db)
+        fh = open(_snap_root(db) / RUNNING, "a+", encoding="utf-8")
+        if not _hold(fh):
+            fh.close()
+            return
+        _running[str(db)] = fh
+        fh.seek(0); fh.truncate()
+        json.dump({"turn": int(turn), "line": str(line or "")}, fh, ensure_ascii=False)
+        fh.flush(); os.fsync(fh.fileno())
+
+def turn_close(db: Path) -> None:
+    """The turn is over: kept, stopped or rolled back."""
+    with campaign_lock(db):
+        fh = _running.pop(str(db), None)
+        if fh is not None:
+            fp = _snap_root(db) / RUNNING
+            if os.name != "nt":                      # gone while still locked: nobody can take the file that is about to vanish
+                fp.unlink(missing_ok=True)
+            fh.close()
+            fp.unlink(missing_ok=True)               # Windows cannot delete an open file
+
+def recover_turn(db: Path) -> dict | None:
+    """Put back the checkpoint of a turn a dead process left half-written → {"turn", "line"} · None = nothing was cut off.
+    Safe to die in: the marker goes last, so the next start does it again."""
+    if not (_snap_root(db) / RUNNING).is_file():     # every request passes here: one stat, no lock
+        return None
+    with campaign_lock(db):                          # whoever comes meanwhile waits, and then reads a whole save
+        return _recover_locked(db)
+
+def take_recovered(db: Path) -> dict | None:
+    """What was put back, told once."""
+    return _recovered.pop(str(db), None)
+
+@H.app.before_request
+def _recover_first():
+    """Before ANY route reads the save: a page fires several requests at once, and one that read a half-restored save
+    answered "the story has not begun"."""
+    if not request.path.startswith("/api/"):
+        return
+    try:
+        db = H.get_db(H.load_cfg())
+        cut = recover_turn(db)
+        if cut:
+            _recovered[str(db)] = cut
+            H.record_call_timing({"tag": "v2_turn_recovered", "turn": cut["turn"]})
+    except H.CampaignNotFound:
+        g.pop("_pp_campaign", None)                  # not this door's to answer — and the cached None would send the route to the ACTIVE save
+    except Exception as e:
+        _swallow("turn.recover", e)
+        if request.method != "GET":                  # a half-written save may be read, never played on: the next turn's checkpoint would keep the damage
+            return {"ok": False, "error": "recover_failed"}, 503
+
+def _recover_locked(db: Path) -> dict | None:
+    fp = _snap_root(db) / RUNNING
+    if str(db) in _running or not fp.is_file():
+        return None
+    with open(fp, "a+", encoding="utf-8") as fh:
+        if not _hold(fh):
+            return None
+        fh.seek(0)
+        try:
+            m = json.loads(fh.read()); turn = int(m["turn"])
+        except (ValueError, TypeError, KeyError):
+            m = None                                 # died while writing the marker itself: the turn had written nothing yet
+        out = None
+        if m is not None and int(H.load_index(db).get("current_turn", 0) or 0) <= turn and (_snap_root(db) / f"T{turn}").is_dir():
+            if not H.restore_snapshot(db, turn):
+                raise RuntimeError(f"checkpoint T{turn} could not be put back")   # the marker stays: tried again on the next request
+            H.bump_plot_generation(db)
+            out = {"turn": turn, "line": str(m.get("line") or "")}
+    fp.unlink(missing_ok=True)
+    return out
 
 # ─── Play baseline: pre-game canon backup that powers "reset play" ────────────
 # Play mode writes into the SAME canon files the Build tabs author (World/, PC/, NPCs/): vitals

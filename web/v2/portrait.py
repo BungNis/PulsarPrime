@@ -132,6 +132,18 @@ def stage_name(db, name: str, data: bytes) -> bool:
     return bool(str(name or "").strip()) and _stage(db, _name_key(name), data)
 
 
+def stage_move(db, name: str, who: str) -> bool:
+    """STCARD 12-31 · the picture that waits under the card's own name now waits for `who` (their name here may be written in another language)."""
+    if not _ID.match(who or ""):
+        return False
+    for e in EXTS:
+        fp = _stage_dir(db) / f"{_name_key(name)}.{e}"
+        if fp.is_file():
+            fp.replace(_stage_dir(db) / f"id_{who}.{e}")
+            return True
+    return False
+
+
 def adopt(db, who: str) -> bool:
     """The person `who` has no picture yet and one is waiting for them (by id, else by their name) → it becomes theirs."""
     import json

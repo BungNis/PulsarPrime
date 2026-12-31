@@ -15,11 +15,14 @@ the old card moves, no second card · ③ at most one proposal per turn · ④ w
 · ⑤ progress on a card is not a new card (= ②) · ⑥ finished cards leave on their own (schedule.archive)."""
 T = "appt"
 OPS = ("new", "move", "cancel", "propose", "land", "defer", "done")
-PROMPT_LINE = ("the schedule: new (a promise made here — who, what, in {n,unit}, at \"HH:MM\" optional) · move/cancel (id) · "
-               "propose (the situation sets something later — kind deadline|beat|promise, what, in, text = what happens then) · "
+SORTS = ("fate", "duty", "meet")       # LORDFIX 12-29 · a time skip reads it (skipper): stops at fate · carries duty out · a meet can be missed
+PROMPT_LINE = ("the schedule: new (a promise made here — who, what, in {n,unit}, at \"HH:MM\" optional, sort) · move/cancel (id) · "
+               "propose (the situation sets something later — kind deadline|beat|promise, what, in, sort, text = what happens then) · "
+               "sort (always, on new/propose): fate = that day others decide or confront the PC and their standing, freedom or life hangs on it "
+               "(trial, verdict, ultimatum) · duty = work or pay the PC ordered or owes, done without a scene · meet = the rest · "
                "land (a [DUE] card happens this turn — id, when start|mid|end, via news|sound|door|here) · defer (a [DUE] card "
                "waits — id, in, only within its grace) · done (a card met in this scene — id). Never a number of minutes")
-EXAMPLE = {"t": "appt", "op": "new", "who": "marta", "what": "มาร์ธาจะเก็บห้องไว้ให้ถึงพรุ่งนี้เที่ยง", "in": {"n": 1, "unit": "day"}, "at": "12:00"}
+EXAMPLE = {"t": "appt", "op": "new", "who": "marta", "what": "มาร์ธาจะเก็บห้องไว้ให้ถึงพรุ่งนี้เที่ยง", "in": {"n": 1, "unit": "day"}, "at": "12:00", "sort": "meet"}
 
 
 def _tab():
@@ -31,7 +34,14 @@ def schema():
     t = _tab()
     return {"op": ("enum", list(OPS)), "id": ("opt_text", 40), "who": ("opt_actor",), "what": ("opt_text", 120),
             "in": ("opt_obj", ("n", "unit")), "at": ("opt_text", 5), "kind": ("opt_enum", ["deadline", "beat", "promise"]),
-            "text": ("opt_text", 160), "when": ("opt_enum", list(t["when"])), "via": ("opt_enum", list(t["via"]))}
+            "text": ("opt_text", 160), "when": ("opt_enum", list(t["when"])), "via": ("opt_enum", list(t["via"])),
+            "sort": ("opt_enum", list(SORTS))}
+
+
+def fix(ev):
+    """An unknown sort never costs the promise itself: the card is then an ordinary one."""
+    if ev.get("sort") is not None and ev["sort"] not in SORTS:
+        ev["sort"] = None
 
 
 def _due(ev, bc):
@@ -77,7 +87,7 @@ def validate(ev, bc):
     if c is None or c.get("state") in S.DONE_STATES:
         return f"{op} needs the id of a card on the schedule ({cid!r} is not one)"
     st = S.status(c, bc.now_min, db)
-    if op in ("land", "defer") and st not in ("due", "over"):
+    if op in ("land", "defer") and st not in ("due", "over") and not c.get("placed"):
         return f"{cid} is not due yet ({st})"
     if op == "land" and not (ev.get("when") and ev.get("via")):
         return "land needs when and via"

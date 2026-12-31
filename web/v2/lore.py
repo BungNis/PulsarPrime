@@ -9,6 +9,7 @@ author lock (src) stamps each entry on its own. It lives in World/ (author scope
 Tagger/Auditor do not touch the world book; it belongs to the author).
 """
 import json
+import re
 from pathlib import Path
 
 FILE = "World/lore.json"
@@ -119,6 +120,25 @@ def core_block(db) -> str:
     return ("[LORE CORE] (how this world works — true in every scene)\n" + "\n".join(lines)) if lines else ""
 
 
+_THAI = re.compile(r"[\u0e00-\u0e7f]")
+SHORT = 3                        # a Thai name this short is also a piece of other words
+
+
+def _named(name: str, text: str) -> bool:
+    """PLOTFIX 12-26 · is this name in the text. A short Thai one (กร · ฝน) counts only where it stands as its own word:
+    nothing Thai before it, and after it nothing Thai or the front vowel of a new word (live: กร matched กระบี่ กรุงเทพ กระท่อม
+    and the narrator got the island while the plane was still flying)."""
+    if len(name) > SHORT or not _THAI.search(name):
+        return name in text
+    i = text.find(name)
+    while i >= 0:
+        a, b = text[i - 1:i], text[i + len(name):i + len(name) + 1]
+        if not (a and _THAI.match(a)) and (not b or not _THAI.match(b) or b in "เแโใไ"):
+            return True
+        i = text.find(name, i + 1)
+    return False
+
+
 def hits(db, *, names=(), said="") -> list:
     """Ids of the non-core entries this scene touches: a name of the scene (place · people · race) in the entry's title
     or text, or the entry's title in what the player wrote. Book order."""
@@ -131,7 +151,7 @@ def hits(db, *, names=(), said="") -> list:
         if e.get("core"):
             continue
         title, text = str(e.get("title") or ""), str(e.get("text") or "")
-        if (len(title) >= 2 and title in said) or any(n in title or n in text for n in names):
+        if (len(title) >= 2 and title in said) or any(_named(n, title) or _named(n, text) for n in names):
             out.append(eid)
         elif e.get("topic") in topics:
             by_topic.append(eid)

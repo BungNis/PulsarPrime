@@ -162,6 +162,33 @@ def guard_file(db, rel: str, obj):
     return obj, []
 
 
+def cond_refusals(db, file: str, key: str, value, *, names_only: bool = False) -> list:
+    """DEPTHMARK 12-28 · only the CONDITIONS of a write the machine cannot read (an unknown name · a word asked with a number ·
+    a word outside the list) — asked before a card is made, so the model hears it while it can still fix it. `names_only` =
+    leave out what depends on this save (a batch may be making that person/word right now)."""
+    fn, who = str(file).rsplit("/", 1)[-1], _who(file)
+    if value is None or not who or fn not in DEF_FILES or not isinstance(value, dict):
+        return []
+    top, kp = DEF_FILES[fn][0], (key.split(".") if key else [])
+    if kp and kp[0] != top:
+        return []
+    if len(kp) == 3 and kp[2] in COND_KEYS:
+        rows = {kp[1]: dict(_load(db, file).get(top, {}).get(kp[1]) or {}, **{kp[2]: value})}
+        keys = (kp[2],)
+    elif len(kp) <= 2:
+        rows = value.get(top) if not kp else value if len(kp) == 1 else {kp[1]: value}
+        keys = COND_KEYS
+    else:
+        return []
+    cx = None if names_only else _cx_for(db, who)
+    mature, out = _meta(db).get("mature") is True, []
+    for mid, d in (rows if isinstance(rows, dict) else {}).items():
+        for k in keys:
+            if isinstance(d, dict) and isinstance(d.get(k), dict) and d[k]:
+                out += [f"{mid}.{k}: {e}" for e in C.errors(C.canon(d[k]), mature=mature, has_to=bool(d.get("toward")), cx=cx, who=who)]
+    return list(dict.fromkeys(out))
+
+
 def filter_writes(db, writes):
     """(writes with certain rewrites applied, notes) — an import's cards: one the machine cannot read is left out and said."""
     keep, notes = [], []
@@ -237,7 +264,7 @@ def proposed(f: dict) -> str:
 def apply_fix(db, f: dict) -> dict:
     """Write ONE finding's fix through the Wingman's own door (apply.confirm: log row · read-back · undo). Only ever called
     by the owner's confirm; refuses a finding with no fix and one that is no longer broken."""
-    from .wingman import cards as CARDS, apply as AP
+    from .wingman import cards as CARDS, apply as AP, src as SRC
     db = Path(db)
     now = {x["id"]: x for x in scan(db)}.get(f.get("id"))
     if not now:
@@ -249,7 +276,10 @@ def apply_fix(db, f: dict) -> dict:
     card = CARDS.build(db, [w], skill="repair", room="world", run="r_author")[0]
     if card["status"] == "noop":
         return {"ok": True, "noop": True}
+    was = SRC.get(db, now["file"], now["key"])                # DEPTHMARK 12-28 · who owned it before the repair
     CARDS.add(db, [dict(card, status="pending")])
     res = AP.confirm(db, [card["id"]], by="author", edits={card["id"]: now["fix"]})
     r = res[0] if res else {}
+    if r.get("ok") and (was or {}).get("by") == "author":     # the owner had typed it: still theirs after the repair
+        SRC.put(db, now["file"], now["key"], was)
     return {"ok": bool(r.get("ok") and r.get("read_back_ok")), "result": r}

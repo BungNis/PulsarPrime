@@ -37,6 +37,9 @@ def _entry(save, aid, now, view):
          "role": c.get("role") if RV.pc_knows(save, aid, "role") or author else "", "where": save.where(aid) if author else None}
     lk = LK.view(save.db, aid)
     e["look"] = (lk.get("signature") or [])[:2]
+    from . import affair as AF                             # AFFAIR 12-30 · the heart: only where it can mean something
+    if AF.may_mark(save, aid, now):
+        e["mark"] = aid in AF.marks(save.db)
     if author:
         e["tier"] = TI.tier_of(save, aid)
         e["alias"] = c.get("alias") or ""                  # PCARD · the small card's circle reads the called name

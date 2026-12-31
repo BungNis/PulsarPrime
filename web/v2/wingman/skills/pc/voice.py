@@ -63,7 +63,7 @@ def to_writes(proposal: dict, ctx: dict) -> list:
 
 
 def _intimate_ok(ctx) -> bool:
-    """`intimate` lines only in a mature world for an adult — the intim wall (no age = an adult · a number under 18 = not)."""
+    """`intimate` lines only in a mature world for an adult — the intim wall (the age gate: no readable age = closed)."""
     reads = (ctx or {}).get("reads") or {}
     meta, db = reads.get("meta"), (ctx or {}).get("db")
     if not (meta or {}).get("mature"):

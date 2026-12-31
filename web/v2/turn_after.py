@@ -476,6 +476,8 @@ def status_op(host, tc, ev):
     lines = []
     if heart:
         why, target = REL.heart_check(save, a, b, heart, day, ev.get("why") or "")
+        if why and ev.get("_heart"):                     # SHIPPLAY 12-27 · judged at ③ on how things stood when the turn began: the turn's
+            why, target = None, ev["_heart"]             # own hug (jealous of the other one) had just undone the wedding it was part of
         if why:
             host.record({"tag": "beat_ev_rejected", "turn": tc.turn, "t": "status", "why": why, "path": "apply"})
             return
@@ -500,6 +502,12 @@ def status_op(host, tc, ev):
         lines.append(f"{save.name(a)}กับ{save.name(b)}: เป็น{role}")
     tc.change_lines += lines
     host.record(out)
+
+
+def heart_short(tc) -> list:
+    """SHIPPLAY 12-27 · a standing the plan gave that only lacks its reason (within the table's slack): the refusals, to ask once.
+    Live: a wedding between three who said yes was dropped for it, and the game kept them as lovers."""
+    return [r["why"] for r in tc.checked.get("rejected") or [] if r.get("t") == "status" and "give the story's reason" in str(r.get("why"))]
 
 
 def heart_unlabelled(tc) -> list:

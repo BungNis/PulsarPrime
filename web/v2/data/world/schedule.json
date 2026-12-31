@@ -48,7 +48,17 @@
   "สัปดาห์": "week",
   "อาทิตย์": "week",
   "เดือน": "month",
-  "ปี": "year"
+  "ปี": "year",
+  "min": "minute",
+  "mins": "minute",
+  "minutes": "minute",
+  "hr": "hour",
+  "hrs": "hour",
+  "hours": "hour",
+  "days": "day",
+  "weeks": "week",
+  "months": "month",
+  "years": "year"
  },
  "far_days": 60,
  "max_new_per_turn": 1,

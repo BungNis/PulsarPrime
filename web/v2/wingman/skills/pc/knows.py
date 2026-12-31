@@ -24,7 +24,7 @@ EXAMPLE = {"places": [{"id": "inn", "how": "been"}, {"id": "forest", "how": "hea
 def to_writes(proposal: dict, ctx: dict) -> list:
     reads = (ctx or {}).get("reads") or {}
     nodb = (ctx or {}).get("db") is None
-    places = {p["id"] for p in reads.get("places") or [] if isinstance(p, dict) and not p.get("pending")} or ({"inn", "forest"} if nodb else set())
+    places = {p["id"] for p in reads.get("places") or [] if isinstance(p, dict)} or ({"inn", "forest"} if nodb else set())
     people = {a["id"]: a for a in reads.get("actors") or [] if isinstance(a, dict) and a.get("id") != "pc"} or ({"marta": {"name": "มาร์ธา"}} if nodb else {})
     have = ((reads.get("file:Actors/pc/map_known.json") or {}).get("places") or {})
     out = []

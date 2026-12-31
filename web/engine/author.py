@@ -313,9 +313,12 @@ def _cover_take(db: Path):
                     pics[fp.name] = fp.read_bytes()
                 except Exception as ex:
                     _swallow("pp.portrait_take", ex)
-    if not cov and not pics:
+    from web.v2.wingman.orders import NAME        # WINGRULES 12-25 · the standing orders: the live ones stay, same reason
+    fp = d / NAME
+    orders = fp.read_bytes() if fp.is_file() else None
+    if not cov and not pics and orders is None:
         return None
-    return (cov[0] if cov else None, cov[1] if cov else b"", pics)
+    return (cov[0] if cov else None, cov[1] if cov else b"", pics, orders)
 
 
 def _cover_put(db: Path, cover):
@@ -328,6 +331,9 @@ def _cover_put(db: Path, cover):
         for ext in H.PP_PAGE_COVER_EXTS:
             (d / f"cover.{ext}").unlink(missing_ok=True)
         (d / cover[0]).write_bytes(cover[1])
+    if len(cover) > 3 and cover[3] is not None:
+        from web.v2.wingman.orders import NAME
+        (d / NAME).write_bytes(cover[3])
     pics = cover[2] if len(cover) > 2 else {}
     if pics:
         import shutil as _sh
@@ -361,6 +367,10 @@ def restore_start(db: Path) -> bool:
                 H._snap_copy(item, tgt)
         since = int((H.load_json(Path(db) / H.DURABLE_DIR / START_META) or {}).get("seq", 0) or 0)
         H.replay_author_log(db, after_seq=since)
+        for fp in (Path(db) / "Actors").glob("*/identity.json"):   # AGEAT 12-29 · the story is at day 0 again: every age is true today
+            card = H.load_json(fp)
+            if isinstance(card, dict) and card.pop("age_at", None) is not None:
+                H._atomic_write_json(fp, card)
         CAH.after_rewind(db, opened)
         _cover_put(db, cover)
         shutil.rmtree(Path(db) / H.SNAP_DIR, ignore_errors=True)

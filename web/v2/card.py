@@ -137,12 +137,29 @@ def _cond(save, aid, toward, now_min: int, c: dict) -> bool:
     return False
 
 
+def _may_love(save, aid, toward, now_min: int) -> bool:
+    """SIAMFIX 12-29 · years side by side take `bond` past 86 between any two people: a twelve-year-old classmate was handed the face
+    "with a lover". That face needs two adults, and never family or a plain friend unless their heart says so."""
+    from . import intim as IN, rel as REL
+    if toward is None:
+        return False
+    try:
+        if not (IN.adult(save, aid, now_min) and IN.adult(save, toward, now_min)):
+            return False
+    except Exception:
+        return False
+    rec = REL.now(save.db, aid, toward, int(now_min) // 1440) or {}
+    return bool(REL.heart_of(rec, save.db)) or str(rec.get("label") or "") not in ("เพื่อน", "เพื่อนสนิท", "ครอบครัว")
+
+
 def face(save, aid: str, toward=None, now_min: int = 0) -> str:
     """The face `aid` shows `toward` (K6 · one face per person they are with) — the first rule that matches AND has a
     written face wins; an empty face falls to normal (never to the next rule)."""
     fr = rules()
     raw = _file(save.db, aid, "persona.json")
     for r in fr["rules"]:
+        if r["face"] == "lover" and not _may_love(save, aid, toward, now_min):
+            continue
         if any(_cond(save, aid, toward, now_min, c) for c in r["any"]):
             return r["face"] if _face_of(raw, r["face"]) else fr["fallback"]
     return fr["fallback"]

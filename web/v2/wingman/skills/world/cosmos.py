@@ -70,6 +70,28 @@ def _ship_profile_ids(pack_id=None):
         return ["stock"]
 
 
+FAR_LY = 40                    # a pin farther than this from every other hand-made place is asked about
+
+
+def _far_pins(db, places, have, rows, deep, errs):
+    """TRUEHEART 12-27 ฉ7 · a new address far from every place of the story (a lane "between Lumina and Terran" put two months away):
+    refused with the systems that are near, unless the author means it far (far:true)."""
+    from web.v2.cosmos import world as W
+    c = W.ctx(db)
+    ly = lambda a, b: float(sum((float(x) - float(y)) ** 2 for x, y in zip(c.g.pos[a], c.g.pos[b])) ** .5)
+    for k, r in rows.items():
+        others = {q: int(v["sys"]) for q, v in {**have, **rows}.items() if q != k and isinstance(v, dict) and v.get("sys") is not None}
+        if not others or deep.get(k, {}).get("far") is True:
+            continue
+        q, d = min(((q, ly(int(r["sys"]), s)) for q, s in others.items()), key=lambda x: x[1])
+        if d <= FAR_LY:
+            continue
+        s = others[q]
+        near = sorted((i for i in range(c.g.n) if i != s), key=lambda i: ly(i, s))[:6]
+        errs.append(f"{k}: sys {r['sys']} อยู่ห่างจาก {(places.get(q) or {}).get('name') or q} ซึ่งเป็นที่ใกล้ที่สุดในเรื่อง {d:.0f} ปีแสง — ถ้าเรื่องไม่ได้ตั้งใจให้ไกล เลือกระบบใกล้กว่านี้ "
+                    f"(ใกล้ {q}: {', '.join(f'sys {i} {ly(i, s):.0f}ly' for i in near)}) · ตั้งใจให้ไกลจริง ส่ง far:true")
+
+
 def _deep_pins(proposal, db, view, errs, notes):
     """STARTPIN 12-22 · pins rows with `at` = the address of a hand-made place: checked against the real galaxy, all rows as one batch"""
     from web.v2 import atlas
@@ -101,6 +123,8 @@ def _deep_pins(proposal, db, view, errs, notes):
             r = got[k]
             notes.append(f"📍 {r.get('name') or k}: {W.pid_of_ref(r)}" + (f" {r['cell']}" if r.get("cell") else "") + (" 🔒 ความลับ" if r["secret"] else " สาธารณะ")
                          + (" · " + " · ".join(r["diff"]) if r.get("diff") else ""))
+    if not errs:
+        _far_pins(db, places, have, rows, deep, errs)
     if not errs:
         proposal["pins"] = {**{k: v for k, v in pins.items() if k not in deep}, **rows}
 

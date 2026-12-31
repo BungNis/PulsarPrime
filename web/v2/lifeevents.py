@@ -107,6 +107,18 @@ def _adult(save, who, now_min) -> bool:
     return IN.adult(save, who, int(now_min))
 
 
+ROMANCE = ("crush", "start_dating", "marriage")
+
+
+def _family(save, a, b) -> bool:
+    """Either side's pair file says family (relations.json label ครอบครัว)."""
+    from . import rel as REL
+    for x, y in ((a, b), (b, a)):
+        if x in save.actors and y in save.actors and str((REL.load(save.db, x, y) or {}).get("label") or "") == "ครอบครัว":
+            return True
+    return False
+
+
 def _dead(save, who) -> bool:
     from . import lifecycle as LC
     return who in save.actors and LC.is_dead(save.db, who)
@@ -151,8 +163,9 @@ def near(save, day: int) -> list:
     from . import tiers as TI, atlas, shadow as SH
     tr = TI.tiers(save)
     out = set()
+    from . import realfolk as RF                         # REALFOLK 12-30 · a real person's life is history's or play's, never the dice's
     for a in save.npcs():
-        if _dead(save, a):
+        if _dead(save, a) or RF.real(save.db, a):
             continue
         if tr.get(a) in ("main", "support") or (save.actors.get(a) or {}).get("shadow"):
             out.add(a)
@@ -170,7 +183,22 @@ def near(save, day: int) -> list:
                 memo[p] = reg in atlas.chain(save, p)
             if memo[p]:
                 out.add(sid)
-    return sorted(out)
+    return sorted(_few_strangers(save, day, out, tr))
+
+
+def _few_strangers(save, day: int, ids: set, tr: dict) -> set:
+    """CHRONICLE 12-29 · every big event gives a passer-by a card, and a card used to be rolled every day for ever: eight
+    game months made 370 of them against a cast of 10, and 98% of all facts were about people the player never met. The
+    cast and whoever knows the PC live every day; of the strangers a seeded handful does (another one each day)."""
+    from . import rel as REL
+    cap = int(table().get("strangers_per_day", 40))
+    lock, flex = _beat_names(save.db)                    # whoever the plot names is no stranger
+    odd = [a for a in ids if a not in lock and a not in flex and tr.get(a) not in ("main", "support") and not (a in save.actors and REL._fp(save.db, a, PC).exists())]
+    if len(odd) <= cap:
+        return ids
+    seed = save.seed()
+    odd.sort(key=lambda a: (_h(seed, "strangers", int(day), a), a))
+    return ids - set(odd[cap:])
 
 
 def _pace_factor(db) -> Fraction:
@@ -303,6 +331,8 @@ def _pick_with(save, st, who, spec: dict, tid: str, day: int, now_min: int, busy
         if w.get("adult") and not _adult(save, b, now_min):
             continue
         if w.get("no_partner") and partner_of(save, b):
+            continue
+        if tid in ROMANCE and _family(save, who, b):         # SIAMFIX 12-29 · a father and his son became lovers off the page
             continue
         if w.get("heart"):
             from . import rel as R2
@@ -584,7 +614,7 @@ def _day_loop(save, day, seed, turn, record, mult, now, ids, out):
             if spec["stakes"] == "big":
                 for x in (who, w):
                     if x and x not in save.actors:
-                        SH.touch(save, x, turn)
+                        SH.touch(save, x, turn, now_min=day * 1440)
                 key = f"life:{tid}" + (f":{w}" if w else "")
                 LF.queue_add(save.db, {"who": who, "day": day, "t_min": day * 1440, "key": key, "reason": "stakes:life",
                                        "life": f"{tid}:{w}" if w else "", "options": [[key, spec["th"], 1.0, None, ["life"]]]})

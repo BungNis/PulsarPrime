@@ -331,7 +331,8 @@ def _tag_worker():
             llm = H.call_tagger(job["player_input"], job["narrator_out"],
                               _known_concepts(db), job["sec"], job["cfg"],
                               extra_system="\n".join(x for x in ((H._v2net.prompt(_net["open"]) if _net else ""),
-                                                                   (H._v2net.speakers_prompt(_sp["quotes"], _sp["cast"]) if _sp else "")) if x))
+                                                                   (H._v2net.speakers_prompt(_sp["quotes"], _sp["cast"]) if _sp else ""),
+                                                                   ((_net or {}).get("circle") or {}).get("ask", "")) if x))
             if llm and _sp:
                 try:
                     from web.v2 import speech as _v2sp
@@ -342,6 +343,13 @@ def _tag_worker():
                                         "attributed": sum(1 for w in _who if w), "lines": _res["lines"], "miss": _res["miss"]})
                 except Exception as _e:
                     _swallow("v2.speech", _e)
+            if llm and _net and _net.get("circle") and llm.get("circle"):   # TRUEHEART 12-27 · a STATE write: through the epoch guard like the net below
+                try:
+                    from web.v2 import circle as _CI
+                    _ag = H.bg_write_guard(db, _net["ticket"], lambda: _CI.take(db, llm.get("circle"), _net["circle"], job["narrator_out"], turn))
+                    H.record_call_timing({"tag": "v2_circle_read", "turn": turn, "got": _ag, **({} if _ag else {"raw": llm.get("circle")})})
+                except Exception as _e:
+                    _swallow("v2.circle", _e)
             if llm and _net and _net.get("open"):
                 # v2 ⑦ · the last net of "first seen, then locked" — a STATE write from a background
                 # thread, so it goes through the epoch guard (a turn undone meanwhile drops it, loudly)
@@ -366,7 +374,7 @@ def _tag_worker():
                 #    เดียวกันต่อทุกคนที่อ่านต่อจากนี้)
                 # v2 6C: a time-skip turn's span is the machine's (the window · a stop at a card) — prose that says
                 # the player's "two weeks" after a skip that stopped at day five is no debt (live 6C b: +3 days)
-                _machine_span = bool((((job.get("auditor_out") or {}).get("v2") or {}).get("skip")))
+                _machine_span = bool((((job.get("auditor_out") or {}).get("v2") or {}).get("skip"))) or bool(job.get("landed"))
                 _owed = 0 if _machine_span else narration_debt(time_span_min(llm.get("elapsed")),
                                                                int(job.get("own_min") or 0))
                 lt, la = _faithful_tags(llm.get("tags"), llm.get("aliases"), turn_text)
@@ -431,6 +439,7 @@ def enqueue_tag_job(db, turn, player_input, narrator_out, auditor_out, sec, cfg,
             # ต้นทุนเวลา *ของเทิร์นใบนี้* — อ่าน ณ ตอนที่เทิร์นนี้จบ ไม่ใช่ตอนที่ worker ว่าง
             # (ดู R6 ใน `_tag_worker`) · 0 บนเทิร์นที่นาฬิกาไม่เดิน ซึ่งถูกต้องตาม invariant
             "own_min": int((H.load_index(db) or {}).get("last_turn_own_min", 0) or 0),
+            "landed": bool((H.load_index(db) or {}).get("last_turn_landed")),   # SHIPPLAY 12-27 · the turn named its hour
             "v2_net": v2_net,          # v2 ⑦ · None on a v1 turn
             # 10-03 · taken NOW (the turn just ended): every write this job makes goes through bg_write_guard on it
             "ticket": (v2_net or {}).get("ticket") or H.bg_ticket(db, turn),

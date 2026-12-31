@@ -106,13 +106,33 @@ def _chance(save, npc: str, now_min: int, target: str = PC) -> dict:
         base += Fraction(str((t.get("pent_add") or {}).get(IN.body(save.db, npc).get("pent") or "", 0)))
         base = max(Fraction(0), min(Fraction(str(t["derived_max"])), base))
         why.insert(0, "คิดจากตัวละคร")
+        nx = nature_x(save, npc, target, now_min)            # TRUEHEART 12-27 ง1 · who they are first; the want only says when
+        base *= nx
+        why.append(f"นิสัย ×{float(nx):.2g}")
     pct = base
     for g in t["gates"]:
         if C.ev(cx, g["when"], npc, target):
             pct *= Fraction(str(g["x"]))
             gates.append(g["name"])
-    pct = max(Fraction(0), min(Fraction(str(t["cap"])), pct))
+    pct = max(Fraction(0), min(Fraction(str(t["cap"] if src == "author" else t["derived_cap"])), pct))
     return {"pct": int(round(pct)), "base": int(round(base)), "from": src, "word": word, "gates": gates, "why": why + gates}
+
+
+def nature_x(save, npc, target, now_min) -> Fraction:
+    """0 = a person who would never do this to a sleeper (a harm line · kind and conscientious) … up to nature.max for one who takes."""
+    from . import restraint as RS
+    t, ps = table()["nature"], RS._persona(save, npc, target, now_min)
+    if "harm" in ps["lines"]:
+        return Fraction(0)
+    good = Fraction(ps["axes"]["agree"] + ps["axes"]["consc"]) / 2
+    return max(Fraction(0), min(Fraction(str(t["max"])), (int(t["never_from"]) - good) / int(t["span"])))
+
+
+def beloved(save, npc, target, now_min) -> bool:
+    """They are lovers who share a bed: not a sneak at all — a lover wakes the other, or asks."""
+    from . import restraint as RS, intim as IN
+    day = int(now_min) // 1440
+    return (IN.close_heart(save.db, npc, target) or RS.partner_of(save, npc, day) == target) and RS.willing(save, target, npc, now_min)
 
 
 def can_reach(save, npc: str, now_min: int, target: str = PC) -> bool:
@@ -167,6 +187,8 @@ def candidates(save, now_min: int, targets=None) -> list:
             if not IN.adult(save, x, now_min) or not can_reach(save, a, now_min, x):
                 continue
             c = dict(chance(save, a, now_min, x), target=x)
+            if c.get("from") != "author" and beloved(save, a, x, now_min):
+                continue
             if best is None or c["pct"] > best["pct"]:
                 best = c
         if best is None or best["pct"] <= 0:
@@ -186,6 +208,31 @@ def roll(save, now_min: int, turn: int, targets=None) -> dict:
         if r < c["pct"]:
             return {"npc": a, "target": c.get("target", PC), "pct": c["pct"], "chance": c}
     return {}
+
+
+def bedside_line(tc) -> str:
+    """The night after: the one beside the PC, for the turn that follows (once)."""
+    d = read(Path(tc.save.db) / "Turn" / "bedside.json", {}) or {}
+    if not d or int(d.get("turn") or -9) != int(getattr(tc, "turn", 0) or 0) - 1 or tc.save.where(d.get("who")) != tc.save.here():
+        return ""
+    return (f"[BESIDE] {d['who']} ({tc.save.name(d['who'])}), the PC's own partner, lies awake beside them and wants them close: if the player's line has not already moved on to "
+            "the morning, they wake the PC gently or ask, in their own way, and wait — the answer is the player's, and a no is simply a no. Nothing is done to the PC asleep.")
+
+
+def bedside(save, now_min: int, turn: int) -> str:
+    """TRUEHEART 12-27 ง1 · the lover who lies beside the sleeping PC and wants them tonight ('' = nobody): they wake the PC, never use the sleep."""
+    from . import intim as IN
+    if not IN.mature(save) or not asleep(save, PC):
+        return ""
+    for a in sorted(save.npcs()):
+        if save.where(a) != save.here() or not IN.adult(save, a, now_min) or not IN.close_heart(save.db, a, PC) or not beloved(save, a, PC, now_min):
+            continue
+        b = IN.body(save.db, a)
+        pct = min(Fraction(str(table()["bedside"]["max"])), Fraction(int(IN.pair(save.db, a, PC)["desire"])) * Fraction(str(table()["bedside"]["desire_x"]))
+                  + IN.pent_floor(b, now_min) * Fraction(str(table()["bedside"]["pent_x"])))
+        if random.Random(f"{save.seed()}:{turn}:bedside:{a}").random() * 100 < pct:
+            return a
+    return ""
 
 
 # ── the prompt that waits ─────────────────────────────────────────────────────────────────────

@@ -5,7 +5,8 @@
   "settlement": {"th": "ชุมชน/เมือง/สถานี — มีคนประจำ 12-20 คน", "en": "a town, colony, station or base where ordinary people live and work (the only kind that gets resident people)"},
   "district": {"th": "ย่าน — อยู่ใต้ชุมชน ไม่มีคนประจำของตัวเอง", "en": "a quarter or area inside a settlement (its people belong to the settlement)"},
   "venue": {"th": "ร้าน/บาร์/ร้านอาหาร — โค้ดหาเองจาก can (ไม่ต้องจัดชนิด)", "en": "a shop, bar or eatery"},
-  "room": {"th": "ห้อง/ดาดฟ้า — ไม่มีคนประจำ", "en": "a room, deck or single interior space"},
+  "wild": {"th": "ที่ร้าง/ป่า/ซาก — ไม่มีใครอยู่", "en": "nature, a ruin, a wreck or an abandoned place where nobody lives now"},
+  "room": {"th": "ห้อง/ดาดฟ้า/อาคารเดี่ยวในเมือง — ไม่มีคนประจำของตัวเอง", "en": "a room, a deck, or ONE building or compound standing inside a settlement (a school, palace, embassy, house, factory)"},
   "region": {"th": "ดาวเคราะห์/ระบบดาว/อาณาเขต — ไม่มีคนประจำ (ไกลต่อ MAPGEN)", "en": "a planet, star system, territory or other large area that holds settlements"},
   "vessel": {"th": "ยาน — ห้ามสร้างลูกเรือเอง (0 คน)", "en": "a ship or vehicle (its crew is never invented)"}
  },
@@ -19,6 +20,7 @@
   "pc_work": 4,
   "pc_home": 3
  },
+ "late_roles": {"hacker": {"from": "broadcast", "else": "scholar"}},
  "pool_note": "role id → น้ำหนักในกองสุ่มของคนทั่วไป",
  "roles": {
   "pool": {"laborer": 5, "merchant": 3, "farmer": 2, "mechanic": 3, "engineer": 2, "teacher": 2, "nurse": 2, "priest": 1, "scholar": 1, "soldier": 2, "smuggler": 1, "journalist": 1, "miner": 2, "chef": 1, "hacker": 1}

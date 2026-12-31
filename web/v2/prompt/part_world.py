@@ -95,6 +95,10 @@ def card(save, aid: str, view: str = "narrator", now: int = 0, live_now: int = N
     cpw = CPP.powers_line(save.db, aid)
     if cpw:
         bits.append(cpw)
+    from .. import realfolk as RF                    # REALFOLK 12-30 · met this very turn: nothing drawn is said of them
+    rfl = RF.person_line(save.db, aid)
+    if rfl:
+        bits.append(rfl)
     from .. import persona as PS                     # 5D.1 · who they are — stable (a big event moves it), layer A
     if aid != "pc" and PS.has(save.db, aid):
         from ..bodies import race_of
@@ -308,6 +312,10 @@ def world_block(save) -> str:
     src_ = CSRC.block(save.db, meta)
     if src_:
         lines.append(src_)
+    from .. import realfolk as RF                    # REALFOLK 12-30 · who is in office and of note today ("" outside real history)
+    rf_ = RF.block(save.db)
+    if rf_:
+        lines.append(rf_)
     from .. import items as I
     units = sorted([u for u in I.currency(save.db).get("units") or [] if isinstance(u, dict) and u.get("th")],
                    key=lambda u: -int(u.get("v") or 1))
@@ -458,11 +466,15 @@ def realm_block(tc) -> str:
             b = SH_.brief(tc.save, r)
             parts.append(f"{r['sid']}={r['label']} ({b['sex'] or '?'} · {b['band']})")
         lines.append("[LOCALS] regulars of this place nobody has met yet (cast one by role \"crowd:<id>\" — they are the same "
-                     "person every visit): " + ", ".join(parts))
+                     "person every visit; only when the scene needs a stranger, never to speak in place of someone present): " + ", ".join(parts))
     return "\n".join(lines)
 
 
 AHEAD_MAX = 5          # v1 CD_MAX_ROWS: the most a real campaign carried was 5
+
+
+def _leaves_at(c) -> str:
+    return f" · it leaves the people in it at {c['to']}: give the PC's move there when that part happens" if c.get("to") else ""
 
 
 def due_block(tc) -> str:
@@ -478,10 +490,26 @@ def due_block(tc) -> str:
         lines.append("[DUE] (land it this turn — when + via a way it can really reach the scene — or defer within the grace; "
                      "nobody arrives without a card saying so) " + " · ".join(
                          f"{c['id']}: {c['what']} (grace left {max(0, int(c['due_min']) + int(c.get('grace_min') or 0) - now)} min"
-                         + (f" · then: {c['on_due']['text']}" if (c.get('on_due') or {}).get('text') else "") + ")" for c in due))
+                         + (f" · then: {c['on_due']['text']}" if (c.get('on_due') or {}).get('text') else "") + _leaves_at(c) + ")" for c in due))
+    must = [c for c in sch.get("force") or [] if c.get("plot")]
+    if must:                                             # PLOTFIX 12-26 · led up to long enough: no more shaking and waiting
+        lines.append("[NOW] (the lead-up is over: THIS turn's beats carry the event through to its very end — mid = it happens, end = where "
+                     "it leaves everyone — with its appt land label, and a move label for the PC when it leaves them somewhere else; "
+                     "no more signs that it is coming) " + " · ".join(
+                         f"{c['id']}: {c['what']}" + (f" (then: {c['on_due']['text']})" if (c.get("on_due") or {}).get("text") else "") + _leaves_at(c)
+                         for c in must))
+    if sch.get("placed"):                                # PLOTFIX 12-26 · the plan said so; only the prose shows whether it did
+        lines.append("[ON_PAGE?] (story events an earlier turn's plan placed — read the story in [RECENT] and answer each one: the whole "
+                     "event is already written there → appt done; only its lead-up is there → appt land again, and THIS turn's beats "
+                     "carry it through to the end; never play again what is already written) " + " · ".join(
+                         f"{c['id']}: {c['what']}" + (f" (then: {c['on_due']['text']})" if (c.get("on_due") or {}).get("text") else "") + _leaves_at(c)
+                         for c in sch["placed"]))
+    if due or must or sch.get("placed"):                 # TRUEHEART 12-27 · live ยานขนส่ง T26: the passes were seized on the page and stayed in the bag
+        lines.append("[EVENT_THINGS] An event above that takes a thing in [ITEMS] from someone carries, in the turn it is told, one item "
+                     "label per holder (op lose, or give when someone here receives it); one that hands a thing over carries it too.")
     if sch.get("expired"):
         lines.append("[MISSED] " + " · ".join(f"{c['id']}: {c['what']} — its time passed" for c in sch["expired"]))
-    ahead = [r for r in SCH.upcoming(save, now, "author") if not r.get("virtual") and r["status"] in ("set", "near")][:AHEAD_MAX]
+    ahead = [r for r in SCH.upcoming(save, now, "author") if not r.get("virtual") and not r.get("placed") and r["status"] in ("set", "near")][:AHEAD_MAX]
     if ahead:
         lines.append("[AHEAD] " + " · ".join(f"{r['id']}: {r['what']} — {r['words']}" + ("" if (r.get("knows") or {}).get("pc") else " (PC does not know)")
                                             for r in ahead))
@@ -491,7 +519,8 @@ def due_block(tc) -> str:
 def plot_block(tc) -> str:
     """8E · Auditor, layer C: [PLOT] — the premise and the story beats waiting for a stand-in (never the Narrator)."""
     from .. import plot as PL
-    return PL.block(tc.save, tc.now_min)
+    from .. import chronicle as CH                        # CHRONICLE 12-29 · how far the PC's undertakings are
+    return "\n".join(x for x in (PL.block(tc.save, tc.now_min), CH.block(tc.save, tc.now_min)) if x)
 
 
 def watch_block(tc) -> str:
@@ -685,7 +714,8 @@ def travel_line(tc) -> str:
     now_ok = atlas.reach(save, tc.here, t_min=tc.now_min)
     far = sorted(((m, q) for q, m in atlas.reach(save, tc.here, t_min=tc.now_min, gates=False).items()
                   if q not in near and atlas.pc_knows_place(save, q) and m > 2), key=lambda x: (x[0], x[1]))
-    if not shut and not far:
+    new = atlas.unexplored(save, tc.here, tc.now_min)
+    if not shut and not far and not new:
         return ""
     cap = int(atlas.table(save.db)["prompt_known_max"]) // 2
     bits = []
@@ -694,6 +724,10 @@ def travel_line(tc) -> str:
     if far:
         bits.append("beyond next door (on foot): " + " · ".join(f"{q} {atlas.dist_word(m)}" + ("" if q in now_ok else " (shut now)")
                                                                 for m, q in far[:cap]))
+    if new:                                            # PLOTFIX 12-26 · the author's names stay the author's until they are there
+        bits.append("unexplored, next to here (nobody in the scene knows its name or what is in it: they only see that a way leads on; "
+                    "when the PC heads that way → move to this id, never back to a known place): "
+                    + " · ".join(f"{q} = {save.place_name(q)} {atlas.dist_word(m)}" for q, m in new[:cap]))
     return "[TRAVEL] " + " | ".join(bits)
 
 

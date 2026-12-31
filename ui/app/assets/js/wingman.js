@@ -61,10 +61,10 @@
   }
 
   let toastTimer;
-  function toast(msg) {
+  function toast(msg, ms) {
     const t = $('#toast'); if (!t) return;
     t.textContent = msg; t.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms || 2600);
   }
 
   // One fetch shape for every JSON route: never throws, says what happened. `status 0` = no answer at all.
@@ -176,7 +176,7 @@
       b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     ALLR.forEach((x) => { S.rooms[x].log.hidden = (x !== r); });
-    deepBox.checked = deepPref;                  // WINGCLAUDE W2 · per-save pref (default think ON)
+    deepBox.checked = deepPref;                  // WINGCLAUDE W2 · per-save pref (default OFF 12-31)
     deepWarn.hidden = !deepBox.checked;
     closeMenu();
     lsSet('pp.wm2.room.' + id, r);
@@ -389,6 +389,12 @@
       return;
     }
     bar.hidden = false;
+    if (pend.some((c) => c.import)) {              // STCARD 12-31 · an attached card's draft is confirmed on its own page
+      const info = el('div', 'wm2-pinfo'); info.appendChild(el('b', '', T('wm2.st_waits', { n: pend.length })));
+      const b = el('button', 'wm2-btn primary wm2-st-open', T('wm2.pack_open')); b.type = 'button'; b.addEventListener('click', askImport);
+      const acts = el('div', 'wm2-pacts'); acts.append(b, foldBtn(run, pend.length)); bar.append(info, acts);
+      return;
+    }
     const small = pend.filter(pressAll);         // LOOPWING · a removal of one entry the author asked for goes with the rest
     const info = el('div', 'wm2-pinfo');
     info.appendChild(el('b', '', T('wm2.bar_pending', { n: pend.length })));
@@ -569,6 +575,24 @@
           run.sayPaint = requestAnimationFrame(() => { run.sayPaint = 0; run.answer.innerHTML = K.renderMd(run.sayText); scrollFollow(); });
         }
         break;
+      case 'draft':                  // WINGLIVE 12-26 · the answer while it is written; the checked one takes its place
+        if (ev.new) run.sayText = '';
+        run.sayText += ev.text || '';
+        run.answer.hidden = false;
+        run.answer.className = 'wm2-answer bubble md draft';
+        if (!run.sayPaint) {
+          run.sayPaint = requestAnimationFrame(() => { run.sayPaint = 0; run.answer.innerHTML = K.renderMd(run.sayText); scrollFollow(); });
+        }
+        break;
+      case 'said': {                 // WINGLIVE · typed while it worked, and now read
+        const u = el('div', 'msg user'); const col = el('div', 'msg-col');
+        col.appendChild(el('div', 'bubble', ev.text || '')); u.appendChild(col);
+        run.root.insertBefore(u, run.root.querySelector('.wm2-turn'));
+        S.said = (S.said || []).filter((x) => x.id !== ev.id);
+        (S.saidRead = S.saidRead || new Set()).add(ev.id);   // it may be read before /say has answered the page
+        paintRuns();
+        break;
+      }
       case 'offer':                  // the one-press save under the reply (K2)
         if (ev.offer && ev.offer.id) {
           const o = ev.offer;
@@ -622,6 +646,9 @@
       case 'built':                  // FB6 12-04 · the code's list of the turn — a button, the list in a window
         paintBuilt(run, ev);
         break;
+      case 'keep':                   // WINGPICK ข้อ 13 (12-26) · "remember this?" under the answer; nothing is kept until pressed
+        paintKeep(run, ev.text || '');
+        break;
       case 'wizard':                 // WIZARD · the model asked for the questionnaire — open it on the author's screen
         row(run, 'wizard', 'done', T('wz.agent_open'));
         if (window.PPWizard) PPWizard.open({ who: ev.who || S.who || null, cat: ev.cat || '' });
@@ -670,6 +697,7 @@
     else setTimeout(() => setOpen(run, false), 500);
     paintActs(run.room);
     if (run.agent) applyChip();
+    if (window.PPWorldline && !run.replay) PPWorldline.refresh();      // the round may have put the offer on the screen
   }
 
   // ============================================================================
@@ -922,7 +950,7 @@
   function scrollFollow() { if (K.nearBottom(scrollEl)) scrollEnd(); }
 
   function errText(code, error) {
-    const k = { turn_in_flight: 'wm2.err_turn', not_v2: 'wm2.not_v2', network: 'wm2.err_network', wingman_job: 'wm2.err_job', no_draft: 'wm2.err_no_draft' }[code];
+    const k = { turn_in_flight: 'wm2.err_turn', not_v2: 'wm2.not_v2', network: 'wm2.err_network', wingman_job: 'wm2.err_job', wingman_running: 'wm2.err_running', no_draft: 'wm2.err_no_draft' }[code];
     return k ? T(k) : (error || code || '');
   }
 
@@ -1161,9 +1189,17 @@
       else c.status = 'failed';     // written but the file says otherwise, or not written at all → red
       paintAll(r.id);
     });
+    // PLOTFIX 12-26 · a card that did not land is named, never hidden behind the ones that did
+    const lost = (res.data.results || []).filter((r) => !(r.ok && r.read_back_ok));
+    if (lost.length) {
+      const nameOf = (r) => { const c = S.cards[r.id] || {}; return (c.address && (c.address[I18N.lang] || c.address.th)) || (c.view && c.view.title) || c.file || r.id; };
+      toast(T('wm2.not_landed', { n: lost.length, list: lost.slice(0, 3).map(nameOf).join(' · ') + (lost.length > 3 ? ' …' : ''),
+        why: /^stale/.test(lost[0].error || '') ? T('wm2.err_stale') : (lost[0].error || T('wm2.write_failed')) }), 9000);
+    }
     repaintBundles(ids);
     repaintRuns();
     refreshSide();
+    if (res.data.history) askSource();      // REALFOLK 12-30 · somebody new in a story of real history: the records are being read
   }
 
   async function rejectCards(ids, btn) {
@@ -1303,7 +1339,7 @@
   const undoBtn = $('#wm2-undo');
   const deepBox = $('#wm2-deep');
   const deepWarn = $('#wm2-deepwarn');
-  let deepPref = true;                           // WINGCLAUDE W2 · saved per campaign in _Durable/wingman/prefs.json
+  let deepPref = false;                          // WINGCLAUDE W2 · saved per campaign in _Durable/wingman/prefs.json
 
   async function loadPrefs() {
     const r = await call('/prefs');
@@ -1316,6 +1352,69 @@
     deepPref = deepBox.checked;
     deepWarn.hidden = !deepBox.checked;
     call('/prefs', { deep: deepPref });
+  });
+
+  // WINGRULES 12-25 · the author's standing orders for this campaign: the count under the composer, a window to write them
+  const ordBtn = $('#wm2-orders');
+  function paintKeep(run, text) {
+    const ans = (S.kept || {})[text];
+    if (ans === false || !text) return;
+    const box = run.keep || (run.keep = el('div', 'wm2-keep')); box.textContent = '';
+    if (!box.isConnected) run.built.after(box);
+    if (ans) { box.classList.add('ok'); box.appendChild(el('span', 'wm2-keep-t', '✓ ' + T('wm2.keep_done', { what: text }))); return; }
+    box.appendChild(el('span', 'wm2-keep-t', T('wm2.keep_ask', { what: text })));
+    const acts = el('span', 'wm2-brief-acts');
+    const press = (yes) => async () => {
+      acts.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+      const r = await call('/orders/keep', { text, yes });
+      if (!r.ok) {
+        acts.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+        toast(r.code === 'too_long' ? T('wm2.keep_full') : T('wm2.orders_failed')); return;
+      }
+      S.kept = Object.assign({}, S.kept, { [text]: yes });
+      if (yes) { paintKeep(run, text); loadOrders(); } else { box.remove(); run.keep = null; }
+    };
+    const no = el('button', 'wm2-btn ghost', T('wm2.keep_no')); no.type = 'button'; no.addEventListener('click', press(false));
+    const yes = el('button', 'wm2-btn primary', T('wm2.keep_yes')); yes.type = 'button'; yes.addEventListener('click', press(true));
+    acts.append(no, yes); box.appendChild(acts);
+  }
+  async function loadOrders() {
+    const r = await call('/orders');
+    ordBtn.hidden = !(r.ok && S.agent);
+    if (r.ok) S.kept = r.data.answered || {};
+    if (r.ok) ordBtn.textContent = r.data.n ? T('wm2.orders_n', { n: r.data.n }) : T('wm2.orders');
+    return r;
+  }
+  ordBtn.addEventListener('click', async () => {
+    const r = await loadOrders();
+    if (!r.ok) { toast(T('wm2.orders_failed')); return; }
+    let base = r.data.text;
+    const b = el('div');
+    const ta = el('textarea', 'wm2-editta wm2-orders-ta'); ta.maxLength = r.data.max; ta.value = base;
+    ta.placeholder = T('wm2.orders_ph'); ta.setAttribute('aria-label', T('wm2.orders_title'));
+    const err = el('p', 'wm2-orders-err'); err.setAttribute('role', 'alert'); err.hidden = true;
+    const acts = el('div', 'wm2-orders-acts');
+    const no = el('button', 'wm2-btn ghost', T('common.cancel')); no.type = 'button';
+    const yes = el('button', 'wm2-btn primary', T('common.save')); yes.type = 'button';
+    no.addEventListener('click', closeSheet);
+    yes.addEventListener('click', async () => {
+      yes.disabled = true;
+      const w = await call('/orders', { text: ta.value, base });
+      yes.disabled = false;
+      if (w.ok) { closeSheet(); loadOrders(); toast(T('wm2.orders_saved')); return; }
+      if (w.code === 'changed') {                 // a card was confirmed meanwhile: show its lines, keep what is typed
+        const now = await call('/orders');
+        if (now.ok) {
+          const mine = ta.value.split('\n').map((x) => x.trim()), was = base.split('\n').map((x) => x.trim());
+          const add = now.data.text.split('\n').filter((x) => x.trim() && !mine.includes(x.trim()) && !was.includes(x.trim()));
+          ta.value = [ta.value.trimEnd(), ...add].filter(Boolean).join('\n'); base = now.data.text;
+        }
+      }
+      err.textContent = T(w.code === 'changed' ? 'wm2.orders_changed' : 'wm2.orders_failed'); err.hidden = false;
+    });
+    acts.append(no, yes);
+    b.append(el('p', 'wm2-orders-p', T('wm2.orders_hint')), ta, err, acts);
+    openSheet(T('wm2.orders_title'), b); ta.focus();
   });
 
   // WINGCLAUDE W3 · context meter + session divider (GET /context · POST /session/new)
@@ -1457,37 +1556,211 @@
     fd.append('file', f); fd.append('room', iroom); fd.append('lang', I18N.lang);
     if (cut) fd.append('cut', cut);
     try {
-      await K.streamPost(API + '/import/upload', fd, (ev) => onEvent(run, ev));
+      await K.streamPost(API + '/import/upload', fd, (ev) => onCardEvent(run, ev));
       if (!run.done) finish(run, { type: 'done' });
     } catch (e) {
       onEvent(run, { type: 'error', code: e.code || '', error: e.message });
       finish(run, { type: 'done' }); setOpen(run, true, true);
     } finally {
-      setBusy(false);
-      refreshSide();
+      endImport(run);
     }
   });
+
+  // STCARD 12-31 · a SillyTavern card runs as an agent job (steps, stop, pause as usual); its draft opens on one page by itself
+  function onCardEvent(run, ev) {
+    if (ev.type === 'start' && ev.kind === 'agent') { run.agent = true; agentBusy(run); }
+    const a = S.agentRun;
+    if (a && a.run === run) {
+      a.retry = ev.type === 'retry' ? ev : null;
+      if (ev.type === 'tool' && ev.name !== 'check') { a.n += 1; const m = /^proposed (\d+) card/.exec(String(ev.result || '')); if (m) a.cards += +m[1]; }
+      paintRuns();
+    }
+    onEvent(run, ev);
+  }
+  function endImport(run) {
+    if (S.agentRun && S.agentRun.run === run) { agentBusy(null); paintBrief(); loadContext(); loadRuns(); } else setBusy(false);
+    refreshSide();
+    if (run.agent || run.error) askImport();
+  }
+  let impOpening = false;
+  async function askImport() {                      // the page opens by itself once the draft is done, and again on the next visit
+    if (!S.agent || S.busy || impOpening || document.getElementById('wm2-pack')) return;
+    impOpening = true;
+    try {
+      const st = await call('/import/review');
+      if (!st.ok || st.data.step !== 'review') return;
+      toast(T('wm2.st_reading', { name: st.data.name }));
+      const r = await call('/import/review' + q({ page: 1 }));
+      if (r.ok && r.data.step === 'review' && !S.busy && !askOpen) openImport(r.data.page);
+      else if (!r.ok) toast(errText(r.code, r.error));
+    } finally { impOpening = false; }
+  }
+  function openImport(pg) {
+    const old = document.getElementById('wm2-pack'); if (old) old.remove();
+    const drop = new Set(), edit = {};               // edit: card → path → value
+    const back = el('div', 'wm2-ask-back'); back.id = 'wm2-pack';
+    const box = el('div', 'wm2-ask wm2-pack wm2-st'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'wm2-st-title');
+    const from = document.activeElement;
+    const close = () => { back.remove(); document.removeEventListener('keydown', key); if (from && from.focus) from.focus(); };
+    const key = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key !== 'Tab') return;
+      const f = Array.from(box.querySelectorAll('button, input, select, textarea')).filter((x) => !x.disabled && x.offsetParent);
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    };
+    const head = el('div', 'wm2-ask-h');
+    const h = el('b', 'wm2-ask-title', T('wm2.st_title', { name: pg.name })); h.id = 'wm2-st-title';
+    const x = el('button', 'wm2-btn ghost wm2-ask-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', T('wm2.ask_close')); x.addEventListener('click', close);
+    head.append(h, x);
+    const top = el('div', 'wm2-pack-top');
+    let pc = null;
+    if (pg.ask_pc) {
+      const lab = el('label', 'wm2-pack-f wm2-st-pc'); lab.appendChild(el('span', '', T('wm2.st_pc')));
+      pc = el('input', ''); pc.type = 'text'; pc.maxLength = 80; pc.placeholder = T('wm2.st_pc_ph'); pc.value = S.stPc && S.stPc.id === pg.id ? S.stPc.name : '';      // typed before another opening was asked for
+      pc.addEventListener('input', () => { S.stPc = { id: pg.id, name: pc.value }; }); lab.appendChild(pc); top.appendChild(lab);
+    }
+    if (pg.greetings.length) {
+      const lab = el('label', 'wm2-pack-f wm2-st-greet'); lab.appendChild(el('span', '', T('wm2.st_greet')));
+      const sel = el('select', '');
+      pg.greetings.forEach((g, i) => { const o = el('option', '', i ? T('wm2.st_greet_n', { n: i + 1 }) + ' · ' + g.replace(/\s+/g, ' ').slice(0, 70) : T('wm2.st_greet_1')); o.value = String(i); sel.appendChild(o); });
+      sel.value = String(pg.greet);
+      const go = el('button', 'wm2-btn', T('wm2.st_greet_go')); go.type = 'button'; go.hidden = true;
+      sel.addEventListener('change', () => { go.hidden = sel.value === String(pg.greet); });
+      go.addEventListener('click', () => {
+        if ((Object.keys(edit).length || drop.size) && !confirm(T('wm2.st_greet_ask'))) return;
+        close(); regreet(pg, +sel.value);
+      });
+      lab.appendChild(sel); top.append(lab, go);
+    }
+    if (!pg.checked) top.appendChild(el('p', 'wm2-dim', T('wm2.st_unchecked')));
+    if (pg.missing.length) top.appendChild(el('p', 'wm2-pack-bad', T('wm2.st_missing', { list: pg.missing.join(' · ') })));
+    const body = el('div', 'wm2-st-body');
+    pg.groups.forEach((g) => {
+      const sec = el('section', 'wm2-st-g'); sec.dataset.kind = g.kind; sec.dataset.id = g.id;
+      const hd = el('div', 'wm2-st-gh');
+      hd.appendChild(el('b', '', T('wm2.st_' + g.kind) + (g.kind === 'opening' ? '' : ' · ' + (/\.json$/.test(g.title) ? stPart(g.title.split('/').pop().replace('.json', '')) : g.title))));
+      if (g.noage) hd.appendChild(el('span', 'wm2-dim', T('wm2.st_noage')));
+      if (g.new) {
+        const out = el('button', 'wm2-btn ghost', T('wm2.pack_out')); out.type = 'button';
+        out.addEventListener('click', () => {
+          if (drop.has(g.id)) drop.delete(g.id); else drop.add(g.id);
+          const gone = drop.has(g.id); sec.classList.toggle('out', gone); out.textContent = T(gone ? 'wm2.pack_in' : 'wm2.pack_out');
+          sec.querySelectorAll('input, textarea, select').forEach((i) => { i.disabled = gone; });
+        });
+        hd.appendChild(out);
+      }
+      sec.appendChild(hd);
+      const rest = el('details', 'wm2-pack-fold wm2-st-rest'); rest.appendChild(el('summary', '', T('wm2.st_rest', { n: g.rows.filter((r) => r.tech && !r.wrong).length })));
+      let part = '';
+      g.rows.forEach((r) => {
+        const own = r.tech && !r.wrong, f = r.file.split('/').pop().replace('.json', '');
+        if (!own && g.rows.some((x) => x.file !== r.file) && f !== part) { part = f; sec.appendChild(el('b', 'wm2-st-part', stPart(f))); }
+        const lab = el('label', 'wm2-st-row' + (r.wrong ? ' bad' : ''));
+        const name = el('span', 'wm2-st-k', stField(r)); 
+        if (r.from) name.appendChild(el('small', 'wm2-st-tag by-' + r.from, T('wm2.st_from_' + r.from)));
+        const cell = el('span', 'wm2-st-v');
+        const was = String(r.value);
+        const opts = r.ref ? pg.refs[r.ref] : typeof r.value === 'boolean' ? [['true', T('wm2.st_yes')], ['false', T('wm2.st_no')]] : null;
+        const put = (v, same) => {
+          const e = edit[r.card] = edit[r.card] || {}, p = JSON.stringify(r.path);
+          if (same) delete e[p]; else e[p] = v;
+          if (!Object.keys(e).length) delete edit[r.card];
+        };
+        if (opts) {
+          const i = el('select', ''), now = r.ref ? r.id : was;
+          opts.forEach((x) => { const o = el('option', '', x[1]); o.value = x[0]; i.appendChild(o); });
+          i.value = now; i.addEventListener('change', () => put(i.value, i.value === now));
+          cell.appendChild(i);
+        } else {
+          const num = typeof r.value === 'number', long = !num && (was.length > 60 || was.indexOf('\n') >= 0);
+          const i = el(long ? 'textarea' : 'input', ''); if (long) i.rows = Math.min(9, Math.ceil(was.length / 80) + 1);
+          if (num) { i.type = 'number'; i.step = 'any'; }
+          i.value = was;
+          i.addEventListener('input', () => put(i.value, i.value === was || (num && !i.value)));
+          cell.appendChild(i);
+        }
+        if (r.wrong) cell.appendChild(el('small', 'wm2-pack-bad', T('wm2.st_wrong', { v: r.wrong })));
+        lab.append(name, cell); (own ? rest : sec).appendChild(lab);
+      });
+      if (rest.children.length > 1) sec.appendChild(rest);
+      body.appendChild(sec);
+    });
+    const foot = el('div', 'wm2-ask-foot');
+    foot.appendChild(el('span', 'wm2-ask-hint', T('wm2.st_note')));
+    const later = el('button', 'wm2-btn ghost', T('wm2.st_later')); later.type = 'button'; later.addEventListener('click', close);
+    const bin = el('button', 'wm2-btn ghost', T('wm2.st_drop')); bin.type = 'button';
+    bin.addEventListener('click', async () => {
+      if (!confirm(T('wm2.st_drop_ask'))) return;
+      const r = await call('/import/review', { drop: pg.id });
+      if (!r.ok) { toast(errText(r.code, r.error)); return; }
+      close(); reloadAgent();
+    });
+    const go = el('button', 'wm2-btn primary wm2-pack-save', T('wm2.pack_save')); go.type = 'button';
+    go.addEventListener('click', async () => {
+      if (pc && !pc.value.trim()) { toast(T('wm2.st_pc_need')); pc.focus(); return; }
+      const ed = {}; Object.keys(edit).forEach((c) => { ed[c] = Object.keys(edit[c]).map((p) => [JSON.parse(p), edit[c][p]]); });
+      PPUI.btnBusy(go, true);
+      const r = await call('/import/review', { accept: { id: pg.id, pc: pc ? pc.value.trim() : '', drop: Array.from(drop), edit: ed } });
+      PPUI.btnBusy(go, false);
+      if (!r.ok) { toast(r.status === 409 ? T('wm2.err_turn') : (r.error || T('wm2.source_failed'))); return; }
+      close();
+      const d = r.data;
+      await reloadAgent();
+      importSaved(d);
+    });
+    foot.append(bin, later, go);
+    box.append(head, top, body, foot); back.appendChild(box); document.body.appendChild(back);
+    document.addEventListener('keydown', key);
+    (pc || go).focus();
+  }
+  function stPart(f) { const t = T('wm2.st_p_' + f); return t === 'wm2.st_p_' + f ? f.replace(/_/g, ' ') : t; }
+  function stField(r) {                              // the last named part of the field, in the author's language where the app has one
+    const parts = r.field.split('.').filter((x) => x && !/^\d+$/.test(x));
+    const k = parts[parts.length - 1] || r.file.split('/').pop().replace('.json', '');
+    const t = T('wm2.st_f_' + k);
+    return t === 'wm2.st_f_' + k ? k.replace(/_/g, ' ') : t;
+  }
+  async function reloadAgent() {
+    const R = S.rooms.agent;
+    R.log.textContent = ''; R.runs = []; R.loaded = false; S.cards = {};
+    await loadAgent(); refreshSide();
+  }
+  function importSaved(d) {
+    const run = newRun('agent', '', { replay: true }); run.agent = true; run.tags = ['npc', 'world']; run.root.dataset.tags = 'npc world';
+    const bad = d.failed || [];
+    const line = row(run, null, bad.length ? 'warn' : 'ok', bad.length ? T('wm2.pack_partial', { n: d.applied, m: bad.length, list: bad.slice(0, 4).map((x) => x.file).join(', ') })
+      : T(d.ready ? 'wm2.st_ready' : 'wm2.st_saved', { n: d.applied, list: (d.needs || []).join(' · ') }));
+    finish(run, { type: 'done', summary: { skills: 0, cards: 0, pending: 0, conflicts: 0 } }); setOpen(run, true, true);
+    if (d.seq == null) return;
+    const b = el('button', 'wm2-btn ghost', T('wm2.undo_task')); b.type = 'button';
+    b.addEventListener('click', async () => {
+      if (!confirm(T('wm2.undo_task_ask'))) return;
+      PPUI.btnBusy(b, true);
+      const r = await call('/undo', { seq: d.seq });
+      PPUI.btnBusy(b, false);
+      if (!r.ok || r.data.ok === false) { toast(r.status === 409 ? T('wm2.err_turn') : T('wm2.undo_failed', { error: errText(r.code, (r.data && r.data.error) || r.error) })); return; }
+      b.remove(); toast(T('wm2.undone')); refreshSide();
+    });
+    line.after(b); scrollEnd();
+  }
+  async function regreet(pg, n) {
+    const run = newRun('agent', T('wm2.st_greet_msg', { n: n + 1, name: pg.name }), {}); run.agent = true;
+    try {
+      await K.streamPost(API + '/import/review', { greet: { id: pg.id, n }, lang: I18N.lang }, (ev) => onCardEvent(run, ev));
+      if (!run.done) finish(run, { type: 'done' });
+    } catch (e) {
+      onEvent(run, { type: 'error', code: e.code || '', error: e.message }); finish(run, { type: 'done' }); setOpen(run, true, true);
+    } finally { endImport(run); }
+  }
+  window.PPImport = { open: openImport, ask: askImport };      // UI live tests
 
   // SHAREKIT ④ · who a picture belongs to: the PC room → the PC · a person's chip / the NPC room's chosen person → them
   function picWho(iroom) {
     if (iroom === 'pc') return 'pc';
     if (S.agent) { const c = String(S.chip || ''); return c.indexOf('npc:') === 0 ? c.slice(4) : ''; }
     return iroom === 'npc' ? (S.who || '') : '';
-  }
-  function shrinkPic(file) {
-    return new Promise((ok) => {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        const k = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
-        const c = document.createElement('canvas');
-        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.88));
-      };
-      img.onerror = () => { URL.revokeObjectURL(url); ok(''); };
-      img.src = url;
-    });
   }
   // a .ppcard → waiting cards (no model) · then a question for the Wingman waits in the field: a home, a job and a
   // routine that fit THIS world — the author reads it and sends it (talk first, Q8)
@@ -1520,18 +1793,17 @@
     fd.append('file', f); fd.append('room', iroom); fd.append('lang', I18N.lang);
     if (who) fd.append('who', who);
     if (cut) fd.append('cut', cut);
-    const pic = await shrinkPic(f);
+    const pic = await PPUI.shrinkPic(f);
     if (pic) fd.append('pic', pic);
     let blind = null;
     try {
-      await K.streamPost(API + '/import/image', fd, (ev) => { if (ev && ev.type === 'no_vision') blind = ev; else onEvent(run, ev); });
+      await K.streamPost(API + '/import/image', fd, (ev) => { if (ev && ev.type === 'no_vision') blind = ev; else onCardEvent(run, ev); });
       if (!run.done) finish(run, { type: 'done' });
     } catch (e) {
       onEvent(run, { type: 'error', code: e.code || '', error: e.message });
       finish(run, { type: 'done' }); setOpen(run, true, true);
     } finally {
-      setBusy(false);
-      refreshSide();
+      endImport(run);
     }
     if (blind) {
       const name = blind.who ? personName(blind.who) : '';
@@ -1543,6 +1815,7 @@
   }
 
   sendBtn.addEventListener('click', () => {
+    if (S.agentRun) { if (field.value.trim()) sayAgent(); else stopAgent(); return; }   // while a job runs: send into it, or stop it
     const v = field.value; if (!v.trim() || S.busy) return;
     field.value = ''; K.autosize(field);
     send(v);
@@ -1616,7 +1889,7 @@
       if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pickSkill(menuItems[menuIdx]._skill); return; }
     }
     if (!menu.hidden && e.key === 'Escape') { e.preventDefault(); closeMenu(); return; }
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendBtn.click(); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!S.agentRun || field.value.trim()) sendBtn.click(); }   // Enter never stops a job
   });
   field.addEventListener('blur', () => setTimeout(closeMenu, 120));
 
@@ -1673,6 +1946,8 @@
     $('#wm2-pane-log').hidden = b.dataset.ptab !== 'log';
     $('#wm2-pane-sheet').hidden = b.dataset.ptab !== 'sheet';
     $('#wm2-pane-canon').hidden = b.dataset.ptab !== 'canon';
+    $('#wm2-pane-world').hidden = b.dataset.ptab !== 'world';
+    if (b.dataset.ptab === 'world' && window.PPWorldline) PPWorldline.refresh();
     if (b.dataset.ptab === 'canon') loadCanonTab();
     if (b.dataset.ptab === 'log') loadLog();
     if (b.dataset.ptab === 'sheet') loadSheetTab();
@@ -1985,6 +2260,7 @@
 
   let sideTimer = 0;
   function refreshSide() {
+    loadOrders();                                // a card, an undo or a rewind may have changed them
     clearTimeout(sideTimer);
     sideTimer = setTimeout(() => {
       loadGate(); loadLog(); loadNpcs(); paintBookBtn();
@@ -2007,6 +2283,7 @@
   });
   document.querySelectorAll('[data-open-book]').forEach((b) => b.addEventListener('click', () => PPStoryBook.open()));
   // WIZARD (12-14) · the questionnaire mode: 12 categories asked as a set, the answers written as the author's facts
+  if (window.PPWorldline) PPWorldline.mount({ toast, onChanged: () => refreshSide() });
   if (window.PPWizard) PPWizard.mount({ call, toast, onChanged: () => refreshSide() });
   async function paintBookBtn() {
     const n = await PPStoryBook.peek();
@@ -2216,7 +2493,7 @@
     S.threadFirst = res.data;
     document.body.classList.add('wm2-agentmode');
     // the agent has no room rewind — style, not [hidden] · W6: file import stays (it lands in the chip's room, or the
-    // world room under "all") · WINGCLAUDE W2: the deep-think toggle is shown again (per-save pref, default ON)
+    // world room under "all") · WINGCLAUDE W2: the deep-think toggle is shown again (per-save pref, default OFF)
     ['#wm2-undo'].forEach((x) => { const e = $(x); if (e) e.style.display = 'none'; });
     const hint = $('.wm2-hint'); if (hint) hint.textContent = T('wm2.agent_hint');
     field.placeholder = T('wm2.agent_ph');
@@ -2288,8 +2565,9 @@
     const R = S.rooms.agent;
     if (R.loaded) return;
     R.loaded = true;
-    const [thr, pend] = await Promise.all([S.threadFirst ? Promise.resolve({ ok: true, data: S.threadFirst }) : call('/thread'),
-                                           call('/pending')]);
+    const [thr, pend, runs] = await Promise.all([S.threadFirst ? Promise.resolve({ ok: true, data: S.threadFirst }) : call('/thread'),
+                                           call('/pending'), call('/agent/run'), S.kept ? null : loadOrders()]);
+    const liveId = runs.ok && runs.data.live ? runs.data.live.run : null;   // WINGKEEP · its cards come with its own stream
     S.threadFirst = null;
     R.log.appendChild(R.older);                       // 12-12 · "load the 100 rounds before" (the legacy box prepends above it)
     R.more = !!(thr.ok && thr.data && thr.data.more); R.older.hidden = !R.more;
@@ -2309,7 +2587,7 @@
     const lastRun = R.runs[R.runs.length - 1];        // the newest round's question is still open — its choices work
     if (lastRun) lastRun.offerBar.querySelectorAll('.wm2-copts button').forEach((b) => { b.disabled = false; });
     // W6 · every card still waiting shows — the old rooms' skill cards too (a save opened in agent mode mid-work)
-    const orphans = pendList.filter((c) => c && c.id && !seen.has(c.id));
+    const orphans = pendList.filter((c) => c && c.id && !seen.has(c.id) && !(liveId && c.run === liveId));
     if (orphans.length) {
       orphanBlock('agent', orphans);
       const ob = R.runs[R.runs.length - 1];
@@ -2321,6 +2599,7 @@
     paintAllBar('agent');
     paintBrief();
     scrollEnd();
+    loadRuns();
   }
 
   async function sendAgent(text, opts) {
@@ -2329,8 +2608,8 @@
     if (!text || S.busy) return false;
     if (opts.room && ROOMS.indexOf(opts.room) >= 0 && S.chip !== 'all' && CHIP_ROOM(S.chip) !== opts.room) setChip(opts.room);
     await loadAgent();
-    setBusy(true);
-    const deep = opts.deep != null ? !!opts.deep : deepBox.checked;   // WINGCLAUDE W2 · think (default ON)
+    if (S.busy) { toast(T('wm2.err_running')); return false; }   // a job found running while the thread loaded
+    const deep = opts.deep != null ? !!opts.deep : deepBox.checked;   // WINGCLAUDE W2 · think (default OFF 12-31)
     const run = newRun('agent', text, { deep });
     run.agent = true;
     run.tags = S.chip === 'all' ? [] : [S.chip];
@@ -2339,8 +2618,115 @@
     const room = S.chip === 'all' ? 'all' : CHIP_ROOM(S.chip);
     const body = { room, message: text, lang: I18N.lang, deep };
     if (opts.who) body.who = opts.who;
+    await watchAgent(run, '/agent', body);
+    return true;
+  }
+
+  // WINGKEEP W4 (12-25 · เจ้านายเคาะแบบ ก) · the server runs the job, this page watches it: a new message, a job going on, or
+  // one found running when the page opens all come through here. One line over the composer says where it is; the send
+  // button is "stop" meanwhile. A job that waits half done keeps its line with [ทำต่อ] [ทิ้งงาน].
+  const SEND_ICON = sendBtn.innerHTML;
+  const STOP_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+
+  function agentBusy(run) {
+    S.agentRun = run ? { run, n: 0, cards: 0, retry: null, stopping: false } : null;
+    S.busy = !!run;
+    undoBtn.disabled = !!run;
+    sendBtn.disabled = false;
+    paintSend();
+    if (!run && (S.said || []).length) { const left = S.said.map((x) => x.text).join('\n'); S.said = []; backToField(left); }
+    paintRuns();
+  }
+
+  function paintSend() {                            // a running job: the button is "stop", or "send" once something is typed
+    const stop = S.agentRun && !field.value.trim();
+    const add = !!S.agentRun && !stop;              // WINGPICK ข้อ 25 · two ways to say it: ask beside the job, or put it in the job
+    sendBtn.innerHTML = stop ? STOP_ICON : SEND_ICON;
+    if (add) sendBtn.textContent = T('wm2.add_btn');
+    sendBtn.classList.toggle('wm2-addbtn', add);
+    sendBtn.title = T(stop ? 'wm2.run_stop' : add ? 'wm2.add_title' : 'common.send');
+    askBtn.textContent = T('wm2.aside_btn'); askBtn.title = T('wm2.aside_title');
+    askBtn.hidden = !add; askBtn.disabled = !!S.asideBusy;
+    sendBtn.setAttribute('aria-label', sendBtn.title);
+  }
+  field.addEventListener('input', () => { if (S.agentRun) paintSend(); });
+
+  const askBtn = el('button', 'wm2-btn ghost wm2-asidebtn', T('wm2.aside_btn')); askBtn.type = 'button'; askBtn.hidden = true;
+  askBtn.title = T('wm2.aside_title');
+  sendBtn.before(askBtn);
+  askBtn.addEventListener('click', askAside);
+
+  async function askAside() {                       // the job does not see it; the answer stands over the composer until closed
+    const v = field.value.trim();
+    if (!v || S.asideBusy || !S.agentRun) return;
+    S.asideBusy = true; field.value = ''; K.autosize(field); paintSend(); field.focus();
+    paintAside(v, null);
+    const r = await call('/agent/run/ask', { text: v, lang: I18N.lang });
+    S.asideBusy = false;
+    if (r.ok) paintAside(v, r.data.answer);
+    else { paintAside(null); toast(r.code === 'not_running' ? T('wm2.aside_over') : T('wm2.aside_failed')); backToField(v); }
+    paintSend();
+  }
+
+  function paintAside(q, a) {
+    let box = $('#wm2-aside');
+    if (box) box.remove();
+    if (!q) return;
+    box = el('div', 'wm2-brief wm2-aside'); box.id = 'wm2-aside'; box.setAttribute('aria-live', 'polite');
+    const l = el('div', 'wm2-brief-line'); l.appendChild(el('b', 'wm2-run-what', T('wm2.aside_q', { q })));
+    if (a != null) {
+      const x = el('button', 'wm2-btn ghost', T('common.close')); x.type = 'button';
+      x.addEventListener('click', () => paintAside(null));
+      const acts = el('span', 'wm2-brief-acts'); acts.appendChild(x); l.appendChild(acts);
+    }
+    box.appendChild(l);
+    const t = el('div', a == null ? 'wm2-brief-n' : 'wm2-aside-a md');
+    if (a == null) t.textContent = T('wm2.aside_wait'); else t.innerHTML = K.renderMd(a);
+    box.appendChild(t);
+    $('.wm2-inrow').before(box);
+  }
+
+  async function sayAgent() {                       // WINGLIVE ข้อ 24 · it reads this after the step it is on
+    const v = field.value.trim();
+    field.value = ''; K.autosize(field); paintSend();
+    const r = await call('/agent/run/say', { text: v });
+    if (!r.ok) { backToField(v); toast(errText(r.code, r.error)); return; }
+    if (S.saidRead && S.saidRead.has(r.data.id)) return;
+    if (!S.agentRun) { backToField(v); return; }
+    S.said = (S.said || []).concat([{ id: r.data.id, text: v }]);
+    paintRuns();
+  }
+
+  function backToField(text) {                      // nothing typed is lost: what the job did not read waits in the box
+    field.value = [text, field.value].filter((x) => x.trim()).join('\n'); K.autosize(field); paintSend();
+  }
+
+  async function stopAgent() {
+    const a = S.agentRun;
+    if (!a || a.stopping) return;
+    a.stopping = true; sendBtn.disabled = true; paintRuns();
+    const r = await call('/agent/run/stop', {});
+    if (!r.ok && r.code !== 'not_running' && S.agentRun === a) {
+      a.stopping = false; sendBtn.disabled = false; paintRuns();
+      toast(errText(r.code, r.error));
+    }
+  }
+
+  async function watchAgent(run, path, body) {
+    agentBusy(run);
     try {
-      await K.streamPost(API + '/agent', body, (ev) => onEvent(run, ev));
+      await K.streamPost(API + path, body, (ev) => {
+        const a = S.agentRun;
+        if (a) {
+          a.retry = ev.type === 'retry' ? ev : null;
+          if (ev.type === 'tool' && ev.name !== 'check') {
+            a.n += 1;
+            const m = /^proposed (\d+) card/.exec(String(ev.result || '')); if (m) a.cards += +m[1];
+          }
+          paintRuns();
+        }
+        onEvent(run, ev);
+      });
       if (!run.done) finish(run, { type: 'done' });
       PPUI.aiOnline();
     } catch (e) {
@@ -2348,14 +2734,87 @@
       finish(run, { type: 'done' });
       setOpen(run, true, true);
     } finally {
-      setBusy(false);
+      agentBusy(null);
       (run.tags || []).forEach((t) => { if (S.chipTags.indexOf(t) < 0) S.chipTags.push(t); });
       paintChips();
       refreshSide();
       paintBrief();
       loadContext();                               // W3 · the meter follows the newest prompt tokens/cost
+      loadRuns();
+      askImport();                                 // STCARD · a card's draft that ended while watched from here (menu, reload, resume)
     }
-    return true;
+  }
+
+  // What runs and what waits, from the server · a job found running is watched from its first step
+  async function loadRuns() {
+    if (!S.agent) return;
+    const r = await call('/agent/run');
+    if (!r.ok) return;
+    S.pausedRuns = r.data.paused || [];
+    if (r.data.live && !S.busy) { S.said = r.data.live.said || []; redraw(r.data.live, '/agent/run/watch', { since: 0 }); return; }
+    paintRuns();
+  }
+
+  function redraw(job, path, body) {                 // its earlier steps come again in the stream: the old drawing goes
+    const R = S.rooms.agent;
+    R.runs = R.runs.filter((x) => { if (!job.run || x.id !== job.run) return true; x.root.remove(); return false; });
+    const run = newRun('agent', job.message || '', {});
+    run.agent = true; run.tags = []; run.root.dataset.tags = '';
+    scrollEnd();
+    return watchAgent(run, path, body);
+  }
+
+  const RUN_WHY = ['net', 'server', 'busy', 'timeout', 'key', 'money', 'bad', 'long', 'user', 'cap', 'closed'];
+  const runWhy = (w) => T('wm2.run_why_' + (RUN_WHY.indexOf(w) >= 0 ? w : 'other'));
+
+  function paintRuns() {
+    let box = $('#wm2-runs');
+    if (!box) {
+      box = el('div', 'wm2-runs'); box.id = 'wm2-runs'; box.setAttribute('aria-live', 'polite');
+      const comp = $('.wm2-composer'); comp.insertBefore(box, comp.firstChild);
+    }
+    box.textContent = '';
+    const line = (what, note) => {
+      const b = el('div', 'wm2-brief'); const l = el('div', 'wm2-brief-line');
+      l.append(el('b', 'wm2-run-what', what), el('span', 'wm2-brief-n', note));
+      b.appendChild(l); box.appendChild(b);
+      return l;
+    };
+    const steps = (n, c) => T('wm2.run_step', { n }) + (c ? ' · ' + T('wm2.run_cards', { n: c }) : '');
+    const a = S.agentRun;
+    if (a) {
+      if (a.stopping) line(T('wm2.run_stopping'), T('wm2.run_stopping_note'));
+      else if (a.retry) line(T('wm2.run_retry', { why: runWhy(a.retry.why) }), T('wm2.run_retry_n', { n: a.retry.n, of: a.retry.of }));
+      else line(T('wm2.run_doing', { what: a.run.message }), a.n ? steps(a.n, a.cards) : T('wm2.run_thinking'));
+      (S.said || []).forEach((x) => {
+        const l = line(T('wm2.said_wait', { what: x.text }), '');
+        const no = el('button', 'wm2-btn ghost', T('wm2.said_undo')); no.type = 'button';
+        no.addEventListener('click', async () => {
+          const r = await call('/agent/run/unsay', { id: x.id });
+          if (!r.ok) { toast(T('wm2.said_read')); return; }
+          S.said = S.said.filter((y) => y.id !== x.id); backToField(x.text); paintRuns();
+        });
+        const acts = el('span', 'wm2-brief-acts'); acts.appendChild(no); l.appendChild(acts);
+      });
+      return;
+    }
+    (S.pausedRuns || []).forEach((p) => {
+      const l = line(T('wm2.run_paused', { what: p.message }), steps(p.calls, p.cards) + ' · ' + runWhy(p.why));
+      const todo = p.todo || [], next = todo.find((x) => !x.done);     // WINGLIVE ข้อ 30 · where it got to, from its own list
+      if (next) l.parentNode.appendChild(el('div', 'wm2-brief-n wm2-run-next',
+        T('wm2.run_next', { n: todo.filter((x) => x.done).length, of: todo.length, what: next.text })));
+      const acts = el('span', 'wm2-brief-acts');
+      const no = el('button', 'wm2-btn ghost', T('wm2.run_drop')); no.type = 'button';
+      no.addEventListener('click', async () => {
+        if (S.busy || !confirm(T('wm2.run_drop_ask'))) return;
+        const r = await call('/agent/run/drop', { run: p.run });
+        if (!r.ok) toast(errText(r.code, r.error));
+        loadRuns(); paintBrief();
+      });
+      const go = el('button', 'wm2-btn primary', T('wm2.run_go')); go.type = 'button';
+      go.addEventListener('click', () => { if (!S.busy) redraw(p, '/agent/run/resume', { run: p.run }); });
+      acts.append(no, go); l.appendChild(acts);
+    });
   }
 
   // FB6 12-04 · a window over the page (เจ้านาย: "เป็นปุ่มใต้ข้อความเพื่อเปิดปิดหน้าต่างซ้อน") — ✕ · Esc · a click outside
@@ -2455,7 +2914,9 @@
     const acts = el('span', 'wm2-brief-acts');
     const go = el('button', 'wm2-btn primary', T('wm2.brief_go')); go.type = 'button';
     go.addEventListener('click', () => briefGo());
-    acts.append(go);
+    const edit = el('button', 'wm2-btn ghost', T('wm2.plan_open')); edit.type = 'button';
+    edit.addEventListener('click', () => briefSheet(b));
+    acts.append(edit, go);
     line.appendChild(acts);
     box.appendChild(line);
     if (!S.briefOpen) return;
@@ -2472,7 +2933,7 @@
     if (items.length) body.appendChild(ul);
     else body.appendChild(el('p', 'wm2-brief-empty', T('wm2.brief_empty')));
     const foot = el('div', 'wm2-brief-foot');
-    if ((b.said || []).length) {
+    {
       const all = el('button', 'wm2-btn ghost', T('wm2.brief_all')); all.type = 'button';
       all.addEventListener('click', () => briefSheet(b));
       foot.appendChild(all);
@@ -2502,18 +2963,57 @@
     box.appendChild(body);
   }
 
-  function briefSheet(b) {                        // the whole order in a window: summary · answers · the author's words
+  // the whole order in a window: summary · the plan point by point · the author's words
+  // WINGPICK ข้อ 15 (12-26 · เจ้านายเคาะแบบ ก) · change, take out or add a point here before building; each press is saved, no model
+  function briefSheet(b) {
     const body = el('div', 'wm2-built-list');
     if (b.summary) body.appendChild(el('p', 'wm2-brief-sum', b.summary));
-    const ul = el('ol', 'wm2-brief-list');
-    (b.items || []).forEach((it) => {
+    if (b.summary && b.summary_old) body.appendChild(el('p', 'wm2-cnote', T('wm2.plan_old')));
+    const items = b.items || [];
+    const was = items.map((it) => [it.q, String(it.a || '')]);
+    const same = () => items.map((it, i) => ({ i, a: String(it.a || '') }));
+    const save = async (list) => {
+      const r = await call('/brief/edit', { id: b.id, was, items: list });
+      if (r.ok) { paintBrief(); briefSheet(r.data.brief); return true; }
+      if (r.code === 'changed') {
+        const now = await call('/brief');
+        toast(T('wm2.plan_changed')); paintBrief();
+        if (now.ok && now.data.brief) briefSheet(now.data.brief); else closeSheet();
+      } else toast(errText(r.code, r.error));
+      return false;
+    };
+    const editor = (host, value, done) => {        // one box at a time: what is typed elsewhere is not thrown away
+      const open = body.querySelector('.wm2-plan-ed textarea');
+      if (open) { open.focus(); toast(T('wm2.plan_one')); return; }
+      const ed = el('div', 'wm2-plan-ed');
+      const ta = el('textarea', 'wm2-editta'); ta.rows = 2; ta.maxLength = 300; ta.value = value; ta.setAttribute('aria-label', T('wm2.plan_edit'));
+      const no = el('button', 'wm2-btn ghost', T('common.cancel')); no.type = 'button';
+      const ok = el('button', 'wm2-btn primary', T('common.save')); ok.type = 'button';
+      no.addEventListener('click', () => ed.remove());
+      ok.addEventListener('click', async () => { ok.disabled = true; if (!await done(ta.value.trim())) ok.disabled = false; });
+      const acts = el('span', 'wm2-brief-acts'); acts.append(no, ok);
+      ed.append(ta, acts); host.appendChild(ed); ta.focus();
+    };
+    const ul = el('ol', 'wm2-brief-list wm2-plan');
+    items.forEach((it, i) => {
       const a = String(it.a || '').trim();
       const li = el('li', a ? 'ok' : 'open');
-      li.appendChild(el('span', 'wm2-brief-q', it.q));
-      li.appendChild(el('span', 'wm2-brief-a', a || T('wm2.brief_auto')));
-      ul.appendChild(li);
+      const row = el('div', 'wm2-plan-row'); const txt = el('div', 'wm2-plan-t');
+      txt.append(el('span', 'wm2-brief-q', it.q), el('span', 'wm2-brief-a', a || T('wm2.brief_auto')));
+      const ch = el('button', 'wm2-btn ghost', T('wm2.plan_edit')); ch.type = 'button';
+      ch.addEventListener('click', () => editor(li, a, (v) => save(same().map((x) => (x.i === i ? { i, a: v } : x)))));
+      const rm = el('button', 'wm2-btn ghost', T('wm2.plan_del')); rm.type = 'button';
+      rm.addEventListener('click', () => {
+        if (body.querySelector('.wm2-plan-ed')) { toast(T('wm2.plan_one')); return; }
+        save(same().filter((x) => x.i !== i));
+      });
+      row.append(txt, ch, rm); li.appendChild(row); ul.appendChild(li);
     });
-    if ((b.items || []).length) body.appendChild(ul);
+    if (items.length) body.appendChild(ul);
+    const addBox = el('div', 'wm2-plan-add');
+    const add = el('button', 'wm2-btn ghost', '+ ' + T('wm2.plan_add')); add.type = 'button';
+    add.addEventListener('click', () => editor(addBox, '', async (v) => (v ? save(same().concat([{ q: T('wm2.plan_own'), a: v }])) : false)));
+    addBox.appendChild(add); body.appendChild(addBox);
     if ((b.said || []).length) {                  // FIX5 · what the author told, word for word — nothing gets lost
       const sd = el('div', 'wm2-brief-said');
       sd.appendChild(el('b', '', T('wm2.brief_said')));
@@ -2528,7 +3028,13 @@
       if (!confirm(T('wm2.brief_cancel_ask'))) return;
       await call('/brief/cancel', {}); closeSheet(); paintBrief();
     });
-    foot.appendChild(no);
+    const go = el('button', 'wm2-btn primary', T('wm2.plan_go')); go.type = 'button';
+    go.addEventListener('click', () => {
+      if (body.querySelector('.wm2-plan-ed')) { toast(T('wm2.plan_one')); return; }
+      if (S.busy) { toast(T('wm2.busy')); return; }
+      closeSheet(); briefGo();
+    });
+    foot.append(no, go);
     body.appendChild(foot);
     openSheet(T('wm2.brief_title', { what: b.what || '' }), body);
   }
@@ -2713,10 +3219,11 @@
   let srcRun = null;
   async function askSource() {
     if (!S.agent || askOpen || S.busy) return;
+    let hist = false;                              // REALFOLK 12-30 · its line belongs to the people's room too
     const line = (key, v) => {                     // one round holds the whole set-up; its line says what is going on
       if (!srcRun) {
         srcRun = newRun('agent', '', { replay: true });
-        srcRun.agent = true; srcRun.tags = ['world']; srcRun.root.dataset.tags = 'world';
+        srcRun.agent = true; srcRun.tags = hist ? ['npc', 'world'] : ['world']; srcRun.root.dataset.tags = srcRun.tags.join(' ');
         srcRun.note = row(srcRun, null, 'warn', '');
         finish(srcRun, { type: 'done', summary: { skills: 0, cards: 0, pending: 0, conflicts: 0 } });
         setOpen(srcRun, true, true);
@@ -2724,18 +3231,19 @@
       srcRun.note.querySelector('.wm2-rtext').textContent = T(key, v);
     };
     let r = await call('/source' + q({ lang: I18N.lang }));
+    hist = !!(r.ok && r.data.history);
     $('#wm2-tab-canon').hidden = !(r.ok && r.data.source && r.data.source.title);
     if (r.ok && r.data.step === 'find') { line('wm2.source_find'); r = await call('/source' + q({ lang: I18N.lang, find: 1 })); }
     while (r.ok && r.data.step === 'wait') {
       const w = r.data.wiki || {};
-      const key = { people: 1, world: 1, fill: 1, bonds: 1, timeline: 1 }[w.stage] ? 'wm2.source_' + w.stage : w.stage === 'arcs' ? 'wm2.source_wait' : 'wm2.source_pages';
+      const key = r.data.history && w.stage === 'register' ? 'wm2.history_register' : r.data.history && w.stage === 'people' ? 'wm2.history_people' : { people: 1, world: 1, fill: 1, bonds: 1, timeline: 1 }[w.stage] ? 'wm2.source_' + w.stage : w.stage === 'arcs' ? 'wm2.source_wait' : 'wm2.source_pages';
       line(key, { n: w.done || 0, m: w.total || 0 });
       await new Promise((ok) => setTimeout(ok, 1500));
       r = await call('/source' + q({ lang: I18N.lang }));
     }
     if (r.ok && r.data.step === 'error') { line('wm2.source_error', { e: r.data.error || '' }); return; }
     if (r.ok && r.data.step === 'review') {
-      line('wm2.source_ready');
+      line(r.data.history ? 'wm2.history_ready' : 'wm2.source_ready');
       const again = el('button', 'wm2-btn primary', T('wm2.pack_open')); again.type = 'button';
       again.addEventListener('click', () => openPack(r.data.pack));
       srcButton(again);
@@ -2774,7 +3282,7 @@
     const key = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); close(); return; }
       if (e.key !== 'Tab') return;
-      const f = Array.from(box.querySelectorAll('button, input, textarea, summary')).filter((x) => !x.disabled && x.offsetParent);
+      const f = Array.from(box.querySelectorAll('button, input, textarea, summary, a[href]')).filter((x) => !x.disabled && x.offsetParent);
       if (!f.length) return;
       if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
@@ -2794,7 +3302,8 @@
     if (pk.events) top.appendChild(el('p', 'wm2-dim', T('wm2.pack_line', { n: pk.events, d: pk.days })));
     if (pk.places_later) top.appendChild(el('p', 'wm2-dim', T('wm2.pack_later', { n: pk.places_later })));
     if (pk.hidden.length) top.appendChild(el('p', 'wm2-dim', T('wm2.pack_hidden', { list: pk.hidden.join(', ') })));
-    if (pk.failed.length) top.appendChild(el('p', 'wm2-pack-bad', T('wm2.pack_failed', { list: pk.failed.join(', ') })));
+    if (pk.failed.length) top.appendChild(el('p', 'wm2-pack-bad', T(pk.history ? 'wm2.history_check' : 'wm2.pack_failed', { list: pk.failed.join(' · ') })));
+    if (pk.history && pk.invented.length) top.appendChild(el('p', 'wm2-dim', T('wm2.history_invented', { list: pk.invented.join(', ') })));
     const main = el('div', 'wm2-pack-main');
     const side = el('div', 'wm2-pack-names'), one = el('div', 'wm2-pack-one');
     const find = el('input', 'wm2-pack-find'); find.type = 'search'; find.placeholder = T('wm2.pack_find'); find.setAttribute('aria-label', T('wm2.pack_find'));
@@ -2808,9 +3317,22 @@
       const bk = el('button', 'wm2-btn ghost wm2-pack-back', T('wm2.pack_back')); bk.type = 'button';
       bk.addEventListener('click', () => { main.classList.remove('one-open'); btns[p.id].focus(); });
       one.appendChild(bk);
+      if (pk.history) {                            // REALFOLK 12-30 · where the card comes from · somebody else of that name
+        const src = el('p', 'wm2-dim', T('wm2.history_from') + ' ');
+        if (/^https:\/\/en\.wikipedia\.org\//.test(p.link)) { const a = el('a', '', decodeURIComponent(p.link.split('/wiki/')[1] || '').replace(/_/g, ' ')); a.href = p.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; src.appendChild(a); }
+        one.appendChild(src);
+        const which = async (title, b) => {
+          PPUI.btnBusy(b, true);
+          const r = await call('/source', { which: { id: p.id, title } });
+          PPUI.btnBusy(b, false);
+          if (!r.ok) { toast((r.data && r.data.error) || r.error || T('wm2.source_failed')); return; }
+          close(); askSource();
+        };
+        p.or.concat(['']).forEach((t) => { const b = el('button', 'wm2-btn ghost', t ? T('wm2.history_other', { n: t }) : T('wm2.history_none')); b.type = 'button'; b.addEventListener('click', () => which(t, b)); one.appendChild(b); });
+      }
       const g = (k) => (p.guess || []).indexOf(k) >= 0;
       const inp = (k, area) => {
-        const lab = el('label', 'wm2-pack-f'); lab.appendChild(el('span', '', T('wm2.pack_' + k)));
+        const lab = el('label', 'wm2-pack-f'); lab.appendChild(el('span', '', T('wm2.pack_' + k) + (pk.history && g(k) ? ' (' + T('wm2.pack_guess') + ')' : '')));
         const i = el(area ? 'textarea' : 'input', ''); if (area) i.rows = 3;
         if (k === 'age') { i.type = 'number'; i.min = 1; }
         const was = p[k] == null ? '' : String(p[k]); i.value = edit[p.id] && edit[p.id][k] != null ? edit[p.id][k] : was;
@@ -2819,10 +3341,16 @@
           if (v === was || !v) delete edit[p.id][k]; else edit[p.id][k] = k === 'age' ? parseInt(v, 10) : v;
         });
         lab.appendChild(i); one.appendChild(lab);
+        const tip = pk.history && p.hint[k];       // the author's own words run ahead of the day: offered, never changed by itself
+        if (tip) {
+          const w = el('p', 'wm2-pack-bad', T('wm2.history_ahead') + ' ' + tip); const b = el('button', 'wm2-btn ghost', T('wm2.history_use')); b.type = 'button';
+          b.addEventListener('click', () => { i.value = tip; i.dispatchEvent(new Event('input')); b.disabled = true; });
+          one.append(w, b);
+        }
       };
       inp('name'); inp('role'); inp('age'); inp('about', true);
-      one.appendChild(el('b', 'wm2-pack-h', T('wm2.pack_have')));
-      if (!p.have.length) one.appendChild(el('p', 'wm2-dim', T('wm2.pack_none')));
+      if (!pk.history) one.appendChild(el('b', 'wm2-pack-h', T('wm2.pack_have')));
+      if (!p.have.length && !pk.history) one.appendChild(el('p', 'wm2-dim', T('wm2.pack_none')));
       const ul = el('ul', 'wm2-pack-pow');
       p.have.forEach((w) => { const li = el('li', ''); li.append(el('b', '', w.name), el('span', '', w.th ? ' ' + w.th : '')); if (w.guess) li.append(el('small', 'wm2-dim', ' ' + T('wm2.pack_guess'))); ul.appendChild(li); });
       one.appendChild(ul);
@@ -2850,6 +3378,8 @@
       const l = el('span', 'wm2-pack-pn'); l.appendChild(el('b', '', p.name));
       if (p.new) l.appendChild(el('small', 'wm2-dim', ' ' + T('wm2.pack_new')));
       if (p.unsure.length) l.appendChild(el('small', 'wm2-pack-q', ' ? ' + p.unsure.length));
+      if (pk.history && Object.keys(p.hint).length) l.appendChild(el('small', 'wm2-pack-q', ' ' + T('wm2.history_look')));
+      if (pk.history && p.or.length) l.appendChild(el('small', 'wm2-pack-q', ' ' + T('wm2.history_which')));
       b.append(l, el('span', 'wm2-pack-pr', p.role));
       b.addEventListener('click', () => show(p)); btns[p.id] = b; list.appendChild(b);
     });
@@ -2944,7 +3474,7 @@
         if (np.ok) S.people = np.data.people || [];
       }
       await loadPrefs();
-      await Promise.all([loadContext(), setRoom(first), loadGate(), loadLock()]);
+      await Promise.all([loadContext(), setRoom(first), loadGate(), loadLock(), loadOrders()]);
       paintBookBtn();
       const say = new URLSearchParams(location.search).get('say');      // SAVEGUARD S5 · the play page's "mend it" — filled in, never sent
       if (say && !$('#wm2-field').value) { $('#wm2-field').value = say; $('#wm2-field').dispatchEvent(new Event('input', { bubbles: true })); $('#wm2-field').focus(); }
@@ -2959,6 +3489,7 @@
       PPUI.hideBoot();
       try { performance.mark('pp-wm2-ready'); } catch (_e) { /* old browser */ }
       askSource().catch((e) => console.warn('[wingman] source question', e));
+      askImport().catch((e) => console.warn('[wingman] import page', e));      // STCARD 12-31 · a draft that waits opens again
     }
   })();
 

@@ -342,11 +342,16 @@ def time_read_line(tc) -> str:
 # GAZE G1/G4 (10-19) · "หาทำ" T15/T16/T28: the plan itself wrote the boys peeking and looking away, no arouse label came in
 # 30 turns but one — the label is one line in ~40 (v1 had its own [COMPOSURE] section). Asked at the point of decision, in a
 # mature campaign with another adult here; the player's line putting a body on show is named so the Auditor reads it.
-AROUSAL_READ = ("[AROUSAL_READ] Every adult here whose eyes or body THIS turn's moment touches gets an arouse label: a look "
-                "that drops to a body or lingers, a glance stolen and turned away, a flush, a swallow, a reaction to someone's "
-                "clothes or pose — spark for a flicker, rise for a clear build; cause from the trigger list (watching → "
-                "voyeur, being looked at → gazed). Looking away is holding it back, not feeling nothing: still a label. A "
-                "turn where nobody's body is touched gets none.")
+AROUSAL_READ = ("[SCENE_KIND] Before any sex or arouse label, decide what this moment is. AFFECTION: people who care for each other hug, "
+                "hold hands, kiss in greeting, thanks or vow — sex label with intent affection, nobody's body moves. FAN SERVICE: "
+                "a body on show, clothes slipping, a stolen look, a flush, a clumsy closeness — play it openly and in full in beats "
+                "and cast.do (they may stare, blush, tease, look away), send NO arouse label, and let the scene go on with what it was "
+                "about; it does not turn erotic by itself. SEXUAL: someone here begins, meaning it sexually — intent sexual from that "
+                "turn on, whether or not the other agrees (consent says that). Then judge each body alone: the one who began wants it; the "
+                "one it is done to answers by who they are and what they feel for that person, and may feel nothing, or fear, or anger; "
+                "someone merely in the room gets no label unless they are drawn in themselves. Not clear = an ordinary scene. Pent-up "
+                "need never starts it alone: character and feeling say what someone would do, the body only when. The PC's answer "
+                "is always the player's.")
 
 
 LEWD_DIRECTIVE = (
@@ -386,8 +391,8 @@ def arousal_read_line(tc) -> str:
         return ""
     from ..turn import display_words
     shown = display_words(tc.player_input)
-    return AROUSAL_READ + (f" The player's line puts the PC's body on show ({' · '.join(shown[:4])}): everyone here who "
-                           "can see it reacts in their body." if shown else "")
+    return "[SCENE_KIND]→ decide by [SCENE_KIND] what this moment is before any sex or arouse label." + (f" The player's line puts the PC's body on show ({' · '.join(shown[:4])}): fan service unless "
+                           "someone here means it sexually." if shown else "")
 
 
 def player_line(tc) -> str:
@@ -401,4 +406,8 @@ def player_line(tc) -> str:
         return "[PLAYER] (none — CARRY_ON)"
     if getattr(tc, "asleep_turn", False):
         return f"[PLAYER] (direction of the scene — not the PC's act) {tc.player_input}"
+    at = int(getattr(tc, "skip_from", 0) or 0)
+    if at:                                               # LORDFIX 12-29 · orders and words given before the time skip
+        return (f"[BEFORE THE SPAN] (said and done back then, before the time that has just passed: never said, ordered or done again now) "
+                f"{tc.player_input[:at].strip()}\n[PLAYER] {tc.player_input[at:]}")
     return f"[PLAYER] {tc.player_input}"

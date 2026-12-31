@@ -335,39 +335,12 @@ def mature(save) -> bool:
     return (save.meta or {}).get("mature") is True
 
 
-CHILD_HEIGHT_CM = 100          # owner 12-20: under 100 cm is a child whatever the age says (other races stay above it)
-
-
 def adult_card(card: dict, now_min=None, db=None, height_cm=None) -> bool:
-    """The one adult rule (AGEDEF 11-11): a number on the card — or one the clock derives from born_min — must reach
-    the wall; **no age at all = an adult** (the author left it unspecified: a mystery person, age never guessed).
-    Nothing else marks age — a life stage is never a substitute. NR: the wall is max(table adult age, the race's own
-    child_until) — a race sheet can raise it (elves), never lower it below 18.
-    The height is the other signal (owner 12-20): under 100 cm is a child even when the age says adult or is missing.
-    A card without `height_cm` may give its id + db, and the looks.json height is read."""
-    from .lifecycle import age_of
-    card = card or {}
-    if card.get("canon_minor"):      # FANFIC2 · under 18 in the original at the start point: a new number does not open this
-        return False
-    h = height_cm if height_cm is not None else card.get("height_cm")
-    if h is None and db is not None and card.get("id"):
-        from . import looks as LK
-        h = (LK.load(db, str(card["id"])) or {}).get("height_cm")
-    if h is not None:
-        try:
-            if int(h) < CHILD_HEIGHT_CM:
-                return False
-        except (TypeError, ValueError):
-            pass
-    age = age_of(card, now_min)
-    if age is None:
-        return True
-    from .races import child_until     # NR: a long-lived race stays a child longer — only ever stricter than the wall
-    return age >= max(int(table()["adult"]["age"]), child_until(card.get("race"), db))
+    from . import agedoor
+    return agedoor.allowed(card, now_min, db, height_cm)
 
 
 def adult(save, aid: str, now_min: int) -> bool:
-    """Both sides of anything in this layer are adults — see adult_card (one rule, one place)."""
     card = save.actors.get(aid) or {}
     cache = getattr(save, "_adult_height_cm", None)
     if cache is None:
@@ -376,7 +349,8 @@ def adult(save, aid: str, now_min: int) -> bool:
     if aid not in cache:
         from . import looks as LK
         cache[aid] = (LK.load(save.db, aid) or {}).get("height_cm")
-    return adult_card(card, now_min, save.db, height_cm=cache[aid])      # NR-b: the world sheet counts
+    card = card if card.get("id") else {**card, "id": aid}
+    return adult_card(card, now_min, save.db, height_cm=cache[aid])
 
 
 def sex_worker(save, aid: str) -> bool:
@@ -384,8 +358,8 @@ def sex_worker(save, aid: str) -> bool:
 
 
 def sharing(save, aid: str) -> int:
-    """How far `aid` accepts the PC having others (0-100): the card's `sharing`, else from who they are (persona), plus
-    submission toward the PC and corruption, plus what events moved (the pair's share_adj)."""
+    """How far `aid` leans to accepting the PC having others (0-100): the card's `sharing`, else who they are (persona), plus what
+    events moved (share_adj). TRUEHEART 12-27: only a leaning — the yes itself is what they said (circle.deals)."""
     t = table()["sharing"]
     card = save.actors.get(aid) or {}
     if isinstance(card.get("sharing"), (int, float)):
@@ -402,6 +376,9 @@ def sharing(save, aid: str) -> int:
 
 
 def sharing_word(save, aid: str) -> str:
+    from . import circle as CI
+    if CI.deals(save.db, aid):
+        return CI.said(save, aid)
     t, v = table()["sharing"], sharing(save, aid)
     return "ไม่หึงใครเลย" if v >= int(t["all_from"]) else "ไม่หึงคนในกลุ่ม แต่หึงคนนอก" if v >= int(t["group_from"]) else "หึงทุกคน"
 
@@ -417,9 +394,10 @@ def shift_sharing(db, aid: str, ev_id: str) -> int:
 
 
 def in_circle(save, aid: str, now_min: int) -> bool:
-    """One of the PC's circle: on the ladder with the PC (kiss and above) and accepting it at least at group_from."""
-    return adult(save, aid, now_min) and int(pair(save.db, aid, PC)["stage"]) >= 2 \
-        and sharing(save, aid) >= int(table()["sharing"]["group_from"])
+    """One of the PC's circle: a lover, or on the ladder with the PC (kiss and above), accepting it at least at group_from."""
+    return adult(save, aid, now_min) and (int(pair(save.db, aid, PC)["stage"]) >= 2 or close_heart(save.db, aid, PC)) \
+        and (sharing(save, aid) >= int(table()["sharing"]["group_from"])
+             or any(d.get("kind") != "refuse" for d in __import__("web.v2.circle", fromlist=["x"]).deals(save.db, aid).values()))
 
 
 def mature_db(db) -> bool:
@@ -642,7 +620,6 @@ def tick(b: dict, now_min: int, cool_x=1) -> dict:
         b["pent_from"] = now_min                           # PACE · pent-up counts from the first minute the game sees it
     if last is None:
         b["t_min"] = now_min
-        b["ar"] = max(int(b["ar"]), pent_floor(b, now_min))
         return b
     adv = now_min - int(last)
     if b.get("stim_at") is None and b["ar"] > 0:
@@ -656,7 +633,6 @@ def tick(b: dict, now_min: int, cool_x=1) -> dict:
             b["ar"] = int(UL.held(m, max(0, int(b["ar"]) - drop)))
         else:
             b["ar"] = max(0, int(b["ar"]) - drop)
-    b["ar"] = max(int(b["ar"]), pent_floor(b, now_min))   # PACE · never cools below what the days built up
     ax = t["axes"]
     for d in range(int(last) // 1440 + 1, now_min // 1440 + 1):
         if b["shame"] >= ax["shame"]["breaks_at"] and b["broken"] < len(ax["broken"]["ladder"]) - 1:
@@ -1115,14 +1091,20 @@ def pace_writes(proposal: dict, file: str, addr, is_pc: bool = False, db=None, h
 
 
 def pent_floor(b: dict, now_min: int) -> int:
-    """Pent-up: the person's word (/ใกล้ชิด) in points a day since their last climax — the meter's floor, capped under
-    warm (it never brings a climax on its own). No word, or nothing to count from = 0."""
+    """Pent-up: the person's word (/ใกล้ชิด) in points a day since their last climax, capped (pent.cap). Kept
+    apart from the meter (TRUEHEART 12-27: was its floor — see pent_x). No word, or nothing to count from = 0."""
     t = table()["pent"]
     rate = t["words"].get((b or {}).get("pent") or "", 0)
     since = b.get("peak_at") if b.get("peak_at") is not None else b.get("pent_from")
     if not rate or since is None:
         return 0
     return min(int(t["cap"]), int(Fraction(rate) * max(0, int(now_min) - int(since)) / 1440))
+
+
+def pent_x(b: dict, now_min: int) -> Fraction:
+    """TRUEHEART 12-27 · need is kept apart from arousal: days alone never raise the meter by themselves — once something sexual has
+    begun, a pent-up body catches faster (up to ×1.5 at the cap)."""
+    return 1 + Fraction(pent_floor(b, now_min), 100)
 
 
 def pent_word(b: dict, now_min: int, sex=None) -> str:
@@ -1691,12 +1673,107 @@ def maybe_sti(save, a: str, b: str, seed: str, turn: int) -> list:
     return out
 
 
+# ── TRUEHEART 12-27 · three kinds of scene: affection · fan service · sexual ──────────────────────
+SCENE_OPEN_MIN = 60
+
+
+def scene_open(save, ids, now_min: int) -> bool:
+    """A sexual moment of one of these bodies less than an hour ago: what they do next belongs to it."""
+    return any(0 <= int(now_min) - int(at) <= SCENE_OPEN_MIN for at in
+               (body(save.db, x).get("last_act_at") for x in ids if x) if at is not None)
+
+
+def sexual(ev: dict, save, now_min: int) -> bool:
+    """Is this `sex` label a sexual act, or affection? What was done against someone's will always is; a real act always is; a hug,
+    a kiss, a touch is what the Auditor's `intent` says — nothing said: sexual only while such a scene is already open."""
+    act = act_id(ev.get("act")) or ev.get("act")
+    if (ev.get("consent") or "willing") != "willing" or ev.get("who") == ev.get("with"):
+        return True
+    if int(act_spec(act)["stage"]) >= 3 and act != "touch":
+        return True
+    if ev.get("intent"):
+        return ev["intent"] == "sexual"
+    if act == "kiss_deep" or act == "kiss":                # said nothing, and one of them belongs to someone else: that is no greeting
+        from . import restraint as RS
+        who = (ev.get("who"), ev.get("with"))
+        if any(x != PC and RS.partner_of(save, x, int(now_min) // 1440) not in (None,) + who for x in who):
+            return True
+    return scene_open(save, (ev.get("who"), ev.get("with")), now_min)
+
+
+def climb(save, a: str, b: str, act_stage: int, paid: bool = False):
+    """The ladder follows what happened: a willing act above where they stand climbs ONE rung. A kiss that happened is a kiss, and
+    lovers need no desire floor (ยานขนส่ง: a wife stood at 'จีบ' at her own wedding and counted as an outsider) → the new stage | None."""
+    from . import rel as REL
+    floors, got = table()["stages"]["desire_floor"], None
+    for me, other in ((b, a), (a, b)):
+        if me == PC or me == other:                    # never the PC's side, never a solo's self-pair
+            continue
+        p = pair(save.db, me, other)
+        nxt = int(p["stage"]) + 1
+        if nxt < len(floors) and int(act_stage) >= nxt and ((nxt <= 2 and not paid) or int(p["desire"]) >= floors[nxt] or close_heart(save.db, me, other)):
+            p["stage"] = got = nxt
+            save_pair(save.db, me, other, p)
+    return got
+
+
+def close_heart(db, a, b) -> bool:
+    """`a` holds `b` as lover, fiancé(e) or spouse (hearts.json close, not a former one)."""
+    from . import rel as REL
+    h = REL.heart_toward(db, a, b)
+    row = (REL.heart_row(db, h["id"]) or {}) if h else {}
+    return bool(row.get("close")) and float(row.get("jealous_x", 0)) >= 1
+
+
+def answer_x(save, me: str, other, side: str, consent: str, liked: bool) -> Fraction:
+    """How much THIS body answers the act: the one who starts it, fully; the one it is done to, by what they feel about it — wanted:
+    fully · from someone they do not like: half · given in to: half · against their will: a quarter. Never a sign of liking."""
+    if side == "doer" or me == PC or not other or liked:
+        return Fraction(1)
+    if consent != "willing":
+        return Fraction(1, 4) if consent == "forced" else Fraction(1, 2) if consent == "pressed" else Fraction(1)
+    from . import rel as REL
+    rec = REL.load(save.db, me, other)
+    return Fraction(1, 2) if rec and rec["axes"]["like"] < table()["consent"]["like_lo"] else Fraction(1)
+
+
 # ── the label's effect ───────────────────────────────────────────────────────────────────────────
-def _event_row(consent: str, peaked: bool, ar: int, seen: bool) -> str:
+def corrupt_up(b: dict, d: int, now_min: int, x=1) -> int:
+    """TRUEHEART 12-27 · one scene corrupts once, a day has a ceiling (events.corrupt_scene) → the points really added. `x` = an
+    unlock's speed: its ceiling moves with it. A long scene of ten labels moves like the one hardest thing in it."""
+    d, t = int(d), table()["events"]["corrupt_scene"]
+    if d <= 0:
+        b["corrupt"] = _clamp(int(b.get("corrupt") or 0) + d)
+        return d
+    c = b.get("corr") if isinstance(b.get("corr"), dict) else {}
+    now_min, day = int(now_min), int(now_min) // 1440
+    same = c.get("at") is not None and 0 <= now_min - int(c["at"]) <= int(t["scene_gap_min"])
+    had, today = (int(c.get("scene") or 0) if same else 0), (int(c.get("sum") or 0) if c.get("day") == day else 0)
+    add = max(0, min(d - had, int(int(t["day_cap"]) * max(1, x)) - today))
+    old = int(b.get("corrupt") or 0)
+    b["corrupt"] = _clamp(old + add)
+    b["corr"] = {"at": now_min, "scene": max(had, d), "day": day, "sum": today + add}
+    return int(b["corrupt"]) - old
+
+
+def _own_line(save, me: str, cause, side, act, others) -> bool:
+    """A willing act that still goes over the person's own line: something they are turned off by · a real act (stage 3+) with
+    an outsider looking on, for one who does not like being seen."""
+    b = body(save.db, me)
+    if is_off(b, cause, mirror=True, side=side):
+        return True
+    if int(act_spec(act)["stage"]) < 3 or trig_match(b, "risk_seen", False, None)[1] == "like":
+        return False
+    return any(o != PC and int(pair(save.db, o, PC)["stage"]) < 2 and int(pair(save.db, o, me)["stage"]) < 2 for o in others or ())
+
+
+def _event_row(consent: str, peaked: bool, ar: int, seen: bool, crossed: bool = False) -> str:
     if consent == "resisted":
         return "resisted"
     if consent == "asleep":                                # 10-18 SNEAK · they slept through it: nothing they lived through
         return "asleep"
+    if consent == "willing" and crossed:
+        return "willing_crossed"
     if consent == "willing":
         return "willing_pleased" if (peaked or ar >= table()["arousal"]["dial"]["warm"]) else ""
     if seen:
@@ -1733,8 +1810,7 @@ def _axes(save, aid, toward, row: str, now_min: int, record=None, cause=None, si
             b["safe_since"] = int(now_min) // 1440
         moved["shame"] = d["shame"]
     if "corrupt" in d:
-        b["corrupt"] = _clamp(b["corrupt"] + d["corrupt"])
-        moved["corrupt"] = d["corrupt"]
+        moved["corrupt"] = corrupt_up(b, d["corrupt"], now_min, _uspeed(save.db, aid, None, "corrupt", 1))
     if "submit" in d:
         p["submit"] = _clamp(p["submit"] + d["submit"])
         moved["submit"] = d["submit"]
@@ -2248,7 +2324,8 @@ def apply_sex(save, ev: dict, now_min: int, seed: str, turn: int, witnesses=(), 
         else:
             mult = pace_x(bd, "ar", me == PC) * trig_x(bd, cause, "ar", mirror=True, side=side) * chain_x(bd, now_min) \
                 * Fraction(1, max(1, int(share.get(me) or 1))) \
-                * PO.rise_x(ev, save.db) \
+                * PO.rise_x(ev, save.db) * pent_x(raw, now_min) \
+                * answer_x(save, me, other, side, consent, trig_match(bd, cause, True, side)[1] == "like") \
                 * _uspeed(save.db, me, None, "ar", 1) \
                 * aff_x(once.setdefault("aff0", {}).setdefault(me, aff_side(save, me, role, act)))   # BADGEFX · the taste at the
                 #           turn's START (×1.5/×2.5/×4) — this turn's own act teaches the body, felt from the next turn
@@ -2319,11 +2396,14 @@ def apply_sex(save, ev: dict, now_min: int, seed: str, turn: int, witnesses=(), 
         return out                                         # alone: no partner's axes, no ladder, no seed
     # the partner's side of it (b is the one acted upon; their consent is what the label says)
     seen = bool([w for w in witnesses if w not in (a, b)]) and consent != "willing"
-    row = _event_row(consent, False, body(save.db, b)["ar"], seen)
+    outsiders = [w for w in witnesses if w not in (a, b)]
+    row = _event_row(consent, False, body(save.db, b)["ar"], seen,
+                     b != PC and consent == "willing" and _own_line(save, b, cause, "receiver", act, outsiders))
     out["row"] = row
     out["moved"][b] = _axes(save, b, a, row, now_min, cause=cause if consent != "resisted" else None, side="receiver")
     if consent == "willing" and a != PC:
-        out["moved"][a] = _axes(save, a, b, _event_row("willing", False, body(save.db, a)["ar"], False), now_min,
+        out["moved"][a] = _axes(save, a, b, _event_row("willing", False, body(save.db, a)["ar"], False,
+                                _own_line(save, a, cause, "doer", act, outsiders)), now_min,
                                 cause=cause, side="doer")
     elif consent == "asleep" and a != PC:                  # 10-18 SNEAK · the one who took a sleeper: it changes them
         out["moved"][a] = _axes(save, a, b, "took_sleeping", now_min, cause=cause, side="doer")
@@ -2332,17 +2412,8 @@ def apply_sex(save, ev: dict, now_min: int, seed: str, turn: int, witnesses=(), 
     # exactly stage+1, so a pair who started at oral — stage 3 — never climbed past 0 and the card said "ยังไม่มีอะไร"
     # after deep acts; `willing(pc)` and `in_circle` stayed false forever). Never a jump: one rung, desire floor of the
     # rung being entered.
-    floors = t["stages"]["desire_floor"]
-    for me, other in ((b, a), (a, b)):
-        if me == PC or me == other:                    # never the PC's side, never a solo's self-pair
-            continue
-        p = pair(save.db, me, other)
-        nxt = int(p["stage"]) + 1
-        if consent == "willing" and nxt < len(floors) and int(spec["stage"]) >= nxt \
-                and int(p["desire"]) >= floors[nxt]:
-            p["stage"] = nxt
-            save_pair(save.db, me, other, p)
-            out["stage"] = p["stage"]
+    if consent == "willing":
+        out["stage"] = climb(save, a, b, int(spec["stage"]), paid=bool(ev.get("paid")))
     if spec.get("seed") and consent != "resisted":
         sexes = {x: (save.actors.get(x) or {}).get("sex") for x in (a, b)}
         mom = next((x for x in (a, b) if sexes[x] == "female"), None)
@@ -2408,7 +2479,7 @@ def arouse(save, who: str, level: str, now_min: int, cause=None, share=None, onc
     bd = tick(body(save.db, who), now_min)
     before = int(bd["ar"])
     ln = urefr(save.db, who, refractory_len(save.actors.get(who), who == PC, body(save.db, who)))
-    mult = pace_x(bd, "ar", who == PC) * trig_x(bd, cause, "ar") * chain_x(bd, now_min) \
+    mult = pace_x(bd, "ar", who == PC) * trig_x(bd, cause, "ar") * chain_x(bd, now_min) * pent_x(bd, now_min) \
         * Fraction(1, max(1, int(share.get(who) or 1))) \
         * _uspeed(save.db, who, None, "ar", 1)            # PACE · MULTI split · UNLK3 · an unlock's speed
     ar, _pk, _held = step_full(bd, "surge" if level == "peak" else level, now_min, ln, peak=False, mult=mult)
@@ -2468,7 +2539,7 @@ def check_label(ev: dict, save, day: int, paid: bool = False):
 
 # ── corruption's effects on 5C (v1 corruption_effects) ───────────────────────────────────────────
 def rel_hooks(db, who):
-    """For rel.apply: (like_up_x, fear_cap) of a person, or None when the layer is off / they are not corrupt enough."""
+    """For rel.apply: the ceiling of a person's fear, or None when the layer is off / they are not corrupt enough."""
     if who == PC or not mature_db(db):
         return None
     t = table()
@@ -2476,7 +2547,7 @@ def rel_hooks(db, who):
     if c < t["axes"]["corrupt"]["openly_at"]:
         return None
     cap = max(0, int(t["corruption_effects"]["fear_cap_from"]) - (c - t["axes"]["corrupt"]["openly_at"]) * 5 // 4)
-    return Fraction(str(t["corruption_effects"]["like_boost"])), Fraction(cap)
+    return Fraction(cap)
 
 
 def jealousy(save, fact: dict, learners, day: int, turn: int, record=None) -> list:
@@ -2486,7 +2557,6 @@ def jealousy(save, fact: dict, learners, day: int, turn: int, record=None) -> li
     if fact.get("kind") != "intimate" or PC not in fact.get("about", []) or not mature(save):
         return []
     other = next((x for x in fact["about"] if x != PC), None)
-    t = table()["sharing"]
     now = int(day) * 1440
     out = []
     for a in learners:
@@ -2495,10 +2565,11 @@ def jealousy(save, fact: dict, learners, day: int, turn: int, record=None) -> li
         h = REL.heart_toward(save.db, a, PC)              # GROW B · a lover is jealous before the first kiss too,
         hx = float((REL.heart_row(save.db, h["id"]) or {}).get("jealous_x", 1)) if h else 1.0   # ×the heart's own share
         if (int(pair(save.db, a, PC)["stage"]) >= 2 or h) and hx > 0:
-            s = sharing(save, a)
-            if s >= int(t["all_from"]) or (s >= int(t["group_from"]) and other and in_circle(save, other, now)):
-                continue                                   # accepts it: everyone · or the PC's circle
-            scale = (float(table()["sex_worker"]["jealous_x"]) if other and sex_worker(save, other) else 1.0) * hx
+            from . import circle as CI                     # TRUEHEART 12-27 · what they agreed, how they learned it, what the other is to them
+            cx = CI.hurt(save, a, other, fact["id"], int(day), turn)
+            if cx <= 0:
+                continue                                   # they said yes to this
+            scale = float(cx) * (float(table()["sex_worker"]["jealous_x"]) if other and sex_worker(save, other) else 1.0) * hx
             REL.apply(save.db, a, PC, "jealous", day, turn, why=fact["what"][:80], scale=scale)
             out.append(a)
             if record:

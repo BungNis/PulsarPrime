@@ -51,6 +51,15 @@ def problems(db) -> list:
             add("yellow", f"{tag}: มีวัน/เงื่อนไขแต่ไม่มีการ์ดนัดหมาย (ตอนเล่นจะไม่เกิด)", f"{tag}: timed but has no card (it will never happen in play)", "plot/arcline")
         if b.get("hard") == "lock" and not b.get("conds"):
             add("yellow", f"{tag}: บีตหลักไม่มีเงื่อนไข — เครื่องจะไม่รู้เลยว่าเรื่องเบี่ยง", f"{tag}: a pillar with no condition — the machine can never tell it went wrong", "plot/arcline")
+    # TRUEHEART 12-27 ฉ4 · what the days say and what the cards say · too much in one afternoon
+    due = sorted((int(act[f"pb_{b}"]["due_min"]), b) for b in beats if (act.get(f"pb_{b}") or {}).get("due_min") is not None and PL.state_of(st, b) not in PL.DECIDED)
+    for n, (m, b) in enumerate(due):
+        d = int((beats[b].get("when") or {}).get("day") or 0)
+        late = next((x for m2, x in due[n + 1:] if d and 0 < int((beats[x].get("when") or {}).get("day") or 0) < d), None)
+        if late:
+            add("yellow", f"{b} มาก่อน {late} ทั้งที่ตั้งวันไว้ทีหลัง — ผลอาจมาก่อนเหตุ", f"{b} comes before {late}, which was given an earlier day", "plot/arcline")
+        if n >= 2 and m - due[n - 2][0] <= 6 * 60:
+            add("yellow", f"{due[n - 2][1]} · {due[n - 1][1]} · {b} อยู่ในช่วงหกชั่วโมงเดียวกัน", f"{due[n - 2][1]} · {due[n - 1][1]} · {b} fall within the same six hours", "plot/arcline")
     seen, path = set(), []
     def walk(x):
         if x in path:

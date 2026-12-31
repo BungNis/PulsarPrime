@@ -2,6 +2,16 @@
  "_doc": "LOOPWING LW3 (10-18) · the Wingman's guide — the hand-written half (recipes the author asks for often · where each thing lives). The other half is built from the registries at load (wingman/guide.py: skills and how to remove · counts in words · the act catalog), so it never lags the code. A new recipe = a new row here. · BOOK 10-22: homes for cross-room things (items · factions · jobs) + /จัดหมวด + the 📖 story book",
  "homes": [
   {
+   "what": "what the author wants the Wingman to ALWAYS do in this campaign (คำสั่งประจำแคมเปญ · \"จำไว้ว่า …\" · \"ทุกครั้งให้ …\")",
+   "home": "PP_Page/wingman_rules.md — one order a line, 4,000 characters at most, sent with every job and every new session. The author writes it with the คำสั่งประจำ button under the message box, or tells you: Read it, then Set the whole text with one short new line, and they confirm the card",
+   "why": "it is for how you work, not for facts of the story (those go in the lore). The story's Narrator does not read it, resets keep it, a shared file never carries it"
+  },
+  {
+   "what": "the daily life of a place: who is about, what they do and worry over, how a stranger is met, what is heard and smelled (บรรยากาศย่าน · ชีวิตประจำวันของที่นั่น)",
+   "home": "World/places/<id>/place.json key `area` (1-3 sentences) — Make world/map takes it with the place; Set it on a place that has none",
+   "why": "the Narrator reads it in every scene there; a room inside a building takes it from the place above"
+  },
+  {
    "what": "how a person TALKS — the card's voice section: sample lines, verbal tics, signature lines, words they never say, how much they usually say, default attitude (หมวดเสียง · ตัวอย่างบทพูด · คำติดปาก · คำที่ไม่พูด · ท่าที · \"เติมเสียงให้ <ชื่อ>\" · \"เติมเสียงให้ทุกคน\")",
    "home": "Actors/<id>/speech.json key `voice` (PC too: Actors/pc/speech.json) = {examples:[{when: normal|stranger|close|pressure|intimate, line}] 3-5 · tics ≤3 · signature ≤2 · never ≤4 · length short|medium|long · stance}. The Narrator reads it as [VOICE CARDS] for everyone in the scene (the PC's only on a /เล่นต่อ turn); a card without it plays as before. Written by the `voice` skill of the NPC room / PC room (the same one that sets timbre/melodic). To fill a card that has none (\"เติมเสียงให้ <ชื่อ>\" / ทุกคน): pick the voice skill, draft from the card already saved (persona, speech, about, history) — show the draft and let the user confirm it; it is never saved by itself. \"ทุกคน\" = one person at a time, each draft shown and confirmed before the next. `intimate` lines only for an adult in a mature world",
    "why": "VOICEPLAY V5: characters drift out of voice — what keeps a small model in character is example lines, not adjectives. The 'needs filling' list suggests it (gray, never blocks play)"
@@ -25,7 +35,7 @@
   {
    "what": "writing a mark / unlock / outfit condition, or a card word out of a fixed list (ป้ายพิเศษ · ปลดล็อก · ชุด · คำในการ์ด เช่น ความยาวการหลั่ง)",
    "home": "the values the machine really has (VALUES) with the words each allows · the card words are the lists in /ใกล้ชิด (cum_vol · cum_force · cum_len · size · pent · pace …)",
-   "why": "FB9 F2 12-11: a value or word the machine cannot read used to be false for ever, silently. Now every save is checked at the door and REFUSED with what to write instead (🔴 ไม่บันทึก …). now.peak is a yes/no (eq true) — 'the Nth climax in a run' is now.chain gte N (now.peak gte 2 is read as that); arousal is intim.ar (there is no now.ar); where the size went is now.depth_zone (cervix · cervix_press · through · uterus — there is no scene.cervix_hit); a word outside a value's list never comes true. A card word that starts with a list word is saved AS that word; any other word is refused with the allowed ones — pick a word from the list, never a sentence."
+   "why": "FB9 F2 12-11: a value or word the machine cannot read used to be false for ever, silently. Now every save is checked at the door and REFUSED with what to write instead (🔴 ไม่บันทึก …). now.peak is a yes/no (eq true) — 'the Nth climax in a run' is now.chain gte N (now.peak gte 2 is read as that); arousal is intim.ar (there is no now.ar); where the size went is now.depth_zone (cervix · cervix_press · through · uterus — there is no scene.cervix_hit, no now.depth.vagina, no now.depth.anus, and depth is a WORD, never a number: use {\"v\":\"now.depth_zone\",\"in\":[…]} · deep behind = rectum_deep · bend · colon · an unreadable condition is refused already at Set, with the real names: use those, never a zz_probe card); a word outside a value's list never comes true. A card word that starts with a list word is saved AS that word; any other word is refused with the allowed ones — pick a word from the list, never a sentence."
   },
   {
    "what": "how well someone holds back from acting on desire (ยับยั้งชั่งใจ · ใจง่าย · ห้ามใจไม่อยู่ · เป็นฝ่ายเข้าหาเอง) · what they do when the one they want says no (ถอย ตื๊อ ใช้อำนาจ ฉวยโอกาส ใช้กำลัง)",
@@ -274,7 +284,7 @@
   },
   {
    "what": "weather of a place / no rain in space / a planet or station or ship that is not Earth-like (อากาศ · สุญญากาศ · พายุฝุ่น · ในโดม)",
-   "home": "map (/แผนที่) · place.env.sky on the TOP place (planet · station · ship · space) — everything inside inherits it · a dome inside may set its own",
+   "home": "map (/แผนที่) · place.env.sky on the TOP place (planet · station · ship · space) or on a country whose seasons differ from the home land — everything inside inherits it · a dome inside may set its own",
    "why": "WEATHERPLACE 12-07: sky = {kind: vacuum | controlled | fixed(weather codes: red_dust dust_storm thin_air toxic acid_rain …) | climate | world, note?} · no sky up the tree = the world's one climate · with neither, the narrator is told there is no weather data"
   },
   {
@@ -301,6 +311,16 @@
    "what": "who is the player character — play as somebody else, swap the PC with an NPC (ย้ายป้าย PC · สลับตัวเอก · เล่นเป็น <ชื่อ> แทน)",
    "home": "tool SwapPC(who, old_id) = one card; the save must be reset to its start first (รีการเล่น). Undo = the undo button of that card's log row, or SwapPC again. Everything stays with its person; World/opening.json is still the old PC's scene and must be rewritten for the new one (draft it only when the author asks)",
    "why": "PCSWAP 12-24: the PC is whoever lives in Actors/pc, so the tool renames ids across the whole save; doing it by hand with Set leaves pointers at the wrong person"
+  },
+  {
+   "what": "quests / jobs offered while playing (เควส · งานที่มีคนเสนอ · แผงงานซ้าย)",
+   "home": "World/quests.json (offers) and Actors/pc/goals.json key `quests` (accepted) — written by the game only. You cannot write, add or edit a quest yet: say so plainly and do not Set these files",
+   "why": "the game picks a job that fits the place and the people there, somebody offers it in the story, and the player answers in the story or on the left Jobs panel. For now an accepted job is only listed: steps, rewards and deadlines do not act yet. An event the author wants to happen at a set time is a plot event or an appointment, not a quest"
+  },
+  {
+   "what": "real people of history (oc story on real Earth with a real date · \"คนจริงในประวัติศาสตร์\" · \"ใครเป็นนายก\")",
+   "home": "Automatic. Make only their identity (name, role, sex, age if the author said it): when the author confirms it the records are read by themselves and one summary page asks for one press; do not invent their looks or character and do not ask the author to fill them. Actors/<id>/canon.json = where the card comes from (page, url, as_of, guess = inferred fields). World/figures.json = who holds which office and who is of note, with dates: read it to answer, never write a name from memory. Somebody the author invented is filled the usual way.",
+   "why": "their life is on record: it is looked up, not asked for and not invented"
   }
  ],
  "recipes": [

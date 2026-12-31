@@ -56,7 +56,17 @@ def strip_foreign(text: str) -> tuple:
     latin = len(LATIN.findall(text or ""))
     if not n:
         return text, 0, latin
-    return _tidy(FOREIGN.sub("", text)), n, latin
+    return _tidy(re.sub(r'""|“”', "", FOREIGN.sub("", text))), n, latin
+
+
+def mostly_foreign(text: str) -> bool:
+    """SIAMFIX 12-29 · a draft whose foreign script cannot simply be taken out: over a quarter of its letters, or a whole spoken line
+    ("，，，。" and "" were all the player got)."""
+    n = len(FOREIGN.findall(text or ""))
+    if not n:
+        return False
+    letters = len(re.findall(r"[^\W\d_]", text))
+    return n * 4 > letters or any(FOREIGN.search(q) and not re.search(r"[^\W\d_]", FOREIGN.sub("", q)) for q in QUOTED.findall(text))
 
 
 def repeated(before: list, names=()) -> set:

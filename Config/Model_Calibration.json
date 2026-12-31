@@ -1,11 +1,11 @@
 {
   "deepseek-v4-flash": {
-    "calls": 58858,
-    "chars": 2569824916,
-    "tokens": 841962003,
+    "calls": 62308,
+    "chars": 2715993447,
+    "tokens": 893574220,
     "max_prompt_tokens_ok": 83335,
-    "chars_per_token": 3.052,
-    "updated": "2026-12-24 23:33:45"
+    "chars_per_token": 3.039,
+    "updated": "2026-12-31 11:36:22"
   },
   "mistralai/mistral-small-2603": {
     "calls": 60,
@@ -30,5 +30,13 @@
     "max_prompt_tokens_ok": 20858,
     "chars_per_token": 2.876,
     "updated": "2026-07-22 22:52:50"
+  },
+  "gpt-6-luna": {
+    "calls": 610,
+    "chars": 18369395,
+    "tokens": 16704385,
+    "max_prompt_tokens_ok": 69771,
+    "chars_per_token": 1.1,
+    "updated": "2026-12-30 11:44:36"
   }
 }

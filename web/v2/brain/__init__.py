@@ -188,7 +188,10 @@ def can_do(save, aid, place: str, act: str, r: dict = None) -> bool:
         return True
     from .. import routine as R
     r = r if r is not None else R.load(save, aid)
-    return bool(r) and (r.get("places") or {}).get(rule.get("fn")) == place
+    # HOMES 12-29 · …or it is where the engine itself sends them for it: "home" with no 'sleep' tag was slept in by nobody (a cadet at his
+    # school, a merchant over his shop: awake for years)
+    fn = rule.get("fn")
+    return bool(fn) and (((r or {}).get("places") or {}).get(fn) == place or R.place_for(save, aid, fn, r or {}) == place)
 
 
 def menu(m: Mind, only=None) -> list:
@@ -407,6 +410,8 @@ def held(o: dict, now_min: int, turn: int, by: str, prev: dict = None) -> dict:
         out.update({k: prev[k] for k in ("away_until", "away_for", "away_to") if k in prev})
     if prev and int(prev.get("engaged_until") or 0) > int(now_min):  # ACTIONWINS · a scene with the PC outlives the pick
         out["engaged_until"] = int(prev["engaged_until"])
+    if prev and prev.get("lodge"):                               # ZOMFIX 12-30 · staying somewhere else lasts until they go back
+        out["lodge"] = prev["lodge"]
     if prev and prev.get("rt"):                                  # STABLE 3 · what of the day's schedule they started
         out["rt"] = prev["rt"]
     mark_slot(out, o, now_min)

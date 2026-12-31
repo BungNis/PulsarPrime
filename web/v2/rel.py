@@ -146,22 +146,28 @@ def tick(rec, to_day: int) -> dict:
     whether they were together ON day d; trust and respect only move by events."""
     t = table()["time"]
     ax = rec["axes"]
+    high, grace, floor, low_step, high_step = t["high"], t["bond_grace_days"], Fraction(t["bond_floor"]), num(t["bond_decay"]), num(t["high_fade"])
+    together, first = rec.get("together"), rec["together"] if rec.get("together") is not None else rec.get("since", 0)
     for d in range(int(rec["t_day"]), int(to_day)):
-        met = rec.get("together") == d
-        apart = d - (rec["together"] if rec.get("together") is not None else rec.get("since", 0))   # a fixed anchor:
+        was = (ax["bond"], ax["fear"], ax["like"], ax["resent"])
+        met = together == d
+        apart = d - first   # a fixed anchor:
         # counted from where the walk started, a 10-day catch-up and ten 1-day steps would disagree
-        if not met and (ax["bond"] > t["high"] or apart >= t["bond_grace_days"]):
-            ax["bond"] = max(Fraction(t["bond_floor"]), ax["bond"] - num(t["bond_decay"] if ax["bond"] <= t["high"] else t["high_fade"]))
+        if not met and (ax["bond"] > high or apart >= grace):
+            ax["bond"] = max(floor, ax["bond"] - (low_step if ax["bond"] <= high else high_step))
         ax["fear"] = _clamp(ax["fear"] - t["fear_decay"])
-        if not met and ax["like"] > t["high"]:
+        if not met and ax["like"] > high:
             ax["like"] = _clamp(ax["like"] - t["high_fade"])
-        elif ax["like"] != rec["like_base"]:
+        elif ax["like"] != rec["like_base"] and not (met and rec.get("heart") and ax["like"] > rec["like_base"]):   # TRUEHEART · lovers who share the day do not drift
             step = min(Fraction(t["like_return"]), abs(ax["like"] - rec["like_base"]))
             ax["like"] += step if ax["like"] < rec["like_base"] else -step
         if rec.get("open"):
             ax["resent"] = _clamp(ax["resent"] + t["resent_open_grow"])
         else:
             ax["resent"] = _clamp(ax["resent"] - t["resent_closed_fade"])
+        # SIAMFIX 12-29 · a day that moved nothing, past the grace and past the last day together, is every later day too
+        if apart >= grace and (together is None or d > together) and was == (ax["bond"], ax["fear"], ax["like"], ax["resent"]):
+            break
     rec["t_day"] = max(int(rec["t_day"]), int(to_day))
     return rec
 
@@ -174,6 +180,24 @@ def _scaled(axis, d):
     return d
 
 
+def _slowed(axis, old, d):
+    """TRUEHEART 12-27 · the higher it stands, the less a rise counts (relations.json slow) — walked band by band, so six
+    small kindnesses and one big one land on the same number."""
+    t = table().get("slow") or {}
+    if d <= 0 or axis not in (t.get("axes") or ()):
+        return d
+    at, left = Fraction(old), Fraction(d)
+    for top, x in t["bands"]:
+        x = num(x)
+        if at >= top:
+            continue
+        take = min(left, (top - at) / x)
+        at, left = at + take * x, left - take
+        if left <= 0:
+            break
+    return at - Fraction(old)
+
+
 def _move(rec, ev, day, scale, ax_scale=None, hooks=None, spd=None) -> dict:
     t = table()
     if rec["day"].get("n") != day:
@@ -184,22 +208,20 @@ def _move(rec, ev, day, scale, ax_scale=None, hooks=None, spd=None) -> dict:
         d = _scaled(axis, Fraction(t["steps"][step]) if step in t["steps"] else num(step)) * scale
         if ax_scale:                            # 5D · who they are scales how much it moves them (persona.rel_scale)
             d = d * ax_scale(axis)
-        if hooks and axis == "like" and d > 0:  # 5F · a corrupt person warms faster (v1 CORRUPT_LIKING_BOOST)
-            d = d * hooks[0]
         acc = rec["day"]["acc"].get(axis, Fraction(0))
         sx = spd(axis, d) if spd else Fraction(1)   # UNLK · an unlock's speed — the day's cap moves with it (×2 is felt)
         d = d * sx
         if not ev.get("cap_exempt"):            # one big event is not the spam the cap is there for
             d = max(-cap * sx - acc, min(cap * sx - acc, d))
         old = rec["axes"][axis]
-        new = _clamp(old + d)
-        rec["day"]["acc"][axis] = acc + (new - old)
+        new = _clamp(old + (d if ev.get("cap_exempt") else _slowed(axis, old, d)))
+        rec["day"]["acc"][axis] = acc + (d if new != old else 0)      # the day's cap counts what happened, not what was left of it
         rec["axes"][axis] = new
         if new != old:
             moved[axis] = new - old
-    if hooks and rec["axes"]["fear"] > hooks[1]:   # 5F · …and their fear has a lower ceiling (v1 fear_cap_of); submission untouched
-        moved["fear"] = moved.get("fear", Fraction(0)) + hooks[1] - rec["axes"]["fear"]
-        rec["axes"]["fear"] = hooks[1]
+    if hooks is not None and rec["axes"]["fear"] > hooks:   # 5F · …and their fear has a lower ceiling (v1 fear_cap_of); submission untouched
+        moved["fear"] = moved.get("fear", Fraction(0)) + hooks - rec["axes"]["fear"]
+        rec["axes"]["fear"] = hooks
     if scale == 1:              # the cause belongs to the one it happened to — a witness's share is not a grudge of
         if ev.get("opens"):     # their own (dry run 10-02: the boy who SAW the PC threaten the guard held an open
             rec["open"] = True  # grudge against the PC that grew every day, for ever)
@@ -228,6 +250,11 @@ def apply(db, frm: str, to: str, ev_id: str, day: int, turn: int, why: str = "",
             rec["day"].setdefault("light", {})[ev_id] = n_today + 1
         from . import intim as IN
         moved = _move(rec, ev, day, scale, _persona_scale(db, who), IN.rel_hooks(db, who), _speed(db, who, to))
+        if who == frm:                          # TRUEHEART 12-27 ง4 · a deep wound is remembered apart from the grudge's number
+            if ev_id in table()["scar"]["by"]:
+                rec["scar"] = {"n": int((rec.get("scar") or {}).get("n") or 0) + 1, "day": int(day), "mended": None}
+            elif ev.get("closes") and rec.get("scar") and rec["scar"].get("mended") is None:
+                rec["scar"]["mended"] = int(day)
         _bound(db, who, to, rec)
         rec["last"] = {"ev": ev_id, "turn": int(turn), "why": str(why or "")[:80], "seen": who != frm}
         save(db, who, to, rec)
@@ -266,10 +293,42 @@ def together(db, a, b, day: int, turn: int):
     return rec
 
 
+_TICKED = {}            # CHRONICLE 12-29 · path → (stamp, day, rec) — day N+1 of a skip starts from day N, not from the file's day
+_TICKED_MAX = 6000
+
+
+def _dup(x):
+    return {k: _dup(v) for k, v in x.items()} if isinstance(x, dict) else [_dup(v) for v in x] if isinstance(x, list) else x
+
+
+def _at(db, a, b, day: int):
+    """load + tick to `day`, remembering the last day reached for this version of the file (a write = a new stamp). Ticking
+    is day by day, so stopping on the way gives the same numbers. Someone with unlocks is never remembered: their bounds
+    are read live between the steps."""
+    from .knows import _stamp
+    fp = _fp(db, a, b)
+    k, st = str(fp), _stamp(fp)
+    if st is None:
+        return None
+    if (Path(db) / "Actors" / a / "unlocks.json").exists():
+        rec = load(db, a, b)
+        return tick(rec, day) if rec else None
+    hit = _TICKED.get(k)
+    rec = _dup(hit[2]) if hit and hit[0] == st and hit[1] <= int(day) else load(db, a, b)
+    if not rec:
+        return None
+    tick(rec, day)
+    if _stamp(fp) == st:
+        while len(_TICKED) >= _TICKED_MAX:
+            _TICKED.pop(next(iter(_TICKED), None), None)
+        _TICKED[k] = (st, int(day), _dup(rec))
+    return rec
+
+
 def now(db, a, b, day: int):
     """The pair as of `day` — ticked in memory, never written (a read must not change bytes)."""
-    rec = load(db, a, b)
-    return _bound(db, a, b, tick(rec, day)) if rec else None
+    rec = _at(db, a, b, day)
+    return _bound(db, a, b, rec) if rec else None
 
 
 def settle(db, a, b, day: int, lag: int = 0):
@@ -277,10 +336,13 @@ def settle(db, a, b, day: int, lag: int = 0):
     pair while days pass, so day 1,000 re-ticked every pair from day 0 — 3 years = 2.8M day steps, 60% of the skip;
     a write every day instead = 5,000 fsyncs). Ticking is day by day, so saving at any day d and ticking on later gives
     the same bytes as one catch-up."""
-    rec = load(db, a, b)
-    if rec and int(rec["t_day"]) < int(day):
-        behind = int(day) - int(rec["t_day"])
-        _bound(db, a, b, tick(rec, day))
+    raw = read(_fp(db, a, b))
+    if raw and int(raw.get("t_day") or 0) >= int(day):
+        return load(db, a, b)
+    rec = _at(db, a, b, day)
+    if rec:
+        behind = int(day) - int(raw.get("t_day") or 0)
+        _bound(db, a, b, rec)
         if behind > int(lag):
             save(db, a, b, rec)
     return rec
@@ -318,7 +380,11 @@ def narrator_line(save_, a, b, day: int) -> str:
     if not rec or rec["axes"]["bond"] <= 0:
         return head + table()["unknown_word"] + "]"
     words = [w for _a, w in salient(rec)] or [word("bond", rec["axes"]["bond"])]
-    who = " · ".join(x for x in (role_of(rec, save_.db), heart_words(rec, save_.db)) if x)
+    role, heart = role_of(rec, save_.db), heart_words(rec, save_.db)
+    h = heart_of(rec, save_.db)                        # TRUEHEART 12-27 ฉ9 · a lover or spouse is that first; the old role is their work together
+    if role and h and (heart_row(save_.db, h["id"]) or {}).get("close"):
+        role, heart = heart, f"งาน: {role}"
+    who = " · ".join(x for x in (role, heart) if x)
     return head + "|".join(x for x in (who, "·".join(words)) if x) + "]"
 
 
@@ -388,6 +454,25 @@ def heart_words(rec, db=None) -> str:
     return f"{h['id']} ({w})" if w and w != h["id"] else h["id"]
 
 
+def scar_says(db, a, b, rec, day: int) -> str:
+    """'' = nothing between `a` and loving `b` · else why not yet: someone who was hurt deeply loves only after the one who did it
+    owned up and made it right (make_amends), and time passed — and some never do (who they are · how many times)."""
+    s = (rec or {}).get("scar")
+    if not s:
+        return ""
+    t = table()["scar"]
+    if int(s.get("n") or 0) >= int(t["never_n"]) or (a != PC and load_agree(db, a) < int(t["never_agree"])):
+        return "this is not forgiven, whatever the body wants"
+    if s.get("mended") is None:
+        return "what was done to them was never made right"
+    return "" if int(day) - int(s["mended"]) >= int(t["days"]) else "it was made right only days ago"
+
+
+def load_agree(db, a) -> int:
+    from . import persona as PS
+    return PS.load(db, a)["axes"]["agree"]
+
+
 def heart_check(save_, a, b, hid, day: int, why: str = "") -> tuple:
     """Can A's heart toward B become `hid` now? → (None, target) ok · (reason, target) refused. `hid` "none" = the
     current heart's exit. The gate is A's axes toward B: below it by at most `slack` passes only with a `why` (the
@@ -415,6 +500,10 @@ def heart_check(save_, a, b, hid, day: int, why: str = "") -> tuple:
         from . import intim as IN
         if not IN.mature(save_) or not all(IN.adult(save_, x, int(day) * 1440) for x in (a, b)):
             return f"{hid} needs the mature layer and two adults", None
+    if row.get("close"):                       # TRUEHEART 12-27 ง4 · desire may live beside a grudge; love does not start there
+        no = scar_says(save_.db, a, b, rec, day)
+        if no:
+            return f"{a}→{b}: {no}", None
     gap = 0
     ax = (rec or {}).get("axes") or {}
     for axis, lo in (row.get("gate") or {}).items():

@@ -166,7 +166,7 @@ def to_writes(proposal: dict, ctx: dict) -> list:
     if "identity" in parts:
         idc.update({k: v for k, v in sid.items() if k not in CL.SKIP_ID + CL.HOME_KEYS})
     elif new:                                              # a new card still needs a body to be one: sex · age · race
-        idc.update({k: sid[k] for k in ("sex", "age", "race") if k in sid})
+        idc.update({k: sid[k] for k in ("sex", "age", "age_at", "race") if k in sid})
         notes.append("คนใหม่ได้ เพศของร่าง · อายุ · เผ่า ตามต้นแบบ (ส่วนอื่นของตัวตนยังว่าง)")
     if "home" in parts:
         idc.update({k: sid[k] for k in CL.HOME_KEYS if k in sid})
@@ -214,13 +214,22 @@ def to_writes(proposal: dict, ctx: dict) -> list:
                 notes.append("นิสัยที่ยังไม่มีในโลก ไม่ใส่: " + " · ".join(map(str, gone)) + " (สร้างได้ด้วย /นิสัย)")
         if _put(cp[f], path[1:], v):
             changed.append(".".join(path))
+            if f == "identity" and path[1] == "age":       # AGEAT 12-29 · a new number is true today, not on the source's day
+                from ...apply import _age_day
+                day = _age_day(db, "Actors/x/identity.json", "age", v) if db is not None else None
+                cp["identity"].pop("age_at", None)
+                if day is not None:
+                    cp["identity"]["age_at"] = day
 
-    # ③ the adult wall: mature mode AND an adult copy (intim.adult_card — no age = an adult) ─────────────────
+    # ③ the adult wall: mature mode AND an adult copy (intim.adult_card — no age = closed) ─────────────────
     age = (cp.get("identity") or {}).get("age", (tgt_card or {}).get("age"))
     height = (cp.get("looks") or {}).get("height_cm")
-    lock = {"canon_minor": True} if (tgt_card or {}).get("canon_minor") or (cp.get("identity") or {}).get("canon_minor") or (
-        db is not None and src and (CL._j(_P(db) / "Actors" / str(src) / "identity.json") or {}).get("canon_minor")) else {}
-    adult = mature and IN.adult_card({**lock, **({"age": age} if isinstance(age, int) else {}), **({"height_cm": height} if height is not None else {})})
+    from web.v2 import agedoor as AG
+    src_card = (CL._j(_P(db) / "Actors" / str(src) / "identity.json") or {}) if db is not None and src else {}
+    lock = AG.carry_mark(tgt_card, cp.get("identity"), src_card)
+    race = (cp.get("identity") or {}).get("race") or (tgt_card or {}).get("race")
+    sex = (cp.get("identity") or {}).get("sex") or (tgt_card or {}).get("sex")
+    adult = mature and IN.adult_card({**lock, "age": age, "race": race, "sex": sex, "height_cm": height}, None, db)
     if not adult:
         if "intim" in cp:
             cp.pop("intim")
@@ -237,7 +246,9 @@ def to_writes(proposal: dict, ctx: dict) -> list:
         W("identity", "name", tname, "ชื่อ", "name")
         W("identity", "short", names[-1][1] if names else tname, "ชื่อที่ใช้ในบทบรรยาย", "short")
     if lock:
-        (cp.setdefault("identity", {}))["canon_minor"] = True        # FANFIC2 · the copy keeps the original's lock
+        cp.setdefault("identity", {}).update(lock)                    # FANFIC2 · the copy keeps the original's lock
+    if "age" in (cp.get("identity") or {}) and "age_at" not in cp["identity"] and (tgt_card or {}).get("age_at") is not None:
+        cp["identity"]["age_at"] = None                               # AGEAT 12-29 · the number comes from day 0: the target's own day goes
     for k, v in (cp.get("identity") or {}).items():
         W("identity", k, v, f"ตัวตน › {k}", f"identity › {k}", big=k in ADULT_ID)
     for f in ("looks", "persona", "speech", "routine", "intim"):

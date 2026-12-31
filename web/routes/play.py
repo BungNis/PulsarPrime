@@ -561,7 +561,7 @@ def api_play_status():
     cfg   = H.load_cfg()
     db    = H.get_db(cfg)
     if H.is_v2_save(db):                 # v2: the v2 turn plays it (phase 2) — ready once it has an opening
-        return jsonify(H.v2_status(db))
+        return jsonify({**H.v2_status(db), "recovered": H.take_recovered(db)})     # CRASH 12-29 · the page says so once
     flags = H.load_flags(db)
     started = bool(flags.get("game_started")) or bool(H.all_logged_turns(db))
     missing = [m for m, k in (("world", "world_created"), ("character", "pc_created")) if not flags.get(k)]

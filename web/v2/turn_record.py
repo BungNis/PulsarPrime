@@ -3,6 +3,7 @@
 Moved verbatim out of web/v2/turn.py (docs/plans/SPLIT-1221), which re-imports every name in place, so callers and tests are
 unchanged. Names owned elsewhere — or replaced by tests — are read as `H.<name>` (web/engine/_host.py)."""
 from . import bodysign as BS
+from . import circle as CIRCLE
 from . import cutaway as CUT
 from . import death as DEATH
 from . import depth as DEPTH
@@ -10,6 +11,7 @@ from . import gate as GATE
 from . import goals as GOALS
 from . import intim as INTIM
 from . import joined as JOINED
+from . import lewd as LEWD
 from . import life as LIFE
 from . import media as MEDIA
 from . import peakcatch as PEAKCATCH
@@ -49,6 +51,7 @@ def s6_postcheck(host, tc):
         fw = H.foreign_words(tc, tc.narration or "")
         if fw:
             host.record({"tag": "foreign_leak", "turn": tc.turn, "words": fw[:30]})
+            tc.post["foreign"] = fw[:8]                    # PLOTFIX 12-26 · what the repair could not mend → next turn's [LAST_SLIP]
     except Exception:
         pass
     host.record({"tag": "v2_postcheck", "turn": tc.turn, **tc.post})
@@ -65,7 +68,7 @@ def auditor_out_for_log(tc) -> dict:
                    "here": tc.here, "here_after": tc.here_after, "elapsed_min": tc.elapsed_min,
                    "skip_min": tc.skip_min, "post": tc.post, "stage_secs": tc.stage_secs,
                    "now": tc.now_after,                         # V1IN A5 · the spine's clock
-                   **({"skip": skip_card(tc)} if tc.skip_res else {}),
+                   **({"skip": skip_card(tc)} if tc.skip_res and not getattr(tc, "road", False) else {}),   # FARPLACE 12-29 · a journey on the ground tells itself on the away card
                    **({"away": tc.away_card} if getattr(tc, "away_card", None) else {}),   # LIVINGWORLD W3 ④ · the away card (never "skip": that one fixes the turn's time)
                    **({"auto": tc.auto} if getattr(tc, "auto", "") else {})}}
 
@@ -73,7 +76,7 @@ def auditor_out_for_log(tc) -> dict:
 def slip_of(tc) -> dict:
     """V1IN B1 · what this turn's prose got wrong that the next turn should not repeat — {} when nothing (no line)."""
     post = getattr(tc, "post", None) or {}
-    slip = {k: post[k] for k in ("close_repeat", "absent_person", "other_place") if post.get(k)}
+    slip = {k: post[k] for k in ("close_repeat", "absent_person", "other_place", "foreign") if post.get(k)}
     # desync fix (10-12 long run): a move the way refused — the next plan must know the PC is still here and why
     ref = [dict(i, why=i.get("why")) for p, c, i in (getattr(tc, "checked", None) or {}).get("refusals") or []
            if c == "travel" and p in ("always", tc.path)]
@@ -106,6 +109,16 @@ def s8_record(host, tc):
         fin = PEAKCATCH.run(host, tc)                    # the record, so every reader below (log · JOINED · marks · tally) sees them
     except Exception as _e:                              # …never costs the turn: nothing changed, the log says why
         host.record({"tag": "v2_peakcatch", "turn": tc.turn, "who": [], "why": f"crash:{type(_e).__name__}: {_e}"[:160]})
+    try:                                                 # QUEST Q2 · was the job really offered on the page? only then the card appears
+        from . import quest as QUEST
+        QUEST.after_prose(host, tc)
+    except Exception as _e:
+        host.record({"tag": "v2_quest", "turn": tc.turn, "op": "error", "why": f"after: {type(_e).__name__}: {_e}"[:200]})
+    try:
+        from . import skipper as _SKP                    # SIAMFIX 12-29 · where the PC lives of late (skipper.lodging)
+        _SKP.note_stay(tc.save, int(tc.now_after) - int(getattr(tc, "clock0", tc.now_after)))
+    except Exception as _e:
+        host.record({"tag": "v2_stay", "turn": tc.turn, "why": f"{type(_e).__name__}: {_e}"[:160]})
     BS.commit(tc)                                        # BODYSIGN · sign:{turn,band} for the bodies the prose was told to show
     moved = tc.here_after != tc.here
     in_out = any(op[0] == "where" and op[1] != PC for op in tc.ops)
@@ -123,6 +136,13 @@ def s8_record(host, tc):
     LIFE.engage_turn(tc)                                  # ACTIONWINS · the plan's part with the PC holds the routine out
     ao = auditor_out_for_log(tc)
     host.log_turn(tc.turn, tc.player_input, ao, tc.narration, tc.index)
+    LEWD.set_mood(tc.save, ((getattr(tc, "plan", None) or {}).get("tone") or {}).get("mode"), tc.now_after)   # TRUEHEART · the next turn asks it
+    if not CUT.away(getattr(tc, "cut", None)) and not getattr(tc, "asleep_turn", False):
+        from . import plot as PLOT_
+        for pid in PLOT_.heard_places(tc.save, tc.narration, tc.player_input, tc.now_after):
+            host.record({"tag": "v2_place_heard", "turn": tc.turn, "place": pid})
+    CIRCLE.after_turn(tc.save, tc.turn, tc.now_after, tc.ops or [], list(tc.present_after or []),
+                      {a for a in tc.present_after or [] if not H.BRAIN.is_asleep((tc.states_after.get(a) or {}).get("values"))}, host.record)
     H.cut_record(host, tc)                                 # CUTAWAY · this turn away from the PC · the mode strip's scene
     grow = getattr(host, "grow_jobs", None)              # GROW A · a person who matters now gets their card written —
     if grow:                                             # after the log (the sheet reads this turn too), in the background
@@ -138,6 +158,20 @@ def s8_record(host, tc):
         noted_late = TALLY.note(tc.save, tc.recs[getattr(tc, "recs_noted", 0):] + fin, tc.now_after)
         if PEAKCATCH.machine_done(tc):                   # FB9 F1 · a finish only the read of the prose confirmed: the unlocks/marks
             H.peak_events_after(host, tc, noted_late, fin)  # that wait on "a climax this turn" see it now, not a turn late
+    try:                                                 # WORLDLINE 12-29 · what this turn did to the wider world, written before any of it is settled
+        from . import worldline as WL
+        if not tc.fallback:
+            WL.after_turn(tc.save, getattr(tc, "auditor_raw", None), tc.turn, tc.now_after, failed=tc.path == "fail", record=host.record)
+        wd = getattr(host, "worldline_day", None)
+        if wd and (WL.due(tc.save.db, tc.now_after) or WL.needs_more(tc.save.db, tc.now_after)):
+            wd(tc.save, tc.now_after, tc.turn)
+    except Exception as _e:
+        host.record({"tag": "v2_worldline", "turn": tc.turn, "ok": False, "err": f"{type(_e).__name__}: {_e}"[:200]})
+    try:                                                 # REALFOLK 12-30 · a state the register lacks is queued
+        from . import realfolk as RF
+        RF.note(host, tc)
+    except Exception as _e:
+        host.record({"tag": "v2_real_named", "turn": tc.turn, "ok": False, "err": f"{type(_e).__name__}: {_e}"[:200]})
     gate = getattr(host, "gate_day", None)               # 5E.2 · a closed day with queued matters → one call, after the turn
     if gate and GATE.due(tc.save.db, tc.now_after // 1440) != ([], []):
         gate(tc.save, tc.now_after, tc.turn)
@@ -147,6 +181,9 @@ def s8_record(host, tc):
     sl = getattr(host, "shadow_layers", None)            # LIVINGWORLD W1 · author layer names no model has classified yet → one call, once
     if sl and SHADOW.unclassified(tc.save):
         sl(tc.save, tc.turn)
+    fp = getattr(host, "far_places", None)               # FARPLACE 12-29 · real places the story named that the map lacks → one call, once each
+    if fp:
+        fp(tc.save, tc.turn, tc.now_after)
     open_slots = {o: tc.save.open_slots(o) + tc.save.gen_open(o) for o in [f"place:{tc.here_after}", PC] + tc.present_after}   # N3 · + a made person's blanks
     quotes = SPEECH.quotes_of(tc.narration)
     tc.speech_job = {"quotes": quotes, "speakers": sorted(tc.styles),
@@ -195,6 +232,18 @@ def skip_gate(host, tc):
     return SKIP.window(tc.save, t0, minutes)
 
 
+def skip_from(host, tc) -> int:
+    """LORDFIX 12-29 · where in the player's line the skip itself begins: what stands before it was said and done before the span. The
+    shortest tail (cut at a space, outside quotes) the clock still reads as the very same skip. 0 = the line opens with it."""
+    raw, now = str(tc.player_input or ""), host.abs_min(tc.index) % 1440
+    whole = host.parse_skip(raw, now_clock=now)
+    if not whole[2]:
+        return 0
+    quoted = [m.span() for m in PB.SPEECH_QUOTE.finditer(raw)]
+    cuts = sorted({m.end() for m in re.finditer(r"\s+", raw) if not any(a < m.end() < b for a, b in quoted)} | {b for _a, b in quoted})
+    return next((i for i in reversed(cuts) if host.parse_skip(raw[i:], now_clock=now) == whole), 0)
+
+
 def pause_for_skip(host, tc, win: dict):
     SKIP.set_pending(tc.save.db, {"turn": tc.turn, "player_input": tc.player_input, "t0": host.abs_min(tc.index),
                                   "minutes": win["minutes"], "window": win, "stage": "ask"})
@@ -209,6 +258,7 @@ def s1_skip(host, tc):
     skip cut short (a card it stopped at · death's door) by add_minutes to where it stopped."""
     import queue, threading
     plan = tc.skip_plan
+    tc.skip_from = skip_from(host, tc)                   # LORDFIX 12-29 · read before the clock moves
     t0, t1 = int(plan["t0"]), int(plan["t0"]) + int(plan["minutes"])
     q, stop, box = queue.Queue(), threading.Event(), {}
 
@@ -246,6 +296,7 @@ def s1_skip(host, tc):
         host.add_minutes(tc.index, went)
         tc.skip_min = went
     tc.skip_res = res
+    chronicle_skip(host, tc)
     card = skip_card(tc)
     tc.events.append({"label": "time_skip", "who": PC, "text": skip_line(card)})
     tc.forced.append(("skip", f"เปิดฉากหลังเวลาผ่านไป{card['words']}" + (f" (ไม่ใช่{card['asked']}ที่ผู้เล่นพิมพ์)" if card.get("asked") else "")
@@ -254,21 +305,60 @@ def s1_skip(host, tc):
     yield {"type": "skip_news", "turn": tc.turn, **card}
 
 
+def chronicle_skip(host, tc):
+    """CHRONICLE 12-29 · what moved in that span — the undertakings, what is awaited, the world's own history — joins the
+    card's news. No answer = the card keeps what the machine alone knows; a skip never fails on it."""
+    from . import chronicle as CH
+    call, r = getattr(host, "chronicle_call", None), tc.skip_res
+    from . import worldline as WL                        # WORLDLINE 12-29 · the world's own events first, in the order of their days
+    n = r["news"]
+    try:
+        told = WL.advance(tc.save, int(r["to"]), tc.turn, getattr(host, "worldline_call", None), host.record, order=str(tc.player_input or ""))
+    except Exception as e:
+        host.record({"tag": "v2_worldline", "turn": tc.turn, "ok": False, "err": repr(e)[:200]})
+        told = []
+    if call is None or int(r["to"]) - int(r["from"]) < 1440:
+        n["world"] = n["world"] + [t["what"] for t in told]
+        return
+    acts = SKIP.table(tc.save.db)["activities"]
+    did = [acts[a["id"]]["th"] + (f" {a.get('skill') or tc.save.name(a['who']) if a.get('who') or a.get('skill') else ''}")
+           for a in (tc.skip_plan or {}).get("choice", {}).get("acts") or [] if a.get("id") in acts]
+    try:
+        got = CH.update(tc.save, call, t0=r["from"], t1=r["to"], turn=tc.turn, turns=host.recent_turns(8),
+                        player=" · ".join(x for x in [str(tc.player_input or "").strip(), *did] if x), engine=n["pc"] + n["close"] + n["world"], record=host.record, told=told)
+    except Exception as e:
+        host.record({"tag": "v2_chronicle", "turn": tc.turn, "ok": False, "err": repr(e)[:200]})
+        got = None
+    if not got:
+        n["world"] = n["world"] + [t["what"] for t in told]
+    if got:
+        lines = CH.card_lines(got, r["to"])
+        n["projects"], n["waiting"] = lines["projects"], lines["waiting"]
+        tc.skip_decision = lines["decision"]              # SIAMFIX · the scene lands on it (prompt/build.time_passed)
+        n["world"] = n["world"] + lines["history"]
+        tc.skip_recap = got.get("recap") or ""
+
+
 def skip_card(tc) -> dict:
     """The news card (6C.4) — what the chat shows, the log keeps and the Narrator opens on: built by the machine."""
     r = tc.skip_res
     st = r.get("stopped") or {}
-    why = {"card": f"ถึงเวลา {st.get('what', '')}", "near_death": "ร่างกายถึงขีดอันตราย"}.get(st.get("why"), "")
+    why = {"card": f"ถึงเวลา {st.get('what', '')}", "near_death": "ร่างกายถึงขีดอันตราย",
+           "plot": "มีเรื่องสำคัญเกิดขึ้น"}.get(st.get("why"), "")
     asked = int((tc.skip_plan or {}).get("minutes") or 0)
     return {"from": r["from"], "to": r["to"], "size": r["size"], "words": " " + SKIP.span_words(r["to"] - r["from"]),
             "asked": " " + SKIP.span_words(asked) if asked and asked != r["to"] - r["from"] else "",
-            "news": r["news"], "stopped": st or None, "stopped_th": why}
+            "news": r["news"], "stopped": st or None, "stopped_th": why, "decision": getattr(tc, "skip_decision", "") or "",
+            "recap": getattr(tc, "skip_recap", "") or ""}
 
 
 def skip_line(card: dict) -> str:
     n = card["news"]
     parts = [f"ตัวคุณ: {' · '.join(n['pc'])}" if n["pc"] else "", f"คนใกล้ตัว: {' · '.join(n['close'])}" if n["close"] else "",
-             f"ข่าวในโลก: {' · '.join(n['world'])}" if n["world"] else ""]
+             f"โครงการ: {' · '.join(n['projects'])}" if n.get("projects") else "",
+             f"กำลังรอ: {' · '.join(n['waiting'])}" if n.get("waiting") else "",
+             f"ข่าวในโลก: {' · '.join(n['world'])}" if n["world"] else "",
+             f"เรื่องที่วางรอตัวเอกตัดสินตอนเปิดฉาก: {card['decision']}" if card.get("decision") else ""]
     cut = (f"ผู้เล่นขอข้าม{card['asked']} แต่หยุดเมื่อผ่านไป{card['words']} ({card['stopped_th']}) — เล่าว่าผ่านไป{card['words']} "
            f"เท่านั้น ห้ามพูดถึง{card['asked']} · ") if card.get("asked") else ""
     return (cut + f"เวลาผ่านไป{card['words']} (ข่าวสรุปที่ PC รู้ — เล่าเป็นภาพรวม ไม่ไล่ทีละวัน · ฉากก่อนหน้าคือเมื่อ{card['words']}ที่แล้ว "
@@ -276,9 +366,6 @@ def skip_line(card: dict) -> str:
 
 
 # ── GAZE (10-19) · the look that moves the body ───────────────────────────────────────────────────
-GAZE_STATE = ("Turn", "gaze.json")
-
-
 def _gaze_t():
     return INTIM.table().get("gaze") or {}
 
@@ -287,39 +374,6 @@ def display_words(text: str) -> list:
     """G4 · the player's line puts a body/clothes on show ("เสื้อหลวมๆ เปิดเผย" · "ชุดรัดเห็นสัดส่วน") — speech stripped."""
     body = re.sub(r'"[^"]*"|“[^”]*”', " ", str(text or ""))
     return [w for w in _gaze_t().get("display") or [] if w in body]
-
-
-def gaze_net(host, tc) -> list:
-    """G2 · the Auditor's plan says an adult here looks/flusters (cast.do) but sends no arouse/sex label for them → a spark
-    from the machine (cause voyeur) — when the PC is on show (this line, or within active_min) or the look names a body.
-    The display minute is kept in Turn/gaze.json (undo replays it with the turn)."""
-    save, t = tc.save, _gaze_t()
-    if not t or not INTIM.mature(save):
-        return []
-    p = Path(save.db).joinpath(*GAZE_STATE)
-    st = save_read(p, {}) or {}
-    if display_words(tc.player_input):
-        st = {"at": int(tc.now_after)}
-        save_write(p, st)
-    shown = st.get("at") is not None and int(tc.now_after) - int(st["at"]) <= int(t.get("active_min", 120))
-    taken = {op[1].get("who") for op in tc.ops if op[0] == "arouse"} \
-        | {x for op in tc.ops if op[0] == "sex" for x in (op[1].get("who"), op[1].get("with"))}
-    here = set(tc.present) | set(tc.present_after)
-    out = []
-    for c in (tc.plan or {}).get("cast") or []:
-        a, do = c.get("id"), str(c.get("do") or "")
-        if not a or a == PC or a in taken or a not in here or a not in save.actors:
-            continue
-        if not any(w in do for w in t.get("look") or []):
-            continue
-        if not (shown or any(w in do for w in t.get("body") or [])):
-            continue
-        if not INTIM.adult(save, a, tc.now_after):
-            continue
-        out.append(("arouse", {"t": "arouse", "who": a, "level": t.get("level", "spark"), "cause": t.get("cause"), "auto": True}))
-        taken.add(a)
-        host.record({"tag": "v2_gaze_auto", "turn": tc.turn, "who": a, "do": do[:120], "shown": shown})
-    return out
 
 
 def together_hold(tc, carry: bool = False):

@@ -1,0 +1,9685 @@
+{
+ "schema": "v2.quest.catalog.1",
+ "about": "QUEST Q1 (12-28) · 52 แม่แบบ + 202 ตะขอ จากตัวอย่าง Q0 (docs/misc/design/quest_sample_2026-12-18) · who.words = คนใหม่ในเรื่อง ห้ามเอาคนจริงในเซฟมาเป็นผู้ต้องหา คนตาย หรือคนหาย · who.pick = คนจริงที่ผู้เล่นรู้จัก · off = ยังไม่ใช้พร้อมเหตุผล · uses = ช่องที่ต้องมีของจริงให้เติม",
+ "genre_words": {
+  "item": {
+   "fantasy": "หีบผนึก",
+   "scifi": "ตู้พัสดุผนึก",
+   "modern": "กล่องพัสดุ"
+  },
+  "vehicle": {
+   "fantasy": "เกวียน",
+   "scifi": "ยานขนส่ง",
+   "modern": "รถตู้ขนส่ง",
+   "past": "รถม้าบรรทุก"
+  },
+  "authority": {
+   "fantasy": "ทหารรักษาเมือง",
+   "scifi": "ยามสถานี",
+   "modern": "ตำรวจ",
+   "past": "พลตระเวน"
+  },
+  "coin": {
+   "fantasy": "เหรียญ",
+   "scifi": "เครดิต",
+   "modern": "บาท"
+  },
+  "beast": {
+   "fantasy": "สัตว์ร้าย",
+   "scifi": "โดรนพเนจร",
+   "modern": "แก๊งอันธพาล",
+   "past": "พวกนักเลง"
+  },
+  "hideout": {
+   "fantasy": "ถ้ำโจร",
+   "scifi": "ฐานลับของโจรอวกาศ",
+   "modern": "โกดังร้าง",
+   "past": "โรงเก็บของร้าง"
+  },
+  "crowd": {
+   "fantasy": "ชาวบ้าน",
+   "scifi": "ลูกเรือ",
+   "modern": "ผู้อยู่อาศัย"
+  }
+ },
+ "cats": {
+  "general": "งานทั่วไป",
+  "mystery": "สืบสวน/ปริศนา",
+  "social": "สังคม/การเมือง",
+  "personal": "ส่วนตัว/ความสัมพันธ์"
+ },
+ "step_kinds": {
+  "go": {
+   "th": "ไปที่ {place}",
+   "needs": [
+    "place"
+   ]
+  },
+  "talk": {
+   "th": "คุยกับ {who}",
+   "needs": [
+    "who"
+   ]
+  },
+  "earn": {
+   "th": "หาเงินให้ได้ {n}",
+   "needs": [
+    "n"
+   ]
+  },
+  "wait": {
+   "th": "รอ {hours} ชั่วโมง",
+   "needs": [
+    "hours"
+   ]
+  },
+  "avoid": {
+   "th": "หลบหน้า {who}",
+   "needs": [
+    "who",
+    "hours"
+   ]
+  },
+  "make_up": {
+   "th": "ขอโทษ {who}",
+   "needs": [
+    "who"
+   ]
+  },
+  "confront": {
+   "th": "เผชิญหน้า {who}",
+   "needs": [
+    "who"
+   ]
+  },
+  "go_to_who": {
+   "th": "ไปหา {who}",
+   "needs": [
+    "who"
+   ]
+  },
+  "get_item": {
+   "th": "หาของ {item} ให้ได้ {n}",
+   "needs": [
+    "item",
+    "n"
+   ]
+  },
+  "use_item": {
+   "th": "ใช้ {item} กับ {who}",
+   "needs": [
+    "item",
+    "who"
+   ]
+  }
+ },
+ "conds": {
+  "at_place": {
+   "node": {
+    "v": "within.$place",
+    "eq": true
+   },
+   "th": "อยู่ที่{place}จริง"
+  },
+  "gone_dead": {
+   "node": {
+    "v": "alive",
+    "who": "$who",
+    "eq": false
+   },
+   "th": "{who}ไม่รอดแล้ว"
+  },
+  "rep_up": {
+   "node": {
+    "v": "faction.$faction.rep",
+    "gte": 10
+   },
+   "th": "ชื่อเสียงกับ{faction}ดีพอ"
+  },
+  "rep_down": {
+   "node": {
+    "v": "faction.$faction.rep",
+    "lte": -5
+   },
+   "th": "ชื่อเสียงกับ{faction}ตกลงจนเสียเรื่อง"
+  },
+  "trust_up": {
+   "node": {
+    "v": "rel.trust",
+    "to": "$who",
+    "gte": 40
+   },
+   "th": "{who}ไว้ใจมากพอ"
+  },
+  "like_up": {
+   "node": {
+    "v": "rel.like",
+    "to": "$who",
+    "gte": 50
+   },
+   "th": "{who}รู้สึกดีด้วยมากพอ"
+  }
+ },
+ "goal_kinds": {
+  "reconcile": {
+   "th": "คืนดีกับ {who}",
+   "steps": [
+    [
+     "go_to_who"
+    ],
+    [
+     "make_up"
+    ]
+   ]
+  },
+  "revenge": {
+   "th": "เอาคืน {who}",
+   "steps": [
+    [
+     "go_to_who"
+    ],
+    [
+     "confront"
+    ]
+   ]
+  },
+  "keep_away": {
+   "th": "อยู่ให้ห่าง {who}",
+   "steps": [
+    [
+     "avoid",
+     72
+    ]
+   ]
+  },
+  "save_money": {
+   "th": "เก็บเงินให้ได้ {n}",
+   "steps": [
+    [
+     "earn"
+    ]
+   ]
+  },
+  "visit": {
+   "th": "ไปหา {who}",
+   "steps": [
+    [
+     "go_to_who"
+    ],
+    [
+     "talk"
+    ]
+   ]
+  },
+  "leave_town": {
+   "th": "ย้ายออกจากเมือง",
+   "steps": [
+    [
+     "wait",
+     24
+    ]
+   ]
+  }
+ },
+ "templates": [
+  {
+   "id": "deliver",
+   "cat": "general",
+   "cat_th": "งานทั่วไป",
+   "name_th": {
+    "fantasy": "ส่งพัสดุข้ามเขา",
+    "scifi": "ส่งตู้พัสดุข้ามสถานี",
+    "modern": "ส่งพัสดุข้ามเมือง"
+   },
+   "goal_th": "ส่ง{item}ไปให้ถึงมือ{who}ที่{place}",
+   "hook_types": [
+    "job_board",
+    "trade",
+    "supply"
+   ],
+   "giver_role": "merchant",
+   "giver_role_th": "พ่อค้า",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "get_item",
+     "needs": {
+      "item": "$item",
+      "n": "$k"
+     },
+     "tier": "green",
+     "th": "หา{item}ให้ได้ {n} ชิ้น",
+     "done": "has_item"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "use_item",
+     "needs": {
+      "item": "$item",
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "เอา{item}ไปให้{who}",
+     "done": "item_used_with"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "{who}รับของครบ ผู้ว่าจ้างพอใจ",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ของเสียหายหรือส่งช้าจนผู้ว่าจ้างไม่รับ",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ส่งให้ผู้อื่นแทนเพราะ{who}หายตัวไป",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "cheap",
+    "rel": 3,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "การค้า"
+   },
+   "deadline_hours": 72,
+   "adult": false,
+   "who": {
+    "words": [
+     "ผู้รับของ"
+    ]
+   },
+   "uses": [
+    "item",
+    "place"
+   ]
+  },
+  {
+   "id": "escort",
+   "cat": "general",
+   "cat_th": "งานทั่วไป",
+   "name_th": {
+    "fantasy": "คุ้มกันขบวนเกวียน",
+    "scifi": "คุ้มกันยานขนส่ง",
+    "modern": "คุ้มกันผู้โดยสารข้ามเมือง"
+   },
+   "goal_th": "พา{who}ไปถึง{place}โดยปลอดภัย",
+   "hook_types": [
+    "escort",
+    "job_board",
+    "hazard"
+   ],
+   "giver_role": "civilian",
+   "giver_role_th": "ชาวบ้าน",
+   "steps": [
+    {
+     "kind": "go_to_who",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "ไปหา {who}",
+     "done": "with_who"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place2"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "ผู้ติดตามยังปลอดภัยหลังเจอเหตุกลางทาง",
+     "tier": "yellow",
+     "th": "ผู้ติดตามยังปลอดภัยหลังเจอเหตุกลางทาง"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ถึงที่หมายครบทุกคน",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ผู้ติดตามบาดเจ็บหรือหายตัวระหว่างทาง",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ผู้ติดตามเปลี่ยนใจไปอีกทางและจ่ายเท่าที่เดินมา",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 5,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "การต่อสู้"
+   },
+   "deadline_hours": 96,
+   "adult": false,
+   "who": {
+    "words": [
+     "ผู้โดยสารที่ต้องคุ้มกัน"
+    ]
+   },
+   "uses": [
+    "place",
+    "place2"
+   ]
+  },
+  {
+   "id": "find_item",
+   "cat": "general",
+   "cat_th": "งานทั่วไป",
+   "name_th": {
+    "fantasy": "ตามหาของที่ทำหาย",
+    "scifi": "ตามหาชิ้นส่วนที่ตกหาย",
+    "modern": "ตามหาของที่ตกหาย"
+   },
+   "goal_th": "หา{item}แถว{place}ให้{giver}",
+   "hook_types": [
+    "missing",
+    "salvage",
+    "job_board"
+   ],
+   "giver_role": "civilian",
+   "giver_role_th": "ชาวบ้าน",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "get_item",
+     "needs": {
+      "item": "$item",
+      "n": "$k"
+     },
+     "tier": "green",
+     "th": "หา{item}ให้ได้ {n} ชิ้น",
+     "done": "has_item"
+    },
+    {
+     "kind": "go_to_who",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "ไปหา {who}",
+     "done": "with_who"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ได้ของคืนครบ",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ของถูกคนอื่นเอาไปก่อนและเอาคืนไม่ได้",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "พบว่าของชิ้นนั้นไม่ใช่ของที่ตามหา แต่มีค่ากว่า",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "cheap",
+    "rel": 4,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "สังเกต"
+   },
+   "deadline_hours": null,
+   "adult": false,
+   "uses": [
+    "item",
+    "place"
+   ],
+   "item": {
+    "fantasy": "ของที่ทำหาย",
+    "scifi": "ของที่ทำหาย",
+    "modern": "ของที่ทำหาย"
+   },
+   "k": 1
+  },
+  {
+   "id": "bounty",
+   "cat": "general",
+   "cat_th": "งานทั่วไป",
+   "name_th": {
+    "fantasy": "ล่าหัวคนร้าย",
+    "scifi": "ล่าค่าหัวเป้าหมาย",
+    "modern": "ตามจับผู้ต้องหา"
+   },
+   "goal_th": "ตามจับ{who}ให้{faction}",
+   "hook_types": [
+    "bounty",
+    "crime",
+    "military"
+   ],
+   "giver_role": "authority",
+   "giver_role_th": "เจ้าหน้าที่",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "confront",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "เผชิญหน้า {who}",
+     "done": "together_after"
+    },
+    {
+     "judge": "เป้าหมายถูกจับหรือจัดการตามที่ตกลง",
+     "tier": "yellow",
+     "th": "เป้าหมายถูกจับหรือจัดการตามที่ตกลง"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ส่งตัวเป้าหมายและรับค่าหัว",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "เป้าหมายหนีไปหรือมีคนชิงรับค่าหัวไปก่อน",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ปล่อยเป้าหมายไปหรือหันไปเข้าข้างเป้า",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "pricey",
+    "rel": 0,
+    "rep": 6,
+    "unlock": "none",
+    "xp": "การต่อสู้"
+   },
+   "deadline_hours": 120,
+   "adult": false,
+   "who": {
+    "words": [
+     "ผู้ต้องหาที่มีค่าหัว"
+    ]
+   },
+   "uses": [
+    "faction",
+    "place"
+   ]
+  },
+  {
+   "id": "clear_hostiles",
+   "cat": "general",
+   "cat_th": "งานทั่วไป",
+   "name_th": {
+    "fantasy": "กำจัดภัยแถวทางผ่าน",
+    "scifi": "กวาดล้างผู้บุกรุกในโซน",
+    "modern": "กำจัดสิ่งอันตรายในพื้นที่"
+   },
+   "goal_th": "กำจัด{beast}ที่รบกวนแถว{place}",
+   "hook_types": [
+    "bounty",
+    "hazard",
+    "military"
+   ],
+   "giver_role": "authority",
+   "giver_role_th": "เจ้าหน้าที่",
+   "steps": [
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "{beast}ถูกกำจัดหรือขับไปหมดแล้ว",
+     "tier": "yellow",
+     "th": "{beast}ถูกกำจัดหรือขับไปหมดแล้ว"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "พื้นที่ปลอดภัยอีกครั้ง",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ถอยออกมาเพราะสู้ไม่ไหว พื้นที่ยังไม่ปลอดภัย",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ตกลงกับ{beast}ให้ย้ายไปที่อื่นโดยไม่ต้องสู้",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 0,
+    "rep": 4,
+    "unlock": "none",
+    "xp": "การต่อสู้"
+   },
+   "deadline_hours": 96,
+   "adult": false,
+   "uses": [
+    "beast",
+    "place"
+   ]
+  },
+  {
+   "id": "explore_site",
+   "cat": "general",
+   "cat_th": "งานทั่วไป",
+   "name_th": {
+    "fantasy": "สำรวจซากโบราณ",
+    "scifi": "สำรวจจุดที่ยังไม่มีแผนที่",
+    "modern": "สำรวจพื้นที่ปิดร้าง"
+   },
+   "goal_th": "สำรวจ{place}แล้วนำข้อมูลกลับมาให้{giver}",
+   "hook_types": [
+    "explore",
+    "survey",
+    "mystery"
+   ],
+   "giver_role": "scholar",
+   "giver_role_th": "นักวิชาการ",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "จดบันทึกหรือภาพของสถานที่ได้ครบตามที่ขอ",
+     "tier": "yellow",
+     "th": "จดบันทึกหรือภาพของสถานที่ได้ครบตามที่ขอ"
+    },
+    {
+     "kind": "go_to_who",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "ไปหา {who}",
+     "done": "with_who"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ส่งข้อมูลครบและเปิดแผนที่ส่วนใหม่",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ย้อนกลับมามือเปล่าเพราะทางตันหรืออันตราย",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "พบสิ่งที่ไม่มีใครคาดไว้และเก็บเรื่องนี้ไว้เอง",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 0,
+    "rep": 0,
+    "unlock": "label",
+    "xp": "สำรวจ"
+   },
+   "deadline_hours": null,
+   "adult": false,
+   "uses": [
+    "place"
+   ]
+  },
+  {
+   "id": "repair_job",
+   "cat": "general",
+   "cat_th": "งานทั่วไป",
+   "name_th": {
+    "fantasy": "ซ่อมโรงสี",
+    "scifi": "ซ่อมระบบที่เสีย",
+    "modern": "ซ่อมของที่พัง"
+   },
+   "goal_th": "ซ่อม{item}ที่ชำรุดให้{giver}",
+   "hook_types": [
+    "repair",
+    "labour",
+    "supply"
+   ],
+   "giver_role": "worker",
+   "giver_role_th": "คนงาน",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "get_item",
+     "needs": {
+      "item": "$item",
+      "n": "$k"
+     },
+     "tier": "green",
+     "th": "หา{item}ให้ได้ {n} ชิ้น",
+     "done": "has_item"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "ของที่ซ่อมใช้งานได้อีกครั้ง",
+     "tier": "yellow",
+     "th": "ของที่ซ่อมใช้งานได้อีกครั้ง"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ซ่อมเสร็จและใช้งานได้",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ซ่อมไม่สำเร็จและอะไหล่เสียไปเปล่า",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "แนะนำให้เปลี่ยนใหม่แทน และผู้ว่าจ้างเห็นด้วย",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 3,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "ช่างซ่อม"
+   },
+   "deadline_hours": 48,
+   "adult": false,
+   "uses": [
+    "item",
+    "place"
+   ],
+   "item": {
+    "fantasy": "เครื่องมือ",
+    "scifi": "เครื่องมือ",
+    "modern": "เครื่องมือ"
+   }
+  },
+  {
+   "id": "gather",
+   "cat": "general",
+   "cat_th": "งานทั่วไป",
+   "name_th": {
+    "fantasy": "เก็บสมุนไพรและวัตถุดิบ",
+    "scifi": "เก็บตัวอย่างและแร่",
+    "modern": "เก็บของตามรายการ"
+   },
+   "goal_th": "หา{item}ให้ครบตามที่{giver}ขอ",
+   "hook_types": [
+    "supply",
+    "labour",
+    "survey"
+   ],
+   "giver_role": "worker",
+   "giver_role_th": "คนงาน",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "get_item",
+     "needs": {
+      "item": "$item",
+      "n": "$k"
+     },
+     "tier": "green",
+     "th": "หา{item}ให้ได้ {n} ชิ้น",
+     "done": "has_item"
+    },
+    {
+     "kind": "go_to_who",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "ไปหา {who}",
+     "done": "with_who"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ได้ครบตามรายการ",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "หาได้ไม่ครบเลยกำหนด",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "หาของทดแทนที่ดีกว่าได้ ผู้ว่าจ้างรับไว้",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "cheap",
+    "rel": 2,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "สังเกต"
+   },
+   "deadline_hours": 72,
+   "adult": false,
+   "uses": [
+    "item"
+   ],
+   "item": {
+    "fantasy": "สมุนไพร",
+    "scifi": "ตัวอย่างแร่",
+    "modern": "วัตถุดิบ"
+   }
+  },
+  {
+   "id": "rescue_stranded",
+   "cat": "general",
+   "cat_th": "งานทั่วไป",
+   "name_th": {
+    "fantasy": "ช่วยคนติดกลางทาง",
+    "scifi": "ช่วยผู้รอดที่ติดอยู่",
+    "modern": "ช่วยคนที่ติดอยู่"
+   },
+   "goal_th": "ช่วย{who}แถว{place}ก่อนสายเกินไป",
+   "hook_types": [
+    "rescue",
+    "distress",
+    "medical"
+   ],
+   "giver_role": "civilian",
+   "giver_role_th": "ชาวบ้าน",
+   "steps": [
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "go_to_who",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "ไปหา {who}",
+     "done": "with_who"
+    },
+    {
+     "kind": "use_item",
+     "needs": {
+      "item": "$item",
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "ใช้{item}ช่วย{who}",
+     "done": "item_used_with"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place2"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "พาออกมาได้อย่างปลอดภัย",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ไปถึงช้าเกินไป",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "พาออกมาได้แต่ต้องทิ้งของสำคัญไว้",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 8,
+    "rep": 3,
+    "unlock": "none",
+    "xp": "การแพทย์"
+   },
+   "deadline_hours": 36,
+   "adult": false,
+   "who": {
+    "words": [
+     "คนที่ติดอยู่"
+    ]
+   },
+   "uses": [
+    "item",
+    "place",
+    "place2"
+   ],
+   "item": {
+    "fantasy": "ชุดปฐมพยาบาล",
+    "scifi": "ชุดปฐมพยาบาล",
+    "modern": "ชุดปฐมพยาบาล"
+   }
+  },
+  {
+   "id": "salvage_run",
+   "cat": "general",
+   "cat_th": "งานทั่วไป",
+   "name_th": {
+    "fantasy": "งมของจากซากเก่า",
+    "scifi": "เก็บซากยานเก่า",
+    "modern": "เก็บของจากซาก"
+   },
+   "goal_th": "เก็บ{item}จากซากที่{place}ก่อนคนอื่นมาถึง",
+   "hook_types": [
+    "salvage",
+    "explore",
+    "hazard"
+   ],
+   "giver_role": "worker",
+   "giver_role_th": "คนงาน",
+   "steps": [
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "get_item",
+     "needs": {
+      "item": "$item",
+      "n": "$k"
+     },
+     "tier": "green",
+     "th": "หา{item}ให้ได้ {n} ชิ้น",
+     "done": "has_item"
+    },
+    {
+     "judge": "ออกจากซากโดยไม่โดนเก็บภาษีหรือถูกขัดขวาง",
+     "tier": "yellow",
+     "th": "ออกจากซากโดยไม่โดนเก็บภาษีหรือถูกขัดขวาง"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ได้ของครบและขายได้ราคา",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "โดนชิงของระหว่างทางกลับ",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "แบ่งของกับคู่แข่งแทนการสู้",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "pricey",
+    "rel": 0,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "ช่างซ่อม"
+   },
+   "deadline_hours": 72,
+   "adult": false,
+   "uses": [
+    "item",
+    "place"
+   ],
+   "item": {
+    "fantasy": "ชิ้นส่วนที่ยังใช้ได้",
+    "scifi": "ชิ้นส่วนที่ยังใช้ได้",
+    "modern": "ชิ้นส่วนที่ยังใช้ได้"
+   }
+  },
+  {
+   "id": "guard_post",
+   "cat": "general",
+   "cat_th": "งานทั่วไป",
+   "name_th": {
+    "fantasy": "เฝ้ายามกลางคืน",
+    "scifi": "เฝ้ายามที่ท่าเทียบ",
+    "modern": "เฝ้ายามอาคาร"
+   },
+   "goal_th": "เฝ้า{place}ตลอดคืนให้{giver}",
+   "hook_types": [
+    "military",
+    "labour",
+    "escort"
+   ],
+   "giver_role": "authority",
+   "giver_role_th": "เจ้าหน้าที่",
+   "steps": [
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "wait",
+     "needs": {
+      "hours": 8
+     },
+     "tier": "green",
+     "th": "รอ {hours} ชั่วโมง",
+     "done": "time_after"
+    },
+    {
+     "judge": "เฝ้าครบกะโดยไม่ให้ใครผ่านไปได้",
+     "tier": "yellow",
+     "th": "เฝ้าครบกะโดยไม่ให้ใครผ่านไปได้"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "เฝ้าครบกะไม่มีเหตุ",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "หลับหรือเผลอจนมีของหาย",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ปล่อยผู้ผ่านเข้าไปเพราะมีเหตุผลที่ฟังขึ้น",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "cheap",
+    "rel": 0,
+    "rep": 2,
+    "unlock": "none",
+    "xp": "สังเกต"
+   },
+   "deadline_hours": 24,
+   "adult": false,
+   "uses": [
+    "place"
+   ]
+  },
+  {
+   "id": "supply_runs",
+   "cat": "general",
+   "cat_th": "งานทั่วไป",
+   "name_th": {
+    "fantasy": "ขนเสบียงไปหมู่บ้าน",
+    "scifi": "ขนเสบียงไปสถานีที่ขาดแคลน",
+    "modern": "ขนของจำเป็นไปที่ขาดแคลน"
+   },
+   "goal_th": "ขน{item}ไปให้{place}ภายในเวลาที่กำหนด",
+   "hook_types": [
+    "supply",
+    "relief",
+    "trade"
+   ],
+   "giver_role": "faction_rep",
+   "giver_role_th": "ตัวแทนกลุ่ม",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "get_item",
+     "needs": {
+      "item": "$item",
+      "n": "$k"
+     },
+     "tier": "green",
+     "th": "หา{item}ให้ได้ {n} ชิ้น",
+     "done": "has_item"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ส่งทันและคนที่นั่นรอด",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ส่งไม่ทันกำหนด",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ขายต่อในราคาสูงและแบ่งกำไรกับผู้ขาดแคลน",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 0,
+    "rep": 6,
+    "unlock": "none",
+    "xp": "การค้า"
+   },
+   "deadline_hours": 72,
+   "adult": false,
+   "who": {
+    "words": [
+     "ผู้รับเสบียง"
+    ]
+   },
+   "uses": [
+    "item",
+    "place"
+   ],
+   "item": {
+    "fantasy": "เสบียง",
+    "scifi": "เสบียง",
+    "modern": "เสบียง"
+   }
+  },
+  {
+   "id": "survey_mark",
+   "cat": "general",
+   "cat_th": "งานทั่วไป",
+   "name_th": {
+    "fantasy": "ปักหมุดสำรวจ",
+    "scifi": "ปักทุ่นสำรวจ",
+    "modern": "ถ่ายภาพจุดสำรวจ"
+   },
+   "goal_th": "ปักหมุดสำรวจที่{place}ให้ครบสองจุดแล้วรายงาน",
+   "hook_types": [
+    "survey",
+    "explore",
+    "trade"
+   ],
+   "giver_role": "scholar",
+   "giver_role_th": "นักวิชาการ",
+   "steps": [
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place2"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "ปักหมุดและบันทึกพิกัดสองจุดเสร็จ",
+     "tier": "yellow",
+     "th": "ปักหมุดและบันทึกพิกัดสองจุดเสร็จ"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ข้อมูลสำรวจถูกรับรอง",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "พิกัดผิดและต้องกลับไปทำใหม่",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "พบว่าพื้นที่นั้นมีเจ้าของอยู่แล้วและเปลี่ยนไปรายงานเรื่องอื่น",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 0,
+    "rep": 0,
+    "unlock": "label",
+    "xp": "สำรวจ"
+   },
+   "deadline_hours": null,
+   "adult": false,
+   "uses": [
+    "place",
+    "place2"
+   ]
+  },
+  {
+   "id": "unknown_signal",
+   "cat": "mystery",
+   "cat_th": "สืบสวน/ปริศนา",
+   "name_th": {
+    "fantasy": "เสียงประหลาดในหอคอย",
+    "scifi": "สัญญาณที่ไม่รู้ที่มา",
+    "modern": "เสียงแปลกจากสัญญาณวิทยุ"
+   },
+   "goal_th": "หาที่มาของสัญญาณที่จับได้แถว{place}",
+   "hook_types": [
+    "mystery",
+    "explore",
+    "distress"
+   ],
+   "giver_role": "scholar",
+   "giver_role_th": "นักวิชาการ",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "พบอุปกรณ์หรือผู้ส่งสัญญาณ",
+     "tier": "yellow",
+     "th": "พบอุปกรณ์หรือผู้ส่งสัญญาณ"
+    },
+    {
+     "cond": {
+      "v": "within.$place",
+      "eq": true
+     },
+     "cname": "at_place",
+     "tier": "green",
+     "th": "อยู่ที่{place}จริง"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "พบต้นตอและปิดเรื่องได้",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "สัญญาณหายไปก่อนจะตามถึง",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ต้นตอเป็นสิ่งที่ไม่ควรเปิดเผยและเลือกเก็บไว้",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 0,
+    "rep": 0,
+    "unlock": "label",
+    "xp": "สืบสวน"
+   },
+   "deadline_hours": null,
+   "adult": false,
+   "uses": [
+    "place"
+   ]
+  },
+  {
+   "id": "murder_case",
+   "cat": "mystery",
+   "cat_th": "สืบสวน/ปริศนา",
+   "name_th": {
+    "fantasy": "สืบคดีฆาตกรรม",
+    "scifi": "สืบคดีผู้เสียชีวิตบนสถานี",
+    "modern": "สืบคดีฆาตกรรม"
+   },
+   "goal_th": "หาตัวคนที่ทำให้มีคนเสียชีวิตที่{place}",
+   "hook_types": [
+    "mystery",
+    "crime",
+    "legal"
+   ],
+   "giver_role": "authority",
+   "giver_role_th": "เจ้าหน้าที่",
+   "steps": [
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "judge": "ได้พยานหรือหลักฐานที่ชี้ตัวผู้ต้องสงสัย",
+     "tier": "yellow",
+     "th": "ได้พยานหรือหลักฐานที่ชี้ตัวผู้ต้องสงสัย"
+    },
+    {
+     "kind": "confront",
+     "needs": {
+      "who": "$who2"
+     },
+     "tier": "green",
+     "th": "เผชิญหน้า {who}",
+     "done": "together_after"
+    },
+    {
+     "judge": "ชี้ตัวคนร้ายให้{giver}ได้พร้อมหลักฐาน",
+     "tier": "yellow",
+     "th": "ชี้ตัวคนร้ายให้{giver}ได้พร้อมหลักฐาน"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ชี้ตัวคนร้ายได้และคดีปิด",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "หลักฐานไม่พอและคนร้ายลอยนวล",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "พบว่าเหตุเกิดจากอุบัติเหตุหรือการป้องกันตัว",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "pricey",
+    "rel": 0,
+    "rep": 8,
+    "unlock": "none",
+    "xp": "สืบสวน"
+   },
+   "deadline_hours": 168,
+   "adult": false,
+   "who": {
+    "words": [
+     "พยานในที่เกิดเหตุ",
+     "ผู้ต้องสงสัย"
+    ]
+   },
+   "uses": [
+    "place"
+   ]
+  },
+  {
+   "id": "missing_person",
+   "cat": "mystery",
+   "cat_th": "สืบสวน/ปริศนา",
+   "name_th": {
+    "fantasy": "ตามหาคนหาย",
+    "scifi": "ตามหาลูกเรือที่หายตัว",
+    "modern": "ตามหาคนหาย"
+   },
+   "goal_th": "ตามหา{who}จากแถว{place}",
+   "hook_types": [
+    "missing",
+    "mystery",
+    "rescue"
+   ],
+   "giver_role": "civilian",
+   "giver_role_th": "ชาวบ้าน",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "ถามคนแถว{place}จนรู้ว่าเห็นครั้งสุดท้ายเมื่อไร",
+     "tier": "yellow",
+     "th": "ถามคนแถว{place}จนรู้ว่าเห็นครั้งสุดท้ายเมื่อไร"
+    },
+    {
+     "judge": "ได้เบาะแสที่พาไปหาตัวเขา",
+     "tier": "yellow",
+     "th": "ได้เบาะแสที่พาไปหาตัวเขา"
+    },
+    {
+     "kind": "go_to_who",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "ไปหา {who}",
+     "done": "with_who"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "พบตัวและพากลับ",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ไม่พบตัวหรือพบเมื่อสายเกินไป",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "พบว่าเขาตั้งใจหายไปเองและขอให้เก็บเป็นความลับ",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 8,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "สืบสวน"
+   },
+   "deadline_hours": 120,
+   "adult": false,
+   "who": {
+    "words": [
+     "คนที่หายตัวไป"
+    ]
+   },
+   "uses": [
+    "place"
+   ]
+  },
+  {
+   "id": "anomaly_probe",
+   "cat": "mystery",
+   "cat_th": "สืบสวน/ปริศนา",
+   "name_th": {
+    "fantasy": "ตรวจสถานที่ผิดธรรมชาติ",
+    "scifi": "ตรวจความผิดปกติของเซนเซอร์",
+    "modern": "ตรวจเหตุประหลาด"
+   },
+   "goal_th": "ตรวจความผิดปกติที่{place}และบันทึกสิ่งที่พบ",
+   "hook_types": [
+    "mystery",
+    "hazard",
+    "explore"
+   ],
+   "giver_role": "scholar",
+   "giver_role_th": "นักวิชาการ",
+   "steps": [
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "wait",
+     "needs": {
+      "hours": 6
+     },
+     "tier": "green",
+     "th": "รอ {hours} ชั่วโมง",
+     "done": "time_after"
+    },
+    {
+     "judge": "บันทึกปรากฏการณ์ได้อย่างน้อยหนึ่งครั้ง",
+     "tier": "yellow",
+     "th": "บันทึกปรากฏการณ์ได้อย่างน้อยหนึ่งครั้ง"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "บันทึกได้และสรุปสาเหตุ",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "เครื่องมือเสียหรือต้องถอยก่อนเห็นอะไร",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ปรากฏการณ์ตอบสนองต่อเราและเปิดเส้นทางใหม่",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 0,
+    "rep": 0,
+    "unlock": "label",
+    "xp": "สำรวจ"
+   },
+   "deadline_hours": null,
+   "adult": false,
+   "uses": [
+    "place"
+   ]
+  },
+  {
+   "id": "faction_secret",
+   "cat": "mystery",
+   "cat_th": "สืบสวน/ปริศนา",
+   "name_th": {
+    "fantasy": "ความลับของสำนัก",
+    "scifi": "ความลับของกลุ่มบริษัท",
+    "modern": "ความลับในองค์กร"
+   },
+   "goal_th": "หาว่า{faction}ปิดบังอะไรไว้ที่{place}",
+   "hook_types": [
+    "faction",
+    "mystery",
+    "politics"
+   ],
+   "giver_role": "stranger",
+   "giver_role_th": "คนแปลกหน้า",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "เห็นเอกสารหรือของที่กลุ่มพยายามซ่อน",
+     "tier": "yellow",
+     "th": "เห็นเอกสารหรือของที่กลุ่มพยายามซ่อน"
+    },
+    {
+     "cond": {
+      "v": "faction.$faction.rep",
+      "lte": -5
+     },
+     "cname": "rep_down",
+     "tier": "green",
+     "th": "ชื่อเสียงกับ{faction}ตกลงจนเสียเรื่อง"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ได้ความลับพร้อมหลักฐาน",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ถูกจับได้และกลุ่มไม่พอใจ",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ตกลงกับกลุ่มเพื่อแลกกับการเงียบ",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "pricey",
+    "rel": 0,
+    "rep": -4,
+    "unlock": "quest",
+    "xp": "สืบสวน"
+   },
+   "deadline_hours": 168,
+   "adult": false,
+   "uses": [
+    "faction",
+    "place"
+   ]
+  },
+  {
+   "id": "forged_papers",
+   "cat": "mystery",
+   "cat_th": "สืบสวน/ปริศนา",
+   "name_th": {
+    "fantasy": "ตรารับรองปลอม",
+    "scifi": "เอกสารผ่านด่านปลอม",
+    "modern": "เอกสารปลอม"
+   },
+   "goal_th": "หาแหล่งผลิตเอกสารปลอมที่ระบาดแถว{place}",
+   "hook_types": [
+    "crime",
+    "legal",
+    "mystery"
+   ],
+   "giver_role": "authority",
+   "giver_role_th": "เจ้าหน้าที่",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "ยืนยันได้ว่าใครเป็นผู้ทำเอกสาร",
+     "tier": "yellow",
+     "th": "ยืนยันได้ว่าใครเป็นผู้ทำเอกสาร"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "พบแหล่งผลิตและแจ้งเจ้าหน้าที่",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ผู้ทำรู้ตัวและหนีไปก่อน",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ผู้ทำเสนอข้อแลกเปลี่ยนที่ดีกว่าค่าจ้าง",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 0,
+    "rep": 4,
+    "unlock": "none",
+    "xp": "สืบสวน"
+   },
+   "deadline_hours": 96,
+   "adult": false,
+   "who": {
+    "words": [
+     "ผู้ถือเอกสารปลอม"
+    ]
+   },
+   "uses": [
+    "place"
+   ]
+  },
+  {
+   "id": "theft_trace",
+   "cat": "mystery",
+   "cat_th": "สืบสวน/ปริศนา",
+   "name_th": {
+    "fantasy": "ตามรอยขโมย",
+    "scifi": "ตามรอยการขโมยในคลัง",
+    "modern": "ตามรอยขโมย"
+   },
+   "goal_th": "ตามหาคนที่ขโมย{item}ของ{giver}",
+   "hook_types": [
+    "crime",
+    "mystery",
+    "missing"
+   ],
+   "giver_role": "merchant",
+   "giver_role_th": "พ่อค้า",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "get_item",
+     "needs": {
+      "item": "$item",
+      "n": "$k"
+     },
+     "tier": "green",
+     "th": "หา{item}ให้ได้ {n} ชิ้น",
+     "done": "has_item"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ได้ของคืนและรู้ตัวคนขโมย",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ของถูกขายต่อไปแล้ว",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ขโมยคือคนที่ไม่คาดคิดและขอร้องไม่ให้เปิดเผย",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 3,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "สืบสวน"
+   },
+   "deadline_hours": 96,
+   "adult": false,
+   "who": {
+    "words": [
+     "คนที่ถูกสงสัย"
+    ]
+   },
+   "uses": [
+    "item",
+    "place"
+   ],
+   "item": {
+    "fantasy": "ของมีค่า",
+    "scifi": "ของมีค่า",
+    "modern": "ของมีค่า"
+   },
+   "k": 1
+  },
+  {
+   "id": "sabotage_hunt",
+   "cat": "mystery",
+   "cat_th": "สืบสวน/ปริศนา",
+   "name_th": {
+    "fantasy": "ตามหาผู้ก่อวินาศกรรม",
+    "scifi": "ตามหาผู้ทำลายระบบ",
+    "modern": "ตามหาผู้ก่อวินาศกรรม"
+   },
+   "goal_th": "หาคนที่ทำให้{item}ที่{place}เสียหาย",
+   "hook_types": [
+    "crime",
+    "repair",
+    "mystery"
+   ],
+   "giver_role": "worker",
+   "giver_role_th": "คนงาน",
+   "steps": [
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "พบร่องรอยว่าถูกทำลายโดยตั้งใจ",
+     "tier": "yellow",
+     "th": "พบร่องรอยว่าถูกทำลายโดยตั้งใจ"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "confront",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "เผชิญหน้า {who}",
+     "done": "together_after"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "จับตัวผู้ก่อเหตุได้",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ผู้ก่อเหตุทำซ้ำก่อนจะจับได้",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "พบว่าผู้ก่อเหตุถูกบังคับและช่วยเขาออกมา",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 0,
+    "rep": 4,
+    "unlock": "none",
+    "xp": "สืบสวน"
+   },
+   "deadline_hours": 72,
+   "adult": false,
+   "who": {
+    "words": [
+     "คนที่ถูกสงสัย",
+     "ผู้ลงมือ"
+    ]
+   },
+   "uses": [
+    "item",
+    "place"
+   ],
+   "item": {
+    "fantasy": "กลไกประตู",
+    "scifi": "ระบบจ่ายไฟ",
+    "modern": "เครื่องจักร"
+   }
+  },
+  {
+   "id": "shadow_tail",
+   "cat": "mystery",
+   "cat_th": "สืบสวน/ปริศนา",
+   "name_th": {
+    "fantasy": "สะกดรอยตามผู้ต้องสงสัย",
+    "scifi": "สะกดรอยตามเป้าหมาย",
+    "modern": "สะกดรอยตามคน"
+   },
+   "goal_th": "สะกดรอย{who}ให้รู้ว่าไปพบใครบ้าง",
+   "hook_types": [
+    "crime",
+    "mystery",
+    "faction"
+   ],
+   "giver_role": "stranger",
+   "giver_role_th": "คนแปลกหน้า",
+   "steps": [
+    {
+     "kind": "go_to_who",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "ไปหา {who}",
+     "done": "with_who"
+    },
+    {
+     "kind": "avoid",
+     "needs": {
+      "who": "$who",
+      "hours": 6
+     },
+     "tier": "green",
+     "th": "หลบหน้า {who}",
+     "done": "time_after"
+    },
+    {
+     "judge": "จดรายชื่อผู้ที่เขาไปพบได้อย่างน้อยสองคน",
+     "tier": "yellow",
+     "th": "จดรายชื่อผู้ที่เขาไปพบได้อย่างน้อยสองคน"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ได้รายชื่อครบและไม่ถูกจับได้",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ถูกจับได้ระหว่างตาม",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "เป้าหมายรู้ตัวและเสนอพาไปดูเอง",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 0,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "ลอบเร้น"
+   },
+   "deadline_hours": 48,
+   "adult": false,
+   "who": {
+    "words": [
+     "เป้าหมาย"
+    ]
+   },
+   "uses": []
+  },
+  {
+   "id": "strange_illness",
+   "cat": "mystery",
+   "cat_th": "สืบสวน/ปริศนา",
+   "name_th": {
+    "fantasy": "โรคแปลกในหมู่บ้าน",
+    "scifi": "อาการป่วยแปลกบนสถานี",
+    "modern": "อาการป่วยที่หาสาเหตุไม่ได้"
+   },
+   "goal_th": "หาสาเหตุที่คนในแถว{place}ป่วยพร้อมกัน",
+   "hook_types": [
+    "medical",
+    "mystery",
+    "relief"
+   ],
+   "giver_role": "scholar",
+   "giver_role_th": "นักวิชาการ",
+   "steps": [
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "get_item",
+     "needs": {
+      "item": "$item",
+      "n": "$k"
+     },
+     "tier": "green",
+     "th": "หา{item}ให้ได้ {n} ชิ้น",
+     "done": "has_item"
+    },
+    {
+     "judge": "ระบุสาเหตุได้ด้วยตัวอย่างและคำบอกเล่า",
+     "tier": "yellow",
+     "th": "ระบุสาเหตุได้ด้วยตัวอย่างและคำบอกเล่า"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "พบสาเหตุและแจกจ่ายวิธีแก้",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "โรคลามก่อนจะพบสาเหตุ",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "สาเหตุคือบางสิ่งที่ผู้มีอำนาจไม่อยากให้เปิดเผย",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 0,
+    "rep": 6,
+    "unlock": "none",
+    "xp": "การแพทย์"
+   },
+   "deadline_hours": 96,
+   "adult": false,
+   "who": {
+    "words": [
+     "คนที่ล้มป่วย"
+    ]
+   },
+   "uses": [
+    "item",
+    "place"
+   ],
+   "item": {
+    "fantasy": "ตัวอย่างน้ำ",
+    "scifi": "ตัวอย่างน้ำ",
+    "modern": "ตัวอย่างน้ำ"
+   }
+  },
+  {
+   "id": "stash_clue",
+   "cat": "mystery",
+   "cat_th": "สืบสวน/ปริศนา",
+   "name_th": {
+    "fantasy": "แผนที่ขุมทรัพย์เก่า",
+    "scifi": "พิกัดคลังของแก๊ง",
+    "modern": "เบาะแสของที่ซ่อน"
+   },
+   "goal_th": "ไขเบาะแสจนพบคลังลับแถว{place}",
+   "hook_types": [
+    "crime",
+    "salvage",
+    "mystery"
+   ],
+   "giver_role": "stranger",
+   "giver_role_th": "คนแปลกหน้า",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "ไขเบาะแสถึงจุดซ่อนได้",
+     "tier": "yellow",
+     "th": "ไขเบาะแสถึงจุดซ่อนได้"
+    },
+    {
+     "kind": "get_item",
+     "needs": {
+      "item": "$item",
+      "n": "$k"
+     },
+     "tier": "green",
+     "th": "หา{item}ให้ได้ {n} ชิ้น",
+     "done": "has_item"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "เจอของที่ซ่อนและแบ่งกับผู้ให้เบาะแส",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "เจอที่ซ่อนที่ว่างเปล่า",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ที่ซ่อนมีของที่ไม่ควรแตะและเลือกแจ้งเจ้าหน้าที่",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "pricey",
+    "rel": 0,
+    "rep": 0,
+    "unlock": "label",
+    "xp": "สำรวจ"
+   },
+   "deadline_hours": null,
+   "adult": false,
+   "who": {
+    "words": [
+     "เจ้าของคลังลับ"
+    ]
+   },
+   "uses": [
+    "item",
+    "place"
+   ],
+   "item": {
+    "fantasy": "ของในคลังลับ",
+    "scifi": "ของในคลังลับ",
+    "modern": "ของในคลังลับ"
+   }
+  },
+  {
+   "id": "false_witness",
+   "cat": "mystery",
+   "cat_th": "สืบสวน/ปริศนา",
+   "name_th": {
+    "fantasy": "พยานที่โกหก",
+    "scifi": "พยานที่ให้การไม่ตรงกัน",
+    "modern": "พยานที่โกหก"
+   },
+   "goal_th": "ตรวจว่าคำให้การของ{who}จริงหรือไม่",
+   "hook_types": [
+    "legal",
+    "witness",
+    "mystery"
+   ],
+   "giver_role": "authority",
+   "giver_role_th": "เจ้าหน้าที่",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "จับความขัดแย้งในคำให้การได้อย่างน้อยหนึ่งข้อ",
+     "tier": "yellow",
+     "th": "จับความขัดแย้งในคำให้การได้อย่างน้อยหนึ่งข้อ"
+    },
+    {
+     "cond": {
+      "v": "rel.trust",
+      "to": "$who",
+      "gte": 40
+     },
+     "cname": "trust_up",
+     "tier": "green",
+     "th": "{who}ไว้ใจมากพอ"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "พิสูจน์ได้ว่าพยานโกหกหรือพูดจริง",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ไม่พบความขัดแย้งและคดีค้าง",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "พยานโกหกเพราะถูกข่มขู่ และต้องปกป้องเขาแทน",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 0,
+    "rep": 5,
+    "unlock": "none",
+    "xp": "สืบสวน"
+   },
+   "deadline_hours": 96,
+   "adult": false,
+   "who": {
+    "words": [
+     "พยานคนหนึ่ง"
+    ]
+   },
+   "uses": [
+    "place"
+   ]
+  },
+  {
+   "id": "vanished_ship",
+   "cat": "mystery",
+   "cat_th": "สืบสวน/ปริศนา",
+   "name_th": {
+    "fantasy": "ขบวนเกวียนที่หายไป",
+    "scifi": "ยานที่หายจากเส้นทาง",
+    "modern": "รถขนส่งที่หายไป"
+   },
+   "goal_th": "หาว่าเกิดอะไรขึ้นกับ{vehicle}ของ{giver}ที่หายระหว่างทางไป{place}",
+   "hook_types": [
+    "missing",
+    "mystery",
+    "rescue"
+   ],
+   "giver_role": "merchant",
+   "giver_role_th": "พ่อค้า",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place2"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "พบร่องรอยหรือซากของ{vehicle}",
+     "tier": "yellow",
+     "th": "พบร่องรอยหรือซากของ{vehicle}"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "พบ{vehicle}และสาเหตุที่หาย",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ตามรอยไม่ถึงและเงียบหาย",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "พบว่าถูกยึดโดยกลุ่มหนึ่งและต้องเลือกว่าจะทำอย่างไรต่อ",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "pricey",
+    "rel": 0,
+    "rep": 0,
+    "unlock": "label",
+    "xp": "สืบสวน"
+   },
+   "deadline_hours": 168,
+   "adult": false,
+   "uses": [
+    "place",
+    "place2",
+    "vehicle"
+   ]
+  },
+  {
+   "id": "mediate_dispute",
+   "cat": "social",
+   "cat_th": "สังคม/การเมือง",
+   "name_th": {
+    "fantasy": "ไกล่เกลี่ยข้อพิพาท",
+    "scifi": "ไกล่เกลี่ยสองฝ่ายบนสถานี",
+    "modern": "ไกล่เกลี่ยความขัดแย้ง"
+   },
+   "goal_th": "ให้{who}กับ{giver}ตกลงกันได้เรื่องที่ค้างอยู่",
+   "hook_types": [
+    "social",
+    "politics",
+    "faction"
+   ],
+   "giver_role": "civilian",
+   "giver_role_th": "ชาวบ้าน",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "judge": "ทั้งสองฝ่ายยอมนั่งเจรจากัน",
+     "tier": "yellow",
+     "th": "ทั้งสองฝ่ายยอมนั่งเจรจากัน"
+    },
+    {
+     "cond": {
+      "v": "rel.like",
+      "to": "$who",
+      "gte": 50
+     },
+     "cname": "like_up",
+     "tier": "green",
+     "th": "{who}รู้สึกดีด้วยมากพอ"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ทั้งสองฝ่ายตกลงกัน",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "เจรจาล้มและทะเลาะหนักกว่าเดิม",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ฝ่ายหนึ่งยอมถอยโดยไม่ต้องตกลง และเราต้องดูแลผลที่ตามมา",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "cheap",
+    "rel": 6,
+    "rep": 4,
+    "unlock": "none",
+    "xp": "เจรจา"
+   },
+   "deadline_hours": 96,
+   "adult": false,
+   "who": {
+    "pick": "npc_tense"
+   },
+   "uses": []
+  },
+  {
+   "id": "negotiate_deal",
+   "cat": "social",
+   "cat_th": "สังคม/การเมือง",
+   "name_th": {
+    "fantasy": "เจรจาสัญญาค้าขาย",
+    "scifi": "เจรจาสิทธิ์จอดยาน",
+    "modern": "เจรจาสัญญาธุรกิจ"
+   },
+   "goal_th": "เจรจาให้{faction}ยอมทำสัญญากับ{giver}",
+   "hook_types": [
+    "trade",
+    "politics",
+    "faction"
+   ],
+   "giver_role": "merchant",
+   "giver_role_th": "พ่อค้า",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "judge": "ฝ่ายตรงข้ามยอมรับข้อเสนอหลัก",
+     "tier": "yellow",
+     "th": "ฝ่ายตรงข้ามยอมรับข้อเสนอหลัก"
+    },
+    {
+     "cond": {
+      "v": "faction.$faction.rep",
+      "gte": 10
+     },
+     "cname": "rep_up",
+     "tier": "green",
+     "th": "ชื่อเสียงกับ{faction}ดีพอ"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ได้สัญญาตามที่ต้องการ",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "การเจรจาแตกหักและสัญญาล่ม",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ได้สัญญาที่ต่างจากเดิม แต่ทั้งสองฝ่ายพอใจ",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "pricey",
+    "rel": 0,
+    "rep": 7,
+    "unlock": "none",
+    "xp": "เจรจา"
+   },
+   "deadline_hours": 120,
+   "adult": false,
+   "who": {
+    "words": [
+     "ตัวแทนของอีกฝ่าย"
+    ]
+   },
+   "uses": [
+    "faction",
+    "place"
+   ]
+  },
+  {
+   "id": "protect_witness",
+   "cat": "social",
+   "cat_th": "สังคม/การเมือง",
+   "name_th": {
+    "fantasy": "คุ้มครองพยาน",
+    "scifi": "คุ้มครองพยานจนถึงวันขึ้นศาล",
+    "modern": "คุ้มครองพยาน"
+   },
+   "goal_th": "ดูแลให้{who}ปลอดภัยจนถึงวันให้การที่{place}",
+   "hook_types": [
+    "witness",
+    "legal",
+    "escort"
+   ],
+   "giver_role": "authority",
+   "giver_role_th": "เจ้าหน้าที่",
+   "steps": [
+    {
+     "kind": "go_to_who",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "ไปหา {who}",
+     "done": "with_who"
+    },
+    {
+     "kind": "wait",
+     "needs": {
+      "hours": 24
+     },
+     "tier": "green",
+     "th": "รอ {hours} ชั่วโมง",
+     "done": "time_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "พยานให้การได้ครบ",
+     "tier": "yellow",
+     "th": "พยานให้การได้ครบ"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "พยานให้การและคดีเดินต่อ",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "พยานถูกทำร้ายหรือถอนคำให้การ",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "พยานเปลี่ยนข้างและเราต้องตัดสินใจ",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 4,
+    "rep": 8,
+    "unlock": "none",
+    "xp": "การต่อสู้"
+   },
+   "deadline_hours": 96,
+   "adult": false,
+   "who": {
+    "words": [
+     "พยานคนหนึ่ง"
+    ]
+   },
+   "uses": [
+    "place"
+   ]
+  },
+  {
+   "id": "help_refugees",
+   "cat": "social",
+   "cat_th": "สังคม/การเมือง",
+   "name_th": {
+    "fantasy": "ช่วยผู้ลี้ภัย",
+    "scifi": "ช่วยผู้อพยพที่มาถึงท่าเทียบ",
+    "modern": "ช่วยผู้ลี้ภัย"
+   },
+   "goal_th": "จัดที่พักและอาหารให้ผู้ลี้ภัยที่มาถึง{place}",
+   "hook_types": [
+    "refugee",
+    "relief",
+    "supply"
+   ],
+   "giver_role": "faction_rep",
+   "giver_role_th": "ตัวแทนกลุ่ม",
+   "steps": [
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "get_item",
+     "needs": {
+      "item": "$item",
+      "n": "$k"
+     },
+     "tier": "green",
+     "th": "หา{item}ให้ได้ {n} ชิ้น",
+     "done": "has_item"
+    },
+    {
+     "judge": "ผู้ลี้ภัยได้ที่พักและอาหารจริง",
+     "tier": "yellow",
+     "th": "ผู้ลี้ภัยได้ที่พักและอาหารจริง"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ผู้ลี้ภัยตั้งหลักได้",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ของไม่พอและมีคนต้องไปต่อโดยลำบาก",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "พากลุ่มหนึ่งไปอีกที่ซึ่งปลอดภัยกว่า",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "cheap",
+    "rel": 3,
+    "rep": 9,
+    "unlock": "none",
+    "xp": "เจรจา"
+   },
+   "deadline_hours": 72,
+   "adult": false,
+   "uses": [
+    "item",
+    "place"
+   ],
+   "item": {
+    "fantasy": "เสบียง",
+    "scifi": "เสบียง",
+    "modern": "เสบียง"
+   }
+  },
+  {
+   "id": "underground_job",
+   "cat": "social",
+   "cat_th": "สังคม/การเมือง",
+   "name_th": {
+    "fantasy": "งานใต้ดิน",
+    "scifi": "งานนอกกฎหมายในย่านมืด",
+    "modern": "งานใต้ดิน"
+   },
+   "goal_th": "ขนของให้{giver}โดยไม่ถามว่าข้างในมีอะไร",
+   "hook_types": [
+    "crime",
+    "labour",
+    "social_justice"
+   ],
+   "giver_role": "stranger",
+   "giver_role_th": "คนแปลกหน้า",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "get_item",
+     "needs": {
+      "item": "$item",
+      "n": "$k"
+     },
+     "tier": "green",
+     "th": "หา{item}ให้ได้ {n} ชิ้น",
+     "done": "has_item"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "ส่งของหรือทำงานโดยไม่ถูกเจ้าหน้าที่จับได้",
+     "tier": "yellow",
+     "th": "ส่งของหรือทำงานโดยไม่ถูกเจ้าหน้าที่จับได้"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "งานสำเร็จและได้ชื่อในวงการ",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ถูกจับหรือโดนโกง",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "รู้ว่างานนี้อันตรายและเลือกแจ้งเจ้าหน้าที่แทน",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "pricey",
+    "rel": 0,
+    "rep": -5,
+    "unlock": "none",
+    "xp": "ลอบเร้น"
+   },
+   "deadline_hours": 48,
+   "adult": false,
+   "uses": [
+    "item",
+    "place"
+   ],
+   "item": {
+    "fantasy": "ห่อของปิดผนึก",
+    "scifi": "ห่อของปิดผนึก",
+    "modern": "ห่อของปิดผนึก"
+   },
+   "k": 1
+  },
+  {
+   "id": "pick_a_side",
+   "cat": "social",
+   "cat_th": "สังคม/การเมือง",
+   "name_th": {
+    "fantasy": "เลือกข้างในความขัดแย้ง",
+    "scifi": "เลือกข้างในสงครามเย็น",
+    "modern": "เลือกข้างในความขัดแย้ง"
+   },
+   "goal_th": "เลือกว่าจะสนับสนุน{faction}หรือฝ่ายตรงข้ามในเรื่องที่{place}",
+   "hook_types": [
+    "politics",
+    "faction",
+    "military"
+   ],
+   "giver_role": "faction_rep",
+   "giver_role_th": "ตัวแทนกลุ่ม",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "judge": "ประกาศหรือทำให้เห็นว่าเลือกข้างใดข้างหนึ่ง",
+     "tier": "yellow",
+     "th": "ประกาศหรือทำให้เห็นว่าเลือกข้างใดข้างหนึ่ง"
+    },
+    {
+     "cond": {
+      "v": "faction.$faction.rep",
+      "gte": 10
+     },
+     "cname": "rep_up",
+     "tier": "green",
+     "th": "ชื่อเสียงกับ{faction}ดีพอ"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "เลือกข้างและได้รับการตอบแทน",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ไม่เลือกข้างจนทั้งสองฝ่ายหมดความไว้ใจ",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "เลือกทางที่สามซึ่งไม่ได้อยู่ในตัวเลือกเดิม",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": null,
+    "rel": 0,
+    "rep": 10,
+    "unlock": "quest",
+    "xp": "เจรจา"
+   },
+   "deadline_hours": 120,
+   "adult": false,
+   "who": {
+    "words": [
+     "ตัวแทนของฝ่ายตรงข้าม"
+    ]
+   },
+   "uses": [
+    "faction",
+    "place"
+   ]
+  },
+  {
+   "id": "campaign_help",
+   "cat": "social",
+   "cat_th": "สังคม/การเมือง",
+   "name_th": {
+    "fantasy": "ช่วยหาเสียงเลือกตั้ง",
+    "scifi": "ช่วยหาเสียงในสภา",
+    "modern": "ช่วยหาเสียง"
+   },
+   "goal_th": "ช่วย{giver}หาเสียงสนับสนุนที่{place}ให้ได้ตามเป้า",
+   "hook_types": [
+    "politics",
+    "social"
+   ],
+   "giver_role": "noble",
+   "giver_role_th": "ผู้มีอำนาจ",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "ได้คนรับปากสนับสนุนตามจำนวนที่ขอ",
+     "tier": "yellow",
+     "th": "ได้คนรับปากสนับสนุนตามจำนวนที่ขอ"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ได้เสียงสนับสนุนครบ",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ได้เสียงน้อยจนผู้ว่าจ้างแพ้",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ผู้ว่าจ้างถอนตัวและฝากให้เราดูแลคนที่สนับสนุนต่อ",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 4,
+    "rep": 6,
+    "unlock": "none",
+    "xp": "เจรจา"
+   },
+   "deadline_hours": 144,
+   "adult": false,
+   "uses": [
+    "place"
+   ]
+  },
+  {
+   "id": "strike_arbiter",
+   "cat": "social",
+   "cat_th": "สังคม/การเมือง",
+   "name_th": {
+    "fantasy": "คนกลางเรื่องหยุดงาน",
+    "scifi": "คนกลางเรื่องค่าแรง",
+    "modern": "คนกลางเรื่องหยุดงาน"
+   },
+   "goal_th": "หาข้อตกลงที่ทำให้คนงานที่{place}กลับเข้างาน",
+   "hook_types": [
+    "labour",
+    "social_justice",
+    "politics"
+   ],
+   "giver_role": "worker",
+   "giver_role_th": "คนงาน",
+   "steps": [
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "judge": "ทั้งสองฝ่ายตกลงข้อเสนอร่วม",
+     "tier": "yellow",
+     "th": "ทั้งสองฝ่ายตกลงข้อเสนอร่วม"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "คนงานกลับเข้างานด้วยข้อตกลง",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "การเจรจาล้มและเกิดปะทะ",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "คนงานตั้งสหภาพแทนและเปลี่ยนเงื่อนไขทั้งหมด",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 0,
+    "rep": 7,
+    "unlock": "none",
+    "xp": "เจรจา"
+   },
+   "deadline_hours": 96,
+   "adult": false,
+   "who": {
+    "words": [
+     "ตัวแทนคนงาน",
+     "ตัวแทนนายจ้าง"
+    ]
+   },
+   "uses": [
+    "place"
+   ]
+  },
+  {
+   "id": "free_the_bonded",
+   "cat": "social",
+   "cat_th": "สังคม/การเมือง",
+   "name_th": {
+    "fantasy": "ไถ่ตัวทาสหนี้",
+    "scifi": "ปลดสัญญาแรงงานผูกมัด",
+    "modern": "ปลดหนี้แรงงาน"
+   },
+   "goal_th": "ช่วย{who}ให้พ้นสัญญาผูกมัดกับ{faction}",
+   "hook_types": [
+    "social_justice",
+    "labour",
+    "legal"
+   ],
+   "giver_role": "civilian",
+   "giver_role_th": "ชาวบ้าน",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "earn",
+     "needs": {
+      "n": "$n"
+     },
+     "tier": "green",
+     "th": "หาเงินให้ได้ {n}",
+     "done": "money_ge"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "สัญญาถูกยกเลิกอย่างเป็นทางการ",
+     "tier": "yellow",
+     "th": "สัญญาถูกยกเลิกอย่างเป็นทางการ"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "{who}เป็นอิสระ",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "จ่ายไม่ไหวหรือเจ้าหนี้ไม่ยอม",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ช่วยให้หนีไปแทนการจ่ายเงิน",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": null,
+    "rel": 10,
+    "rep": 5,
+    "unlock": "none",
+    "xp": "เจรจา"
+   },
+   "deadline_hours": 168,
+   "adult": false,
+   "who": {
+    "words": [
+     "แรงงานที่ติดสัญญา"
+    ]
+   },
+   "uses": [
+    "faction",
+    "place"
+   ]
+  },
+  {
+   "id": "charity_drive",
+   "cat": "social",
+   "cat_th": "สังคม/การเมือง",
+   "name_th": {
+    "fantasy": "งานบุญและรับบริจาค",
+    "scifi": "งานระดมทุนช่วยเหลือ",
+    "modern": "งานระดมทุน"
+   },
+   "goal_th": "ระดมเงินและของให้ครบเป้าสำหรับ{place}",
+   "hook_types": [
+    "relief",
+    "social",
+    "medical"
+   ],
+   "giver_role": "faction_rep",
+   "giver_role_th": "ตัวแทนกลุ่ม",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "earn",
+     "needs": {
+      "n": "$n"
+     },
+     "tier": "green",
+     "th": "หาเงินให้ได้ {n}",
+     "done": "money_ge"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ระดมได้ตามเป้า",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ระดมได้น้อยกว่าที่ต้องการมาก",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ผู้บริจาครายใหญ่ขอเงื่อนไขที่ต้องตัดสินใจ",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": null,
+    "rel": 3,
+    "rep": 8,
+    "unlock": "none",
+    "xp": "เจรจา"
+   },
+   "deadline_hours": 144,
+   "adult": false,
+   "who": {
+    "words": [
+     "ผู้ดูแลงานช่วยเหลือ"
+    ]
+   },
+   "uses": [
+    "place"
+   ]
+  },
+  {
+   "id": "expose_corruption",
+   "cat": "social",
+   "cat_th": "สังคม/การเมือง",
+   "name_th": {
+    "fantasy": "เปิดโปงผู้ทุจริต",
+    "scifi": "เปิดโปงเรื่องฉ้อโกงในบริษัท",
+    "modern": "เปิดโปงการทุจริต"
+   },
+   "goal_th": "หาหลักฐานการทุจริตไปให้{faction}",
+   "hook_types": [
+    "legal",
+    "politics",
+    "mystery"
+   ],
+   "giver_role": "stranger",
+   "giver_role_th": "คนแปลกหน้า",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "judge": "ได้เอกสารหรือพยานที่ใช้ฟ้องได้",
+     "tier": "yellow",
+     "th": "ได้เอกสารหรือพยานที่ใช้ฟ้องได้"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "cond": {
+      "v": "faction.$faction.rep",
+      "gte": 10
+     },
+     "cname": "rep_up",
+     "tier": "green",
+     "th": "ชื่อเสียงกับ{faction}ดีพอ"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "เปิดโปงสำเร็จและผู้ทุจริตถูกดำเนินคดี",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "หลักฐานถูกทำลายและเรากลายเป็นเป้า",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "เปลี่ยนไปแบล็กเมล์แทนการเปิดโปง",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 0,
+    "rep": 10,
+    "unlock": "none",
+    "xp": "สืบสวน"
+   },
+   "deadline_hours": 168,
+   "adult": false,
+   "who": {
+    "words": [
+     "คนที่ถูกสงสัย",
+     "พยานคนหนึ่ง"
+    ]
+   },
+   "uses": [
+    "faction",
+    "place"
+   ]
+  },
+  {
+   "id": "hostage_talk",
+   "cat": "social",
+   "cat_th": "สังคม/การเมือง",
+   "name_th": {
+    "fantasy": "พูดให้ปล่อยตัวประกัน",
+    "scifi": "เจรจากับผู้จี้ยาน",
+    "modern": "เจรจากับผู้จับตัวประกัน"
+   },
+   "goal_th": "เจรจาให้{who}ปล่อยตัวประกันที่{place}",
+   "hook_types": [
+    "military",
+    "crime",
+    "social"
+   ],
+   "giver_role": "authority",
+   "giver_role_th": "เจ้าหน้าที่",
+   "steps": [
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "confront",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "เผชิญหน้า {who}",
+     "done": "together_after"
+    },
+    {
+     "judge": "ตัวประกันถูกปล่อยโดยไม่มีคนเสียชีวิต",
+     "tier": "yellow",
+     "th": "ตัวประกันถูกปล่อยโดยไม่มีคนเสียชีวิต"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ตัวประกันปลอดภัย",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "เจรจาล้มและมีคนเจ็บ",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ผู้จับยอมเปลี่ยนข้อเรียกร้องและยอมมอบตัว",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "mid",
+    "rel": 5,
+    "rep": 9,
+    "unlock": "none",
+    "xp": "เจรจา"
+   },
+   "deadline_hours": 12,
+   "adult": false,
+   "who": {
+    "words": [
+     "คนร้ายที่จับตัวประกัน"
+    ]
+   },
+   "uses": [
+    "place"
+   ]
+  },
+  {
+   "id": "festival_help",
+   "cat": "social",
+   "cat_th": "สังคม/การเมือง",
+   "name_th": {
+    "fantasy": "ช่วยจัดงานเทศกาล",
+    "scifi": "ช่วยจัดงานเฉลิมฉลองบนสถานี",
+    "modern": "ช่วยจัดงานเทศกาล"
+   },
+   "goal_th": "ช่วยให้งานเฉลิมฉลองที่{place}จัดได้ตามกำหนด",
+   "hook_types": [
+    "social",
+    "supply",
+    "labour"
+   ],
+   "giver_role": "civilian",
+   "giver_role_th": "ชาวบ้าน",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "get_item",
+     "needs": {
+      "item": "$item",
+      "n": "$k"
+     },
+     "tier": "green",
+     "th": "หา{item}ให้ได้ {n} ชิ้น",
+     "done": "has_item"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "งานจัดได้และคนมาร่วมตามที่คาด",
+     "tier": "yellow",
+     "th": "งานจัดได้และคนมาร่วมตามที่คาด"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "งานสำเร็จและคนพูดถึงทั้งเมือง",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "งานล่มหรือเลื่อนออกไป",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "งานเปลี่ยนรูปแบบเป็นการช่วยเหลือผู้เดือดร้อนแทน",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": "cheap",
+    "rel": 6,
+    "rep": 4,
+    "unlock": "none",
+    "xp": "เจรจา"
+   },
+   "deadline_hours": 96,
+   "adult": false,
+   "uses": [
+    "item",
+    "place"
+   ],
+   "item": {
+    "fantasy": "ของตกแต่งงาน",
+    "scifi": "ของตกแต่งงาน",
+    "modern": "ของตกแต่งงาน"
+   }
+  },
+  {
+   "id": "npc_favour",
+   "cat": "personal",
+   "cat_th": "ส่วนตัว/ความสัมพันธ์",
+   "name_th": {
+    "fantasy": "ขอความช่วยเหลือส่วนตัว",
+    "scifi": "ขอร้องเรื่องส่วนตัว",
+    "modern": "ขอร้องเรื่องส่วนตัว"
+   },
+   "goal_th": "ช่วย{giver}ทำเรื่องที่ขอไว้แบบไม่ให้ใครรู้",
+   "hook_types": [
+    "personal"
+   ],
+   "giver_role": "friend",
+   "giver_role_th": "คนใกล้ชิด",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "get_item",
+     "needs": {
+      "item": "$item",
+      "n": "$k"
+     },
+     "tier": "green",
+     "th": "หา{item}ให้ได้ {n} ชิ้น",
+     "done": "has_item"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "{giver}ซาบซึ้งและสนิทกันมากขึ้น",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ทำไม่สำเร็จและ{giver}ผิดหวัง",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "เรื่องที่ขอกลายเป็นอย่างอื่นและต้องคุยกันใหม่",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": null,
+    "rel": 10,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "สังคม"
+   },
+   "deadline_hours": null,
+   "adult": false,
+   "uses": [
+    "item",
+    "place"
+   ],
+   "item": {
+    "fantasy": "ของที่ฝากหา",
+    "scifi": "ของที่ฝากหา",
+    "modern": "ของที่ฝากหา"
+   },
+   "k": 1
+  },
+  {
+   "id": "family_matter",
+   "cat": "personal",
+   "cat_th": "ส่วนตัว/ความสัมพันธ์",
+   "name_th": {
+    "fantasy": "เรื่องในครอบครัว",
+    "scifi": "เรื่องญาติบนสถานี",
+    "modern": "เรื่องในครอบครัว"
+   },
+   "goal_th": "ไปเยี่ยมหรือส่งข่าวให้ครอบครัวของ{giver}ที่{place}",
+   "hook_types": [
+    "personal",
+    "relief"
+   ],
+   "giver_role": "friend",
+   "giver_role_th": "คนใกล้ชิด",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "judge": "ส่งข่าวและนำคำตอบกลับมาได้",
+     "tier": "yellow",
+     "th": "ส่งข่าวและนำคำตอบกลับมาได้"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ครอบครัวสบายใจขึ้น",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ข่าวร้ายมาถึงก่อนเรา",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ครอบครัวขอให้เราเก็บข่าวบางเรื่องไว้ก่อน",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": null,
+    "rel": 9,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "สังคม"
+   },
+   "deadline_hours": 120,
+   "adult": false,
+   "who": {
+    "words": [
+     "คนในครอบครัวของผู้ขอ"
+    ]
+   },
+   "uses": [
+    "place"
+   ]
+  },
+  {
+   "id": "old_grudge",
+   "cat": "personal",
+   "cat_th": "ส่วนตัว/ความสัมพันธ์",
+   "name_th": {
+    "fantasy": "ความแค้นเก่า",
+    "scifi": "ความแค้นเก่าในกลุ่ม",
+    "modern": "ความแค้นเก่า"
+   },
+   "goal_th": "ช่วย{giver}จัดการเรื่องแค้นเก่ากับ{who}",
+   "hook_types": [
+    "personal",
+    "faction"
+   ],
+   "giver_role": "friend",
+   "giver_role_th": "คนใกล้ชิด",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go_to_who",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "ไปหา {who}",
+     "done": "with_who"
+    },
+    {
+     "kind": "confront",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "เผชิญหน้า {who}",
+     "done": "together_after"
+    },
+    {
+     "cond": {
+      "v": "rel.like",
+      "to": "$who",
+      "gte": 50
+     },
+     "cname": "like_up",
+     "tier": "green",
+     "th": "{who}รู้สึกดีด้วยมากพอ"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "เรื่องคลี่คลายและแค้นลดลง",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ปะทะกันแรงขึ้นกว่าเดิม",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ทั้งสองฝ่ายคืนดีกันโดยไม่มีใครชนะ",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": null,
+    "rel": 8,
+    "rep": 2,
+    "unlock": "none",
+    "xp": "เจรจา"
+   },
+   "deadline_hours": 168,
+   "adult": false,
+   "who": {
+    "pick": "npc_tense"
+   },
+   "uses": []
+  },
+  {
+   "id": "closer_bond",
+   "cat": "personal",
+   "cat_th": "ส่วนตัว/ความสัมพันธ์",
+   "name_th": {
+    "fantasy": "ใช้เวลาร่วมกัน",
+    "scifi": "ใช้เวลาร่วมกันนอกงาน",
+    "modern": "ใช้เวลาร่วมกัน"
+   },
+   "goal_th": "ใช้เวลากับ{giver}ให้สนิทกันมากขึ้น",
+   "hook_types": [
+    "personal"
+   ],
+   "giver_role": "friend",
+   "giver_role_th": "คนใกล้ชิด",
+   "steps": [
+    {
+     "kind": "go_to_who",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "ไปหา {who}",
+     "done": "with_who"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "wait",
+     "needs": {
+      "hours": 4
+     },
+     "tier": "green",
+     "th": "รอ {hours} ชั่วโมง",
+     "done": "time_after"
+    },
+    {
+     "cond": {
+      "v": "rel.like",
+      "to": "$giver",
+      "gte": 50
+     },
+     "cname": "like_up",
+     "tier": "green",
+     "th": "{giver}รู้สึกดีด้วยมากพอ"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ความสัมพันธ์เข้าขั้นใหม่",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ห่างกันไปเพราะไม่มีเวลาให้",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ได้รู้ว่าอีกฝ่ายอยากได้ความสัมพันธ์แบบอื่น",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": null,
+    "rel": 12,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "สังคม"
+   },
+   "deadline_hours": null,
+   "adult": false,
+   "uses": []
+  },
+  {
+   "id": "lost_keepsake",
+   "cat": "personal",
+   "cat_th": "ส่วนตัว/ความสัมพันธ์",
+   "name_th": {
+    "fantasy": "ของฝากที่หายไป",
+    "scifi": "ของที่ระลึกที่หายไป",
+    "modern": "ของที่ระลึกที่หายไป"
+   },
+   "goal_th": "ตามหา{item}ชิ้นสำคัญของ{giver}ที่หายไปแถว{place}",
+   "hook_types": [
+    "personal",
+    "missing"
+   ],
+   "giver_role": "friend",
+   "giver_role_th": "คนใกล้ชิด",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "get_item",
+     "needs": {
+      "item": "$item",
+      "n": "$k"
+     },
+     "tier": "green",
+     "th": "หา{item}ให้ได้ {n} ชิ้น",
+     "done": "has_item"
+    },
+    {
+     "kind": "go_to_who",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "ไปหา {who}",
+     "done": "with_who"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ได้ของคืนและ{giver}ร้องไห้ด้วยความดีใจ",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ของหายไปจริงและต้องยอมรับ",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "พบของแทนที่ใกล้เคียงและ{giver}รับไว้",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": null,
+    "rel": 11,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "สังเกต"
+   },
+   "deadline_hours": null,
+   "adult": false,
+   "uses": [
+    "item",
+    "place"
+   ],
+   "item": {
+    "fantasy": "ของที่ระลึก",
+    "scifi": "ของที่ระลึก",
+    "modern": "ของที่ระลึก"
+   },
+   "k": 1
+  },
+  {
+   "id": "apology",
+   "cat": "personal",
+   "cat_th": "ส่วนตัว/ความสัมพันธ์",
+   "name_th": {
+    "fantasy": "ขอโทษแทนผู้อื่น",
+    "scifi": "ไปขอโทษคนที่ทำผิดด้วย",
+    "modern": "ไปขอโทษแทน"
+   },
+   "goal_th": "ไปขอโทษ{who}แทน{giver}",
+   "hook_types": [
+    "personal",
+    "social"
+   ],
+   "giver_role": "friend",
+   "giver_role_th": "คนใกล้ชิด",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go_to_who",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "ไปหา {who}",
+     "done": "with_who"
+    },
+    {
+     "kind": "make_up",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "ขอโทษ {who}",
+     "done": "rel_event_after"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "{who}ยกโทษให้",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "{who}ไม่ฟังและปิดประตูใส่",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "{who}ขอให้{giver}มาขอโทษเอง",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": null,
+    "rel": 7,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "เจรจา"
+   },
+   "deadline_hours": 120,
+   "adult": false,
+   "who": {
+    "pick": "npc_tense"
+   },
+   "uses": []
+  },
+  {
+   "id": "introduce_friend",
+   "cat": "personal",
+   "cat_th": "ส่วนตัว/ความสัมพันธ์",
+   "name_th": {
+    "fantasy": "แนะนำเพื่อนให้รู้จักกัน",
+    "scifi": "แนะนำคนรู้จักให้กัน",
+    "modern": "แนะนำคนให้รู้จักกัน"
+   },
+   "goal_th": "พา{giver}ไปรู้จักกับ{who}",
+   "hook_types": [
+    "personal",
+    "social"
+   ],
+   "giver_role": "friend",
+   "giver_role_th": "คนใกล้ชิด",
+   "steps": [
+    {
+     "kind": "go_to_who",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "ไปหา {who}",
+     "done": "with_who"
+    },
+    {
+     "kind": "go_to_who",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "ไปหา {who}",
+     "done": "with_who"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "judge": "ทั้งสองคุยกันเองต่อได้อย่างเป็นธรรมชาติ",
+     "tier": "yellow",
+     "th": "ทั้งสองคุยกันเองต่อได้อย่างเป็นธรรมชาติ"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ทั้งสองเข้ากันได้ดี",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "บรรยากาศอึดอัดและเลิกพูดกัน",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ทั้งสองไปกันได้ดีกว่าที่เราคาดและเราเป็นฝ่ายเหลือเกิน",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": null,
+    "rel": 6,
+    "rep": 2,
+    "unlock": "none",
+    "xp": "สังคม"
+   },
+   "deadline_hours": 72,
+   "adult": false,
+   "who": {
+    "pick": "npc_unmet"
+   },
+   "uses": []
+  },
+  {
+   "id": "care_for_sick",
+   "cat": "personal",
+   "cat_th": "ส่วนตัว/ความสัมพันธ์",
+   "name_th": {
+    "fantasy": "ดูแลคนป่วย",
+    "scifi": "ดูแลเพื่อนที่ไม่สบาย",
+    "modern": "ดูแลคนป่วย"
+   },
+   "goal_th": "ดูแล{giver}ที่ป่วยจนหายดี",
+   "hook_types": [
+    "personal",
+    "medical"
+   ],
+   "giver_role": "friend",
+   "giver_role_th": "คนใกล้ชิด",
+   "steps": [
+    {
+     "kind": "go_to_who",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "ไปหา {who}",
+     "done": "with_who"
+    },
+    {
+     "kind": "get_item",
+     "needs": {
+      "item": "$item",
+      "n": "$k"
+     },
+     "tier": "green",
+     "th": "หา{item}ให้ได้ {n} ชิ้น",
+     "done": "has_item"
+    },
+    {
+     "kind": "use_item",
+     "needs": {
+      "item": "$item",
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "เอา{item}ไปให้{who}",
+     "done": "item_used_with"
+    },
+    {
+     "kind": "wait",
+     "needs": {
+      "hours": 24
+     },
+     "tier": "green",
+     "th": "รอ {hours} ชั่วโมง",
+     "done": "time_after"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "{giver}หายดีและสนิทกันขึ้น",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "อาการทรุดและต้องส่งสถานพยาบาล",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "{giver}เล่าเรื่องที่ไม่เคยเล่าให้ใครฟัง",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": null,
+    "rel": 10,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "การแพทย์"
+   },
+   "deadline_hours": 72,
+   "adult": false,
+   "off": "ต้องรู้ว่าผู้ขอป่วยจริง รอ Q3",
+   "uses": [
+    "item"
+   ]
+  },
+  {
+   "id": "rival_help",
+   "cat": "personal",
+   "cat_th": "ส่วนตัว/ความสัมพันธ์",
+   "name_th": {
+    "fantasy": "ช่วยคู่แข่งของเพื่อน",
+    "scifi": "ช่วยฝ่ายตรงข้ามอย่างลับ ๆ",
+    "modern": "ช่วยคู่แข่ง"
+   },
+   "goal_th": "ช่วยคู่แข่งของ{giver}โดยไม่ให้อีกฝ่ายรู้ว่า{giver}ขอ",
+   "hook_types": [
+    "personal",
+    "social"
+   ],
+   "giver_role": "stranger",
+   "giver_role_th": "คนแปลกหน้า",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "get_item",
+     "needs": {
+      "item": "$item",
+      "n": "$k"
+     },
+     "tier": "green",
+     "th": "หา{item}ให้ได้ {n} ชิ้น",
+     "done": "has_item"
+    },
+    {
+     "kind": "use_item",
+     "needs": {
+      "item": "$item",
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "เอา{item}ไปให้{who}",
+     "done": "item_used_with"
+    },
+    {
+     "judge": "อีกฝ่ายไม่รู้ว่าใครเป็นคนขอให้ช่วย",
+     "tier": "yellow",
+     "th": "อีกฝ่ายไม่รู้ว่าใครเป็นคนขอให้ช่วย"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "{who}ติดหนี้บุญคุณและ{giver}ไม่รู้เรื่อง",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "{giver}รู้เรื่องและโกรธ",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ทั้งสองคนรู้และเลือกที่จะให้อภัยกัน",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": null,
+    "rel": 6,
+    "rep": 2,
+    "unlock": "none",
+    "xp": "สังคม"
+   },
+   "deadline_hours": 120,
+   "adult": false,
+   "who": {
+    "words": [
+     "คู่แข่งของคนที่ขอ"
+    ]
+   },
+   "uses": [
+    "item"
+   ],
+   "item": {
+    "fantasy": "ของที่อีกฝ่ายกำลังขาด",
+    "scifi": "ของที่อีกฝ่ายกำลังขาด",
+    "modern": "ของที่อีกฝ่ายกำลังขาด"
+   }
+  },
+  {
+   "id": "farewell",
+   "cat": "personal",
+   "cat_th": "ส่วนตัว/ความสัมพันธ์",
+   "name_th": {
+    "fantasy": "ร่ำลาก่อนจากไป",
+    "scifi": "ร่ำลาก่อนออกเดินทาง",
+    "modern": "ร่ำลาก่อนย้ายไป"
+   },
+   "goal_th": "อยู่เป็นเพื่อน{giver}ก่อนที่เขาจะจากไปจากแถว{place}",
+   "hook_types": [
+    "personal",
+    "relief"
+   ],
+   "giver_role": "friend",
+   "giver_role_th": "คนใกล้ชิด",
+   "steps": [
+    {
+     "kind": "go_to_who",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "ไปหา {who}",
+     "done": "with_who"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "judge": "ร่ำลากันอย่างที่ต้องการ",
+     "tier": "yellow",
+     "th": "ร่ำลากันอย่างที่ต้องการ"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "จากกันด้วยความอบอุ่น",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ไปไม่ทันและเขาจากไปแล้ว",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "{giver}เปลี่ยนใจไม่ไปและเรื่องกลับตาลปัตร",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": null,
+    "rel": 8,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "สังคม"
+   },
+   "deadline_hours": 24,
+   "adult": false,
+   "only_hooks": [
+    "goal:leave_town"
+   ],
+   "uses": [
+    "place"
+   ]
+  },
+  {
+   "id": "adult_tryst",
+   "cat": "personal",
+   "cat_th": "ส่วนตัว/ความสัมพันธ์",
+   "name_th": {
+    "fantasy": "นัดพบยามค่ำคืน",
+    "scifi": "นัดพบส่วนตัวหลังกะ",
+    "modern": "นัดพบส่วนตัว"
+   },
+   "goal_th": "ไปตามนัดส่วนตัวกับ{giver}ที่{place}",
+   "hook_types": [
+    "personal"
+   ],
+   "giver_role": "friend",
+   "giver_role_th": "คนใกล้ชิด",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "go",
+     "needs": {
+      "place": "$place"
+     },
+     "tier": "green",
+     "th": "ไปที่ {place}",
+     "done": "at_place"
+    },
+    {
+     "kind": "wait",
+     "needs": {
+      "hours": 3
+     },
+     "tier": "green",
+     "th": "รอ {hours} ชั่วโมง",
+     "done": "time_after"
+    },
+    {
+     "judge": "ทั้งสองฝ่ายเต็มใจและคืนนั้นจบลงอย่างที่ตกลงกัน",
+     "tier": "yellow",
+     "th": "ทั้งสองฝ่ายเต็มใจและคืนนั้นจบลงอย่างที่ตกลงกัน"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ความสัมพันธ์ลึกซึ้งขึ้นโดยทั้งคู่เต็มใจ",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ไม่ไปตามนัดและอีกฝ่ายเสียใจ",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "คุยกันแล้วตกลงเป็นเพื่อนที่ใกล้ชิดแทน",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": null,
+    "rel": 12,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "สังคม"
+   },
+   "deadline_hours": 48,
+   "adult": true,
+   "off": "หมวดผู้ใหญ่ปิดไว้จนถึง Q3",
+   "uses": [
+    "place"
+   ]
+  },
+  {
+   "id": "adult_secret_gift",
+   "cat": "personal",
+   "cat_th": "ส่วนตัว/ความสัมพันธ์",
+   "name_th": {
+    "fantasy": "ของขวัญส่วนตัว",
+    "scifi": "ของขวัญส่วนตัวที่ต้องปิดเป็นความลับ",
+    "modern": "ของขวัญส่วนตัว"
+   },
+   "goal_th": "หา{item}เป็นของขวัญส่วนตัวให้{giver}",
+   "hook_types": [
+    "personal"
+   ],
+   "giver_role": "friend",
+   "giver_role_th": "คนใกล้ชิด",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "get_item",
+     "needs": {
+      "item": "$item",
+      "n": "$k"
+     },
+     "tier": "green",
+     "th": "หา{item}ให้ได้ {n} ชิ้น",
+     "done": "has_item"
+    },
+    {
+     "kind": "go_to_who",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "ไปหา {who}",
+     "done": "with_who"
+    },
+    {
+     "judge": "ส่งมอบของขวัญและอีกฝ่ายรับด้วยความเต็มใจ",
+     "tier": "yellow",
+     "th": "ส่งมอบของขวัญและอีกฝ่ายรับด้วยความเต็มใจ"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "{giver}ชอบและเปิดใจมากขึ้น",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "{giver}ไม่รับและรู้สึกอึดอัด",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "{giver}ขอให้เปลี่ยนเป็นของที่ธรรมดากว่านี้",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": null,
+    "rel": 9,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "สังคม"
+   },
+   "deadline_hours": null,
+   "adult": true,
+   "off": "หมวดผู้ใหญ่ปิดไว้จนถึง Q3",
+   "uses": [
+    "item"
+   ]
+  },
+  {
+   "id": "adult_jealousy",
+   "cat": "personal",
+   "cat_th": "ส่วนตัว/ความสัมพันธ์",
+   "name_th": {
+    "fantasy": "คลี่คลายความหึง",
+    "scifi": "คลี่คลายความหึงในกลุ่ม",
+    "modern": "คลี่คลายความหึง"
+   },
+   "goal_th": "คุยให้{giver}กับ{who}เข้าใจกันเรื่องความหึง",
+   "hook_types": [
+    "personal",
+    "social"
+   ],
+   "giver_role": "friend",
+   "giver_role_th": "คนใกล้ชิด",
+   "steps": [
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$giver"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "kind": "talk",
+     "needs": {
+      "who": "$who"
+     },
+     "tier": "green",
+     "th": "คุยกับ {who}",
+     "done": "together_after"
+    },
+    {
+     "judge": "ทั้งสองยอมรับความรู้สึกของกันและกัน",
+     "tier": "yellow",
+     "th": "ทั้งสองยอมรับความรู้สึกของกันและกัน"
+    },
+    {
+     "cond": {
+      "v": "rel.trust",
+      "to": "$who",
+      "gte": 40
+     },
+     "cname": "trust_up",
+     "tier": "green",
+     "th": "{who}ไว้ใจมากพอ"
+    }
+   ],
+   "endings": [
+    {
+     "id": "success",
+     "type": "success",
+     "th": "ทั้งสองคืนดีกัน",
+     "scale": 1.0
+    },
+    {
+     "id": "fail",
+     "type": "fail",
+     "th": "ทั้งสองผิดใจกันหนักขึ้น",
+     "scale": 0.0
+    },
+    {
+     "id": "abandoned",
+     "type": "abandoned",
+     "th": "ผู้เล่นทิ้งเรื่องนี้ไว้และโลกเดินต่อ",
+     "scale": 0.0
+    },
+    {
+     "id": "other",
+     "type": "other",
+     "th": "ทั้งสองตกลงเปิดความสัมพันธ์แบบใหม่",
+     "scale": 0.5,
+     "judged_by": "ผู้ตรวจบรรยายเอง"
+    }
+   ],
+   "rewards": {
+    "money": null,
+    "rel": 8,
+    "rep": 0,
+    "unlock": "none",
+    "xp": "เจรจา"
+   },
+   "deadline_hours": 96,
+   "adult": true,
+   "who": {
+    "words": [
+     "คนรู้จัก"
+    ]
+   },
+   "off": "หมวดผู้ใหญ่ปิดไว้จนถึง Q3",
+   "uses": []
+  }
+ ],
+ "hooks": {
+  "g_job_board": {
+   "group": "galaxy",
+   "name": "ป้ายงานของสมาคม",
+   "types": [
+    "job_board",
+    "labour"
+   ],
+   "templates": [
+    "deliver",
+    "escort",
+    "find_item",
+    "repair_job",
+    "gather",
+    "guard_post",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "festival_help"
+   ]
+  },
+  "g_explorers": {
+   "group": "galaxy",
+   "name": "สมาคมนักสำรวจ",
+   "types": [
+    "explore",
+    "survey"
+   ],
+   "templates": [
+    "explore_site",
+    "gather",
+    "salvage_run",
+    "survey_mark",
+    "unknown_signal",
+    "anomaly_probe"
+   ]
+  },
+  "g_refugees": {
+   "group": "galaxy",
+   "name": "ผู้ลี้ภัย",
+   "types": [
+    "refugee",
+    "relief"
+   ],
+   "templates": [
+    "supply_runs",
+    "strange_illness",
+    "help_refugees",
+    "charity_drive",
+    "family_matter",
+    "farewell"
+   ]
+  },
+  "g_derelict": {
+   "group": "galaxy",
+   "name": "สถานี/ซากยานร้าง",
+   "types": [
+    "salvage",
+    "explore",
+    "mystery"
+   ],
+   "templates": [
+    "find_item",
+    "explore_site",
+    "salvage_run",
+    "survey_mark",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "expose_corruption"
+   ]
+  },
+  "g_bonded": {
+   "group": "galaxy",
+   "name": "แรงงานผูกมัด",
+   "types": [
+    "labour",
+    "social_justice"
+   ],
+   "templates": [
+    "repair_job",
+    "gather",
+    "guard_post",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "festival_help"
+   ]
+  },
+  "g_survey_data": {
+   "group": "galaxy",
+   "name": "ข้อมูลสำรวจที่ยังไม่มีผู้ซื้อ",
+   "types": [
+    "survey",
+    "trade"
+   ],
+   "templates": [
+    "deliver",
+    "explore_site",
+    "gather",
+    "supply_runs",
+    "survey_mark",
+    "negotiate_deal"
+   ]
+  },
+  "g_court": {
+   "group": "galaxy",
+   "name": "ศาล",
+   "types": [
+    "legal",
+    "politics"
+   ],
+   "templates": [
+    "murder_case",
+    "faction_secret",
+    "forged_papers",
+    "false_witness",
+    "mediate_dispute",
+    "negotiate_deal",
+    "protect_witness",
+    "pick_a_side",
+    "campaign_help",
+    "strike_arbiter",
+    "free_the_bonded",
+    "expose_corruption"
+   ]
+  },
+  "g_safehouse": {
+   "group": "galaxy",
+   "name": "บ้านพักพยาน",
+   "types": [
+    "witness",
+    "legal"
+   ],
+   "templates": [
+    "murder_case",
+    "forged_papers",
+    "false_witness",
+    "protect_witness",
+    "free_the_bonded",
+    "expose_corruption"
+   ]
+  },
+  "g_weak_point": {
+   "group": "galaxy",
+   "name": "จุดอ่อนของศัตรู",
+   "types": [
+    "military",
+    "bounty"
+   ],
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "pick_a_side",
+    "hostage_talk"
+   ]
+  },
+  "g_under_den": {
+   "group": "galaxy",
+   "name": "ถ้ำโจรชั้นใต้ดิน",
+   "types": [
+    "crime",
+    "bounty"
+   ],
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "underground_job",
+    "hostage_talk"
+   ]
+  },
+  "g_under_stash": {
+   "group": "galaxy",
+   "name": "ที่ซ่อนของชั้นใต้ดิน",
+   "types": [
+    "crime",
+    "salvage"
+   ],
+   "templates": [
+    "find_item",
+    "bounty",
+    "salvage_run",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "underground_job",
+    "hostage_talk"
+   ]
+  },
+  "g_under_bounty": {
+   "group": "galaxy",
+   "name": "ค่าหัวชั้นใต้ดิน",
+   "types": [
+    "bounty",
+    "crime"
+   ],
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "underground_job",
+    "hostage_talk"
+   ]
+  },
+  "g_war": {
+   "group": "galaxy",
+   "name": "สงคราม",
+   "types": [
+    "military",
+    "relief"
+   ],
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "supply_runs",
+    "strange_illness",
+    "help_refugees",
+    "pick_a_side",
+    "charity_drive",
+    "hostage_talk",
+    "family_matter",
+    "farewell"
+   ]
+  },
+  "g_siege": {
+   "group": "galaxy",
+   "name": "การปิดล้อม",
+   "types": [
+    "military",
+    "escort"
+   ],
+   "templates": [
+    "escort",
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "protect_witness",
+    "pick_a_side",
+    "hostage_talk"
+   ]
+  },
+  "g_plague": {
+   "group": "galaxy",
+   "name": "โรคระบาด",
+   "types": [
+    "medical",
+    "relief"
+   ],
+   "templates": [
+    "rescue_stranded",
+    "supply_runs",
+    "strange_illness",
+    "help_refugees",
+    "charity_drive",
+    "family_matter",
+    "care_for_sick",
+    "farewell"
+   ]
+  },
+  "g_shortage": {
+   "group": "galaxy",
+   "name": "ของขาดแคลน/ราคาพุ่ง",
+   "types": [
+    "supply",
+    "trade"
+   ],
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "survey_mark",
+    "negotiate_deal",
+    "help_refugees",
+    "festival_help"
+   ]
+  },
+  "g_missing_ship": {
+   "group": "galaxy",
+   "name": "ยานหาย",
+   "types": [
+    "missing",
+    "rescue"
+   ],
+   "templates": [
+    "find_item",
+    "rescue_stranded",
+    "missing_person",
+    "theft_trace",
+    "vanished_ship",
+    "lost_keepsake"
+   ]
+  },
+  "g_distress": {
+   "group": "galaxy",
+   "name": "สัญญาณขอความช่วยเหลือ",
+   "types": [
+    "distress",
+    "rescue"
+   ],
+   "templates": [
+    "rescue_stranded",
+    "unknown_signal",
+    "missing_person",
+    "vanished_ship"
+   ]
+  },
+  "g_unknown_signal": {
+   "group": "galaxy",
+   "name": "สัญญาณไม่ทราบที่มา",
+   "types": [
+    "mystery",
+    "explore"
+   ],
+   "templates": [
+    "explore_site",
+    "salvage_run",
+    "survey_mark",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "expose_corruption"
+   ]
+  },
+  "g_anomaly": {
+   "group": "galaxy",
+   "name": "ความผิดปกติ",
+   "types": [
+    "mystery",
+    "explore"
+   ],
+   "templates": [
+    "explore_site",
+    "salvage_run",
+    "survey_mark",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "expose_corruption"
+   ]
+  },
+  "g_rumour_route": {
+   "group": "galaxy",
+   "name": "เส้นทางข่าวลือ",
+   "types": [
+    "trade",
+    "explore"
+   ],
+   "templates": [
+    "deliver",
+    "explore_site",
+    "salvage_run",
+    "supply_runs",
+    "survey_mark",
+    "unknown_signal",
+    "anomaly_probe",
+    "negotiate_deal"
+   ]
+  },
+  "g_survey_wreck": {
+   "group": "galaxy",
+   "name": "ซากยานสำรวจ",
+   "types": [
+    "salvage",
+    "mystery"
+   ],
+   "templates": [
+    "find_item",
+    "explore_site",
+    "salvage_run",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "expose_corruption"
+   ]
+  },
+  "g_debris": {
+   "group": "galaxy",
+   "name": "ทุ่งเศษซาก",
+   "types": [
+    "salvage",
+    "hazard"
+   ],
+   "templates": [
+    "escort",
+    "find_item",
+    "clear_hostiles",
+    "salvage_run",
+    "anomaly_probe",
+    "stash_clue"
+   ]
+  },
+  "g_hidden_base": {
+   "group": "galaxy",
+   "name": "ฐานหลังดาวเคราะห์",
+   "types": [
+    "military",
+    "crime"
+   ],
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "underground_job",
+    "pick_a_side",
+    "hostage_talk"
+   ]
+  },
+  "g_minefield": {
+   "group": "galaxy",
+   "name": "ทุ่นระเบิดขอบจุดกระโดด",
+   "types": [
+    "hazard",
+    "escort"
+   ],
+   "templates": [
+    "escort",
+    "clear_hostiles",
+    "salvage_run",
+    "guard_post",
+    "anomaly_probe",
+    "protect_witness"
+   ]
+  },
+  "g_ambush": {
+   "group": "galaxy",
+   "name": "จุดซุ่มโจมตี",
+   "types": [
+    "bounty",
+    "escort"
+   ],
+   "templates": [
+    "escort",
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "protect_witness"
+   ]
+  },
+  "g_ship_hideout": {
+   "group": "galaxy",
+   "name": "ที่ซ่อนยาน",
+   "types": [
+    "crime",
+    "bounty"
+   ],
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "underground_job",
+    "hostage_talk"
+   ]
+  },
+  "g_drop_point": {
+   "group": "galaxy",
+   "name": "จุดทิ้งของ",
+   "types": [
+    "crime",
+    "trade"
+   ],
+   "templates": [
+    "deliver",
+    "bounty",
+    "supply_runs",
+    "survey_mark",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "negotiate_deal",
+    "underground_job",
+    "hostage_talk"
+   ]
+  },
+  "g_blind_spot": {
+   "group": "galaxy",
+   "name": "จุดบอดเซนเซอร์",
+   "types": [
+    "mystery",
+    "crime"
+   ],
+   "templates": [
+    "bounty",
+    "explore_site",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "underground_job",
+    "expose_corruption",
+    "hostage_talk"
+   ]
+  },
+  "g_subsurface": {
+   "group": "galaxy",
+   "name": "สัญญาณใต้ผิวดาว",
+   "types": [
+    "mystery",
+    "explore"
+   ],
+   "templates": [
+    "explore_site",
+    "salvage_run",
+    "survey_mark",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "expose_corruption"
+   ]
+  },
+  "g_naming_rights": {
+   "group": "galaxy",
+   "name": "สิทธิ์ตั้งชื่อดาว",
+   "types": [
+    "survey",
+    "social"
+   ],
+   "templates": [
+    "explore_site",
+    "gather",
+    "survey_mark",
+    "mediate_dispute",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "apology",
+    "introduce_friend",
+    "rival_help",
+    "adult_jealousy"
+   ]
+  },
+  "g_ancient_wreck": {
+   "group": "galaxy",
+   "name": "ซากโบราณ",
+   "types": [
+    "salvage",
+    "mystery"
+   ],
+   "templates": [
+    "find_item",
+    "explore_site",
+    "salvage_run",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "expose_corruption"
+   ]
+  },
+  "g_awaiting_rescue": {
+   "group": "galaxy",
+   "name": "ยานรอการช่วย",
+   "types": [
+    "rescue",
+    "distress"
+   ],
+   "templates": [
+    "rescue_stranded",
+    "unknown_signal",
+    "missing_person",
+    "vanished_ship"
+   ]
+  },
+  "g_port_closure": {
+   "group": "galaxy",
+   "name": "ท่าเรือถูกปิด",
+   "types": [
+    "politics",
+    "supply"
+   ],
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "faction_secret",
+    "mediate_dispute",
+    "negotiate_deal",
+    "help_refugees",
+    "pick_a_side",
+    "campaign_help",
+    "strike_arbiter",
+    "expose_corruption",
+    "festival_help"
+   ]
+  },
+  "g_comet": {
+   "group": "galaxy",
+   "name": "ดาวหางผ่าน",
+   "types": [
+    "explore",
+    "survey"
+   ],
+   "templates": [
+    "explore_site",
+    "gather",
+    "salvage_run",
+    "survey_mark",
+    "unknown_signal",
+    "anomaly_probe"
+   ]
+  },
+  "planet:grow": {
+   "group": "planet",
+   "name": "อาณานิคมกำลังขยายตัว",
+   "types": [
+    "job_board",
+    "labour",
+    "supply"
+   ],
+   "hook_th": "งานก่อสร้าง/ขนส่ง รับจ้างเยอะ",
+   "why": "ผู้อพยพหลั่งไหลเข้า ที่ดินและงานแย่งกัน",
+   "templates": [
+    "deliver",
+    "escort",
+    "find_item",
+    "repair_job",
+    "gather",
+    "guard_post",
+    "supply_runs",
+    "help_refugees",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "festival_help"
+   ]
+  },
+  "planet:develop": {
+   "group": "planet",
+   "name": "เมืองกำลังพัฒนา",
+   "types": [
+    "supply",
+    "repair"
+   ],
+   "hook_th": "ขนเสบียง/ซ่อมระบบ",
+   "why": "ยังขาดไฟฟ้า น้ำสะอาด และอะไหล่",
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "sabotage_hunt",
+    "help_refugees",
+    "festival_help"
+   ]
+  },
+  "planet:vote": {
+   "group": "planet",
+   "name": "การเมืองร้อน — ใกล้เลือกตั้ง",
+   "types": [
+    "politics",
+    "social"
+   ],
+   "hook_th": "คุ้มกันผู้สมัคร/ขุดความลับคู่แข่ง",
+   "why": "สองขั้วแย่งคุมอาณานิคม ข่าวลือใส่ร้ายเต็มเมือง",
+   "templates": [
+    "faction_secret",
+    "mediate_dispute",
+    "negotiate_deal",
+    "pick_a_side",
+    "campaign_help",
+    "strike_arbiter",
+    "charity_drive",
+    "expose_corruption",
+    "hostage_talk",
+    "festival_help",
+    "apology",
+    "introduce_friend",
+    "rival_help",
+    "adult_jealousy"
+   ]
+  },
+  "planet:strike": {
+   "group": "planet",
+   "name": "แรงงานเหมืองประท้วง",
+   "types": [
+    "labour",
+    "social_justice"
+   ],
+   "hook_th": "เลือกข้าง: คนงานหรือบริษัท",
+   "why": "หยุดงานเรียกค่าแรง บริษัทจ้างคนมาปราบ",
+   "templates": [
+    "repair_job",
+    "gather",
+    "guard_post",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "festival_help"
+   ]
+  },
+  "planet:riot": {
+   "group": "planet",
+   "name": "จลาจลในเมือง",
+   "types": [
+    "escort",
+    "relief"
+   ],
+   "hook_th": "พาคนสำคัญออกจากเมือง",
+   "why": "ราคาอาหารพุ่ง คนลงถนน",
+   "templates": [
+    "escort",
+    "guard_post",
+    "supply_runs",
+    "strange_illness",
+    "protect_witness",
+    "help_refugees",
+    "charity_drive",
+    "family_matter",
+    "farewell"
+   ]
+  },
+  "planet:short": {
+   "group": "planet",
+   "name": "ขาดแคลนน้ำ/อาหาร",
+   "types": [
+    "supply",
+    "relief"
+   ],
+   "hook_th": "ขนน้ำ/อาหารฝ่าด่าน",
+   "why": "เสบียงจากนอกดาวมาไม่ถึง",
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "strange_illness",
+    "help_refugees",
+    "charity_drive",
+    "festival_help",
+    "family_matter",
+    "farewell"
+   ]
+  },
+  "planet:plague": {
+   "group": "planet",
+   "name": "โรคระบาด",
+   "types": [
+    "medical",
+    "relief"
+   ],
+   "hook_th": "หาตัวอย่างเชื้อ/ส่งยา",
+   "why": "เชื้อไม่ทราบชนิดลามในเขตชุมชน",
+   "templates": [
+    "rescue_stranded",
+    "supply_runs",
+    "strange_illness",
+    "help_refugees",
+    "charity_drive",
+    "family_matter",
+    "care_for_sick",
+    "farewell"
+   ]
+  },
+  "planet:corp": {
+   "group": "planet",
+   "name": "บริษัทกำลังยึดอำนาจ",
+   "types": [
+    "legal",
+    "mystery"
+   ],
+   "hook_th": "หาหลักฐานคอร์รัปชัน",
+   "why": "ซื้อตัวเจ้าหน้าที่ ตั้งกองกำลังเอกชน",
+   "templates": [
+    "explore_site",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "protect_witness",
+    "free_the_bonded",
+    "expose_corruption"
+   ]
+  },
+  "planet:civilwar": {
+   "group": "planet",
+   "name": "สงครามกลางเมือง",
+   "types": [
+    "military",
+    "crime"
+   ],
+   "hook_th": "ลักลอบส่งอาวุธ/ช่วยพลเรือนหนี",
+   "why": "เขตหนึ่งประกาศแยกตัว สู้กันตามแนวเขต",
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "underground_job",
+    "pick_a_side",
+    "hostage_talk"
+   ]
+  },
+  "planet:siege": {
+   "group": "planet",
+   "name": "ถูกปิดล้อมจากวงโคจร",
+   "types": [
+    "military",
+    "escort"
+   ],
+   "hook_th": "ฝ่าการปิดล้อม",
+   "why": "กองเรือฝ่ายตรงข้ามคุมเส้นทางขึ้นลง",
+   "templates": [
+    "escort",
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "protect_witness",
+    "pick_a_side",
+    "hostage_talk"
+   ]
+  },
+  "planet:native": {
+   "group": "planet",
+   "name": "ขัดแย้งกับชาวพื้นเมือง",
+   "types": [
+    "social",
+    "politics"
+   ],
+   "hook_th": "เจรจาหรือเลือกข้าง",
+   "why": "อาณานิคมรุกที่ดินศักดิ์สิทธิ์",
+   "templates": [
+    "faction_secret",
+    "mediate_dispute",
+    "negotiate_deal",
+    "pick_a_side",
+    "campaign_help",
+    "strike_arbiter",
+    "charity_drive",
+    "expose_corruption",
+    "hostage_talk",
+    "festival_help",
+    "apology",
+    "introduce_friend",
+    "rival_help",
+    "adult_jealousy"
+   ]
+  },
+  "planet:dig": {
+   "group": "planet",
+   "name": "เหมืองกำลังขุดเต็มกำลัง",
+   "types": [
+    "escort",
+    "labour"
+   ],
+   "hook_th": "คุ้มกันขบวนสินแร่",
+   "why": "ขบวนสินแร่ขึ้นวงโคจรทุกวัน",
+   "templates": [
+    "escort",
+    "repair_job",
+    "gather",
+    "guard_post",
+    "protect_witness",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "festival_help"
+   ]
+  },
+  "planet:vein": {
+   "group": "planet",
+   "name": "เจอสายแร่ใหม่",
+   "types": [
+    "survey",
+    "trade"
+   ],
+   "hook_th": "แย่งจับจองก่อนคู่แข่ง",
+   "why": "สำรวจพบแหล่งใหญ่ ยังไม่มีใครจับจอง",
+   "templates": [
+    "deliver",
+    "explore_site",
+    "gather",
+    "supply_runs",
+    "survey_mark",
+    "negotiate_deal"
+   ]
+  },
+  "planet:collapse": {
+   "group": "planet",
+   "name": "อุโมงค์เหมืองถล่ม",
+   "types": [
+    "rescue",
+    "medical"
+   ],
+   "hook_th": "ภารกิจกู้ภัย",
+   "why": "คนงานติดอยู่ใต้ดิน อากาศเหลือไม่กี่วัน",
+   "templates": [
+    "rescue_stranded",
+    "missing_person",
+    "strange_illness",
+    "vanished_ship",
+    "charity_drive",
+    "care_for_sick"
+   ]
+  },
+  "planet:claimwar": {
+   "group": "planet",
+   "name": "ขัดแย้งสัมปทาน",
+   "types": [
+    "legal",
+    "mystery"
+   ],
+   "hook_th": "สืบเอกสารสิทธิ์/คุ้มกันทีมสำรวจ",
+   "why": "สองบริษัทอ้างสิทธิ์แปลงเดียวกัน",
+   "templates": [
+    "explore_site",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "protect_witness",
+    "free_the_bonded",
+    "expose_corruption"
+   ]
+  },
+  "planet:raid": {
+   "group": "planet",
+   "name": "โจรบุก",
+   "types": [
+    "bounty",
+    "military"
+   ],
+   "hook_th": "ไล่ล่าโจร/ป้องกันฐาน",
+   "why": "กลุ่มโจรปล้นฐานและขบวนขนส่ง",
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "pick_a_side",
+    "hostage_talk"
+   ]
+  },
+  "planet:pirate": {
+   "group": "planet",
+   "name": "โจรสลัดตั้งฐานลับบนดาว",
+   "types": [
+    "crime",
+    "bounty"
+   ],
+   "hook_th": "หาที่ตั้งฐาน/ขายข่าว",
+   "why": "ใช้ดาวเป็นที่ซ่อมยานและซ่อนของ",
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "underground_job",
+    "hostage_talk"
+   ]
+  },
+  "planet:beast": {
+   "group": "planet",
+   "name": "สัตว์ท้องถิ่นบุกฐาน",
+   "types": [
+    "bounty",
+    "hazard"
+   ],
+   "hook_th": "ล่า/ย้ายฝูงสัตว์",
+   "why": "ฝูงสัตว์ล่าเหยื่อเข้ามาในเขตคน",
+   "templates": [
+    "escort",
+    "bounty",
+    "clear_hostiles",
+    "salvage_run",
+    "anomaly_probe"
+   ]
+  },
+  "planet:storm": {
+   "group": "planet",
+   "name": "พายุใหญ่กำลังเข้า",
+   "types": [
+    "relief",
+    "escort"
+   ],
+   "hook_th": "อพยพ/เสริมกำแพง",
+   "why": "คาดว่าถึงเขตชุมชนในไม่กี่วัน",
+   "templates": [
+    "escort",
+    "guard_post",
+    "supply_runs",
+    "strange_illness",
+    "protect_witness",
+    "help_refugees",
+    "charity_drive",
+    "family_matter",
+    "farewell"
+   ]
+  },
+  "planet:quake": {
+   "group": "planet",
+   "name": "แผ่นดินไหวต่อเนื่อง",
+   "types": [
+    "repair",
+    "relief"
+   ],
+   "hook_th": "ซ่อมฐาน/สำรวจรอยแยกใหม่",
+   "why": "เปลือกดาวเคลื่อน ฐานบางแห่งเสียหาย",
+   "templates": [
+    "repair_job",
+    "supply_runs",
+    "sabotage_hunt",
+    "strange_illness",
+    "help_refugees",
+    "charity_drive",
+    "family_matter",
+    "farewell"
+   ]
+  },
+  "planet:flare": {
+   "group": "planet",
+   "name": "คลื่นรังสีรุนแรงกำลังมา",
+   "types": [
+    "hazard",
+    "relief"
+   ],
+   "hook_th": "พาคนเข้าที่หลบภัยให้ทัน",
+   "why": "ทุกคนต้องลงหลุมหลบภัยหลายวัน",
+   "templates": [
+    "escort",
+    "clear_hostiles",
+    "salvage_run",
+    "supply_runs",
+    "anomaly_probe",
+    "strange_illness",
+    "help_refugees",
+    "charity_drive",
+    "family_matter",
+    "farewell"
+   ]
+  },
+  "planet:silent": {
+   "group": "planet",
+   "name": "ฐานขาดการติดต่อ",
+   "types": [
+    "missing",
+    "explore"
+   ],
+   "hook_th": "ลงไปดูว่าเกิดอะไรขึ้น",
+   "why": "เงียบหายมาสามวัน ยังไม่มีใครลงไปดู",
+   "templates": [
+    "find_item",
+    "explore_site",
+    "salvage_run",
+    "survey_mark",
+    "unknown_signal",
+    "missing_person",
+    "anomaly_probe",
+    "theft_trace",
+    "vanished_ship",
+    "lost_keepsake"
+   ]
+  },
+  "planet:smuggle": {
+   "group": "planet",
+   "name": "ขบวนลักลอบใช้ดาวเป็นทางผ่าน",
+   "types": [
+    "crime",
+    "trade"
+   ],
+   "hook_th": "ดักจับหรือร่วมวง",
+   "why": "ลานจอดลับรับส่งของเถื่อน",
+   "templates": [
+    "deliver",
+    "bounty",
+    "supply_runs",
+    "survey_mark",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "negotiate_deal",
+    "underground_job",
+    "hostage_talk"
+   ]
+  },
+  "planet:survey": {
+   "group": "planet",
+   "name": "รอการสำรวจ",
+   "types": [
+    "survey",
+    "explore"
+   ],
+   "hook_th": "รับงานสำรวจ",
+   "why": "ยังไม่มีแผนที่ละเอียด มีค่าหัวสำหรับข้อมูลผิวดาว",
+   "templates": [
+    "explore_site",
+    "gather",
+    "salvage_run",
+    "survey_mark",
+    "unknown_signal",
+    "anomaly_probe"
+   ]
+  },
+  "planet:sos": {
+   "group": "planet",
+   "name": "สัญญาณขอความช่วยเหลือจากผิวดาว",
+   "types": [
+    "distress",
+    "rescue"
+   ],
+   "hook_th": "ลงไปตามสัญญาณ",
+   "why": "สัญญาณอัตโนมัติ ไม่มีใครตอบ",
+   "templates": [
+    "rescue_stranded",
+    "unknown_signal",
+    "missing_person",
+    "vanished_ship"
+   ]
+  },
+  "planet:lost": {
+   "group": "planet",
+   "name": "ทีมสำรวจหายตัว",
+   "types": [
+    "missing",
+    "rescue"
+   ],
+   "hook_th": "ตามหาทีม",
+   "why": "ลงไปเมื่อเดือนก่อน ไม่กลับขึ้นมา",
+   "templates": [
+    "find_item",
+    "rescue_stranded",
+    "missing_person",
+    "theft_trace",
+    "vanished_ship",
+    "lost_keepsake"
+   ]
+  },
+  "planet:wreck": {
+   "group": "planet",
+   "name": "ข่าวลือซากยานบรรทุกของมีค่า",
+   "types": [
+    "salvage",
+    "explore"
+   ],
+   "hook_th": "แข่งไปถึงซากก่อน",
+   "why": "นักล่าสมบัติหลายกลุ่มกำลังมุ่งมา",
+   "templates": [
+    "find_item",
+    "explore_site",
+    "salvage_run",
+    "survey_mark",
+    "unknown_signal",
+    "anomaly_probe",
+    "stash_clue"
+   ]
+  },
+  "planet:rush": {
+   "group": "planet",
+   "name": "แห่จับจองสัมปทาน",
+   "types": [
+    "escort",
+    "trade"
+   ],
+   "hook_th": "คุ้มกัน/ปักหมุดก่อน",
+   "why": "ข่าวแหล่งแร่ทำให้คนแห่ลงมา",
+   "templates": [
+    "deliver",
+    "escort",
+    "guard_post",
+    "supply_runs",
+    "survey_mark",
+    "negotiate_deal",
+    "protect_witness"
+   ]
+  },
+  "city:clinic": {
+   "group": "city",
+   "name": "คลินิก",
+   "types": [
+    "medical",
+    "mystery"
+   ],
+   "hook_th": "หมอประจำคลินิกรับยาที่ไม่มีใครสั่งเข้าคลังมาหลายเดือน",
+   "templates": [
+    "explore_site",
+    "rescue_stranded",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "charity_drive",
+    "expose_corruption",
+    "care_for_sick"
+   ]
+  },
+  "city:healer": {
+   "group": "city",
+   "name": "สถานรักษา/โรงทาน",
+   "types": [
+    "medical",
+    "personal"
+   ],
+   "hook_th": "หมอตำแยถูกเรียกไปบ้านที่ไม่มีใครยอมบอกว่าใครป่วย",
+   "templates": [
+    "rescue_stranded",
+    "strange_illness",
+    "charity_drive",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "city:hospital": {
+   "group": "city",
+   "name": "โรงพยาบาล",
+   "types": [
+    "medical",
+    "missing"
+   ],
+   "hook_th": "หมอเวรกลางคืนหายตัวไปพร้อมแฟ้มผู้ป่วยรายหนึ่ง",
+   "templates": [
+    "find_item",
+    "rescue_stranded",
+    "missing_person",
+    "theft_trace",
+    "strange_illness",
+    "vanished_ship",
+    "charity_drive",
+    "lost_keepsake",
+    "care_for_sick"
+   ]
+  },
+  "city:school": {
+   "group": "city",
+   "name": "โรงเรียน",
+   "types": [
+    "social",
+    "personal"
+   ],
+   "hook_th": "ครูใหญ่รับเงินบริจาคก้อนใหญ่จากผู้ไม่ประสงค์ออกนาม",
+   "templates": [
+    "mediate_dispute",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "city:academy": {
+   "group": "city",
+   "name": "สำนักศึกษา/อาราม",
+   "types": [
+    "mystery",
+    "survey"
+   ],
+   "hook_th": "เจ้าอาวาสเก็บตำราต้องห้ามไว้ในห้องใต้ดิน",
+   "templates": [
+    "explore_site",
+    "gather",
+    "survey_mark",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "expose_corruption"
+   ]
+  },
+  "city:university": {
+   "group": "city",
+   "name": "มหาวิทยาลัย",
+   "types": [
+    "survey",
+    "mystery"
+   ],
+   "hook_th": "นักวิจัยคนหนึ่งขอพบผู้มาใหม่ด้วยเรื่องที่ห้ามเผยแพร่",
+   "templates": [
+    "explore_site",
+    "gather",
+    "survey_mark",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "expose_corruption"
+   ]
+  },
+  "city:police": {
+   "group": "city",
+   "name": "สถานีตำรวจ",
+   "types": [
+    "crime",
+    "legal"
+   ],
+   "hook_th": "สารวัตรขอให้ช่วยตามหาพยานที่ไม่ยอมให้ปากคำ",
+   "templates": [
+    "bounty",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "false_witness",
+    "protect_witness",
+    "underground_job",
+    "free_the_bonded",
+    "expose_corruption",
+    "hostage_talk"
+   ]
+  },
+  "city:watch": {
+   "group": "city",
+   "name": "ป้อมยาม/ที่ว่าการเขต",
+   "types": [
+    "crime",
+    "military"
+   ],
+   "hook_th": "ผู้คุมประตูรับสินบนให้ปล่อยเกวียนปริศนาเข้าเมือง",
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "underground_job",
+    "pick_a_side",
+    "hostage_talk"
+   ]
+  },
+  "city:fire": {
+   "group": "city",
+   "name": "สถานีดับเพลิง/กู้ภัย",
+   "types": [
+    "rescue",
+    "hazard"
+   ],
+   "hook_th": "เพลิงไหม้ที่คลังสินค้าหนึ่งดับลงโดยไม่มีใครรู้ต้นเหตุ",
+   "templates": [
+    "escort",
+    "clear_hostiles",
+    "rescue_stranded",
+    "salvage_run",
+    "missing_person",
+    "anomaly_probe",
+    "vanished_ship"
+   ]
+  },
+  "city:bar": {
+   "group": "city",
+   "name": "บาร์/ผับ",
+   "types": [
+    "job_board",
+    "crime"
+   ],
+   "hook_th": "มีคนจ่ายเหล้าให้ทั้งร้านเพื่อแลกกับการจำหน้าใครบางคน",
+   "templates": [
+    "deliver",
+    "escort",
+    "find_item",
+    "bounty",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "underground_job",
+    "hostage_talk"
+   ]
+  },
+  "city:tavern": {
+   "group": "city",
+   "name": "โรงเตี๊ยม",
+   "types": [
+    "job_board",
+    "social"
+   ],
+   "hook_th": "นักเดินทางแปลกหน้าจ่ายค่าห้องล่วงหน้าหนึ่งปีเต็ม",
+   "templates": [
+    "deliver",
+    "escort",
+    "find_item",
+    "mediate_dispute",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "apology",
+    "introduce_friend",
+    "rival_help",
+    "adult_jealousy"
+   ]
+  },
+  "city:restaurant": {
+   "group": "city",
+   "name": "ร้านอาหาร",
+   "types": [
+    "supply",
+    "social"
+   ],
+   "hook_th": "เชฟเก่าของร้านถูกใครบางคนซื้อตัวไปอย่างเงียบ ๆ",
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "mediate_dispute",
+    "help_refugees",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "apology",
+    "introduce_friend",
+    "rival_help",
+    "adult_jealousy"
+   ]
+  },
+  "city:bakery": {
+   "group": "city",
+   "name": "โรงทำขนมปัง/โรงครัว",
+   "types": [
+    "supply",
+    "labour"
+   ],
+   "hook_th": "แป้งในโรงครัวถูกปนด้วยบางอย่างทำให้คนในซอยป่วย",
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "guard_post",
+    "supply_runs",
+    "help_refugees",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "festival_help"
+   ]
+  },
+  "city:hotel": {
+   "group": "city",
+   "name": "โรงแรม",
+   "types": [
+    "witness",
+    "personal"
+   ],
+   "hook_th": "แขกห้องสุดท้ายชั้นบนสุดไม่เคยลงมาแต่ค่าห้องจ่ายตรงเวลา",
+   "templates": [
+    "false_witness",
+    "protect_witness",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "city:inn": {
+   "group": "city",
+   "name": "โรงแรมม้า/ที่พักคาราวาน",
+   "types": [
+    "job_board",
+    "escort"
+   ],
+   "hook_th": "คาราวานหนึ่งหายไปจากบันทึกของโรงแรมม้าทั้งที่เข้าเมืองแล้ว",
+   "templates": [
+    "deliver",
+    "escort",
+    "find_item",
+    "guard_post",
+    "protect_witness"
+   ]
+  },
+  "city:market": {
+   "group": "city",
+   "name": "ตลาด",
+   "types": [
+    "trade",
+    "supply"
+   ],
+   "hook_th": "แม่ค้าขายของที่ไม่เคยผ่านด่านภาษี และมีลูกค้าประจำจากบนตึก",
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "survey_mark",
+    "negotiate_deal",
+    "help_refugees",
+    "festival_help"
+   ]
+  },
+  "city:bank": {
+   "group": "city",
+   "name": "ธนาคาร",
+   "types": [
+    "trade",
+    "legal"
+   ],
+   "hook_th": "ตู้นิรภัยหมายเลขหนึ่งถูกเปิดโดยผู้ที่ไม่มีกุญแจ",
+   "templates": [
+    "deliver",
+    "supply_runs",
+    "survey_mark",
+    "murder_case",
+    "forged_papers",
+    "false_witness",
+    "negotiate_deal",
+    "protect_witness",
+    "free_the_bonded",
+    "expose_corruption"
+   ]
+  },
+  "city:moneylender": {
+   "group": "city",
+   "name": "ร้านรับจำนำ/เงินกู้",
+   "types": [
+    "social_justice",
+    "crime"
+   ],
+   "hook_th": "ผู้กู้รายใหญ่ใช้ตราประทับที่ควรสูญหายไปแล้ว",
+   "templates": [
+    "bounty",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "hostage_talk"
+   ]
+  },
+  "city:theatre": {
+   "group": "city",
+   "name": "โรงละคร/โรงมหรสพ",
+   "types": [
+    "social",
+    "personal"
+   ],
+   "hook_th": "นักแสดงนำล้มป่วยกะทันหันก่อนรอบเปิดการแสดงที่ผู้ใหญ่ในเมืองมากันครบ",
+   "templates": [
+    "mediate_dispute",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "city:stadium": {
+   "group": "city",
+   "name": "สนามกีฬา",
+   "types": [
+    "social",
+    "crime"
+   ],
+   "hook_th": "แมตช์ใหญ่มีข่าวว่ามีคนล็อกผลไว้แล้ว",
+   "templates": [
+    "bounty",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "mediate_dispute",
+    "underground_job",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "apology",
+    "introduce_friend",
+    "rival_help",
+    "adult_jealousy"
+   ]
+  },
+  "city:redlight": {
+   "group": "city",
+   "name": "ย่านโคมแดง",
+   "types": [
+    "crime",
+    "personal"
+   ],
+   "hook_th": "แม่เล้าคนหนึ่งรู้ว่าใครเป็นผู้ให้ทุนเงียบของหลายร้านในย่านนี้",
+   "templates": [
+    "bounty",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "underground_job",
+    "hostage_talk",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "city:casino": {
+   "group": "city",
+   "name": "คาสิโน",
+   "types": [
+    "crime",
+    "trade"
+   ],
+   "hook_th": "ลูกค้ารายหนึ่งชนะรวด 40 ตาโดยไม่เคยแตะไพ่",
+   "templates": [
+    "deliver",
+    "bounty",
+    "supply_runs",
+    "survey_mark",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "negotiate_deal",
+    "underground_job",
+    "hostage_talk"
+   ]
+  },
+  "city:temple": {
+   "group": "city",
+   "name": "วัด/ศาลเจ้า/ศาสนสถาน",
+   "types": [
+    "social",
+    "relief"
+   ],
+   "hook_th": "พระ/ผู้ดูแลได้รับของบริจาคที่ไม่ควรมีผู้ใดครอบครอง",
+   "templates": [
+    "supply_runs",
+    "strange_illness",
+    "mediate_dispute",
+    "help_refugees",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "family_matter",
+    "apology",
+    "introduce_friend",
+    "rival_help",
+    "farewell",
+    "adult_jealousy"
+   ]
+  },
+  "city:chapel": {
+   "group": "city",
+   "name": "โบสถ์น้อย/ศาลา",
+   "types": [
+    "relief",
+    "personal"
+   ],
+   "hook_th": "ระฆังโบสถ์ดังขึ้นเองในตอนเที่ยงคืนติดกันสามคืน",
+   "templates": [
+    "supply_runs",
+    "strange_illness",
+    "help_refugees",
+    "charity_drive",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "city:cathedral": {
+   "group": "city",
+   "name": "มหาวิหาร/ศาลหลักเมือง",
+   "types": [
+    "politics",
+    "mystery"
+   ],
+   "hook_th": "บาทหลวงใหญ่ขอผู้กล้าไปเอาพระธาตุที่ถูกขโมยกลับมา",
+   "templates": [
+    "explore_site",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "mediate_dispute",
+    "negotiate_deal",
+    "pick_a_side",
+    "campaign_help",
+    "strike_arbiter",
+    "expose_corruption"
+   ]
+  },
+  "city:post": {
+   "group": "city",
+   "name": "ไปรษณีย์/ลานรับส่งสาร",
+   "types": [
+    "trade",
+    "missing"
+   ],
+   "hook_th": "ซองจดหมายไร้ผู้รับตกค้างมากว่ายี่สิบปีเพิ่งถูกใครบางคนมารับ",
+   "templates": [
+    "deliver",
+    "find_item",
+    "supply_runs",
+    "survey_mark",
+    "missing_person",
+    "theft_trace",
+    "vanished_ship",
+    "negotiate_deal",
+    "lost_keepsake"
+   ]
+  },
+  "city:library": {
+   "group": "city",
+   "name": "หอสมุด",
+   "types": [
+    "mystery",
+    "survey"
+   ],
+   "hook_th": "หนังสือเล่มหนึ่งในหมวดห้ามยืมถูกแอบนำออกไปแล้วแต่ไม่มีใครบันทึก",
+   "templates": [
+    "explore_site",
+    "gather",
+    "survey_mark",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "expose_corruption"
+   ]
+  },
+  "city:guild": {
+   "group": "city",
+   "name": "ห้องสมาคมช่าง",
+   "types": [
+    "job_board",
+    "labour"
+   ],
+   "hook_th": "สมาคมช่างทองกำลังสอบสวนผู้ปลอมตราประทับในหมู่สมาชิก",
+   "templates": [
+    "deliver",
+    "escort",
+    "find_item",
+    "repair_job",
+    "gather",
+    "guard_post",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "festival_help"
+   ]
+  },
+  "city:smithy": {
+   "group": "city",
+   "name": "โรงตีเหล็ก",
+   "types": [
+    "repair",
+    "supply"
+   ],
+   "hook_th": "ช่างเหล็กได้รับสั่งตีกุญแจชุดหนึ่งที่ไม่เข้ากับประตูไหนในเมือง",
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "sabotage_hunt",
+    "help_refugees",
+    "festival_help"
+   ]
+  },
+  "city:well": {
+   "group": "city",
+   "name": "บ่อน้ำ",
+   "types": [
+    "supply",
+    "mystery"
+   ],
+   "hook_th": "น้ำในบ่อเปลี่ยนรสและมีคนเห็นเงาบางอย่างก้นบ่อ",
+   "templates": [
+    "deliver",
+    "explore_site",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "help_refugees",
+    "expose_corruption",
+    "festival_help"
+   ]
+  },
+  "city:granary": {
+   "group": "city",
+   "name": "ยุ้งฉาง",
+   "types": [
+    "supply",
+    "relief"
+   ],
+   "hook_th": "ข้าวในยุ้งฉางหายไปเท่ากับที่เมืองใช้ได้หนึ่งเดือน",
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "strange_illness",
+    "help_refugees",
+    "charity_drive",
+    "festival_help",
+    "family_matter",
+    "farewell"
+   ]
+  },
+  "city:mill": {
+   "group": "city",
+   "name": "โรงโม่/โรงสีริมน้ำ",
+   "types": [
+    "repair",
+    "labour"
+   ],
+   "hook_th": "เจ้าของโรงโม่ปิดโรงในวันตลาดนัดโดยไม่บอกเหตุผล",
+   "templates": [
+    "repair_job",
+    "gather",
+    "guard_post",
+    "sabotage_hunt",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "festival_help"
+   ]
+  },
+  "city:tannery": {
+   "group": "city",
+   "name": "โรงฟอกหนัง",
+   "types": [
+    "labour",
+    "social_justice"
+   ],
+   "hook_th": "น้ำเสียจากโรงฟอกเปลี่ยนเป็นสีที่ไม่เคยมีในลำน้ำ",
+   "templates": [
+    "repair_job",
+    "gather",
+    "guard_post",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "festival_help"
+   ]
+  },
+  "city:factory": {
+   "group": "city",
+   "name": "โรงงานใหญ่",
+   "types": [
+    "labour",
+    "social_justice"
+   ],
+   "hook_th": "คนงานกะดึกเห็นไฟในโรงงานที่ถูกสั่งปิดไปแล้ว",
+   "templates": [
+    "repair_job",
+    "gather",
+    "guard_post",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "festival_help"
+   ]
+  },
+  "city:power": {
+   "group": "city",
+   "name": "โรงไฟฟ้า",
+   "types": [
+    "repair",
+    "hazard"
+   ],
+   "hook_th": "ค่าไฟเขตหนึ่งสูงขึ้นสิบเท่าโดยไม่มีผู้ใช้เพิ่ม",
+   "templates": [
+    "escort",
+    "clear_hostiles",
+    "repair_job",
+    "salvage_run",
+    "anomaly_probe",
+    "sabotage_hunt"
+   ]
+  },
+  "city:water": {
+   "group": "city",
+   "name": "โรงประปา/สกัดน้ำแข็ง",
+   "types": [
+    "supply",
+    "mystery"
+   ],
+   "hook_th": "น้ำประปาประจำเขตมีรสเค็มผิดปกติหลังคืนวันอังคาร",
+   "templates": [
+    "deliver",
+    "explore_site",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "help_refugees",
+    "expose_corruption",
+    "festival_help"
+   ]
+  },
+  "city:landfill": {
+   "group": "city",
+   "name": "ที่ทิ้งขยะ/โรงรีไซเคิล",
+   "types": [
+    "salvage",
+    "hazard"
+   ],
+   "hook_th": "รถขยะคันหนึ่งไม่เคยกลับจากรอบดึก",
+   "templates": [
+    "escort",
+    "find_item",
+    "clear_hostiles",
+    "salvage_run",
+    "anomaly_probe",
+    "stash_clue"
+   ]
+  },
+  "city:barracks": {
+   "group": "city",
+   "name": "ค่ายทหาร/ฐานทัพ",
+   "types": [
+    "military",
+    "labour"
+   ],
+   "hook_th": "ทหารเกณฑ์สามนายหายไปจากรายชื่อเวรโดยไม่มีบันทึกย้ายหน่วย",
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "repair_job",
+    "gather",
+    "guard_post",
+    "underground_job",
+    "pick_a_side",
+    "strike_arbiter",
+    "free_the_bonded",
+    "hostage_talk",
+    "festival_help"
+   ]
+  },
+  "city:garrison": {
+   "group": "city",
+   "name": "กองรักษาการณ์",
+   "types": [
+    "military",
+    "politics"
+   ],
+   "hook_th": "ผู้บังคับกองรับคำสั่งปิดประตูตะวันออกโดยไม่มีตราประทับ",
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "faction_secret",
+    "mediate_dispute",
+    "negotiate_deal",
+    "pick_a_side",
+    "campaign_help",
+    "strike_arbiter",
+    "expose_corruption",
+    "hostage_talk"
+   ]
+  },
+  "city:keep": {
+   "group": "city",
+   "name": "ป้อมปราการ/ปราสาท",
+   "types": [
+    "military",
+    "politics"
+   ],
+   "hook_th": "ในคลังใต้ปราสาทมีหีบที่ไม่มีใครเปิดมาสามชั่วอายุคน",
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "faction_secret",
+    "mediate_dispute",
+    "negotiate_deal",
+    "pick_a_side",
+    "campaign_help",
+    "strike_arbiter",
+    "expose_corruption",
+    "hostage_talk"
+   ]
+  },
+  "city:prison": {
+   "group": "city",
+   "name": "เรือนจำ",
+   "types": [
+    "legal",
+    "social_justice"
+   ],
+   "hook_th": "นักโทษหมายเลข 0 ขอพบผู้มาเยือนที่ไม่เคยมีใครมาเยี่ยม",
+   "templates": [
+    "murder_case",
+    "forged_papers",
+    "false_witness",
+    "protect_witness",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "expose_corruption"
+   ]
+  },
+  "city:dungeon": {
+   "group": "city",
+   "name": "คุกใต้ดิน/ศาลเมือง",
+   "types": [
+    "legal",
+    "crime"
+   ],
+   "hook_th": "ผู้คุมได้ยินเสียงเคาะจากห้องขังที่ว่างเปล่า",
+   "templates": [
+    "bounty",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "false_witness",
+    "protect_witness",
+    "underground_job",
+    "free_the_bonded",
+    "expose_corruption",
+    "hostage_talk"
+   ]
+  },
+  "city:ministry": {
+   "group": "city",
+   "name": "กระทรวง/สำนักงานรัฐ",
+   "types": [
+    "politics",
+    "legal"
+   ],
+   "hook_th": "เอกสารฉบับหนึ่งผ่านมือทุกกระทรวงโดยไม่มีผู้ใดลงนามรับ",
+   "templates": [
+    "murder_case",
+    "faction_secret",
+    "forged_papers",
+    "false_witness",
+    "mediate_dispute",
+    "negotiate_deal",
+    "protect_witness",
+    "pick_a_side",
+    "campaign_help",
+    "strike_arbiter",
+    "free_the_bonded",
+    "expose_corruption"
+   ]
+  },
+  "city:cityhall": {
+   "group": "city",
+   "name": "ศาลาว่าการเมือง",
+   "types": [
+    "politics",
+    "social"
+   ],
+   "hook_th": "เจ้าเมืองเรียกประชุมลับสามคืนติดกัน",
+   "templates": [
+    "faction_secret",
+    "mediate_dispute",
+    "negotiate_deal",
+    "pick_a_side",
+    "campaign_help",
+    "strike_arbiter",
+    "charity_drive",
+    "expose_corruption",
+    "hostage_talk",
+    "festival_help",
+    "apology",
+    "introduce_friend",
+    "rival_help",
+    "adult_jealousy"
+   ]
+  },
+  "city:mint": {
+   "group": "city",
+   "name": "โรงกษาปณ์/คลังหลวง",
+   "types": [
+    "crime",
+    "legal"
+   ],
+   "hook_th": "เหรียญใหม่ล็อตหนึ่งมีน้ำหนักขาดไปเล็กน้อยเท่ากันทุกเหรียญ",
+   "templates": [
+    "bounty",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "false_witness",
+    "protect_witness",
+    "underground_job",
+    "free_the_bonded",
+    "expose_corruption",
+    "hostage_talk"
+   ]
+  },
+  "city:corphq": {
+   "group": "city",
+   "name": "สำนักงานใหญ่บริษัท",
+   "types": [
+    "faction",
+    "mystery"
+   ],
+   "hook_th": "ผู้บริหารระดับสูงเรียกหาคนนอกวงการเพื่อจัดการเรื่องที่ทีมกฎหมายแตะไม่ได้",
+   "templates": [
+    "explore_site",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "mediate_dispute",
+    "negotiate_deal",
+    "pick_a_side",
+    "expose_corruption",
+    "old_grudge"
+   ]
+  },
+  "city:tradehouse": {
+   "group": "city",
+   "name": "สำนักการค้า/คหบดีพ่อค้า",
+   "types": [
+    "trade",
+    "faction"
+   ],
+   "hook_th": "พ่อค้าใหญ่ขอผู้คุ้มกันที่ไม่ถามว่าในหีบมีอะไร",
+   "templates": [
+    "deliver",
+    "supply_runs",
+    "survey_mark",
+    "faction_secret",
+    "shadow_tail",
+    "mediate_dispute",
+    "negotiate_deal",
+    "pick_a_side",
+    "old_grudge"
+   ]
+  },
+  "city:blackmarket": {
+   "group": "city",
+   "name": "ตลาดมืด",
+   "types": [
+    "crime",
+    "trade"
+   ],
+   "hook_th": "ผู้ขายรายหนึ่งรับแลกสิ่งที่ไม่มีใครขายได้อย่างเปิดเผย",
+   "templates": [
+    "deliver",
+    "bounty",
+    "supply_runs",
+    "survey_mark",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "negotiate_deal",
+    "underground_job",
+    "hostage_talk"
+   ]
+  },
+  "city:gang": {
+   "group": "city",
+   "name": "แหล่งซ่องสุมแก๊ง",
+   "types": [
+    "crime",
+    "bounty"
+   ],
+   "hook_th": "หัวหน้าแก๊งเสนอข้อตกลงที่ปฏิเสธไม่ได้และไม่มีใครอยากฟังซ้ำ",
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "underground_job",
+    "hostage_talk"
+   ]
+  },
+  "city:smuggler": {
+   "group": "city",
+   "name": "ท่า/ที่ซ่อนผู้ลักลอบ",
+   "types": [
+    "crime",
+    "trade"
+   ],
+   "hook_th": "เรือลำหนึ่งขนถ่ายของกลางคืนโดยไม่ลงบันทึกท่า",
+   "templates": [
+    "deliver",
+    "bounty",
+    "supply_runs",
+    "survey_mark",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "negotiate_deal",
+    "underground_job",
+    "hostage_talk"
+   ]
+  },
+  "city:thieves": {
+   "group": "city",
+   "name": "สมาคมโจร",
+   "types": [
+    "crime",
+    "missing"
+   ],
+   "hook_th": "หัวหน้าสมาคมต้องการคนนอกที่ไม่มีใครรู้จักหน้า",
+   "templates": [
+    "find_item",
+    "bounty",
+    "murder_case",
+    "missing_person",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "vanished_ship",
+    "underground_job",
+    "hostage_talk",
+    "lost_keepsake"
+   ]
+  },
+  "city:spaceport": {
+   "group": "city",
+   "name": "spaceport",
+   "types": [
+    "escort",
+    "trade"
+   ],
+   "hook_th": "ยานลำหนึ่งลงจอดโดยไม่มีแผนบิน และผู้โดยสารไม่ผ่านด่านตรวจ",
+   "templates": [
+    "deliver",
+    "escort",
+    "guard_post",
+    "supply_runs",
+    "survey_mark",
+    "negotiate_deal",
+    "protect_witness"
+   ]
+  },
+  "city:station": {
+   "group": "city",
+   "name": "station",
+   "types": [
+    "missing",
+    "trade"
+   ],
+   "hook_th": "ตู้สินค้าหนึ่งตู้ค้างอยู่ที่ราง 7 มาสามวันโดยไม่มีผู้มารับ",
+   "templates": [
+    "deliver",
+    "find_item",
+    "supply_runs",
+    "survey_mark",
+    "missing_person",
+    "theft_trace",
+    "vanished_ship",
+    "negotiate_deal",
+    "lost_keepsake"
+   ]
+  },
+  "city:harbour": {
+   "group": "city",
+   "name": "harbour",
+   "types": [
+    "trade",
+    "missing"
+   ],
+   "hook_th": "เรือบรรทุกสินค้าลำหนึ่งจอดนอกท่าสองคืนโดยไม่ขอเข้าเทียบ",
+   "templates": [
+    "deliver",
+    "find_item",
+    "supply_runs",
+    "survey_mark",
+    "missing_person",
+    "theft_trace",
+    "vanished_ship",
+    "negotiate_deal",
+    "lost_keepsake"
+   ]
+  },
+  "city:ferry": {
+   "group": "city",
+   "name": "ferry",
+   "types": [
+    "escort",
+    "witness"
+   ],
+   "hook_th": "คนเรือรู้ว่าใครข้ามฟากไปฝั่งตรงข้ามโดยไม่เคยกลับมา",
+   "templates": [
+    "escort",
+    "guard_post",
+    "false_witness",
+    "protect_witness"
+   ]
+  },
+  "city:gate": {
+   "group": "city",
+   "name": "gate",
+   "types": [
+    "military",
+    "legal"
+   ],
+   "hook_th": "ผู้คุมประตูได้รับคำสั่งให้จดชื่อผู้เข้าเมืองทุกคน แต่ไม่บอกว่าจดให้ใคร",
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "murder_case",
+    "forged_papers",
+    "false_witness",
+    "protect_witness",
+    "pick_a_side",
+    "free_the_bonded",
+    "expose_corruption",
+    "hostage_talk"
+   ]
+  },
+  "city:airlock": {
+   "group": "city",
+   "name": "airlock",
+   "types": [
+    "mystery",
+    "crime"
+   ],
+   "hook_th": "ประตูอัดอากาศบานหนึ่งเปิดนอกตารางโดยไม่มีบันทึก",
+   "templates": [
+    "bounty",
+    "explore_site",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "underground_job",
+    "expose_corruption",
+    "hostage_talk"
+   ]
+  },
+  "can:talk": {
+   "group": "can",
+   "name": "talk",
+   "types": [
+    "social",
+    "personal"
+   ],
+   "templates": [
+    "mediate_dispute",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "can:walk": {
+   "group": "can",
+   "name": "walk",
+   "types": [
+    "explore",
+    "job_board"
+   ],
+   "templates": [
+    "deliver",
+    "escort",
+    "find_item",
+    "explore_site",
+    "salvage_run",
+    "survey_mark",
+    "unknown_signal",
+    "anomaly_probe"
+   ]
+  },
+  "can:work": {
+   "group": "can",
+   "name": "work",
+   "types": [
+    "job_board",
+    "labour"
+   ],
+   "templates": [
+    "deliver",
+    "escort",
+    "find_item",
+    "repair_job",
+    "gather",
+    "guard_post",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "festival_help"
+   ]
+  },
+  "can:sleep": {
+   "group": "can",
+   "name": "sleep",
+   "types": [
+    "personal",
+    "witness"
+   ],
+   "templates": [
+    "false_witness",
+    "protect_witness",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "can:search": {
+   "group": "can",
+   "name": "search",
+   "types": [
+    "salvage",
+    "mystery"
+   ],
+   "templates": [
+    "find_item",
+    "explore_site",
+    "salvage_run",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "expose_corruption"
+   ]
+  },
+  "can:eat": {
+   "group": "can",
+   "name": "eat",
+   "types": [
+    "social",
+    "supply"
+   ],
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "mediate_dispute",
+    "help_refugees",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "apology",
+    "introduce_friend",
+    "rival_help",
+    "adult_jealousy"
+   ]
+  },
+  "can:travel": {
+   "group": "can",
+   "name": "travel",
+   "types": [
+    "escort",
+    "explore"
+   ],
+   "templates": [
+    "escort",
+    "explore_site",
+    "salvage_run",
+    "guard_post",
+    "survey_mark",
+    "unknown_signal",
+    "anomaly_probe",
+    "protect_witness"
+   ]
+  },
+  "can:dock": {
+   "group": "can",
+   "name": "dock",
+   "types": [
+    "trade",
+    "escort"
+   ],
+   "templates": [
+    "deliver",
+    "escort",
+    "guard_post",
+    "supply_runs",
+    "survey_mark",
+    "negotiate_deal",
+    "protect_witness"
+   ]
+  },
+  "can:craft": {
+   "group": "can",
+   "name": "craft",
+   "types": [
+    "repair",
+    "supply"
+   ],
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "sabotage_hunt",
+    "help_refugees",
+    "festival_help"
+   ]
+  },
+  "can:drink": {
+   "group": "can",
+   "name": "drink",
+   "types": [
+    "social",
+    "crime"
+   ],
+   "templates": [
+    "bounty",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "mediate_dispute",
+    "underground_job",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "apology",
+    "introduce_friend",
+    "rival_help",
+    "adult_jealousy"
+   ]
+  },
+  "can:sit": {
+   "group": "can",
+   "name": "sit",
+   "types": [
+    "social",
+    "personal"
+   ],
+   "templates": [
+    "mediate_dispute",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "can:repair": {
+   "group": "can",
+   "name": "repair",
+   "types": [
+    "repair",
+    "labour"
+   ],
+   "templates": [
+    "repair_job",
+    "gather",
+    "guard_post",
+    "sabotage_hunt",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "festival_help"
+   ]
+  },
+  "can:wash": {
+   "group": "can",
+   "name": "wash",
+   "types": [
+    "personal",
+    "social"
+   ],
+   "templates": [
+    "mediate_dispute",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "can:cook": {
+   "group": "can",
+   "name": "cook",
+   "types": [
+    "supply",
+    "personal"
+   ],
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "help_refugees",
+    "festival_help",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "can:fly": {
+   "group": "can",
+   "name": "fly",
+   "types": [
+    "escort",
+    "survey"
+   ],
+   "templates": [
+    "escort",
+    "explore_site",
+    "gather",
+    "guard_post",
+    "survey_mark",
+    "protect_witness"
+   ]
+  },
+  "can:sell": {
+   "group": "can",
+   "name": "sell",
+   "types": [
+    "trade",
+    "supply"
+   ],
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "survey_mark",
+    "negotiate_deal",
+    "help_refugees",
+    "festival_help"
+   ]
+  },
+  "can:read": {
+   "group": "can",
+   "name": "read",
+   "types": [
+    "mystery",
+    "survey"
+   ],
+   "templates": [
+    "explore_site",
+    "gather",
+    "survey_mark",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "expose_corruption"
+   ]
+  },
+  "can:look": {
+   "group": "can",
+   "name": "look",
+   "types": [
+    "mystery",
+    "survey"
+   ],
+   "templates": [
+    "explore_site",
+    "gather",
+    "survey_mark",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "expose_corruption"
+   ]
+  },
+  "can:trade": {
+   "group": "can",
+   "name": "trade",
+   "types": [
+    "trade",
+    "supply"
+   ],
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "survey_mark",
+    "negotiate_deal",
+    "help_refugees",
+    "festival_help"
+   ]
+  },
+  "can:buy": {
+   "group": "can",
+   "name": "buy",
+   "types": [
+    "trade",
+    "supply"
+   ],
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "survey_mark",
+    "negotiate_deal",
+    "help_refugees",
+    "festival_help"
+   ]
+  },
+  "can:pray": {
+   "group": "can",
+   "name": "pray",
+   "types": [
+    "relief",
+    "personal"
+   ],
+   "templates": [
+    "supply_runs",
+    "strange_illness",
+    "help_refugees",
+    "charity_drive",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "can:heal": {
+   "group": "can",
+   "name": "heal",
+   "types": [
+    "medical",
+    "relief"
+   ],
+   "templates": [
+    "rescue_stranded",
+    "supply_runs",
+    "strange_illness",
+    "help_refugees",
+    "charity_drive",
+    "family_matter",
+    "care_for_sick",
+    "farewell"
+   ]
+  },
+  "can:fight": {
+   "group": "can",
+   "name": "fight",
+   "types": [
+    "bounty",
+    "military"
+   ],
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "pick_a_side",
+    "hostage_talk"
+   ]
+  },
+  "can:hunt": {
+   "group": "can",
+   "name": "hunt",
+   "types": [
+    "bounty",
+    "supply"
+   ],
+   "templates": [
+    "deliver",
+    "bounty",
+    "clear_hostiles",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "help_refugees",
+    "festival_help"
+   ]
+  },
+  "can:farm": {
+   "group": "can",
+   "name": "farm",
+   "types": [
+    "supply",
+    "labour"
+   ],
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "guard_post",
+    "supply_runs",
+    "help_refugees",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "festival_help"
+   ]
+  },
+  "layer:ห้อง": {
+   "group": "layer",
+   "name": "ห้อง",
+   "types": [
+    "personal",
+    "witness"
+   ],
+   "templates": [
+    "false_witness",
+    "protect_witness",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "layer:ซากยาน": {
+   "group": "layer",
+   "name": "ซากยาน",
+   "types": [
+    "salvage",
+    "mystery"
+   ],
+   "templates": [
+    "find_item",
+    "explore_site",
+    "salvage_run",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "expose_corruption"
+   ]
+  },
+  "layer:ระบบดาว": {
+   "group": "layer",
+   "name": "ระบบดาว",
+   "types": [
+    "explore",
+    "survey"
+   ],
+   "templates": [
+    "explore_site",
+    "gather",
+    "salvage_run",
+    "survey_mark",
+    "unknown_signal",
+    "anomaly_probe"
+   ]
+  },
+  "layer:จุดตรึง": {
+   "group": "layer",
+   "name": "จุดตรึง",
+   "types": [
+    "escort",
+    "trade"
+   ],
+   "templates": [
+    "deliver",
+    "escort",
+    "guard_post",
+    "supply_runs",
+    "survey_mark",
+    "negotiate_deal",
+    "protect_witness"
+   ]
+  },
+  "layer:อาคาร": {
+   "group": "layer",
+   "name": "อาคาร",
+   "types": [
+    "job_board",
+    "legal"
+   ],
+   "templates": [
+    "deliver",
+    "escort",
+    "find_item",
+    "murder_case",
+    "forged_papers",
+    "false_witness",
+    "protect_witness",
+    "free_the_bonded",
+    "expose_corruption"
+   ]
+  },
+  "layer:สถานี": {
+   "group": "layer",
+   "name": "สถานี",
+   "types": [
+    "missing",
+    "trade"
+   ],
+   "templates": [
+    "deliver",
+    "find_item",
+    "supply_runs",
+    "survey_mark",
+    "missing_person",
+    "theft_trace",
+    "vanished_ship",
+    "negotiate_deal",
+    "lost_keepsake"
+   ]
+  },
+  "layer:ดาว": {
+   "group": "layer",
+   "name": "ดาว",
+   "types": [
+    "explore",
+    "survey"
+   ],
+   "templates": [
+    "explore_site",
+    "gather",
+    "salvage_run",
+    "survey_mark",
+    "unknown_signal",
+    "anomaly_probe"
+   ]
+  },
+  "layer:ค่าย": {
+   "group": "layer",
+   "name": "ค่าย",
+   "types": [
+    "military",
+    "relief"
+   ],
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "supply_runs",
+    "strange_illness",
+    "help_refugees",
+    "pick_a_side",
+    "charity_drive",
+    "hostage_talk",
+    "family_matter",
+    "farewell"
+   ]
+  },
+  "layer:ยาน": {
+   "group": "layer",
+   "name": "ยาน",
+   "types": [
+    "escort",
+    "repair"
+   ],
+   "templates": [
+    "escort",
+    "repair_job",
+    "guard_post",
+    "sabotage_hunt",
+    "protect_witness"
+   ]
+  },
+  "layer:ทางเดิน": {
+   "group": "layer",
+   "name": "ทางเดิน",
+   "types": [
+    "witness",
+    "mystery"
+   ],
+   "templates": [
+    "explore_site",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "protect_witness",
+    "expose_corruption"
+   ]
+  },
+  "layer:ย่าน": {
+   "group": "layer",
+   "name": "ย่าน",
+   "types": [
+    "job_board",
+    "social"
+   ],
+   "templates": [
+    "deliver",
+    "escort",
+    "find_item",
+    "mediate_dispute",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "apology",
+    "introduce_friend",
+    "rival_help",
+    "adult_jealousy"
+   ]
+  },
+  "layer:เหมือง": {
+   "group": "layer",
+   "name": "เหมือง",
+   "types": [
+    "labour",
+    "hazard"
+   ],
+   "templates": [
+    "escort",
+    "clear_hostiles",
+    "repair_job",
+    "gather",
+    "salvage_run",
+    "guard_post",
+    "anomaly_probe",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "festival_help"
+   ]
+  },
+  "layer:ดาวเคราะห์": {
+   "group": "layer",
+   "name": "ดาวเคราะห์",
+   "types": [
+    "explore",
+    "survey"
+   ],
+   "templates": [
+    "explore_site",
+    "gather",
+    "salvage_run",
+    "survey_mark",
+    "unknown_signal",
+    "anomaly_probe"
+   ]
+  },
+  "layer:สถานีกลาง": {
+   "group": "layer",
+   "name": "สถานีกลาง",
+   "types": [
+    "trade",
+    "job_board"
+   ],
+   "templates": [
+    "deliver",
+    "escort",
+    "find_item",
+    "supply_runs",
+    "survey_mark",
+    "negotiate_deal"
+   ]
+  },
+  "layer:เมือง": {
+   "group": "layer",
+   "name": "เมือง",
+   "types": [
+    "job_board",
+    "politics"
+   ],
+   "templates": [
+    "deliver",
+    "escort",
+    "find_item",
+    "faction_secret",
+    "mediate_dispute",
+    "negotiate_deal",
+    "pick_a_side",
+    "campaign_help",
+    "strike_arbiter",
+    "expose_corruption"
+   ]
+  },
+  "layer:ชุมชน": {
+   "group": "layer",
+   "name": "ชุมชน",
+   "types": [
+    "relief",
+    "social"
+   ],
+   "templates": [
+    "supply_runs",
+    "strange_illness",
+    "mediate_dispute",
+    "help_refugees",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "family_matter",
+    "apology",
+    "introduce_friend",
+    "rival_help",
+    "farewell",
+    "adult_jealousy"
+   ]
+  },
+  "layer:ระบบที่ยังไม่ถูกสำรวจ": {
+   "group": "layer",
+   "name": "ระบบที่ยังไม่ถูกสำรวจ",
+   "types": [
+    "explore",
+    "survey"
+   ],
+   "templates": [
+    "explore_site",
+    "gather",
+    "salvage_run",
+    "survey_mark",
+    "unknown_signal",
+    "anomaly_probe"
+   ]
+  },
+  "layer:อาณานิคม": {
+   "group": "layer",
+   "name": "อาณานิคม",
+   "types": [
+    "supply",
+    "politics"
+   ],
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "faction_secret",
+    "mediate_dispute",
+    "negotiate_deal",
+    "help_refugees",
+    "pick_a_side",
+    "campaign_help",
+    "strike_arbiter",
+    "expose_corruption",
+    "festival_help"
+   ]
+  },
+  "layer:ฐานทัพ": {
+   "group": "layer",
+   "name": "ฐานทัพ",
+   "types": [
+    "military",
+    "bounty"
+   ],
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "pick_a_side",
+    "hostage_talk"
+   ]
+  },
+  "layer:อาณาเขต": {
+   "group": "layer",
+   "name": "อาณาเขต",
+   "types": [
+    "politics",
+    "military"
+   ],
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "faction_secret",
+    "mediate_dispute",
+    "negotiate_deal",
+    "pick_a_side",
+    "campaign_help",
+    "strike_arbiter",
+    "expose_corruption",
+    "hostage_talk"
+   ]
+  },
+  "layer:นครยาน": {
+   "group": "layer",
+   "name": "นครยาน",
+   "types": [
+    "trade",
+    "crime"
+   ],
+   "templates": [
+    "deliver",
+    "bounty",
+    "supply_runs",
+    "survey_mark",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "negotiate_deal",
+    "underground_job",
+    "hostage_talk"
+   ]
+  },
+  "layer:หมู่บ้าน": {
+   "group": "layer",
+   "name": "หมู่บ้าน",
+   "types": [
+    "supply",
+    "relief"
+   ],
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "strange_illness",
+    "help_refugees",
+    "charity_drive",
+    "festival_help",
+    "family_matter",
+    "farewell"
+   ]
+  },
+  "layer:ป้อม": {
+   "group": "layer",
+   "name": "ป้อม",
+   "types": [
+    "military",
+    "bounty"
+   ],
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "pick_a_side",
+    "hostage_talk"
+   ]
+  },
+  "layer:วัด": {
+   "group": "layer",
+   "name": "วัด",
+   "types": [
+    "relief",
+    "personal"
+   ],
+   "templates": [
+    "supply_runs",
+    "strange_illness",
+    "help_refugees",
+    "charity_drive",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "layer:ป่า": {
+   "group": "layer",
+   "name": "ป่า",
+   "types": [
+    "hazard",
+    "bounty"
+   ],
+   "templates": [
+    "escort",
+    "bounty",
+    "clear_hostiles",
+    "salvage_run",
+    "anomaly_probe"
+   ]
+  },
+  "layer:ท่าเรือ": {
+   "group": "layer",
+   "name": "ท่าเรือ",
+   "types": [
+    "trade",
+    "escort"
+   ],
+   "templates": [
+    "deliver",
+    "escort",
+    "guard_post",
+    "supply_runs",
+    "survey_mark",
+    "negotiate_deal",
+    "protect_witness"
+   ]
+  },
+  "layer:ตึก": {
+   "group": "layer",
+   "name": "ตึก",
+   "types": [
+    "job_board",
+    "legal"
+   ],
+   "templates": [
+    "deliver",
+    "escort",
+    "find_item",
+    "murder_case",
+    "forged_papers",
+    "false_witness",
+    "protect_witness",
+    "free_the_bonded",
+    "expose_corruption"
+   ]
+  },
+  "layer:ชั้น": {
+   "group": "layer",
+   "name": "ชั้น",
+   "types": [
+    "personal",
+    "mystery"
+   ],
+   "templates": [
+    "explore_site",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "expose_corruption",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "layer:สวน": {
+   "group": "layer",
+   "name": "สวน",
+   "types": [
+    "social",
+    "personal"
+   ],
+   "templates": [
+    "mediate_dispute",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "layer:ถนน": {
+   "group": "layer",
+   "name": "ถนน",
+   "types": [
+    "escort",
+    "crime"
+   ],
+   "templates": [
+    "escort",
+    "bounty",
+    "guard_post",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "protect_witness",
+    "underground_job",
+    "hostage_talk"
+   ]
+  },
+  "layer:เขต": {
+   "group": "layer",
+   "name": "เขต",
+   "types": [
+    "politics",
+    "labour"
+   ],
+   "templates": [
+    "repair_job",
+    "gather",
+    "guard_post",
+    "faction_secret",
+    "mediate_dispute",
+    "negotiate_deal",
+    "underground_job",
+    "pick_a_side",
+    "campaign_help",
+    "strike_arbiter",
+    "free_the_bonded",
+    "expose_corruption",
+    "festival_help"
+   ]
+  },
+  "layer:ตลาด": {
+   "group": "layer",
+   "name": "ตลาด",
+   "types": [
+    "trade",
+    "supply"
+   ],
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "survey_mark",
+    "negotiate_deal",
+    "help_refugees",
+    "festival_help"
+   ]
+  },
+  "layer:_other": {
+   "group": "layer",
+   "name": "_other",
+   "types": [
+    "job_board",
+    "social"
+   ],
+   "templates": [
+    "deliver",
+    "escort",
+    "find_item",
+    "mediate_dispute",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "apology",
+    "introduce_friend",
+    "rival_help",
+    "adult_jealousy"
+   ]
+  },
+  "faction:gov": {
+   "group": "faction",
+   "name": "gov",
+   "types": [
+    "politics",
+    "legal"
+   ],
+   "templates": [
+    "murder_case",
+    "faction_secret",
+    "forged_papers",
+    "false_witness",
+    "mediate_dispute",
+    "negotiate_deal",
+    "protect_witness",
+    "pick_a_side",
+    "campaign_help",
+    "strike_arbiter",
+    "free_the_bonded",
+    "expose_corruption"
+   ]
+  },
+  "faction:corp": {
+   "group": "faction",
+   "name": "corp",
+   "types": [
+    "trade",
+    "faction"
+   ],
+   "templates": [
+    "deliver",
+    "supply_runs",
+    "survey_mark",
+    "faction_secret",
+    "shadow_tail",
+    "mediate_dispute",
+    "negotiate_deal",
+    "pick_a_side",
+    "old_grudge"
+   ]
+  },
+  "faction:military": {
+   "group": "faction",
+   "name": "military",
+   "types": [
+    "military",
+    "bounty"
+   ],
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "pick_a_side",
+    "hostage_talk"
+   ]
+  },
+  "faction:criminal": {
+   "group": "faction",
+   "name": "criminal",
+   "types": [
+    "crime",
+    "bounty"
+   ],
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "underground_job",
+    "hostage_talk"
+   ]
+  },
+  "faction:religion": {
+   "group": "faction",
+   "name": "religion",
+   "types": [
+    "relief",
+    "mystery"
+   ],
+   "templates": [
+    "explore_site",
+    "supply_runs",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "help_refugees",
+    "charity_drive",
+    "expose_corruption",
+    "family_matter",
+    "farewell"
+   ]
+  },
+  "faction:political": {
+   "group": "faction",
+   "name": "political",
+   "types": [
+    "politics",
+    "social"
+   ],
+   "templates": [
+    "faction_secret",
+    "mediate_dispute",
+    "negotiate_deal",
+    "pick_a_side",
+    "campaign_help",
+    "strike_arbiter",
+    "charity_drive",
+    "expose_corruption",
+    "hostage_talk",
+    "festival_help",
+    "apology",
+    "introduce_friend",
+    "rival_help",
+    "adult_jealousy"
+   ]
+  },
+  "faction:finance": {
+   "group": "faction",
+   "name": "finance",
+   "types": [
+    "trade",
+    "legal"
+   ],
+   "templates": [
+    "deliver",
+    "supply_runs",
+    "survey_mark",
+    "murder_case",
+    "forged_papers",
+    "false_witness",
+    "negotiate_deal",
+    "protect_witness",
+    "free_the_bonded",
+    "expose_corruption"
+   ]
+  },
+  "faction:other": {
+   "group": "faction",
+   "name": "other",
+   "types": [
+    "faction",
+    "social"
+   ],
+   "templates": [
+    "faction_secret",
+    "shadow_tail",
+    "mediate_dispute",
+    "negotiate_deal",
+    "pick_a_side",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "old_grudge",
+    "apology",
+    "introduce_friend",
+    "rival_help",
+    "adult_jealousy"
+   ]
+  },
+  "job:any": {
+   "group": "job",
+   "name": "งานประจำของคนในเรื่อง",
+   "types": [
+    "labour",
+    "job_board",
+    "personal"
+   ],
+   "templates": [
+    "deliver",
+    "escort",
+    "find_item",
+    "repair_job",
+    "gather",
+    "guard_post",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "festival_help",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "goal:reconcile": {
+   "group": "goal",
+   "name": "คืนดีกับ {who}",
+   "types": [
+    "personal",
+    "social"
+   ],
+   "templates": [
+    "mediate_dispute",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "goal:revenge": {
+   "group": "goal",
+   "name": "เอาคืน {who}",
+   "types": [
+    "personal",
+    "faction"
+   ],
+   "templates": [
+    "faction_secret",
+    "shadow_tail",
+    "mediate_dispute",
+    "negotiate_deal",
+    "pick_a_side",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "goal:keep_away": {
+   "group": "goal",
+   "name": "อยู่ให้ห่าง {who}",
+   "types": [
+    "personal",
+    "witness"
+   ],
+   "templates": [
+    "false_witness",
+    "protect_witness",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "goal:save_money": {
+   "group": "goal",
+   "name": "เก็บเงินให้ได้ {n}",
+   "types": [
+    "personal",
+    "labour"
+   ],
+   "templates": [
+    "repair_job",
+    "gather",
+    "guard_post",
+    "underground_job",
+    "strike_arbiter",
+    "free_the_bonded",
+    "festival_help",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "goal:visit": {
+   "group": "goal",
+   "name": "ไปหา {who}",
+   "types": [
+    "personal",
+    "social"
+   ],
+   "templates": [
+    "mediate_dispute",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "goal:leave_town": {
+   "group": "goal",
+   "name": "ย้ายออกจากเมือง",
+   "types": [
+    "personal",
+    "escort"
+   ],
+   "templates": [
+    "escort",
+    "guard_post",
+    "protect_witness",
+    "npc_favour",
+    "family_matter",
+    "old_grudge",
+    "closer_bond",
+    "lost_keepsake",
+    "apology",
+    "introduce_friend",
+    "care_for_sick",
+    "rival_help",
+    "farewell",
+    "adult_tryst",
+    "adult_secret_gift",
+    "adult_jealousy"
+   ]
+  },
+  "news:war": {
+   "group": "news",
+   "name": "war",
+   "types": [
+    "military",
+    "relief"
+   ],
+   "templates": [
+    "bounty",
+    "clear_hostiles",
+    "guard_post",
+    "supply_runs",
+    "strange_illness",
+    "help_refugees",
+    "pick_a_side",
+    "charity_drive",
+    "hostage_talk",
+    "family_matter",
+    "farewell"
+   ]
+  },
+  "news:plague": {
+   "group": "news",
+   "name": "plague",
+   "types": [
+    "medical",
+    "relief"
+   ],
+   "templates": [
+    "rescue_stranded",
+    "supply_runs",
+    "strange_illness",
+    "help_refugees",
+    "charity_drive",
+    "family_matter",
+    "care_for_sick",
+    "farewell"
+   ]
+  },
+  "news:shortage": {
+   "group": "news",
+   "name": "shortage",
+   "types": [
+    "supply",
+    "trade"
+   ],
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "survey_mark",
+    "negotiate_deal",
+    "help_refugees",
+    "festival_help"
+   ]
+  },
+  "news:crime": {
+   "group": "news",
+   "name": "crime",
+   "types": [
+    "crime",
+    "legal"
+   ],
+   "templates": [
+    "bounty",
+    "murder_case",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "stash_clue",
+    "false_witness",
+    "protect_witness",
+    "underground_job",
+    "free_the_bonded",
+    "expose_corruption",
+    "hostage_talk"
+   ]
+  },
+  "news:festival": {
+   "group": "news",
+   "name": "festival",
+   "types": [
+    "social",
+    "supply"
+   ],
+   "templates": [
+    "deliver",
+    "repair_job",
+    "gather",
+    "supply_runs",
+    "mediate_dispute",
+    "help_refugees",
+    "campaign_help",
+    "charity_drive",
+    "hostage_talk",
+    "festival_help",
+    "apology",
+    "introduce_friend",
+    "rival_help",
+    "adult_jealousy"
+   ]
+  },
+  "news:accident": {
+   "group": "news",
+   "name": "accident",
+   "types": [
+    "rescue",
+    "repair"
+   ],
+   "templates": [
+    "repair_job",
+    "rescue_stranded",
+    "missing_person",
+    "sabotage_hunt",
+    "vanished_ship"
+   ]
+  },
+  "news:election": {
+   "group": "news",
+   "name": "election",
+   "types": [
+    "politics",
+    "social"
+   ],
+   "templates": [
+    "faction_secret",
+    "mediate_dispute",
+    "negotiate_deal",
+    "pick_a_side",
+    "campaign_help",
+    "strike_arbiter",
+    "charity_drive",
+    "expose_corruption",
+    "hostage_talk",
+    "festival_help",
+    "apology",
+    "introduce_friend",
+    "rival_help",
+    "adult_jealousy"
+   ]
+  },
+  "news:discovery": {
+   "group": "news",
+   "name": "discovery",
+   "types": [
+    "explore",
+    "survey"
+   ],
+   "templates": [
+    "explore_site",
+    "gather",
+    "salvage_run",
+    "survey_mark",
+    "unknown_signal",
+    "anomaly_probe"
+   ]
+  },
+  "news:rumour": {
+   "group": "news",
+   "name": "rumour",
+   "types": [
+    "mystery",
+    "missing"
+   ],
+   "templates": [
+    "find_item",
+    "explore_site",
+    "unknown_signal",
+    "murder_case",
+    "missing_person",
+    "anomaly_probe",
+    "faction_secret",
+    "forged_papers",
+    "theft_trace",
+    "sabotage_hunt",
+    "shadow_tail",
+    "strange_illness",
+    "stash_clue",
+    "false_witness",
+    "vanished_ship",
+    "expose_corruption",
+    "lost_keepsake"
+   ]
+  }
+ }
+}

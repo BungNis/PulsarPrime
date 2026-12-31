@@ -30,6 +30,8 @@ V2_RECALL_CHARS    = 7200      # plan 2.6.2: measured 2026-09-30 — at 3,600 a 
                                # the kept block in about one turn → it reset on 22/30 turns and layer B changed
                                # every turn. 7,200 lets it grow append-only through a scene (cached ≈ 2% price).
 
+_FAR_OUT = set()                                          # FARPLACE 12-29 · (save, epoch, name) being asked about right now
+
 class V2Host:
     def __init__(self, db: Path, cfg: dict):
         self.db, self.cfg = Path(db), dict(cfg)
@@ -86,15 +88,29 @@ class V2Host:
     def abs_min(self, index: dict) -> int:
         return absolute_minutes(index)
 
+    def _calendar_now(self, index: dict):
+        """SIAMFIX 12-29 · the world's own months and today's date for the time parser (a skip to "วันที่ 13 มีนาคม")."""
+        try:
+            from web.v2 import worldcal, routine
+            d = worldcal.date_of(self.db, self.abs_min(index) // 1440)
+            months = [m for m in routine.calendar(self.db).get("months") or [] if int(m.get("days", 0)) > 0]
+            self.cfg["time_calendar"] = {"months": months, "today": {"month": d["month"], "dom": d["dom"], "year": d["year"]}} if "month" in d else None
+        except Exception:
+            self.cfg["time_calendar"] = None
+
     def parse_skip(self, text: str, now_clock: int = None):
+        self._calendar_now(self.load_index())
         return parse_player_timeskip_ex(text, self.cfg, now_clock=now_clock)   # TSKIP · the hour reads soft/wake lines
 
     def jump_clock(self, index: dict, ev: dict) -> int:
         """TSKIP T6 · the Auditor's `time` label (receipt-checked) → the same gate a stated skip goes through: the hour it
         lands on (+ the next day), or a length. Returns the minutes moved."""
         tp = {"days": 1} if ev.get("days") else ({"minutes": int(ev["min"])} if ev.get("min") else {})
-        return int(apply_date({"pacing": "skip", "time_passed": tp, "skip_to": ev.get("to") or ""}, index, self.cfg,
-                              player_input="", debt_min=H.clock_debt(self.db)) or 0)
+        m = apply_date({"pacing": "skip", "time_passed": tp, "skip_to": ev.get("to") or ""}, index, self.cfg,
+                       player_input="", debt_min=H.clock_debt(self.db))
+        if int(index.get("last_debt_paid_min", 0) or 0) > 0:      # SHIPPLAY 12-27 · paid here too — it was charged again next turn
+            H.clear_clock_debt(self.db)
+        return int(m or 0)
 
     def advance_clock(self, index: dict, pace: str, size: str, player_input: str, minutes=None) -> int:
         """THE clock gate, once per turn: v1's apply_pacing (the player's stated skip outranks the
@@ -104,6 +120,7 @@ class V2Host:
         payload = {"pacing": pace, "action_scale": size}
         if minutes is not None:                          # NODETIME · an explicit 0 belongs to an observation turn
             payload["action_minutes"] = int(minutes)
+        self._calendar_now(index)
         m = apply_date(payload, index, self.cfg,
                        player_input=player_input, debt_min=H.clock_debt(self.db))
         if int(index.get("last_debt_paid_min", 0) or 0) > 0:
@@ -114,6 +131,7 @@ class V2Host:
         """6C · the minutes advance_clock WOULD move for this line — on a copy of the index, nothing written (the size
         decides whether the turn stops for the pre-skip window first)."""
         import copy
+        self._calendar_now(index)
         return int(apply_date({"pacing": "skip", "action_scale": "none"}, copy.deepcopy(index), self.cfg,
                               player_input=player_input, debt_min=H.clock_debt(self.db)) or 0)
 
@@ -125,6 +143,10 @@ class V2Host:
 
     def snapshot(self, turn: int):
         H.snapshot_turn(self.db, turn)
+        H.turn_open(self.db, turn, getattr(self, "turn_line", ""))      # CRASH 12-29
+
+    def turn_over(self):
+        H.turn_close(self.db)
 
     def restore(self, turn: int):
         H.restore_snapshot(self.db, turn)      # replays the author log + bumps the epoch (phase 0)
@@ -411,8 +433,15 @@ class V2Host:
         H.log_turn(turn, player_input, "", auditor_out, narration, index, self.db, "")
 
     def after_turn(self, turn, player_input, narration, auditor_out, open_slots: dict, speech: dict = None):
+        circle = None                                    # TRUEHEART 12-27 · what they said about sharing is in the prose, not in the plan made before it
+        try:
+            from web.v2 import circle as _CI
+            from web.v2.scene import Save as _S
+            circle = _CI.reader(_S(self.db), H.absolute_minutes(H.load_index(self.db)))
+        except Exception as _e:
+            _swallow("v2.circle", _e)
         H.enqueue_tag_job(self.db, turn, player_input, narration, auditor_out, self.sec, self.cfg,
-                        v2_net={"ticket": H.bg_ticket(self.db, turn), "open": open_slots, "speech": speech})
+                        v2_net={"ticket": H.bg_ticket(self.db, turn), "open": open_slots, "speech": speech, "circle": circle})
         try:                                             # PLAYAID R · one recap every `every` (5) logged turns
             from web.v2 import recap as _RC
             _RC.ensure(self, self.db, H.all_logged_turns(self.db))
@@ -433,6 +462,54 @@ class V2Host:
                           timeout=V2_AUDITOR_TIMEOUT, retries=1, tag="v2_gate",
                           deadline=float(self.cfg.get("v2_auditor_budget", V2_AUDITOR_BUDGET) or 0) or None)
 
+    def chronicle_call(self, msgs):
+        """CHRONICLE 12-29 · the ledger's one JSON call after a skip (web/v2/chronicle.py) — same model as the gate's."""
+        if (self.db / H.TEST_CAMPAIGN_MARKER).exists() and not getattr(self, "chronicle_test", False):
+            return None                                   # a test save spends no call unless the test asks for it
+        payload = {"model": self.sec["model"], "temperature": 0.3, "messages": msgs,
+                   "response_format": {"type": "json_object"}, "stream": False}
+        return H._chat_json(self.sec["url"], payload, {"Authorization": f"Bearer {self.sec['api_key']}"},
+                          timeout=V2_AUDITOR_TIMEOUT, retries=1, tag="v2_chronicle",
+                          valid=lambda o: isinstance(o, dict) and any(isinstance(o.get(k), list) for k in ("projects", "answers", "ripples")))
+
+    def worldline_call(self, msgs):
+        """WORLDLINE 12-29 · what became of the events that play has touched (web/v2/worldline.py) — same model as the ledger's."""
+        if (self.db / H.TEST_CAMPAIGN_MARKER).exists() and not getattr(self, "chronicle_test", False):
+            return None
+        payload = {"model": self.sec["model"], "temperature": 0.3, "messages": msgs, "response_format": {"type": "json_object"}, "stream": False}
+        return H._chat_json(self.sec["url"], payload, {"Authorization": f"Bearer {self.sec['api_key']}"}, timeout=V2_AUDITOR_TIMEOUT, retries=1,
+                            tag="v2_worldline", valid=lambda o: isinstance(o, dict) and isinstance(o.get("rows"), list))
+
+    def worldline_ask(self, msgs):
+        """WORLDLINE 12-29 · naming pages, copying dated facts out of one, tying them into causes (web/v2/worldline_src.py)."""
+        payload = {"model": self.sec["model"], "temperature": 0.1, "messages": msgs, "response_format": {"type": "json_object"}, "stream": False}
+        return H._chat_json(self.sec["url"], payload, {"Authorization": f"Bearer {self.sec['api_key']}"}, timeout=V2_AUDITOR_TIMEOUT, retries=1, tag="v2_worldline_src")
+
+    def worldline_day(self, save, now_min: int, turn: int):
+        """The day's settling after an ordinary turn: in the background, dropped when the turn is undone (as gate_day)."""
+        from web.v2 import worldline as WL
+        ticket = H.bg_ticket(self.db, turn)
+
+        def job():
+            try:
+                WL.advance(save, now_min, turn, self.worldline_call, self.record, guard=lambda fn: H.bg_write_guard(self.db, ticket, fn))
+            except Exception as e:
+                _swallow("v2.worldline", e)
+            try:                                             # nearly played out: the next years, from their pages, while the player plays on
+                llm = getattr(self, "worldline_llm", None) or (None if (self.db / H.TEST_CAMPAIGN_MARKER).exists() else self.worldline_ask)
+                if llm and H.bg_write_guard(self.db, ticket, lambda: WL.asked(self.db, now_min)):
+                    from web.v2 import worldline_src as SRC
+                    got = SRC.more(save, llm, now_min)
+                    if got:
+                        H.bg_write_guard(self.db, ticket, lambda: bool(SRC.lay(self.db, got, reviewed=False)))
+                    self.record({"tag": "v2_worldline_more", "turn": turn, "got": len(got["doc"]["events"]) if got else 0})
+            except Exception as e:
+                _swallow("v2.worldline_more", e)
+        if getattr(self, "gate_sync", False):
+            job()
+            return
+        threading.Thread(target=job, daemon=True, name="v2-worldline").start()
+
     def peak_call(self, msgs):
         """PEAKCATCH 12-07 · the one short JSON read after the prose of an intimate turn (v2/peakcatch.py). Same model and
         timeout as the gate's call, but no retry: it runs in the player's wait, so a miss costs nothing and waits once."""
@@ -440,6 +517,14 @@ class V2Host:
                    "response_format": {"type": "json_object"}, "stream": False}
         return H._chat_json(self.sec["url"], payload, {"Authorization": f"Bearer {self.sec['api_key']}"},
                           timeout=min(V2_AUDITOR_TIMEOUT, 30), retries=0, tag="v2_peakcheck")
+
+    def mend_call(self, msgs):
+        """PLOTFIX 12-26 · Thai words for the foreign ones that slipped into the prose — only on a turn that has some. In the
+        player's wait: short timeout, no retry, a miss leaves the prose as it was."""
+        payload = {"model": self.sec["model"], "temperature": 0.0, "messages": msgs,
+                   "response_format": {"type": "json_object"}, "stream": False}
+        return H._chat_json(self.sec["url"], payload, {"Authorization": f"Bearer {self.sec['api_key']}"},
+                          timeout=3, retries=0, tag="v2_mend", deadline=3)   # owner 12-26: no added call may hold the player over 3 s
 
     def gate_day(self, save, now_min: int, turn: int):
         """v2 5E.2 · the day's ONE off-scene call (web/v2/gate.py), after the turn and in the background: the player never
@@ -456,11 +541,70 @@ class V2Host:
                            guard=lambda fn: H.bg_write_guard(self.db, ticket, fn))
             except Exception as e:
                 _swallow("v2.gate", e)
+            try:                                             # CHRONICLE 12-29 · a game week played day by day
+                from web.v2 import chronicle as CH
+                if CH.weekly_due(self.db, now_min):
+                    last = CH.load(self.db)["day"]
+                    CH.update(save, self.chronicle_call, t0=int(last or 0) * 1440, t1=now_min, turn=turn, turns=self.recent_turns(8),
+                              record=self.record, guard=lambda fn: H.bg_write_guard(self.db, ticket, fn))
+            except Exception as e:
+                _swallow("v2.chronicle", e)
         if getattr(self, "gate_sync", False):
             job()
             return
         threading.Thread(target=job, daemon=True, name="v2-gate").start()
 
+
+    def far_places(self, save, turn: int, now_min: int):
+        """FARPLACE 12-29 · where the real places the story named lie (web/v2/farplace.py): one call for all of them, in the
+        background behind the epoch guard, never twice in one turn. A test save spends no call unless it hands a model (`far_llm`)."""
+        from web.v2 import farplace as FP
+        names = FP.due(save, now_min)
+        ticket = H.bg_ticket(self.db, turn)
+        key = (str(self.db), ticket["epoch"])            # one call per name: a fast next turn must not ask again while the first is out
+        names = [n for n in names if (*key, n) not in _FAR_OUT]
+        if not names:
+            return
+        llm = getattr(self, "far_llm", None)
+        if llm is None:
+            if (self.db / H.TEST_CAMPAIGN_MARKER).exists():
+                return
+            llm = self.far_call
+        tctx = dict(H.timing_snapshot(self.db), turn=turn, engine="v2")
+        msgs = FP.messages(save, names, now_min, self.recent_turns(4))
+        _FAR_OUT.update((*key, n) for n in names)
+
+        def job():
+            try:
+                ask()
+            finally:
+                _FAR_OUT.difference_update((*key, n) for n in names)
+
+        def ask():
+            H.timing_bind(tctx)
+            try:
+                raw = llm(msgs)
+            except Exception as e:                        # the line is down: nothing is counted against the names
+                _swallow("v2.far_places", e)
+                return
+            try:
+                got = FP.check(raw, save, names, now_min)
+                made = H.bg_write_guard(self.db, ticket, lambda: FP.apply(save, got, names, turn, now_min))
+                self.record({"tag": "v2_far_places", "turn": turn, "names": names, "got": sorted(got), "made": made})
+            except Exception as e:
+                _swallow("v2.far_places", e)
+        if getattr(self, "gate_sync", False):
+            job()
+            return
+        threading.Thread(target=job, daemon=True, name="v2-far").start()
+
+    def far_call(self, msgs):
+        """FARPLACE 12-29 · the one JSON call that says where a real place lies — same model as the gate's."""
+        payload = {"model": self.sec["model"], "temperature": 0.0, "messages": msgs,
+                   "response_format": {"type": "json_object"}, "stream": False}
+        return H._chat_json(self.sec["url"], payload, {"Authorization": f"Bearer {self.sec['api_key']}"},
+                          timeout=V2_AUDITOR_TIMEOUT, retries=1, tag="v2_far",
+                          valid=lambda o: isinstance(o, dict) and isinstance(o.get("places"), list))
 
     def shadow_layers(self, save, turn: int):
         """LIVINGWORLD W1 · which author layer names are settlements (web/v2/shadow.py): ONE call with the secondary model per
@@ -592,12 +736,22 @@ def v2_stream(db: Path, cfg: dict, t_turn: float, make_gen, after=None, mend: bo
                 if stop:                         # nothing ran, nothing was billed — the page gives the line back
                     H._release_turn(str(db), key)
                     return
+            cut = H.take_recovered(db)           # CRASH 12-29 · put back at the door of this request (snapshots._recover_first), not told yet
+            if cut:
+                yield f"data: {json.dumps({'type': 'turn_recovered', 'turn': cut['turn']}, ensure_ascii=False)}\n\n"
             try:                                 # FANFIC2 H5 · what the background made since the last turn: one small line, counts only
                 from web.v2.canon import ahead as CAH
                 made = CAH.news(db)
             except Exception as e:
                 _swallow("canon.news", e)
                 made = {}
+            try:                                 # REALFOLK 12-30 · the same line for real people whose card came in
+                from web.v2 import realfolk as RF
+                made = made or {**RF.news(db)}
+                if made and RF.enabled(db):
+                    made["real"] = True
+            except Exception as e:
+                _swallow("realfolk.news", e)
             gen = make_gen(host)
         except BaseException:
             H._release_turn(str(db), key)
@@ -630,6 +784,11 @@ def v2_stream(db: Path, cfg: dict, t_turn: float, make_gen, after=None, mend: bo
                 CAH.after_turn(db)
             except Exception as e:
                 _swallow("canon.ahead", e)
+            try:                             # REALFOLK 12-30 · whoever truly lived and was met now gets their card from the records
+                from web.v2 import realfolk as RF
+                RF.after_turn(db)
+            except Exception as e:
+                _swallow("realfolk.after_turn", e)
 
     g._turn_claim_streaming = True
     res = Response(stream(), mimetype="text/event-stream",

@@ -253,7 +253,7 @@ def due_of(save, aid, t_min: int):
 _REACH = {}
 
 
-def nearest(save, aid, frm, need_can=(), *, tag=None):
+def nearest(save, aid, frm, need_can=(), *, tag=None, only=None):
     """The closest place `aid` can WALK to from `frm` (itself counts, 0 min) whose can ⊇ need_can — or that carries `tag`.
     WHY: the fallbacks below used to scan the whole world alphabetically (fine in a one-town world; in a 350-place galaxy a
     spaceship crew walked to the first bar by name, on another planet). Beyond table()['errand_max_min'] it is not an errand
@@ -273,7 +273,7 @@ def nearest(save, aid, frm, need_can=(), *, tag=None):
     best = None
     for p in sorted(d):
         m = d[p]
-        if p not in save.places or (cap is not None and m > cap):
+        if p not in save.places or (cap is not None and m > cap) or (only is not None and p not in only):
             continue
         pl = save.places[p]
         if (tag and tag in (pl.get("tags") or [])) or (not tag and need <= set(pl.get("can") or [])):
@@ -282,7 +282,30 @@ def nearest(save, aid, frm, need_can=(), *, tag=None):
     return best[1] if best else None
 
 
+def settle(save, aid, place):
+    """HOMES 12-29 · where a person met at `place` lives: the nearest bed, else the town around the place (a school or a palace on a map with no
+    bed drawn: a girl met there had no home, never ate, never slept, and was dying after a two-week skip). None in the wild: nobody lives there."""
+    h = nearest(save, aid, place, {"sleep"})
+    if h:
+        return h
+    from . import atlas, population as POP, shadow as SH
+    kinds, towns = SH.layers(save), set(POP.settlements(save))
+    up = [p for p in atlas.chain(save, place) if p in save.places
+          and (p in towns or kinds.get(save.places[p].get("layer_name")) == "settlement")]
+    return up[-1] if up else None                        # the outermost: a world may label its buildings lived-in too
+
+
 def place_for(save, aid, fn: str, r: dict = None):
+    """Where `fn` takes them — and, while they stay somewhere else (away.lodge), there instead of anywhere in their own home."""
+    p = _place_for(save, aid, fn, r)
+    if str(fn or "").startswith("with:") or fn == "work":
+        return p
+    from . import away as AW
+    lod = AW.lodge(save, aid)
+    return lod if lod and (p is None or fn in ("sleep", "home") or AW.at_home(save, aid, p)) else p
+
+
+def _place_for(save, aid, fn: str, r: dict = None):
     """A place function → a real place id (or None when the world has no such place):
     the person's own map first · work → a place tagged with the job's workplace · sleep/home → their home ·
     eat → somewhere that serves food (where they work first) · leisure → somewhere to talk."""
@@ -314,7 +337,9 @@ def place_for(save, aid, fn: str, r: dict = None):
                 return p
         # somewhere public that serves food (eats + talks: an inn, a canteen) before someone else's kitchen — the first
         # dry run sent the apple boy to eat at the smith's house because 'forge' sorts before 'inn'
-        return (nearest(save, aid, here, {"eat", "talk"}) or nearest(save, aid, here, {"eat"})) if here else None
+        # HOMES 12-29 · no food place on this part of the map: the household feeds its own, when it is within an errand's walk
+        return (nearest(save, aid, here, {"eat", "talk"}) or nearest(save, aid, here, {"eat"})
+                or nearest(save, aid, here, only={own.get("home"), own.get("sleep"), card.get("home")} - {None})) if here else None
     if fn == "leisure":
         if "talk" in (save.places.get(card.get("home")) or {}).get("can", []):
             return card.get("home")

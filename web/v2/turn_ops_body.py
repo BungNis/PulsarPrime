@@ -78,6 +78,11 @@ def brain_picks(host, tc, bc):
                         host.record({"tag": "beat_brain_exit_appended", "turn": tc.turn, "who": a, "to": ev["to"]})
                 else:
                     host.record({"tag": "beat_ev_rejected", "turn": tc.turn, "t": ev["t"], "why": f"brain:{why}", "path": "always"})
+        if c and "need" not in added and _talks_asleep(tc, a, c, had):   # TRUEHEART 12-27 · ยานขนส่ง: she drank coffee and talked for 13 turns, "asleep" all the while
+            up = {"t": "need", "who": a, "act": BRAIN.table()["asleep"]["end_event"]}
+            if REG.check_label(up, bc, types) is None:
+                labels["always"].append(up)
+                added.append("need")
         top = keys.get(d["pick"]) if d["mode"] == "machine" else None
         if top and top.get("force") and not added and pk != d["pick"]:
             forced = _force_out(host, tc, bc, types, labels, a, top, had)   # 10-20 AWAY · arousal past 90: they go anyway
@@ -122,6 +127,19 @@ def brain_picks(host, tc, bc):
                 BRAIN.save_state(save.db, a, bst)
         tc.brain.append({"who": a, "mode": d["mode"], "how": how, "pick": pk, "decided": d["pick"], "labels": added})
         host.record({"tag": "v2_brain", "turn": tc.turn, **tc.brain[-1]})
+
+
+def _talks_asleep(tc, a, c, had) -> bool:
+    """The plan gives lines to someone whose body still says asleep → they are up. Not when they fall asleep in this very turn, are
+    taken in their sleep, or are held under by a power."""
+    says = c.get("say") if isinstance(c.get("say"), list) else [c.get("say")]
+    if not any(isinstance(x, dict) and str(x.get("gist") or "").strip() or isinstance(x, str) and x.strip() for x in says):
+        return False
+    if not BRAIN.is_asleep((getattr(tc, "states_pre", {}).get(a) or {}).get("values")):
+        return False
+    if any(e.get("who") == a and e.get("t") == "need" or e.get("consent") == "asleep" and a in (e.get("who"), e.get("with")) for e in had):
+        return False
+    return not any(e.get("by") not in (None, a) for e in POWERS.active(tc.save, a, tc.now_min).values())
 
 
 def _force_out(host, tc, bc, types, labels, a, o, had) -> list:
@@ -228,6 +246,29 @@ def away_marks(host, tc, labels):
             if a not in forced:
                 tc.away_new = getattr(tc, "away_new", []) + [(a, ev.get("to"), what, int(tc.now_min) + mins)]
             host.record({"tag": "v2_away", "turn": tc.turn, "who": a, "to": ev.get("to"), "min": mins, "for": what})
+    _lodge_marks(host, tc, labels)
+
+
+def _moved_in(save, ev, now_min: int) -> bool:
+    """The exit came bare (no `stay`, no errand — 1 of 4 live send-offs): walking to somebody else's home for nothing named = staying there."""
+    if ev.get("stay") or str(ev.get("for") or "").strip() or ev.get("min") or AWAY.until(save.db, ev["who"], now_min) or AWAY.at_home(save, ev["who"], ev["to"]):
+        return False
+    return any(x != ev["who"] and AWAY.at_home(save, x, ev["to"]) for x in {PC, *save.actors})
+
+
+def _lodge_marks(host, tc, labels):
+    """ZOMFIX 12-30 · who stays the nights elsewhere (`lodge`) · back in their own home with the PC = the stay is over."""
+    save, held = tc.save, set(getattr(tc, "where_held", None) or []) | set(getattr(tc, "tremor_held", None) or [])
+    told = {ev["who"]: ev["at"] for ev in labels if ev.get("t") == "lodge"}
+    told.update({ev["who"]: ev["to"] for ev in labels if ev.get("t") == "exit" and ev.get("who") != PC and (ev.get("stay") == "nights" or _moved_in(save, ev, tc.now_min))})
+    for a, at in told.items():
+        if a not in held or save.where(a) == at:
+            host.record({"tag": "v2_lodge", "turn": tc.turn, "who": a, "at": AWAY.set_lodge(save, a, at)})
+    for a in save.present(save.here()):
+        if a != PC and a not in told and AWAY.lodge(save, a) and AWAY.at_home(save, a, save.where(a)) \
+                and not AWAY.until(save.db, a, tc.now_min):   # … not while they are only there on an errand
+            AWAY.set_lodge(save, a)
+            host.record({"tag": "v2_lodge", "turn": tc.turn, "who": a, "at": ""})
 
 
 def _leave_fallback(host, tc, bc, types, labels, a, c, had) -> list:
@@ -238,7 +279,7 @@ def _leave_fallback(host, tc, bc, types, labels, a, c, had) -> list:
     if any(e.get("who") == a and e.get("t") in ("exit", "move") for p in labels.values() for e in p):
         return []
     kind = LV.read(c.get("do"))
-    if not kind and AWAY.row_of(c.get("do")) and LV.named(tc.save, tc.here, c.get("do")):
+    if not kind and AWAY.row_of(c.get("do")) and LV.named(tc.save, tc.here, c.get("do"), a):
         kind = "leave"                                   # 10-20 AWAY · an errand to a room the line names ('ไปเอาน้ำในครัว')
     if not kind:
         return []
@@ -297,11 +338,22 @@ def _effect_labels(tc, a, o, had) -> list:
     return []
 
 
+def act_mins(tc) -> int:
+    """EXPMIN · the game minutes this turn's acts took: not the road, and not the night they slept after it (TRUEHEART 12-27 · ยานขนส่ง
+    T110: one embrace, "we sleep, I wake at seven" — 689 minutes of experience)."""
+    m = max(0, int(getattr(tc, "elapsed_min", 0) or 0) - int((getattr(tc, "travel", None) or {}).get("min") or 0))
+    sleep = BRAIN.table()["asleep"]["start_event"]
+    labels = (getattr(tc, "checked", None) or {}).get("labels") or {}
+    slept = getattr(tc, "said_sleep", False) or any(e.get("t") == "need" and e.get("act") == sleep
+                                                    for p in ("always", getattr(tc, "path", None)) for e in labels.get(p) or [])
+    return min(m, int(INTIM.ctable()["act_turn_cap_min"])) if slept else m
+
+
 def act_cl_mins(tc) -> int:
     """CLIMAX C7 (live ข้างบ้าน T24-T32: an act going on was sized 'task' = 30 min every other turn — 174 game minutes for
     nine beats) · the minutes a turn's act counts into the near-finish meter: at most climax.act_turn_cap_min, unless the
     player skipped the time themselves (jump) — then all of it."""
-    m = int(getattr(tc, "elapsed_min", 0) or 0) - int((getattr(tc, "travel", None) or {}).get("min") or 0)
+    m = act_mins(tc)
     return m if getattr(tc, "jumped", None) else min(m, int(INTIM.ctable()["act_turn_cap_min"]))
 
 
@@ -311,7 +363,7 @@ def power_consent(host, tc, ev):
     machine_crimes → sexual_assault). The PC's own yes is the player's (14.4): never rewritten."""
     save = tc.save
     a, b = ev.get("who"), ev.get("with")
-    if not a or not b or a == b:
+    if not a or not b or a == b or ev.get("power_by"):
         return
     for x, y in ((a, b), (b, a)):
         if y == PC:
@@ -344,6 +396,22 @@ def power_breaks(host, tc):
             host.record({"tag": "v2_power_break", "turn": tc.turn, "who": a, "id": on["id"], "by": hit[0].get("t")})
 
 
+def tender_op(host, tc, ev, states):
+    """TRUEHEART 12-27 · affection: no meter, no axis, no experience. The pair may stand one rung closer, and whoever saw it, saw it."""
+    power_consent(host, tc, ev)                          # PEEK P4 · a kiss somebody's power made them give is no affection
+    if ev.get("consent") == "forced":
+        return H.sex_op(host, tc, ev, states)
+    save = tc.save
+    act = INTIM.act_id(ev["act"]) or ev["act"]
+    stage = INTIM.climb(save, ev["who"], ev["with"], min(2, int(INTIM.act_spec(act)["stage"])))
+    f = KNOWS.add_fact(save.db, "intimate", [ev["who"], ev["with"]], f"{save.name(ev['who'])}กับ{save.name(ev['with'])}: {INTIM.act_th(act, None)}",
+                       "small", tc.now_after, tc.turn)
+    here = [a for a in tc.present_after if not BRAIN.is_asleep((states.get(a) or {}).get("values"))]
+    seen = KNOWS.witness(save, f, H._pc_eyes(tc) + here, tc.now_after)
+    INTIM.jealousy(save, f, seen, tc.now_after // 1440, tc.turn, host.record)
+    host.record({"tag": "v2_tender", "turn": tc.turn, "who": ev["who"], "with": ev["with"], "act": act, "stage": stage})
+
+
 def sex_op(host, tc, ev, states):
     """5F.1 · one sex label: meters, peaks, the ladder, the axes, the cycle — then what people saw (a fact) and the
     jealousy of those on the ladder with the PC who now know."""
@@ -357,7 +425,7 @@ def sex_op(host, tc, ev, states):
     power_consent(host, tc, ev)                          # PEEK P4 · a yes made by a power is no yes
     out = INTIM.apply_sex(save, ev, tc.now_after, tc.seed, tc.turn, witnesses=here,
                           share=getattr(tc, "intim_share", None), once=getattr(tc, "intim_once", None),   # MULTI
-                          mins=int(getattr(tc, "elapsed_min", 0) or 0) - int((getattr(tc, "travel", None) or {}).get("min") or 0),   # EXPMIN · the act's time, not the road
+                          mins=act_mins(tc),   # EXPMIN · the act's time, not the road
                           cl_mins=act_cl_mins(tc))                                 # CLIMAX C7 · a beat is a few minutes
     DEPTH.attach(save, ev, out, tc.player_input, tc.turn, now_min=tc.now_after, place=tc.here_after)   # SIZEPLAY · ANATOMY · DEPTHFIX
     DEPTH.spray(save, ev, out, tc.player_input, tc.turn, now_min=tc.now_after)   # CUMFX · force · reach · outside · overflow · a long release

@@ -1,0 +1,65 @@
+/* QUEST Q2 (12-28) · the left jobs panel of Play (v2 saves). Same surfaces and type sizes as the right-edge buttons. */
+.quest-tab{
+  position:absolute;left:10px;top:50%;z-index:12;transform:translateY(-50%);
+  display:flex;align-items:center;gap:8px;height:50px;padding:0 13px 0 11px;
+  border:1px solid var(--frame);border-radius:8px;background:var(--surface);color:var(--muted);cursor:pointer;
+  transition:color .2s,background-color .2s,border-color .2s;
+}
+.quest-tab[hidden],.quest-panel[hidden],.quest-dot[hidden],.quest-msg[hidden],.play-app.gated :is(.quest-tab,.quest-panel){display:none}
+.quest-tab:hover{color:var(--accent-hot);border-color:var(--accent);background:var(--accent-soft)}
+.quest-tab svg{width:21px;height:21px;flex:none}
+.quest-tab-label{color:var(--text-strong);font-size:13px;font-weight:650;line-height:1.3}
+.quest-dot{min-width:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--surface);font-size:11px;font-weight:700;line-height:18px;text-align:center}
+
+.quest-panel{
+  position:absolute;left:10px;top:calc(var(--play-header-height,66px) + 12px + env(safe-area-inset-top,0px));z-index:12;
+  display:flex;flex-direction:column;width:300px;max-height:calc(100% - var(--play-header-height,66px) - 130px);
+  border:1px solid var(--frame);border-radius:10px;background:var(--surface);color:var(--text);outline:none;
+}
+.play-app.has-branch-tabs .quest-panel{top:calc(var(--play-header-height,66px) + 54px)}
+.quest-head{display:flex;align-items:center;justify-content:space-between;flex:none;padding:8px 8px 8px 15px;border-bottom:1px solid var(--line)}
+.quest-head h2{margin:0;color:var(--text-strong);font-size:15px;font-weight:650}
+.quest-fold{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer}
+.quest-fold:hover{background:var(--accent-soft);color:var(--accent-hot)}
+.quest-fold svg{width:18px;height:18px}
+.quest-msg{flex:none;margin:0;padding:9px 15px;border-bottom:1px solid var(--line);color:var(--text-strong);font-size:12.5px;line-height:1.55}
+.quest-list{scrollbar-width:thin;scrollbar-color:var(--frame) transparent;overflow-y:auto;overscroll-behavior:contain;padding:4px 15px 14px}
+.quest-list h3{margin:14px 0 2px;color:var(--muted);font-size:12px;font-weight:600}
+.quest-none{margin:14px 0 4px;color:var(--muted);font-size:13px;line-height:1.65}
+.quest-card{padding:11px 0 14px}
+.quest-card + .quest-card{border-top:1px solid var(--line)}
+.quest-card h4{margin:0;color:var(--text-strong);font-size:14.5px;font-weight:650;line-height:1.5}
+.quest-new{display:inline-block;padding:0 6px;border-radius:5px;background:var(--accent-soft);color:var(--accent-hot);font-size:11px;font-weight:650;line-height:18px;vertical-align:1px}
+.quest-from,.quest-when{margin:2px 0 0;color:var(--muted);font-size:12.5px;line-height:1.6}
+.quest-goal{margin:6px 0 8px;font-size:13.5px;line-height:1.65;overflow-wrap:anywhere}
+.quest-card dl{margin:0 0 6px}
+.quest-row{display:grid;grid-template-columns:86px 1fr;gap:8px;margin:0 0 3px;font-size:12.5px;line-height:1.6}
+.quest-row dt{color:var(--muted)}
+.quest-row dd{margin:0;color:var(--text-strong);overflow-wrap:anywhere}
+.proj-bar{height:5px;margin:7px 0 4px;border-radius:999px;background:var(--line);overflow:hidden}
+.proj-bar i{display:block;height:100%;border-radius:inherit;background:var(--accent)}
+.quest-card.proj:is(.paused,.blocked,.failed) .proj-bar i{background:var(--muted)}
+.proj-wait{margin:8px 0 0;padding-left:17px;font-size:13px;line-height:1.65}
+.proj-wait li{margin:3px 0;overflow-wrap:anywhere}
+.proj-wait span{color:var(--muted);font-size:12px}
+.quest-card.late .quest-when{color:var(--text-strong);font-weight:600}
+.quest-acts{display:flex;gap:8px;margin-top:10px}
+.quest-acts button{flex:1;min-height:40px;border:1px solid var(--frame);border-radius:8px;background:none;color:var(--text-strong);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.quest-acts .quest-yes{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-hot)}
+.quest-acts button:hover{background:var(--accent-strong)}
+.quest-acts button:disabled{opacity:.55;cursor:default}
+:is(.quest-tab,.quest-fold,.quest-acts button):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* where the open panel would lie over the story, the story steps aside (wider screens have the room already) */
+@media (min-width:1181px) and (max-width:1500px){
+  body.v2-play .play-app.quest-open .play-scroll{padding-inline-start:326px;padding-inline-end:180px}
+}
+@media (max-width:1180px){
+  .quest-tab{left:4px;justify-content:center;width:46px;padding:0}
+  .quest-tab-label{display:none}
+  .quest-dot{position:absolute;top:-6px;right:-6px}
+  body.v2-play .play-app:not(.gated) .play-scroll{padding-inline-start:57px}
+}
+@media (max-width:760px){
+  .quest-panel{right:10px;width:auto;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+}

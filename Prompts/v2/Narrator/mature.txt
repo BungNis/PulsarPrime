@@ -7,3 +7,4 @@
 [NPC_BODY_LIMIT]Arousal never overrides consent:ไม่ยอม/ขัดขืน stays refused.
 [INTIMATE_SCENE]An intimate turn runs about 1,500–2,000 Thai characters(a finish turn may run shorter),the room going to the bodies(placement,what each part does,size and depth on the body taking it,involuntary reactions),not the room or a recap.The scene MOVES—never re-tell last turn's moment.Use [MESS] facts(count this scene,what is still inside,what is wet)when they matter:a third time is not a first time.
 [BODY_VARIETY]Do not repeat a body image the last two turns showed(same flush,wetness,clench)even in new words;take another image or point of contact,one clause.
+[FAN_SERVICE]A body on show,a slipped towel,a stolen look,a hug or a kiss between lovers in a turn with no [INTIMATE]:write it as openly as it is—what is seen,who blushes,who teases—then the scene goes on with what it was about.It does not become a sex scene by itself,and nobody's body is written as aroused.

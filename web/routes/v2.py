@@ -396,7 +396,9 @@ def api_v2_news():
     cfg = H.load_cfg(); db = H.get_db(cfg)
     if not H.is_v2_save(db):
         return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
-    return jsonify(_media.listing(db, absolute_minutes(H.load_index(db))))
+    from web.v2 import chronicle as _chron                  # 12-29 · the dated news a skip brought: it left the story's card, it lives here
+    got = _media.listing(db, absolute_minutes(H.load_index(db)))
+    return jsonify({**got, "items": sorted(got["items"] + _chron.headlines(db), key=lambda i: -int(i["day"]))})
 
 
 @H.app.route("/api/v2/news/seen", methods=["POST"])
@@ -413,6 +415,197 @@ def api_v2_news_seen():
     with H.campaign_lock(db):
         n = _media.seen(db, [str(i) for i in ids])
     return jsonify({"ok": True, "marked": n, "unseen": _media.listing(db, absolute_minutes(H.load_index(db)))["unseen"]})
+
+
+_WL_JOBS = {}                                              # str(db) → {"state": running|done|failed, "why"} (this process only; the draft is on disk)
+
+
+@H.app.route("/api/v2/worldline", methods=["GET"])
+def api_v2_worldline():
+    """WORLDLINE 12-29 · for the author's screen, never the player's: {"has", "job", "draft": card, "rows": [event], "true": [fact], "forces"}."""
+    from web.v2 import worldline as _wl, worldline_src as _src, storydate as _sd
+    cfg = H.load_cfg(); db = H.get_db(cfg)
+    if not H.is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    doc, dr = _wl.load(db), _src.draft(db)
+    of = _src.offer(db)
+    return jsonify({"ok": True, "has": bool(doc), "day1": {"iso": _sd.known(db), "text": _sd.words(db), "fixed": _sd.begun(db)} if dr else None, "asleep": bool(doc and doc.get("asleep")), "job": _WL_JOBS.get(str(db)), "offer": of if of and not of.get("off") and not doc and not dr else None, "draft": dict(_src.summary(dr), key=dr.get("key")) if dr else None,
+                    "until": doc.get("until") if doc else "", "forces": doc["forces"] if doc else [], "true": doc["standing"] if doc else [],
+                    "rows": [{k: e.get(k) for k in ("id", "what", "near", "status", "result", "why", "unread", "src")} | {"when": _wl.when_words(e)} for e in doc["events"]] if doc else []})
+
+
+@H.app.route("/api/v2/worldline/build", methods=["POST"])
+def api_v2_worldline_build():
+    """Look the real events up (web/v2/worldline_src.gather) in the background → a draft the author looks at. body {"focus", "years": 1-6, "year": the story's year when the card asked for it}.
+    WLDATE 12-30 · a story without a calendar gets the real one here, by itself (web/v2/storydate.py); state "need_year" = nobody ever said when it is."""
+    import threading, time
+    from web.v2 import worldline as _wl, worldline_src as _src, chronicle as _chron, storydate as _sd
+    b = request.get_json(silent=True) or {}
+    if not isinstance(b, dict):
+        return jsonify({"ok": False, "error_code": "bad_body"}), 400
+    cfg = H.load_cfg(); db = H.get_db(cfg)
+    if not H.is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    said = _sd.common(b["year"]) if b.get("year") is not None else None
+    if b.get("year") is not None and said is None:
+        return jsonify({"ok": False, "error_code": "bad_year", "error": "ปีนี้ใช้ไม่ได้ ใส่เป็นตัวเลข เช่น 1900 หรือ 2443"}), 400
+    key = str(db)
+    years = min(6, max(1, b["years"])) if type(b.get("years")) is int else 3
+    host = H.V2Host(db, cfg)
+    ask = getattr(host, "worldline_llm", None) or host.worldline_ask
+    mine = {"state": "running"}                            # this very dict is the job: once another stands in its place, it writes nothing
+    with H.campaign_lock(db):
+        if (_WL_JOBS.get(key) or {}).get("state") == "running":
+            return jsonify({"ok": False, "error_code": "running"}), 409
+        was = _WL_JOBS.get(key) or {}
+        _WL_JOBS[key] = mine
+        ticket = H.bg_ticket(db)
+
+    def end(**st):
+        with H.campaign_lock(db):
+            if _WL_JOBS.get(key) is mine:
+                _WL_JOBS[key] = st
+
+    def job():
+        nonlocal ticket
+        try:
+            focus = str(b.get("focus") or (_src.offer(db) or {}).get("focus") or "")[:600]
+            if not _sd.known(db):
+                at = {"year": said, "month": was.get("month"), "day": was.get("day")} if said else _sd.find(db, ask, focus)
+                if not at.get("year"):
+                    end(**dict(at, state="need_year"))      # a day the author did give is kept for when the year comes
+                    return
+
+                def put():                                  # under the campaign's lock: no "no" and no restore lands in between
+                    if _WL_JOBS.get(key) is not mine:
+                        return None
+                    return _sd.lay(db, **at), H.bg_ticket(db)
+                for n in range(6):                         # a turn or another save of the author's is being written: wait for it
+                    try:
+                        laid = H.bg_write_guard(db, ticket, put)
+                        break
+                    except H.AuthorTurnInFlight:
+                        if n == 5:
+                            end(state="failed", why="เกมกำลังบันทึกเรื่องอื่นอยู่ ลองใหม่อีกครั้ง")
+                            return
+                        time.sleep(2)
+                if laid is None:                            # turned down (this end says nothing then), or the save was taken back
+                    end(state="failed", why="เซฟถูกย้อนระหว่างค้น ลองใหม่อีกครั้ง")
+                    return
+                if not laid[0]:
+                    end(state="failed", why="ตั้งวันที่จริงลงปฏิทินของเรื่องนี้ไม่ได้")
+                    return
+                ticket = laid[1]
+            start = _chron.date_of(db, absolute_minutes(H.load_index(db)) // 1440)
+            if not start:
+                end(state="failed", why="ปฏิทินของเรื่องนี้เทียบกับวันที่จริงไม่ได้")
+                return
+            got = _src.gather(db, ask, start, f"{int(start[:4]) + years}-12-31", focus=focus)
+            if not got["doc"]["events"]:
+                end(state="failed", why="ไม่พบหน้าเว็บที่บอกเหตุการณ์ของช่วงนี้")
+                return
+            kept = H.bg_write_guard(db, ticket, lambda: _WL_JOBS.get(key) is mine and (_src.put_draft(db, dict(got, start=start)) or True))       # a restore since: the draft is of another clock
+            end(**({"state": "done"} if kept else {"state": "failed", "why": "เซฟถูกย้อนระหว่างค้น ลองใหม่อีกครั้ง"}))
+        except Exception as e:                             # noqa: BLE001 — told on the screen, nothing half-written
+            end(state="failed", why=f"{type(e).__name__}: {e}"[:200])
+    threading.Thread(target=job, daemon=True, name="v2-worldline-src").start()
+    return jsonify({"ok": True, "years": years})
+
+
+@H.app.route("/api/v2/worldline/act", methods=["POST"])
+def api_v2_worldline_act():
+    """The author's word: {"act": "lay", "key": the draft's, "skip": [ids]} the draft becomes the file · "drop" the draft is thrown away · "no" the offer is turned down · "remove", "id" one event still to come ·
+    "date", "key", "date": "1900-06-15" another first day → {"again": true} when what was found no longer covers it (the draft is gone: build again)."""
+    from web.v2 import worldline as _wl, worldline_src as _src, storydate as _sd
+    b = request.get_json(silent=True) or {}
+    if not isinstance(b, dict):
+        return jsonify({"ok": False, "error_code": "bad_body"}), 400
+    cfg = H.load_cfg(); db = H.get_db(cfg)
+    if not H.is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    with H.campaign_lock(db), _wl._LOCK:
+        if b.get("act") in ("lay", "drop", "date"):
+            dr = _src.draft(db)
+            if not dr:
+                return jsonify({"ok": False, "error_code": "no_draft"}), 404
+            if b.get("key") != dr.get("key"):
+                return jsonify({"ok": False, "error_code": "other_draft", "error": "ร่างนี้ไม่ใช่ฉบับที่เปิดดูอยู่"}), 409
+            if b["act"] == "date":
+                if _sd.begun(db):
+                    return jsonify({"ok": False, "error_code": "begun", "error": "เริ่มเล่นแล้ว เปลี่ยนวันเริ่มจากตรงนี้ไม่ได้"}), 409
+                try:
+                    new = _sd.change(db, b.get("date"))
+                except H.AuthorTurnInFlight:
+                    return jsonify({"ok": False, "error_code": "turn", "error": "เทิร์นกำลังเดินอยู่ รอให้จบก่อน"}), 409
+                if not new:
+                    return jsonify({"ok": False, "error_code": "bad_date", "error": "วันที่นี้ใช้ไม่ได้"}), 400
+                was = str(dr.get("start") or "")
+                again = not was or new[:4] != was[:4] or new < was
+                if again:
+                    db.joinpath(*_src.DRAFT).unlink(missing_ok=True)
+                return jsonify({"ok": True, "again": again})
+            if b["act"] == "lay":
+                _src.lay(db, dr, skip=[str(i) for i in b.get("skip") or []] if isinstance(b.get("skip"), list) else [], now_min=absolute_minutes(H.load_index(db)))
+            db.joinpath(*_src.DRAFT).unlink(missing_ok=True)
+            _WL_JOBS.pop(str(db), None)
+            _src.put_offer(db, {"off": True})
+            return jsonify({"ok": True})
+        if b.get("act") == "no":
+            _WL_JOBS.pop(str(db), None)
+            _src.put_offer(db, {"off": True})
+            return jsonify({"ok": True})
+        doc = _wl.load(db)
+        e = _wl._by(doc["events"], b.get("id")) if doc else None
+        if b.get("act") != "remove" or not e or e.get("status") not in _wl.OPEN:
+            return jsonify({"ok": False, "error_code": "bad_act"}), 400
+        doc["events"].remove(e)
+        for x in doc["events"]:
+            x["after"] = [i for i in x.get("after") or [] if i != e["id"]]
+        _wl.put(db, doc)
+    return jsonify({"ok": True})
+
+
+@H.app.route("/api/v2/quests", methods=["GET"])
+def api_v2_quests():
+    """QUEST Q2 · the job cards: {"campaign", "offers": [card], "active": [card], "unseen"} (web/v2/quest.py listing). Read-only."""
+    from web.v2 import quest as _quest
+    cfg = H.load_cfg(); db = H.get_db(cfg)
+    if not H.is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    from web.v2 import chronicle as _chron                  # CHRONICLE 12-29 · the undertakings stand under the jobs
+    now = absolute_minutes(H.load_index(db))
+    return jsonify({**_quest.listing(db, now), "chronicle": _chron.listing(db, now)})
+
+
+@H.app.route("/api/v2/quests/act", methods=["POST"])
+def api_v2_quests_act():
+    """QUEST Q2 · the player's answer on a card: {"campaign", "id", "act": accept|decline|seen}. `campaign` = the one the card came from;
+    another one open now = refused. Holds the turn slot, so it can never land inside a running turn (whose rollback would lose it)."""
+    from web.v2 import quest as _quest
+    from web.v2.scene import Save as _Save
+    cfg = H.load_cfg(); db = H.get_db(cfg)
+    if not H.is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    b = request.get_json(silent=True) or {}
+    if str(b.get("campaign") or "") != db.name:
+        return jsonify({"ok": False, "error_code": "wrong_campaign", "error": "the card belongs to another campaign"}), 409
+    what = b.get("act")
+    if what not in ("accept", "decline", "seen") or not b.get("id"):
+        return jsonify({"ok": False, "error_code": "bad_act", "error": "id and act (accept|decline|seen) are required"}), 400
+    key, _held = H._claim_turn(str(db))
+    if key is None:
+        return jsonify({"ok": False, "error_code": "turn_in_flight", "error": "a play turn is running"}), 409
+    try:
+        with H.campaign_lock(db):
+            index = H.load_index(db)
+            now = absolute_minutes(index)
+            r = _quest.act(db, str(b["id"]), what, now_min=now, seed=_Save(db).seed(), turn=int(index.get("current_turn", 0) or 0), by="button")
+            out = _quest.listing(db, now)
+    finally:
+        H._release_turn(str(db), key)
+    if not r["ok"]:
+        return jsonify({**out, "ok": False, "error_code": r["why"], "error": r["why"]}), 409
+    return jsonify(out)
 
 
 @H.app.route("/api/v2/rail", methods=["GET"])
@@ -484,6 +677,34 @@ def api_v2_npc():
     view = "author" if request.args.get("view") == "author" else "player"
     out = _people.person(db, absolute_minutes(H.load_index(db)), str(request.args.get("id") or ""), view)
     return jsonify(out), (200 if out.get("ok") else 404)
+
+
+@H.app.route("/api/v2/npc_mark", methods=["POST"])
+def api_v2_npc_mark():
+    """AFFAIR 12-30 · the heart on a person: {id, on} → {ok, on}. The player's own setting, not story (an undo leaves it)."""
+    from web.v2 import affair as _af
+    from web.v2.scene import Save
+    db = H.get_db(H.load_cfg())
+    if not H.is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    b = request.get_json(force=True, silent=True) or {}
+    b = b if isinstance(b, dict) else {}
+    save, aid = Save(db), str(b.get("id") or "")
+    if not isinstance(b.get("on"), bool) or aid not in save.actors:
+        return jsonify({"ok": False, "error": "id, on: true|false"}), 400
+    on = _af.set_mark(save, aid, b["on"], absolute_minutes(H.load_index(db)))
+    return jsonify({"ok": on == b["on"], "on": on}), (200 if on == b["on"] else 400)
+
+
+@H.app.route("/api/v2/affair_let", methods=["POST"])
+def api_v2_affair_let():
+    """AFFAIR 12-30 · "let it be" on a chip: {id} → {ok}."""
+    from web.v2 import affair as _af
+    db = H.get_db(H.load_cfg())
+    if not H.is_v2_save(db):
+        return jsonify({"ok": False, "error_code": "not_v2", "error": "not a v2 save"}), 400
+    b = request.get_json(force=True, silent=True)
+    return jsonify({"ok": _af.let(db, str((b if isinstance(b, dict) else {}).get("id") or ""))})
 
 
 @H.app.route("/api/v2/unreadable", methods=["GET"])

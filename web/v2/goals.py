@@ -27,8 +27,15 @@ def load(db, aid) -> list:
     return list((read(_fp(db, aid), {}) or {}).get("goals") or [])
 
 
+def _put(db, aid, goals: list):
+    """QUEST 12-28 · only `goals` is replaced: the author's own words in the same file (short · long, read by the card's
+    "อยากได้" line) stay — before this a first machine goal erased them."""
+    keep = {k: v for k, v in (read(_fp(db, aid), {}) or {}).items() if k != "schema"}
+    write(_fp(db, aid), {**keep, "goals": goals})
+
+
 def save(db, aid, goals: list):
-    write(_fp(db, aid), {"goals": goals})
+    _put(db, aid, goals)
 
 
 def open_goals(db, aid) -> list:
@@ -213,7 +220,7 @@ def advance(save, aid, now_min: int, turn: int) -> list:
                 g["state"] = "done"
                 g["done"] = int(now_min)
     if changed:
-        write(_fp(save.db, aid), {"goals": goals})
+        _put(save.db, aid, goals)
     return closed
 
 

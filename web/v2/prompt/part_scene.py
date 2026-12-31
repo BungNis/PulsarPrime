@@ -87,6 +87,16 @@ def rewrite_messages(msgs: list, hits: dict) -> list:
     return out
 
 
+def event_again(msgs: list) -> list:
+    """PLOTFIX 12-26 · the draft of an event's turn stopped at the signs: the same turn once more, with the event in it."""
+    out = [dict(m) for m in msgs]
+    i = max(i for i, m in enumerate(out) if m.get("role") == "user")
+    out[i]["content"] = str(out[i].get("content") or "") + (
+        "\n\n[REWRITE — your draft stopped before the event]\nIt showed only signs, or ended before it was over. Write the turn again: the "
+        "player's line in one or two sentences, then [EVENT] happens in full, then where it has left everyone.")
+    return out
+
+
 def last_end_line(tc) -> str:
     """W16 · last turn ended on someone asking the PC / waiting for the PC — say it where the plan is decided, so this
     turn ends on something that moved instead (a rule alone lost: 8 of 12 ends were a question or a wait)."""
@@ -133,6 +143,7 @@ def last_slip_line(tc, who: str) -> str:
         return ("[LAST_SLIP] last turn — " + " · ".join(bits)) if bits else ""
     bits = ([f"ปิดด้วยภาพที่เคยใช้ปิดมาแล้ว \"{close}\" — ห้ามปิดด้วยภาพนี้หรือภาพคล้ายกันอีก"] if close else []) \
         + ([f"เอ่ยชื่อ {', '.join(people)} ซึ่งไม่ได้อยู่ในฉาก — พูดถึงได้ แต่ห้ามให้มาพูด/ทำอะไรในฉาก"] if people else []) \
+        + ([f"มีคำต่างประเทศปนในบท ({', '.join(s['foreign'])}) — เขียนเป็นคำไทยทั้งหมด"] if s.get("foreign") else []) \
         + ([f"เอ่ยถึง {', '.join(places)} ซึ่งไม่ใช่ที่นี่ — ห้ามบรรยายเหมือนอยู่ที่นั่น"] if places else [])
     return ("[LAST_SLIP] เทิร์นก่อน" + " · ".join(bits)) if bits else ""     # a refused move alone → no Narrator line
 

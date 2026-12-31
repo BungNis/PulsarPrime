@@ -19,8 +19,9 @@ READS = ["meta", "draft:plot", "plot", "actors", "places", "factions", "days", "
 PROMPT = "plot/arcline.txt"
 GATE = "white"
 HARD = ["lock", "flex", "cut"]
+FOLLOW_MIN = 15               # a beat that follows another comes at least this long after it
 CONDS = ["alive", "at_place", "with_pc", "in_faction", "faction_rel", "exists", "pc_knows", "has_power", "beat",
-         "after_day", "before_day", "value"]                                 # = plot.CONDS (value: UNLK L4)
+         "after_day", "before_day", "value", "world"]                        # = plot.CONDS (value: UNLK L4 · world: WORLDLINE 12-29)
 _S = lambda n: {"type": "string", "maxLength": n}
 _ID = {"type": "string", "maxLength": 40}
 _COND = {"type": "object", "required": ["c"], "properties": {"c": {"type": "string", "enum": CONDS}}}
@@ -36,14 +37,15 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": ["arcs", 
                   "type": "object", "additionalProperties": False, "required": ["id", "arc", "what", "fn", "hard"],
                   "properties": {"id": _ID, "arc": _ID, "what": _S(160), "fn": _S(40),
                                  "role": {"type": "object", "additionalProperties": _ID}, "effect": _S(200),
-                                 "day": {"type": "integer", "minimum": 1}, "tol": {"type": "integer", "minimum": 0, "maximum": 60},
+                                 "day": {"type": "integer", "minimum": 1},
+                                 "at": {"type": "string", "maxLength": 5}, "tol": {"type": "integer", "minimum": 0, "maximum": 60},
                                  "or_cond": _COND, "conds": {"type": "array", "maxItems": 6, "items": _COND},
                                  "hard": {"type": "string", "enum": HARD}, "feeds": {"type": "array", "maxItems": 4, "items": _ID},
-                                 "far": {"type": "boolean"}, "backup_for": _ID, "race": _ID}}},
+                                 "far": {"type": "boolean"}, "to": _ID, "backup_for": _ID, "race": _ID}}},
               "note": _S(800)}}
 EXAMPLE = {"arcs": [{"id": "a1", "title": "เงาที่ท่าเรือ", "order": 1, "fn": "เปิดเผยว่ามีหนอนบ่อนในกลุ่ม", "hard": "lock"}],
            "beats": [{"id": "b1", "arc": "a1", "what": "คาเอลทรยศกลุ่มที่สะพาน", "fn": "betray",
-                      "role": {"traitor": "kael", "victim": "pc"}, "effect": "เปิดเผยหนอนบ่อน · กลุ่มแตก", "day": 12, "tol": 2,
+                      "role": {"traitor": "kael", "victim": "pc"}, "effect": "เปิดเผยหนอนบ่อน · กลุ่มแตก", "day": 12, "tol": 2, "at": "18:30",
                       "conds": [{"c": "alive", "who": "kael"}], "hard": "flex"}],
            "note": "ภาคแรก 1 บีต: คาเอลทรยศราววันที่ 12"}
 
@@ -66,10 +68,57 @@ def _ref_ok(c, actors, places, facs, beats):
         from web.v2 import vars as V
         if not V.info(str(c.get("v") or "")) or (c.get("to") not in (None, "") and str(c["to"]) not in actors):
             return False
+    if c.get("c") == "world":                       # WORLDLINE 12-29 · a lasting fact the world's timeline really keeps
+        return f"world:{c.get('id')}" in beats
     for k, pool in (("who", actors), ("actor", actors), ("place", places), ("faction", facs), ("a", facs), ("b", facs), ("id", beats)):
         if c.get(k) not in (None, "") and str(c[k]) not in pool:
             return False
     return True
+
+
+def clock_min(at):
+    """"16:40" → 1000 · None when it is not a clock time."""
+    m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", str(at or "").strip())
+    return int(m[1]) * 60 + int(m[2]) if m else None
+
+
+def _order(cards, beats, start_min=None):
+    """PLOTFIX 12-26 · beats that follow another ({"c": "beat"}) never fall due before it, whatever the window drew."""
+    for _ in range(len(cards)):
+        moved = False
+        for bid, c in cards.items():
+            for x in beats[bid].get("conds") or []:
+                p = cards.get(slug(x.get("id"))) if x.get("c") == "beat" else None
+                if p and p is not c and p.get("due_min") is not None and c.get("due_min") is not None and c["due_min"] <= p["due_min"]:
+                    c["due_min"] = p["due_min"] + FOLLOW_MIN
+                    if c.get("window"):
+                        c["window"] = [c["window"][0], max(c["window"][1], c["due_min"])]
+                    moved = True
+        if not moved:
+            break
+
+
+SPACE_MIN = 6 * 60            # beats whose hour nobody named keep this far apart
+
+
+def _space(cards, beats, fixed=None):
+    """TRUEHEART 12-27 ฉ4 · the days the author gave are the order (same day: as written): a beat drawn at random inside its window never
+    lands after a later one, nor on top of another (ยานขนส่ง: b9 at 15:00, its own cause b8 drawn at 15:31, three in one afternoon).
+    Only the drawn ones move — an hour that was said stays; one that follows another ({"c": "beat"}) is _order's."""
+    follows = {b for b, v in beats.items() if any(x.get("c") == "beat" for x in v.get("conds") or [])}
+    rows = [(int(beats[b]["when"].get("day") or 0), i, b) for i, b in enumerate(cards) if cards[b].get("due_min") is not None and beats[b]["when"].get("day") and b not in follows]
+    ids = [b for _d, _i, b in sorted(rows)]
+    free = {b for b in ids if clock_min(beats[b]["when"].get("at")) is None}
+    for n in range(len(ids) - 2, -1, -1):                      # backwards: make room before the next one
+        c, nx = cards[ids[n]], cards[ids[n + 1]]
+        if ids[n] in free and nx["due_min"] - c["due_min"] < SPACE_MIN:
+            c["due_min"] = max((c.get("window") or [0])[0], nx["due_min"] - SPACE_MIN)
+    for n in range(1, len(ids)):                               # forwards: what is still too close waits
+        pv, c = cards[ids[n - 1]], cards[ids[n]]
+        if ids[n] in free and c["due_min"] - pv["due_min"] < SPACE_MIN:
+            c["due_min"] = pv["due_min"] + SPACE_MIN
+            if c.get("window"):
+                c["window"] = [c["window"][0], max(c["window"][1], c["due_min"])]
 
 
 def _card(bid, b, hold, reads):
@@ -88,6 +137,11 @@ def _card(bid, b, hold, reads):
     if w:
         card["window"] = w
         card["due_min"] = w[0] + int((w[1] - w[0]) * SCH._u(bid, "window", cid))
+        hm = clock_min(b.get("at"))
+        if hm is not None:                      # PLOTFIX · an hour was said: that day at that hour, never drawn (tol only widens the window)
+            card["due_min"] = (int(b["day"]) - 1) * 1440 + hm
+    if b.get("to"):
+        card["to"] = b["to"]
     if b.get("or_cond"):
         card["cond"] = dict(b["or_cond"])
     return card if (w or b.get("or_cond")) else None
@@ -105,7 +159,9 @@ def to_writes(proposal: dict, ctx: dict) -> list:
     actors, places, facs = _known(reads, root)
     arc_ids = set((plot.get("arcs") or {}).get("arcs") or {}) | {slug(a.get("id")) for a in proposal.get("arcs") or []}
     beat_ids = set(plot.get("beats") or {}) | {slug(b.get("id")) for b in proposal.get("beats") or []}
+    refs = beat_ids | {f"world:{i}" for i in plot.get("world") or {}}
     out, dropped = [], []
+    timed, timed_b = {}, {}
     for a in proposal.get("arcs") or []:
         aid = slug(a.get("id"))
         if not aid or not str(a.get("title") or "").strip():
@@ -126,16 +182,19 @@ def to_writes(proposal: dict, ctx: dict) -> list:
         role = {str(r): str(x) for r, x in (b.get("role") or {}).items()
                 if str(x) in actors or str(x) in places or str(x) in facs}
         miss = [str(x) for x in (b.get("role") or {}).values() if str(x) not in actors | places | facs]
-        conds = [dict(c) for c in b.get("conds") or [] if c.get("c") in CONDS and _ref_ok(c, actors, places, facs, beat_ids)]
+        conds = [dict(c) for c in b.get("conds") or [] if c.get("c") in CONDS and _ref_ok(c, actors, places, facs, refs)]
         v = {"what": str(b["what"]).strip(), "fn": b["fn"], "role": role, "effect": str(b.get("effect") or "").strip(),
-             "when": {k: b[k] for k in ("day", "tol") if isinstance(b.get(k), int)}, "conds": conds,
+             "when": {**{k: b[k] for k in ("day", "tol") if isinstance(b.get(k), int)},
+                      **({"at": str(b["at"]).strip()} if clock_min(b.get("at")) is not None else {})}, "conds": conds,
              "hard": b.get("hard") if b.get("hard") in HARD else "flex",
              "feeds": [slug(x) for x in b.get("feeds") or [] if slug(x) in beat_ids and slug(x) != bid][:4],
              "far": bool(b.get("far")), "origin": {"by": "wingman"}}
+        if slug(b.get("to")) in places:                 # PLOTFIX · where the event leaves the people in it
+            v["to"] = slug(b["to"])
         if b.get("fn") == "first_contact" and slug(b.get("race")):      # NR · the race this duty introduces (beat argument, not a role)
             v["race"] = slug(b["race"])
         oc = b.get("or_cond")
-        if isinstance(oc, dict) and oc.get("c") in CONDS and _ref_ok(oc, actors, places, facs, beat_ids):
+        if isinstance(oc, dict) and oc.get("c") in CONDS and _ref_ok(oc, actors, places, facs, refs):
             v["when"]["or_cond"] = dict(oc)
         if b.get("backup_for") and slug(b["backup_for"]) in beat_ids:
             v["backup_for"] = slug(b["backup_for"])
@@ -144,9 +203,12 @@ def to_writes(proposal: dict, ctx: dict) -> list:
                     "address": {"th": th, "en": f"Plot › {arc} › {bid}"}})
         if v["far"] or v.get("backup_for") or bid in played:
             continue
-        card = _card(bid, dict(v, arc=arc, day=v["when"].get("day"), tol=v["when"].get("tol"), or_cond=v["when"].get("or_cond")),
+        card = _card(bid, dict(v, arc=arc, day=v["when"].get("day"), tol=v["when"].get("tol"), at=v["when"].get("at"), or_cond=v["when"].get("or_cond")),
                      hold, reads)
         if card:
+            timed[bid], timed_b[bid] = card, v
             out.append({"file": f"Schedule/active/pb_{bid}.json", "key": "", "value": card, "big": False,
                         "address": {"th": f"พล็อต › นัดหมายบีต › {v['what'][:60]}", "en": f"Plot › Beat card › {bid}"}})
+    _space(timed, timed_b)
+    _order(timed, timed_b)
     return out

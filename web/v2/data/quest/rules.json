@@ -1,0 +1,159 @@
+{
+ "schema": "v2.quest.rules.1",
+ "about": "QUEST Q2 (12-28) · จังหวะข้อเสนอและน้ำหนักตะขอ · ค่าที่เจ้าของเคาะ: ไม่เกิน 1 งานต่อวันเกมหรือเมื่อถึงที่ใหม่ · ค้างได้ 3 ใบ · ไม่แทรกฉากส่วนตัวหรือผู้ใหญ่",
+ "per_day": 1,
+ "max_waiting": 3,
+ "min_turn": 3,
+ "gap_turns": 6,
+ "retry_gap_turns": 1,
+ "max_tries": 3,
+ "ttl_days": [
+  2,
+  4
+ ],
+ "used_back": 24,
+ "past_keep": 60,
+ "news_days": 14,
+ "friend_bond": 20,
+ "tense_resent": 25,
+ "giver_resent_max": 40,
+ "map_hops": 1,
+ "place_pick": 12,
+ "tone_skip": [
+  "erotic",
+  "romantic",
+  "horror",
+  "tense",
+  "action"
+ ],
+ "weights": {
+  "map": 4,
+  "place": 2,
+  "faction": 1.5,
+  "job": 1,
+  "goal": 3,
+  "news": 1.5
+ },
+ "faction_class": [
+  [
+   "การเมือง",
+   "political"
+  ],
+  [
+   "การเงิน",
+   "finance"
+  ],
+  [
+   "ศาสน",
+   "religion"
+  ],
+  [
+   "ลัทธิ",
+   "religion"
+  ],
+  [
+   "โจร",
+   "criminal"
+  ],
+  [
+   "แก๊ง",
+   "criminal"
+  ],
+  [
+   "บริษัท",
+   "corp"
+  ],
+  [
+   "พิมพ์",
+   "corp"
+  ],
+  [
+   "ช่าง",
+   "corp"
+  ],
+  [
+   "กอง",
+   "military"
+  ],
+  [
+   "ติดอาวุธ",
+   "military"
+  ],
+  [
+   "รัฐ",
+   "gov"
+  ]
+ ],
+ "news_kinds": {
+  "crime:": "news:crime",
+  "first_contact": "news:discovery"
+ },
+ "era_genre": {
+  "notice": "fantasy",
+  "crier": "fantasy",
+  "newspaper": "modern",
+  "broadcast": "modern",
+  "network": "scifi"
+ },
+ "genre_words": [
+  [
+   "ไซไฟ",
+   "scifi"
+  ],
+  [
+   "อวกาศ",
+   "scifi"
+  ],
+  [
+   "sci-fi",
+   "scifi"
+  ],
+  [
+   "scifi",
+   "scifi"
+  ],
+  [
+   "space",
+   "scifi"
+  ],
+  [
+   "แฟนตาซี",
+   "fantasy"
+  ],
+  [
+   "fantasy",
+   "fantasy"
+  ],
+  [
+   "ยุคกลาง",
+   "fantasy"
+  ],
+  [
+   "medieval",
+   "fantasy"
+  ],
+  [
+   "กำลังภายใน",
+   "fantasy"
+  ]
+ ],
+ "open_can": [
+  "eat",
+  "drink",
+  "sell",
+  "work",
+  "dock",
+  "craft"
+ ],
+ "city_same": {
+  "market_hall": "market",
+  "town_hall": "cityhall",
+  "court": "police",
+  "maglev_station": "station",
+  "rail_station": "station",
+  "brothel": "redlight",
+  "armoury": "smithy",
+  "arena": "stadium",
+  "space_elevator": "spaceport"
+ }
+}

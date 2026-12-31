@@ -62,7 +62,8 @@ def known(race) -> str:
 
 def child_until(race, db=None) -> int:
     """NR · years a race stays a child: its sheet's life.age_adult / gen.life_stages.child_until (the larger), 0 when it
-    says nothing usable. A race without a sheet reads as human's. intim.adult_card takes max(wall, this) — never less.
+    says nothing usable. A race without a sheet reads as human's. The adult-content gate no longer reads this
+    (owner 12-25: one wall of 18 for every race) — it shapes normal play (life stages, npcgen).
     NR-b · `db` given = the world's own sheet counts too (World/races.json row: gen.life_stages.child_until, and the library
     sheets its `like` / `body_as` name): the largest of them all — a world sheet can only make the wall longer."""
     out = [_sheet_child(known(race))]

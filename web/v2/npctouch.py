@@ -120,8 +120,8 @@ def build(save, aid: str, ev: dict, place: str, now_min: int, turn: int, present
         pl = save.places.get(place) or {}
         h = place if "sleep" in (pl.get("can") or []) else None
         if not h:
-            from .routine import nearest
-            h = nearest(save, aid, place, {"sleep"})
+            from .routine import settle
+            h = settle(save, aid, place)
         if h:
             ident["home"] = h
     if ev.get("name"):
@@ -129,7 +129,8 @@ def build(save, aid: str, ev: dict, place: str, now_min: int, turn: int, present
     if ev.get("signature"):
         sig = [str(ev["signature"])] + [s for s in (out["looks.json"].get("signature") or []) if s != ev["signature"]]
         out["looks.json"]["signature"] = sig[:3]
-    return out
+    from . import realfolk as RF                          # REALFOLK 12-30 · in real history: hair, eyes, dress of that country and time
+    return RF.townsfolk(save, place, key, out, named=bool(ev.get("name")))
 
 
 def write_card(db, aid: str, files: dict):

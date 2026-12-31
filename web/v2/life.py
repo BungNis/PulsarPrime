@@ -105,6 +105,8 @@ def walk_offscreen(save, now_min: int, seed: str, turn: int, *, exclude=(), reco
     tr = TI.tiers(save)
     stats = {"walked": 0, "moved": [], "steps": 0, "queued": 0, "money": 0, "placed": 0}
     skip = set(exclude) | {PC}
+    from . import trip as TRIP                           # FARPLACE 12-29 · who came along on a long journey
+    along = TRIP.before(save)
     walkers, memo = {}, {}
     for aid in save.npcs():
         if aid in skip or LC.is_dead(save.db, aid):
@@ -113,6 +115,14 @@ def walk_offscreen(save, now_min: int, seed: str, turn: int, *, exclude=(), reco
         if tier == "extra":
             _place_extra(save, aid, now_min, stats)
             continue
+        card = save.actors.get(aid) or {}
+        if not card.get("home") and save.where(aid) in save.places:       # HOMES 12-29 · met before homes were given out
+            from . import routine as R
+            fp = save.db / "Actors" / aid / "identity.json"
+            own = (R.load(save, aid) or {}).get("places") or {}
+            if not (own.get("home") or own.get("sleep")) and (h := R.settle(save, aid, save.where(aid))) and (disk := read(fp)):
+                write(fp, {**disk, "home": h})
+                card["home"] = h
         race = bodies.race_of(save.actors.get(aid), save.db)
         st = store.load(save.db, "actor", aid)
         if st is None:                                     # never looked at: starts existing now (bodies.load) — nothing
@@ -144,6 +154,7 @@ def walk_offscreen(save, now_min: int, seed: str, turn: int, *, exclude=(), reco
         stats["walked"] += 1
         if save.where(a) != w["before"]:
             stats["moved"].append([a, w["before"], save.where(a)])
+    TRIP.keep(save, along, now_min)
     if record:
         record({"tag": "v2_offscreen", "turn": turn, **stats})
     return stats

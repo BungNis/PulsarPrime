@@ -83,6 +83,20 @@ def money_words(db, n: int) -> str:
     return " ".join(bits)
 
 
+def stated_sum(db, n: int, text: str) -> int:
+    """SIAMFIX 12-29 · the planner copies the number the story said ("ยี่สิบบาท" → 20) where the ledger counts the smallest unit: 20 บาท
+    left the purse as 20 อัฐ. When the page names exactly that number of a bigger unit — and nowhere that number of the smallest one —
+    the sum is that many of the bigger unit."""
+    units = sorted([u for u in currency(db).get("units") or [] if u.get("th")], key=lambda u: -int(u.get("v") or 1))
+    if len(units) < 2 or not text:
+        return int(n)
+    from web.engine.clock import _NUM_RE, _read_number
+    alt = "|".join(re.escape(u["th"]) for u in sorted(units, key=lambda u: -len(u["th"])))
+    by = {u["th"]: int(u.get("v") or 1) for u in units}
+    hits = {by[m.group(2)] for m in re.finditer(rf"(\d[\d,]*|{_NUM_RE})\s*({alt})", str(text)) if int(_read_number(m.group(1))) == int(n)}
+    return int(n) * hits.pop() if len(hits) == 1 else int(n)
+
+
 def unit_price(kind: dict, db) -> int:
     """Base price of one, in the smallest unit: the author's exact price, else tier × the world's economy."""
     if kind.get("price") is not None:
@@ -349,7 +363,33 @@ class Ledger:
         self.journal.append((why, {"from": src, "to": dst, "what": what, "n": int(n)}))
         return rows
 
+    KIT_USES = 5             # PLOTFIX 12-26 · dressings one kit holds
+
+    @staticmethod
+    def is_kit(kind) -> bool:
+        """One thing that holds several supplies (a first-aid kit: bandage + antiseptic). Any dressing is cloth too: that does not count."""
+        return len([t for t in (kind or {}).get("tags") or [] if t.startswith("supply:") and t != "supply:cloth"]) >= 2
+
+    def _from_kit(self, owner, what, n, why) -> bool:
+        """Live ติดเกาะ 2 T6: one bandaged ankle and the whole kit was gone, "the rest" with it. A kit is opened KIT_USES times;
+        the row remembers how often. True = taken out of a kit that still has some left."""
+        if n != 1 or why not in ("use", "treat") or not self.is_kit(self.kind(what)):
+            return False
+        r = next((x for x in self.rows(owner, what) if not x.get("i")), None)
+        if r is None:
+            return False
+        used = int(r.get("used") or 0) + 1
+        self.dirty.add(owner)
+        if used >= self.KIT_USES:
+            r.pop("used", None)
+            return False
+        r["used"] = used
+        self.journal.append((why, {"owner": owner, "what": what, "n": 0, "used": used}))
+        return True
+
     def consume(self, owner: str, what: str, n: int = 1, *, why: str = "use"):
+        if self._from_kit(owner, what, n, why):
+            return []
         rows = self._take(owner, what, n, prefer=("hand:L", "hand:R", "hand:LR", "bag", "stock", "here"))
         for r in rows:
             self.declared[r["k"]] -= int(r["n"])
@@ -381,6 +421,19 @@ class Ledger:
             x["at"] for x in self.box(owner)["rows"] if x["at"].startswith("wear:")))
         self._land(owner, rows, at)
         self.journal.append(("relocate", {"owner": owner, "what": what, "at": at}))
+
+    @staticmethod
+    def is_water(kind) -> bool:
+        return "supply:water" in ((kind or {}).get("tags") or [])
+
+    def leftover(self, kid: str, name: str, of: dict, was: str, by_turn: int):
+        """The empty container `was` leaves: one kind per container, made the first time (not a found thing: no born cap)."""
+        if kid in self.cat:
+            return
+        k = {"id": kid, "name": name[:60], "cat": of.get("cat"), "price_tier": of.get("price_tier"), "kg": 0.05, "stack": True,
+             "tags": [f"empty:{was}"], "src": "born", "turn": int(by_turn)}
+        self.cat[kid] = k
+        self.born.append(k)
 
     def born_kind(self, kid: str, new: dict, by_turn: int) -> dict:
         eco = economy()

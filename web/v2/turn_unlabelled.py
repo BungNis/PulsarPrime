@@ -249,7 +249,7 @@ def errand_unlabelled(tc) -> list:
         mins, what = AWAY.minutes(None, None, do)
         if not mins and _asked(tc, a):
             mins, what = AWAY.minutes(None, None, tc.player_input)
-        room = LV.named(tc.save, tc.here, do) or (LV.named(tc.save, tc.here, tc.player_input) if mins else None)
+        room = LV.named(tc.save, tc.here, do, a) or (LV.named(tc.save, tc.here, tc.player_input, a) if mins else None)
         if mins and (room or LV.read(do) == "leave"):
             out.append((a, what, mins, room))
     return out
@@ -456,6 +456,10 @@ def trigger_unlabelled(tc) -> list:
     L = INTIM.table()["triggers"]["list"]
     low = (tc.player_input or "").lower()
     hit = [i for i, sp in L.items() if any(w in low for w in sp.get("words") or [])]
+    # TRUEHEART 12-27 · an ordinary scene has no triggers to ask about — but being seduced is how a scene begins
+    if not INTIM.scene_open(save, [PC] + list(tc.present), tc.now_min) and not any(
+            ev.get("t") == "sex" and INTIM.sexual(ev, save, tc.now_min) for p in ch["labels"].values() for ev in p):
+        hit = [i for i in hit if i == "seduced"]
     if not hit:
         return []
     labs = [ev for p in ch["labels"].values() for ev in p if ev.get("t") in ("arouse", "sex")]

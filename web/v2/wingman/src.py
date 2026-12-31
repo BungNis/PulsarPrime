@@ -74,13 +74,19 @@ def exact(db, file: str, key: str):
     return dict(s) if isinstance(s, dict) else None
 
 
+def is_repair(s) -> bool:
+    """DEPTHMARK 12-28 · the "ซ่อมให้" button's stamp: the MACHINE wrote the words, the owner only pressed yes — it is not a
+    value the owner typed, so it locks nothing (live: three marks repaired 12-11 could never be edited by the Wingman again)."""
+    return isinstance(s, dict) and s.get("skill") == "repair"
+
+
 def get(db, file: str, key: str):
     """The stamp that governs `file`/`key`: the key's own → its parent's → the whole file's ("") · None = never asked."""
     kind = rules_kind(file)
     table = _rules_src(db, kind) if kind is not None else (_load(db).get(file) or {})
     for k in _chain(key):
         s = table.get(k)
-        if isinstance(s, dict) and s.get("by"):
+        if isinstance(s, dict) and s.get("by") and not is_repair(s):
             return dict(s)
     return None
 
@@ -90,7 +96,8 @@ def under(db, file: str, key: str) -> list:
     kind = rules_kind(file)
     table = _rules_src(db, kind) if kind is not None else (_load(db).get(file) or {})
     pre = (key + ".") if key else ""
-    return [dict(v, key=k) for k, v in table.items() if isinstance(v, dict) and k != key and k.startswith(pre)]
+    return [dict(v, key=k) for k, v in table.items()
+            if isinstance(v, dict) and k != key and k.startswith(pre) and not is_repair(v)]
 
 
 def set(db, file: str, key: str, by: str, **kw) -> dict:

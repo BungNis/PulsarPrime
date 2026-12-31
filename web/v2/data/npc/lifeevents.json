@@ -40,6 +40,7 @@
  ],
  "pace_ref": "mid",
  "pace_about": "ตัวคูณรายวัน = gate.json pace[ระดับโลก] ÷ pace[mid] (calm 0.4 · mid 1 · hot 2.4) × `mult` ของตัวกำกับ W4",
+ "strangers_per_day": 40,
  "state_cap": 60,
  "visit": {
   "from_h": 9,
@@ -311,7 +312,8 @@
    "stakes": "small",
    "base": 0.005,
    "who": {
-    "job": true
+    "job": true,
+    "adult": true
    },
    "with": {
     "kind": "none"
@@ -334,7 +336,8 @@
    "stakes": "small",
    "base": 0.008,
    "who": {
-    "job": true
+    "job": true,
+    "adult": true
    },
    "with": {
     "kind": "none"
@@ -356,7 +359,8 @@
    "stakes": "small",
    "base": 0.008,
    "who": {
-    "job": true
+    "job": true,
+    "adult": true
    },
    "with": {
     "kind": "none"
@@ -433,7 +437,8 @@
     "debt": false,
     "life": {
      "money": "<45"
-    }
+    },
+    "adult": true
    },
    "with": {
     "kind": "none"
@@ -460,7 +465,8 @@
    "stakes": "small",
    "base": 0.05,
    "who": {
-    "debt": true
+    "debt": true,
+    "adult": true
    },
    "with": {
     "kind": "none"
@@ -486,7 +492,9 @@
    "th": "ได้เงินก้อน",
    "stakes": "small",
    "base": 0.005,
-   "who": {},
+   "who": {
+    "adult": true
+   },
    "with": {
     "kind": "none"
    },
@@ -526,7 +534,9 @@
    "th": "ถูกเจ้าหน้าที่ปรับ",
    "stakes": "small",
    "base": 0.005,
-   "who": {},
+   "who": {
+    "adult": true
+   },
    "with": {
     "kind": "none"
    },
@@ -618,7 +628,8 @@
    "stakes": "small",
    "base": 0.05,
    "who": {
-    "jobless": true
+    "jobless": true,
+    "adult": true
    },
    "with": {
     "kind": "none"
@@ -640,7 +651,9 @@
    "th": "ย้ายบ้าน",
    "stakes": "small",
    "base": 0.003,
-   "who": {},
+   "who": {
+    "adult": true
+   },
    "with": {
     "kind": "none"
    },
@@ -877,7 +890,8 @@
    "stakes": "big",
    "base": 0.004,
    "who": {
-    "job": true
+    "job": true,
+    "adult": true
    },
    "with": {
     "kind": "none"
@@ -906,7 +920,8 @@
    "stakes": "big",
    "base": 0.004,
    "who": {
-    "job": true
+    "job": true,
+    "adult": true
    },
    "with": {
     "kind": "none"
@@ -928,7 +943,9 @@
    "th": "ย้ายออกจากเมือง",
    "stakes": "big",
    "base": 0.002,
-   "who": {},
+   "who": {
+    "adult": true
+   },
    "with": {
     "kind": "none"
    },
@@ -949,7 +966,9 @@
    "th": "มีเรื่องใหญ่กับเจ้าหน้าที่",
    "stakes": "big",
    "base": 0.003,
-   "who": {},
+   "who": {
+    "adult": true
+   },
    "with": {
     "kind": "none"
    },

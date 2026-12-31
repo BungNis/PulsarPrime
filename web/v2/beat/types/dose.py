@@ -25,6 +25,28 @@ def schema():
             "consent": ("opt_enum", ["willing", "pressed", "forced", "asleep"])}
 
 
+def drugs_of(led, who) -> list:
+    """[(thing id, its kind row)] — the things `who` has that carry a substance."""
+    out = []
+    for r in led.box(who)["rows"]:
+        k = led.kind(r["k"]) or {}
+        if k.get("substance") and int(r.get("n") or 0) > 0 and r["k"] not in [x for x, _ in out]:
+            out.append((r["k"], k))
+    return out
+
+
+def held_drug(led, who, what):
+    """ZOMFIX 12-30 · ตึกปิดตาย T6: the planner named the substance ([SUBSTANCES] id) and not the thing in the hand, and the
+    dose was thrown away. A substance id or the drug's own name → the thing `who` holds that is it · else `what` as sent."""
+    if (led.kind(what) or {}).get("substance") and led.count(who, what) > 0:
+        return what
+    w = str(what).strip()
+    from ... import subs as SB
+    drug = lambda k: str((SB.get(led.db, k.get("substance")) or {}).get("name") or "").strip()
+    got = [i for i, k in drugs_of(led, who) if w in (str(k.get("substance")), str(k.get("name") or "").strip(), drug(k))]
+    return got[0] if len(got) == 1 else what
+
+
 def validate(ev, bc):
     from ... import intim as IN
     who, to = ev["who"], ev["to"]
@@ -36,6 +58,7 @@ def validate(ev, bc):
         if not IN.adult(bc.save, a, bc.now_min):
             return f"{a} is not an adult"
     led = bc.ledger()
+    ev["item"] = held_drug(led, who, ev["item"])
     kind = led.kind(ev["item"])
     if not kind:
         return f"no thing {ev['item']!r} in the story"
